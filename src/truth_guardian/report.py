@@ -72,6 +72,7 @@ class ClaimReport(_Strict):
     cautions: list[str] = Field(default_factory=list)
     citation: CitationReport | None = None
     contribution: float | None = None
+    calculations: list[str] = Field(default_factory=list, description="calculations of the claim recomputed and borne out (calc.py), as formulas")
 
 
 class AgentStepReport(_Strict):
@@ -252,6 +253,7 @@ def claim_report(
     contribution: how much the answer's risk falls without this claim."""
     extras = {
         "contribution": contribution,
+        "calculations": list(row.get("calc_verified_detail", [])),
         "cautions": _cautions(row, citation),
         "citation": CitationReport(cited=citation.cited, supported=not citation.wrong, better_document=citation.best_other if citation.wrong else None) if citation else None,
     }
@@ -269,6 +271,8 @@ def claim_report(
         evidence = Evidence(text=row["shift_evidence"])
     elif row.get("val_confirmed") and row.get("val_evidence"):
         evidence = Evidence(text=row["val_evidence"])
+    elif row.get("calc_wrong") and row.get("calc_evidence"):
+        evidence = Evidence(text=row["calc_evidence"])
     elif row.get("m_evidence"):  # the multilingual check's closest passage: word matching fails across languages
         evidence = Evidence(text=row["m_evidence"])
     else:

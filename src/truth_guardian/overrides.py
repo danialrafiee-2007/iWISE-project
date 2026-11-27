@@ -6,7 +6,8 @@ after the learned model rather than learned from data that barely contains it. A
 (shifts.py) is treated the same way, with a fixed score, since NLI largely ignores word order. A value of the sources
 put on the wrong subject (values.py) raises its sentence to NLI's contradiction, as a polarity finding does. A confirmed flip
 (flips.py) raises the sentence to the entailment of its flipped version when the word was turned into its opposite,
-and to a fixed overclaim score when the answer was stronger or more certain than the sources.
+and to a fixed overclaim score when the answer was stronger or more certain than the sources. A calculation that does
+not hold when recomputed from unambiguous operands (calc.py) raises its sentence to CALC_SCORE.
 """
 
 from pathlib import Path
@@ -15,6 +16,7 @@ from truth_guardian.evaluation import Prediction
 
 ROLE_SWAP_SCORE = 0.9
 OVERCLAIM_SCORE = 0.6
+CALC_SCORE = 0.9  # a recomputed calculation that does not hold is arithmetic, not opinion
 
 
 def apply_polarity(prediction: Prediction, polarity_rows: list[dict]) -> Prediction:
@@ -34,6 +36,11 @@ def apply_shifts(prediction: Prediction, shift_rows: list[dict]) -> Prediction:
 def apply_values(prediction: Prediction, value_rows: list[dict]) -> Prediction:
     """Raise a sentence to NLI's contradiction when another value of its source sentence makes the source entail it."""
     return _raise(prediction, {(r["start"], r["end"]): r["val_contradiction"] for r in value_rows if r.get("val_confirmed")})
+
+
+def apply_calc(prediction: Prediction, calc_rows: list[dict]) -> Prediction:
+    """Raise a sentence with a calculation its own numbers or its source sentence's contradict to CALC_SCORE (calc.py)."""
+    return _raise(prediction, {(r["start"], r["end"]): CALC_SCORE for r in calc_rows if r.get("calc_wrong")})
 
 
 def apply_flips(prediction: Prediction, flip_rows: list[dict]) -> Prediction:
@@ -67,7 +74,7 @@ def cached_predictions(model, dataset: Path, features_dir: Path) -> tuple[list, 
     samples = list(read_jsonl(dataset))
     rows = load_rows(model.signals, dataset, features_dir)
     predictions = {p.id: p for p in model.predictions(samples, fusion.build_table(samples, rows, model.signals, model.structure))}
-    for signal, apply in (("polarity", apply_polarity), ("shifts", apply_shifts), ("flips", apply_flips), ("values", apply_values)):
+    for signal, apply in (("polarity", apply_polarity), ("shifts", apply_shifts), ("flips", apply_flips), ("values", apply_values), ("calc", apply_calc)):
         if (features_dir / signal / f"{dataset.stem}.jsonl").exists():
             extra = load_rows([signal], dataset, features_dir)[signal]
             predictions = {k: apply(p, extra[k]) for k, p in predictions.items()}
