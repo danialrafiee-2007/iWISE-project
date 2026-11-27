@@ -371,3 +371,19 @@ def test_the_full_report_draws_the_claim_map_and_its_claims_open_the_claim():
     for key in ("title", "claims", "evidence", "sources", "source", "unknown", "none", "hint"):
         assert strings.count(f'"html.map.{key}"') == 7, key
     assert strings.count('"html.r.calc"') == 7 and '"html.map.title": "نقشهٔ ادعاها: هر ادعا، شاهدی که بر آن تکیه دارد و منبع آن"' in strings
+
+
+def test_fool_the_guardian_has_the_liars_turn_and_the_duels_score():
+    """D-227: Fool the Guardian lets the Liar (the local model, liar.py) tell a lie and checks it with its lie_id, so the
+    round is kept; the duel's score is read from the server; an answer edited after the Liar wrote it is not its round;
+    the Liar's words are in seven languages."""
+    script = (HTML / "js" / "fool.js").read_text(encoding="utf-8")
+    for part in ('"/api/liar/lie"', '"/api/liar/score"', '"/api/ask/generators"', "lie_id: lieId", 'data-act="liar"', "liar.lie.answer === text"):
+        assert part in script, part
+    css = (HTML / "css" / "style.css").read_text(encoding="utf-8")
+    assert ".btn-primary.liar-btn {" in css and ".score > .duel {" in css
+    strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
+    for key in ("btn", "writing", "trying", "told", "off", "lead", "guardian", "partly", "liar", "duel", "kind.number", "kind.entity",
+                "kind.reversal", "kind.relation", "kind.detail", "kind.scope"):
+        assert strings.count(f'"html.liar.{key}"') == 7, key
+    assert '"html.liar.btn": "نوبت دروغگو"' in strings
