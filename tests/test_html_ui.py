@@ -351,3 +351,23 @@ def test_the_activity_log_button_moves_off_the_rail_on_right_to_left_pages():
     css = (HTML / "css" / "style.css").read_text(encoding="utf-8")
     assert ':root[dir="rtl"] .log-fab { right: auto; left: 22px; }' in css
     assert ':root[dir="rtl"] .log-fab-n { right: auto; left: -4px; }' in css
+
+
+def test_the_full_report_draws_the_claim_map_and_its_claims_open_the_claim():
+    """D-226: js/claimmap.js, loaded before report.js, draws every claim, the evidence it rests on and its source as
+    three columns joined by lines of the claim's verdict colour; a claim on the map opens it like the answer's words do;
+    a recomputed calculation is listed under its claim; the map's words are in seven languages."""
+    page = (HTML / "index.html").read_text(encoding="utf-8")
+    assert page.index('src="/js/claimmap.js') < page.index('src="/js/report.js')
+    script = (HTML / "js" / "claimmap.js").read_text(encoding="utf-8")
+    for part in ("window.TGClaimMap", 'role="button"', "data-claim", "html.map.title", "evidence?.text", "document_id"):
+        assert part in script, part
+    report = (HTML / "js" / "report.js").read_text(encoding="utf-8")
+    assert "TGClaimMap.html(r, selected, mapWidth)" in report and "TGClaimMap.wire(" in report and '"html.r.calc"' in report
+    assert "ResizeObserver" in report and 'class="rp-wide"' in report  # drawn at its width; across both columns when narrow
+    css = (HTML / "css" / "style.css").read_text(encoding="utf-8")
+    assert ".claim-map .cm-scroll { overflow-x: auto;" in css and ".rp-grid > .rp-wide { grid-column: 1 / -1;" in css
+    strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
+    for key in ("title", "claims", "evidence", "sources", "source", "unknown", "none", "hint"):
+        assert strings.count(f'"html.map.{key}"') == 7, key
+    assert strings.count('"html.r.calc"') == 7 and '"html.map.title": "نقشهٔ ادعاها: هر ادعا، شاهدی که بر آن تکیه دارد و منبع آن"' in strings

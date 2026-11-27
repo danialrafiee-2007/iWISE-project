@@ -2282,3 +2282,20 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
   .chat > .section-title { padding-inline-end: 0; }
   .learn-body { padding: 22px 18px; }
 }
+
+/* The claim map (js/claimmap.js, C1): claims, their evidence and its sources, joined by lines in the claim's colour. */
+.claim-map .cm-scroll { overflow-x: auto; margin-top: 6px; }
+.claim-map svg { display: block; }
+.rp-grid > .rp-wide { grid-column: 1 / -1; min-width: 0; }
+.claim-map .cm-head { font: 600 13px var(--font-sans, inherit); fill: var(--ink-soft, #557063); letter-spacing: 0.02em; }
+.claim-map .cm-node text { font: 13px var(--font-sans, inherit); fill: var(--ink, #173f2b); }
+.claim-map .cm-node .cm-tag { font-weight: 700; font-size: 15px; }
+.claim-map .cm-claim { cursor: pointer; outline: none; }
+.claim-map .cm-claim:hover rect, .claim-map .cm-claim:focus-visible rect { filter: drop-shadow(0 0 4px rgb(47 154 114 / 0.55)); }
+.claim-map .cm-claim.on text:not(.cm-tag) { font-weight: 700; }
+.claim-map .cm-ev { cursor: pointer; }
+.claim-map .cm-src rect { fill: rgb(23 63 43 / 0.08); }
+.claim-map .cm-edge { opacity: 0.75; transition: opacity 0.2s ease; }
+.claim-map .cm-edge.on { opacity: 1; }
+.claim-map .cm-edge.src { opacity: 0.55; }
+.rp-calc { color: #2f9a72; }
