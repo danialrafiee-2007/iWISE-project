@@ -52,10 +52,12 @@ def apply_flips(prediction: Prediction, flip_rows: list[dict]) -> Prediction:
 
 
 def with_words(prediction: Prediction, detector_rows: list[dict]) -> Prediction:
-    """The detector's marked words (at its shipped word threshold), used to narrow flagged sentences to exact words."""
-    from truth_guardian.detector import WORD_THRESHOLD, merged
+    """The detector's marked words (at the active detector's gated word threshold), used to narrow flagged sentences to
+    exact words."""
+    from truth_guardian.detector import merged, word_threshold
 
-    return prediction.model_copy(update={"spans": [sp for r in detector_rows for sp in merged([tuple(t) for t in r.get("det_tokens", [])], WORD_THRESHOLD)]})
+    w = word_threshold()
+    return prediction.model_copy(update={"spans": [sp for r in detector_rows for sp in merged([tuple(t) for t in r.get("det_tokens", [])], w)]})
 
 
 def _raise(prediction: Prediction, confirmed: dict[tuple[int, int], float]) -> Prediction:

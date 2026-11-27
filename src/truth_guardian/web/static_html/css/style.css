@@ -2308,3 +2308,9 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 .score > .duel + .duel { padding-inline-start: 0; border: 0; }
 .duel-line { margin-top: 4px; }
 .score-n.partly { color: #a87508; }
+
+/* Suspect words (js/report.js, D-228): the exact-word detector's words on their own, a wavy underline apart from the
+   claims' colours, which they do not change. */
+.suspect { text-decoration: underline wavy #c2410c; text-decoration-thickness: 1.5px; text-underline-offset: 3px; text-decoration-skip-ink: none; }
+.legend-item.suspect-key .suspect { margin-inline-end: 5px; font-weight: 600; }
+.suspect-note { margin-top: 6px; color: #8a3d12; }

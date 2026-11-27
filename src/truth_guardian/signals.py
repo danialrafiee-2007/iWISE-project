@@ -188,8 +188,11 @@ def detector(sample: Sample, sentences: list[Sentence]) -> list[dict]:
 
 
 def _detector_version() -> str:
-    """Keyed by the trained detector's weights, read directly (detector.py imports this module)."""
-    weights = Path(__file__).resolve().parents[2] / "models" / "detector" / "full" / "model.safetensors"
+    """Keyed by the active detector's weights (ModernBERT when present, D-228), found as detector.active_path does but
+    without importing it (detector.py imports this module)."""
+    folder = Path(__file__).resolve().parents[2] / "models" / "detector"
+    modern = folder / "modernbert"
+    weights = (modern if (modern / "model.safetensors").exists() and (modern / "thresholds.json").exists() else folder / "full") / "model.safetensors"
     fingerprint = hashlib.sha256(weights.read_bytes()).hexdigest()[:12] if weights.exists() else "missing"
     return f"v1:{fingerprint}:top{PREMISE_SENTENCES}"
 

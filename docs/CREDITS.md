@@ -29,6 +29,7 @@ Licenses marked "verified" were read on the official page on the given date. Re-
 | LettuceDetect | https://github.com/KRLabsOrg/LettuceDetect | MIT | verified 2026-10-21 | Span-level baseline |
 | all-MiniLM-L6-v2 | https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2 | Apache-2.0 | verified 2026-10-21 | B2 embedding baseline, evidence retrieval; the backbone of the exact-word detector, whose fine-tuned weights are in the repository's Releases |
 | en_core_web_sm 3.8.0 | https://github.com/explosion/spacy-models | MIT | verified 2026-10-21 | Named entities for symbolic checks |
+| ModernBERT-base (answerdotai/ModernBERT-base, revision 8949b909) | https://huggingface.co/answerdotai/ModernBERT-base | Apache-2.0 | verified 2026-11-27 | The backbone of the exact-word detector behind the suspect words (D-228), fine-tuned by the team on RAGTruth train on a Kaggle GPU; its weights are not in the repository |
 | LettuceDetect base (lettucedect-base-modernbert-en-v1) | https://huggingface.co/KRLabsOrg/lettucedect-base-modernbert-en-v1 | MIT | verified 2026-10-21 | Signal study only (trained on RAGTruth) |
 | HHEM-2.1-Open @ de9a5e6 | https://huggingface.co/vectara/hallucination_evaluation_model | Apache-2.0 | verified 2026-10-21; remote code reviewed | Consistency signal; downloads the google/flan-t5-base tokenizer |
 | faster-whisper-small @ 536b066 | https://huggingface.co/Systran/faster-whisper-small | MIT (Whisper: openai/whisper) | downloaded 2026-10-27, SHA-256 in runtime/multimodal/MODEL_MANIFEST.json | Speech to text (media readers, D-125) |

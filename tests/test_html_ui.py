@@ -387,3 +387,18 @@ def test_fool_the_guardian_has_the_liars_turn_and_the_duels_score():
                 "kind.reversal", "kind.relation", "kind.detail", "kind.scope"):
         assert strings.count(f'"html.liar.{key}"') == 7, key
     assert '"html.liar.btn": "نوبت دروغگو"' in strings
+
+
+def test_the_answer_underlines_the_suspect_words_apart_from_the_claims_colours():
+    """D-228: the report's suspect words (the exact-word detector's words on their own) are underlined in the answer,
+    inside and outside the claims, with a legend entry and a note that they do not change the verdict, in seven
+    languages."""
+    report = (HTML / "js" / "report.js").read_text(encoding="utf-8")
+    for part in ("function withSuspects(", "answerHTML(a.text, r.claims, selected, r.suspect_words)", "legend(r.suspect_words)", "suspectNote(r.suspect_words)", 'class="suspect"'):
+        assert part in report, part
+    css = (HTML / "css" / "style.css").read_text(encoding="utf-8")
+    assert ".suspect { text-decoration: underline wavy" in css
+    strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
+    for key in ("html.r.suspect", "html.r.suspectNote", "html.r.suspectTip"):
+        assert strings.count(f'"{key}"') == 7, key
+    assert '"html.r.suspect": "کلمه‌های مشکوک"' in strings

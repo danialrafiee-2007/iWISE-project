@@ -48,11 +48,14 @@ def test_keys_logs_caches_and_raw_data_stay_out(install):
         "data/processed/ragtruth_train.jsonl", "data/processed/locked/ragtruth_test.jsonl", "data/features/nli/x.jsonl", "eval/predictions/x.jsonl",
         "runtime/rag-eval/en-all.sqlite", "runtime/npm-cache/_cacache/index", "runtime/tmp/pytest/x.txt", "runtime/media-smoke/ocr-en.png",
         "data/web/library/learned.json",  # this computer's own setting for keeping what was learned online (D-222)
+        "data/web/liar/rounds.jsonl",  # this computer's rounds of the Liar (D-227)
     ]
-    write(install, *left_out, "runtime/hf/hub/m/model.safetensors", "data/web/examples/a.json", "data/web/learned_seed.json")
+    write(install, *left_out, "runtime/hf/hub/m/model.safetensors", "data/web/examples/a.json", "data/web/learned_seed.json",
+          "models/detector/modernbert/model.safetensors", "models/detector/modernbert/thresholds.json")
     chosen = builder.select(install)
     assert not set(left_out) & set(chosen)
-    assert {"src/app.py", "TruthGuardian.bat", "runtime/hf/hub/m/model.safetensors", "data/web/examples/a.json", "data/raw/nltk_data/corpora/wordnet/LICENSE", "data/processed/ragtruth_dev.jsonl", "data/web/learned_seed.json"} <= set(chosen)
+    assert {"src/app.py", "TruthGuardian.bat", "runtime/hf/hub/m/model.safetensors", "data/web/examples/a.json", "data/raw/nltk_data/corpora/wordnet/LICENSE", "data/processed/ragtruth_dev.jsonl", "data/web/learned_seed.json",
+            "models/detector/modernbert/model.safetensors", "models/detector/modernbert/thresholds.json"} <= set(chosen)
 
 
 @windows

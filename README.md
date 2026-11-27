@@ -74,8 +74,9 @@ Setup also fetches the models for sound, images and other languages, and the lar
 their official sources, checking each against `scripts/media_models.json`; a download that breaks resumes where it
 stopped. If some could not be fetched, setup says so instead of reporting success, `TruthGuardian.bat check` lists them,
 and running setup again fetches only what is missing. Two models do not come from setup: the exact-word detector
-(`models/detector/full`; training it takes about 7 hours with `scripts/train_detector.py --full`, and without it flagged
-claims mark the whole sentence) and the fast HHEM export behind the published numbers (`models/onnx`; without it setup
+(`models/detector/full`, and the ModernBERT detector behind the suspect words, `models/detector/modernbert`; training
+the first takes about 7 hours with `scripts/train_detector.py --full`, the second was trained on a Kaggle GPU; without
+ModernBERT the first marks words in flagged claims only, and without either flagged claims mark the whole sentence) and the fast HHEM export behind the published numbers (`models/onnx`; without it setup
 downloads HHEM's models and rebuilds it). Both are in the ready-made package: copy them from its unpacked `TruthGuardian`
 folder into this one, keeping their paths, before setup.
 
@@ -313,6 +314,11 @@ the locked numbers somewhat less clean than a single one would be, which is why 
   (0.916). Profiles never use answer length, which on HaluEval alone separates the labels (QA 0.98 AUROC).
 - **Exact words** (D-115): a token-level detector trained on all of RAGTruth train narrows each flagged sentence to
   its marked words. RAGTruth dev span F1 0.371 to 0.406 (threshold chosen on one half of dev, measured on the other).
+- **Suspect words** (D-228): the detector is now ModernBERT-base, fine-tuned on the same examples on a Kaggle GPU. Its
+  words narrow a flagged claim as before (dev span F1 0.409) and, on their own in any sentence, are underlined in the
+  answer as suspect words, which do not change the verdict: dev span F1 0.511, both cross-fitted as above. The locked
+  test sets were not reopened for it. It costs about 4.4 seconds per answer on this computer's CPU, against 0.6 for the
+  MiniLM detector it replaces (both timed on the same 60 dev answers).
 - **Overclaims** (D-114): stronger quantifiers and dropped hedges now count as hallucinations when confirmed, with
   settings chosen on train. Fool the Guardian: quantifier edits caught 37% to 57%, hedge edits 20% to 37%; opposite
   words unchanged at 45%.
