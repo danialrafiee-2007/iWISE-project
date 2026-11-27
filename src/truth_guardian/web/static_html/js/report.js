@@ -4,7 +4,9 @@
 // guarantee lines, the triage lane), who is to blame, sources that disagree, what was left out, which claims add most to
 // the risk, the reliability dimensions and the warnings. The words are the previous site's
 // (panels.*, verdict.*, status.*, action.*, lane.*, blame.*, dimension.*, stage.* in js/i18n.js).
-// TGReport.render(element, answer, { compact }) fills an element; compact keeps the chat's bubble short.
+// TGReport.render(element, answer, { compact }) fills an element; compact keeps the chat's bubble short. The full view
+// adds the claim map (js/claimmap.js, C1) under the answer (or under both columns when the main one is narrow), and a
+// claim's recomputed calculations (calc.py, D-225).
 
 (() => {
   const tr = (key, vars) => (window.TG ? window.TG.t(key, vars) : key);
@@ -17,6 +19,7 @@
   const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : "");
   const label = (family, key) => (has(`${family}.${key}`) ? tr(`${family}.${key}`) : key.replace(/_/g, " "));
   const STAGES = ["lexical", "symbolic", "dense", "hhem", "polarity", "shifts", "score", "claims", "checks", "verdict", "multilingual"];
+  const MAP_MIN = 560; // the main column's width below which the claim map goes across both columns, under them
 
   // The answer with each claim as a coloured, clickable stretch.
   function answerHTML(text, claims, selected) {
@@ -51,6 +54,7 @@
           <div class="rp-well"><span class="rp-small">${esc(tr("panels.suggested"))}</span><span>${esc(label("action", c.action))}</span>
             ${fixes.map((f) => `<span class="fix" dir="ltr">${esc(f.original)} → ${esc(f.replacement)}</span>`).join("")}</div>
         </div>
+        ${(c.calculations || []).map((f) => `<p class="rp-small rp-calc" dir="ltr">∑ ${esc(tr("html.r.calc", { f }))}</p>`).join("")}
         ${(c.cautions || []).map((x) => `<p class="rp-warn">${esc(cap(x))}.</p>`).join("")}
       </div>`;
   }
@@ -117,6 +121,11 @@
     }
     const first = r.claims.findIndex((c) => c.status !== "supported");
     let selected = first >= 0 ? first : 0;
+    // The claim map is drawn at the width it gets (mapWidth, measured): under the answer when the report's main column
+    // is wide enough (MAP_MIN), else across both columns under them (mapBelow).
+    let mapWidth = 0;
+    let mapBelow = false;
+    const map = () => (window.TGClaimMap ? window.TGClaimMap.html(r, selected, mapWidth) : "");
     const draw = () => {
       el.innerHTML = compact
         ? `${verdictHTML(r)}
@@ -125,19 +134,53 @@
         : `<div class="rp-grid">
              <div class="rp-main">
                <div class="rp-card"><h4>${esc(tr("analyze.answerTitle"))}</h4>${legend()}<p class="rp-answer">${answerHTML(a.text, r.claims, selected)}</p></div>
+               ${mapBelow ? "" : map()}
                ${claimHTML(r.claims[selected])}
                ${(r.warnings || []).map((w) => `<p class="rp-warn">${esc(w)}</p>`).join("")}
                ${r.cited_answer ? `<div class="rp-card"><p class="rp-text">${esc(r.cited_answer)}</p></div>` : ""}
                <div class="rp-card"><h4>${esc(tr("html.r.stages"))}</h4>${stagesHTML(r)}</div>
              </div>
              <aside class="rp-side">${verdictHTML(r)}${sideHTML(r)}</aside>
+             ${mapBelow ? `<div class="rp-wide">${map()}</div>` : ""}
            </div>`;
-      el.querySelectorAll("[data-claim]").forEach((b) => b.addEventListener("click", () => {
+      el.querySelectorAll(".rp-answer [data-claim]").forEach((b) => b.addEventListener("click", () => {
         selected = Number(b.dataset.claim);
         draw();
       }));
+      if (window.TGClaimMap) window.TGClaimMap.wire(el, (i) => {
+        selected = i;
+        draw();
+        el.querySelector(`.claim-map [data-claim="${i}"].cm-claim`)?.focus({ preventScroll: mapBelow });
+        if (mapBelow) el.querySelector(".rp-claim")?.scrollIntoView({ behavior: "smooth", block: "center" }); // the claim opens above
+      });
+    };
+    const fit = () => {
+      const main = el.querySelector(".rp-main");
+      const side = el.querySelector(".rp-side");
+      if (!main || !side || !main.clientWidth) return; // not shown yet
+      const below = side.offsetTop === main.offsetTop && main.clientWidth < MAP_MIN;
+      if (below !== mapBelow) {
+        mapBelow = below;
+        draw();
+      }
+      const w = window.TGClaimMap.width(el);
+      if (w && Math.abs(w - mapWidth) > 16) {
+        mapWidth = w;
+        draw();
+      }
     };
     draw();
+    // Drawn again when the report's width changes: a window opened, a page resized.
+    if (!compact && window.TGClaimMap && window.ResizeObserver) {
+      el._tgMapWatch?.disconnect();
+      let last = 0;
+      el._tgMapWatch = new ResizeObserver(() => {
+        if (!el.clientWidth || Math.abs(el.clientWidth - last) < 8) return;
+        last = el.clientWidth;
+        fit();
+      });
+      el._tgMapWatch.observe(el);
+    }
   }
 
   // The engine's stages while a check streams, as the previous site's StageProgress: done ones ticked with the time
