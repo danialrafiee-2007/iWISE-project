@@ -2299,3 +2299,12 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 .claim-map .cm-edge.on { opacity: 1; }
 .claim-map .cm-edge.src { opacity: 0.55; }
 .rp-calc { color: #2f9a72; }
+/* The Liar's turn on Fool the Guardian (js/fool.js, C3): its button in a wine red, what it says it changed, and the
+   duel's score (Guardian against Liar, kept on this computer) beside the visit's. */
+.btn-primary.liar-btn { background: linear-gradient(180deg, #8a3445, #561a27); box-shadow: 0 6px 14px -6px rgb(122 36 52 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.2); }
+.liar-lead { flex-basis: 100%; margin: 2px 0 0; }
+.liar-told { margin: 6px 0 4px; color: #8a2433; font-weight: 600; }
+.score > .duel { padding-inline-start: 18px; border-inline-start: 1px solid rgb(var(--emerald) / 0.18); }
+.score > .duel + .duel { padding-inline-start: 0; border: 0; }
+.duel-line { margin-top: 4px; }
+.score-n.partly { color: #a87508; }

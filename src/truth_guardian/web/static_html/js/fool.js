@@ -8,8 +8,12 @@
 // and lies that got through counts this visit only and starts at zero each time the site is opened. A trick with
 // nothing to change in the current answer is marked on its card, and its button finds an answer it fits instead, so
 // none ends in "does not apply". Nothing can be tricked or checked before the models are ready.
+// The Liar (C3, D-227): "The Liar's turn" lets the project's own local model slip one subtle lie into the answer
+// (liar.py), shows what it changed and checks it at once; the round is kept on this computer and the duel's score
+// (Guardian, partly, Liar) is shown beside the visit's. An answer edited after the Liar wrote it is no longer its round.
 // Server: /api/health, /api/fool/answers, /api/fool/tricks/{id} (the tricks that fit an answer), /api/fool/edit (a trick
-// on an answer), /api/fool/check (streamed), /api/model-card.
+// on an answer), /api/fool/check (streamed), /api/model-card, /api/liar/lie (streamed), /api/liar/score,
+// /api/ask/generators (whether the local model is here).
 
 (() => {
   const root = document.getElementById("fool-tab");
@@ -48,6 +52,8 @@
   let score = { tries: 0, fooled: 0 }; // this visit's: back to zero each time the site is opened
   let fits = null; // the tricks that can change the current answer (/api/fool/tricks), null until known
   let finding = false;
+  let liar = { here: false, running: false, trying: null, lie: null }; // lie: { id, kind, note, answer } of the Liar's last turn
+  let duel = null; // the duel's score kept on this computer (/api/liar/score)
 
   const current = () => answers[index];
   const kindName = (k) => tr(`kind.${k}`);
@@ -125,6 +131,7 @@
     opened = new Set();
     text = current().answer;
     edit = null;
+    liar.lie = null;
     notice = null;
     resetCheck();
     drawApply();
@@ -161,6 +168,7 @@
       if (!res.ok) throw new Error(typeof body.detail === "string" ? body.detail : tr("fool.trickFailed"));
       text = body.answer;
       edit = body.edit;
+      liar.lie = null;
       resetCheck();
     } catch (e) {
       notice = e.message || tr("fool.trickFailed");
@@ -168,6 +176,43 @@
     drawApply();
     drawAnswer();
     drawResults();
+  }
+
+  // The Liar's turn: the local model writes one subtle lie into the answer (its tries come in as it goes), then the
+  // Guardian checks it at once.
+  async function liarTurn() {
+    const c = current();
+    if (!c || !ready || !liar.here || check.running || liar.running) return;
+    notice = null;
+    resetCheck();
+    liar = { ...liar, running: true, trying: null, lie: null };
+    drawAll();
+    try {
+      const result = await stream("/api/liar/lie", { answer_id: c.id, seed: Math.floor(Math.random() * 1000000) }, (e) => {
+        if (e.type === "try") { liar.trying = e.kind; drawButtons(); }
+      });
+      if (current()?.id === c.id) {
+        text = result.lie.answer;
+        edit = { original: result.lie.original, new: result.lie.new };
+        liar.lie = { id: result.lie_id, kind: result.lie.kind, note: result.lie.note, answer: result.lie.answer };
+      }
+    } catch (e) {
+      notice = e.message || tr("fool.trickFailed");
+    } finally {
+      liar.running = false;
+      liar.trying = null;
+    }
+    drawApply();
+    drawAnswer();
+    drawResults();
+    if (liar.lie) run();
+  }
+
+  async function loadDuel() {
+    try {
+      duel = await (await fetch("/api/liar/score")).json();
+      drawScore();
+    } catch { /* no score yet */ }
   }
 
   async function run() {
@@ -180,8 +225,9 @@
     drawAll();
     resultsEl.scrollIntoView({ behavior: "smooth", block: "start" });
     const started = performance.now();
+    const lieId = liar.lie && liar.lie.answer === text ? liar.lie.id : undefined; // the Liar's round only as it wrote it
     try {
-      const result = await stream("/api/fool/check", { answer_id: c.id, answer: text }, (e) => {
+      const result = await stream("/api/fool/check", { answer_id: c.id, answer: text, lie_id: lieId }, (e) => {
         if (e.type === "queued") check.queued = true;
         if (e.type === "stage") { check.queued = false; check.stages.push({ stage: e.stage, t: e.t ?? (performance.now() - started) / 1000 }); }
         const list = resultsEl.querySelector("#fool-progress");
@@ -191,6 +237,7 @@
       if (result.edit) {
         score = { tries: score.tries + 1, fooled: score.fooled + (result.caught ? 0 : 1) };
       }
+      if (result.duel) duel = result.duel;
     } catch (e) {
       if (controller.signal.aborted) return;
       check.error = e.message;
@@ -235,7 +282,12 @@
     if (!scoreEl) return;
     scoreEl.innerHTML = `
       <div><span class="score-n">${int(score.tries)}</span><span class="rp-small">${esc(tr("fool.tries"))}</span></div>
-      <div><span class="score-n bad">${int(score.fooled)}</span><span class="rp-small">${esc(tr("fool.through"))}</span></div>`;
+      <div><span class="score-n bad">${int(score.fooled)}</span><span class="rp-small">${esc(tr("fool.through"))}</span></div>
+      ${duel?.rounds ? `
+      <div class="duel" title="${esc(tr("html.liar.duel", { g: int(duel.guardian), p: int(duel.partly), l: int(duel.liar), n: int(duel.rounds) }))}">
+        <span class="score-n">${int(duel.guardian)}</span><span class="rp-small">${esc(tr("html.liar.guardian"))}</span></div>
+      <div class="duel"><span class="score-n partly">${int(duel.partly)}</span><span class="rp-small">${esc(tr("html.liar.partly"))}</span></div>
+      <div class="duel"><span class="score-n bad">${int(duel.liar)}</span><span class="rp-small">${esc(tr("html.liar.liar"))}</span></div>` : ""}`;
   }
 
   function drawDeck() {
@@ -281,7 +333,9 @@
 
   function editHTML() {
     if (!edit) return "";
-    return `<span class="fix bad" dir="auto">${esc(edit.original ? tr("fool.edited", { a: edit.original, b: edit.new }) : tr("fool.added", { x: edit.new }))}</span>`;
+    const told = liar.lie && liar.lie.answer === text
+      ? `<p class="rp-small liar-told" dir="auto">${esc(tr("html.liar.told", { kind: tr(`html.liar.kind.${liar.lie.kind}`), note: liar.lie.note || "–" }))}</p>` : "";
+    return `${told}<span class="fix bad" dir="auto">${esc(edit.original ? tr("fool.edited", { a: edit.original, b: edit.new }) : tr("fool.added", { x: edit.new }))}</span>`;
   }
 
   function drawAnswer() {
@@ -315,6 +369,7 @@
     answerEl.querySelector("#fool-answer").addEventListener("input", (e) => {
       text = e.target.value;
       edit = null;
+      liar.lie = null;
       answerEl.querySelector("#fool-edit").innerHTML = "";
       if (check.result || check.error) { resetCheck(); drawResults(); }
       drawButtons();
@@ -326,13 +381,18 @@
     const c = current();
     const box = answerEl.querySelector("#fool-buttons");
     if (!box || !c) return;
+    const busy = check.running || liar.running;
+    const liarLabel = liar.running ? (liar.trying ? tr("html.liar.trying", { kind: tr(`html.liar.kind.${liar.trying}`) }) : tr("html.liar.writing")) : tr("html.liar.btn");
     box.innerHTML = `
-      <button type="button" class="btn-primary" data-act="check" ${!ready || check.running || !text.trim() ? "disabled" : ""}>${esc(check.running ? tr("fool.checking") : ready ? tr("fool.check") : tr("common.loadingModels"))}</button>
-      <button type="button" class="btn-ghost" data-act="undo" ${check.running || text === c.answer ? "disabled" : ""}>${esc(tr("fool.undo"))}</button>
-      <button type="button" class="btn-ghost" data-act="another" ${check.running || answers.length < 2 ? "disabled" : ""}>${esc(tr("fool.another"))}</button>`;
+      <button type="button" class="btn-primary" data-act="check" ${!ready || busy || !text.trim() ? "disabled" : ""}>${esc(check.running ? tr("fool.checking") : ready ? tr("fool.check") : tr("common.loadingModels"))}</button>
+      <button type="button" class="btn-primary liar-btn" data-act="liar" ${!ready || busy || !liar.here ? "disabled" : ""}>${esc(liarLabel)}</button>
+      <button type="button" class="btn-ghost" data-act="undo" ${busy || text === c.answer ? "disabled" : ""}>${esc(tr("fool.undo"))}</button>
+      <button type="button" class="btn-ghost" data-act="another" ${busy || answers.length < 2 ? "disabled" : ""}>${esc(tr("fool.another"))}</button>
+      <p class="rp-small liar-lead">${esc(liar.here ? tr("html.liar.lead") : tr("html.liar.off"))}</p>`;
     box.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", () => {
       if (b.dataset.act === "check") run();
-      if (b.dataset.act === "undo") { text = c.answer; edit = null; resetCheck(); drawAnswer(); drawResults(); }
+      if (b.dataset.act === "liar") liarTurn();
+      if (b.dataset.act === "undo") { text = c.answer; edit = null; liar.lie = null; resetCheck(); drawAnswer(); drawResults(); }
       if (b.dataset.act === "another") showAnswer((index + 1) % answers.length);
     }));
   }
@@ -350,6 +410,7 @@
               <h3 class="outcome-title">${esc(o.title)}</h3></div></div>
           <p class="rp-text">${esc(o.text)}</p>
           <p class="mono rp-small">${esc(tr("fool.meta", { r: num(r.report.risk), d: num(r.report.response_threshold), s: num(r.seconds, 1) }))}${card?.fool_the_guardian ? esc(tr("fool.controls", { p: pct(card.fool_the_guardian.controls_flagged) })) : ""}</p>
+          ${r.duel ? `<p class="rp-small duel-line">${esc(tr("html.liar.duel", { g: int(r.duel.guardian), p: int(r.duel.partly), l: int(r.duel.liar), n: int(r.duel.rounds) }))}</p>` : ""}
         </div>
         <div id="fool-report"></div>` : ""}`;
     const report = resultsEl.querySelector("#fool-report");
@@ -389,6 +450,8 @@
     loadFits();
   }).catch(() => {});
   fetch("/api/model-card").then((r) => r.json()).then((c) => { card = c; drawDeck(); drawApply(); }).catch(() => {});
+  fetch("/api/ask/generators").then((r) => r.json()).then((g) => { liar.here = !!g.local; drawButtons(); }).catch(() => {});
+  loadDuel();
   if (window.TG) window.TG.onLang(drawEverything);
   drawEverything();
   poll();

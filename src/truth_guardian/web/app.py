@@ -33,7 +33,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from truth_guardian import models
+from truth_guardian import liar, models
 from truth_guardian.heal import apply as apply_changes
 from truth_guardian.media.evidence import evidence
 from truth_guardian.perturb import KINDS as TRICKS
@@ -60,7 +60,8 @@ STATIC = ui_folder(os.environ.get("TG_UI"))
 MAX_QUESTION, MAX_ANSWER, MAX_SOURCE, MAX_SOURCES = 1_000, 5_000, 20_000, 10
 MAX_STEPS, MAX_STEP = 30, 5_000
 MAX_MEDIA_BYTES = 25_000_000
-HOSTS = ["127.0.0.1", "localhost", "testserver"]
+MAX_LIES = 64  # the Liar's turns kept until they are checked (C3)
+HOSTS =["127.0.0.1", "localhost", "testserver"]
 ACCESS_PROMPT = 'Basic realm="Truth Guardian", charset="UTF-8"'
 Task = Literal["qa", "summary", "data2text", "other"]
 
@@ -118,6 +119,13 @@ class EditIn(_Strict):
 class FoolIn(_Strict):
     answer_id: str
     answer: str = Field(min_length=1, max_length=MAX_ANSWER)
+    lie_id: str | None = Field(default=None, max_length=64, description="the Liar's turn this answer comes from (/api/liar/lie)")
+
+
+class LieIn(_Strict):
+    answer_id: str
+    seed: int = Field(default=0, ge=0, le=1_000_000)
+    kind: str | None = Field(default=None, description="one of liar.KINDS; by default the seed chooses")
 
 
 class FileIn(_Strict):
@@ -297,6 +305,9 @@ def create_app(
     media_lock = threading.Lock()
     store = store or ExampleStore(root)
     fool = {s.id: s for s in fool_answers(root)}
+    # The Liar's turns not yet checked (the latest MAX_LIES), and the rounds played on this computer (C3, D-227).
+    lies: dict[str, tuple[str, liar.Lie]] = {}
+    rounds = liar.Rounds(root / "data" / "web" / "liar" / "rounds.jsonl")
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -489,6 +500,9 @@ def create_app(
         original = fool[body.answer_id]
         edited = original.model_copy(update={"id": "fool-input", "answer": body.answer, "labels": None})
         changed = _changed_range(original.answer, body.answer)
+        # The Liar's round: only the answer exactly as it wrote it, for the answer it was written in, counted once.
+        told = lies.get(body.lie_id) if body.lie_id else None
+        told = told[1] if told and told[0] == body.answer_id and told[1].answer == body.answer else None
 
         def work(emit, cancelled) -> dict:
             started = time.perf_counter()
@@ -496,14 +510,56 @@ def create_app(
                 emit({"type": "queued"})
             report = engine.analyze(edited, progress=lambda stage: emit({"type": "stage", "stage": stage, "t": round(time.perf_counter() - started, 2)}), cancelled=cancelled)
             hit = lambda c: changed is not None and c.start < changed[1] and changed[0] < c.end
+            caught = report.risk >= report.response_threshold
             located = any(hit(c) and c.status != "supported" for c in report.claims)
             cautioned = any(hit(c) and c.cautions for c in report.claims)
-            return {
-                "report": report.model_dump(mode="json"), "edit": changed, "caught": report.risk >= report.response_threshold,
+            result = {
+                "report": report.model_dump(mode="json"), "edit": changed, "caught": caught,
                 "located": located, "cautioned": cautioned, "seconds": round(time.perf_counter() - started, 2),
             }
+            if told is not None and lies.pop(body.lie_id, None) is not None:
+                rounds.add({
+                    "answer_id": body.answer_id, "split": "dev", "kind": told.kind, "original": told.original, "new": told.new,
+                    "note": told.note, "liar_model": told.model, "model_version": engine.version,
+                    "outcome": liar.outcome(caught, located, cautioned), "caught": caught, "located": located, "cautioned": cautioned,
+                    "risk": round(report.risk, 4), "threshold": round(report.response_threshold, 4),
+                })
+                result["duel"] = rounds.score()
+            return result
 
         return _stream(work, log, "fool")
+
+    @app.post("/api/liar/lie")
+    def liar_lie(body: LieIn) -> StreamingResponse:
+        """The Liar's turn (C3, liar.py): the local model tells one subtle lie in a Fool-the-Guardian answer, each try
+        streamed as it starts. The page checks the lie through /api/fool/check with the lie_id it gets, which keeps the
+        round. The answers are the dev suite's: these rounds measure, they are never trained on."""
+        ready()
+        if body.answer_id not in fool:
+            raise HTTPException(404, f"no answer {body.answer_id!r}")
+        if body.kind is not None and body.kind not in liar.KINDS:
+            raise HTTPException(422, f"unknown lie kind {body.kind!r}")
+        writer = writers()["local"]
+        if not writer.available():
+            raise HTTPException(503, "the Liar is the local model, which is not on this computer yet; TruthGuardian.bat setup fetches it")
+        sample = fool[body.answer_id]
+
+        def work(emit, cancelled) -> dict:
+            started = time.perf_counter()
+            on_try = lambda kind, i: emit({"type": "try", "kind": kind, "sentence": i, "t": round(time.perf_counter() - started, 2)})
+            told = liar.lie(sample.answer, [d.text for d in sample.documents], writer, body.seed, body.kind, sample.question, on_try)
+            lie_id = secrets.token_hex(8)
+            lies[lie_id] = (body.answer_id, told)
+            while len(lies) > MAX_LIES:
+                lies.pop(next(iter(lies)))
+            return {"lie_id": lie_id, "lie": told.to_dict(), "seconds": round(time.perf_counter() - started, 2)}
+
+        return _stream(work, log, "liar", body.answer_id)
+
+    @app.get("/api/liar/score")
+    def liar_score() -> dict:
+        """The duel's score: the Liar's rounds played on this computer, by outcome and by kind of lie."""
+        return rounds.score()
 
     @app.get("/api/documents")
     def document_types() -> dict:
