@@ -1,0 +1,46 @@
+{
+  "answers": 1494,
+  "grounded": 828,
+  "counts": {},
+  "false_alarm_answers": 0,
+  "false_alarm_rate": 0.0,
+  "within_bar": true,
+  "false_alarms": [],
+  "edits": {
+    "edits": 0,
+    "caught": 0.0,
+    "fixed_exactly": 0.0,
+    "examples": []
+  },
+  "cases": {
+    "counts": {
+      "right:cases": 22,
+      "right:false_alarm": 0,
+      "right:verified": 17,
+      "wrong:cases": 15,
+      "wrong:caught": 14,
+      "wrong:fixed_exactly": 14
+    },
+    "misses": [
+      {
+        "case": 14,
+        "kind": "missed",
+        "answer": "Shirt sales rose 50% in June.",
+        "found": [
+          {
+            "kind": "change",
+            "span": [
+              17,
+              19
+            ],
+            "stated": "50",
+            "verified": true,
+            "expected": "",
+            "detail": "200 to 300 is 50.0%",
+            "evidence": "The store sold 300 shirts, 200 hats and 150 scarves in May, and 400 shirts in June."
+          }
+        ]
+      }
+    ]
+  }
+}

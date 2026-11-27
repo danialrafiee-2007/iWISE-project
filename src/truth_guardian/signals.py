@@ -152,6 +152,27 @@ def values(sample: Sample, sentences: list[Sentence]) -> list[dict]:
     ]
 
 
+def calc(sample: Sample, sentences: list[Sentence]) -> list[dict]:
+    """Calculations of each sentence recomputed (calc.py): the first wrong one, and the formulas of those borne out."""
+    from truth_guardian.calc import check_sample as calc_check
+
+    rows = []
+    for s, c in zip(sentences, calc_check(sample, sentences)):
+        wrong = c.wrong[0] if c.wrong else None
+        rows.append({
+            "calc_checked": len(c.findings),
+            "calc_verified": len(c.verified),
+            "calc_wrong": int(wrong is not None),
+            "calc_spans": [[s.start + wrong.span[0], s.start + wrong.span[1]]] if wrong else [],
+            "calc_original": wrong.stated if wrong else "",
+            "calc_replacement": wrong.expected if wrong else "",
+            "calc_detail": wrong.detail if wrong else "",
+            "calc_evidence": wrong.evidence if wrong else "",
+            "calc_verified_detail": [f.detail for f in c.verified],
+        })
+    return rows
+
+
 def detector(sample: Sample, sentences: list[Sentence]) -> list[dict]:
     """Token probabilities of the trained detector (detector.py), as absolute character ranges in the answer."""
     from truth_guardian.detector import shipped
@@ -183,6 +204,12 @@ def _value_version() -> str:
     from truth_guardian.values import CANDIDATES, CONFIRM_CONTRADICTION, CONFIRM_CONTRAST, CONFIRM_ENTAILMENT, HOLDING_ENTAILMENT, MIN_OVERLAP
 
     return f"v1:{models.NLI_MODEL}:top{CANDIDATES}:overlap{MIN_OVERLAP}:e{CONFIRM_ENTAILMENT}:c{CONFIRM_CONTRADICTION}:x{CONFIRM_CONTRAST}:h{HOLDING_ENTAILMENT}"
+
+
+def _calc_version() -> str:
+    from truth_guardian.calc import HEDGE_SLACK, MAX_PARTS, MIN_OVERLAP, TOP_SOURCES, TOTALS_FROM_SOURCES
+
+    return f"v1:top{TOP_SOURCES}:overlap{MIN_OVERLAP}:parts{MAX_PARTS}:totals{int(TOTALS_FROM_SOURCES)}:hedge{HEDGE_SLACK}"
 
 
 def _shift_version() -> str:
@@ -222,6 +249,7 @@ SIGNALS: dict[str, tuple[str, Callable]] = {
     "shifts": (_shift_version(), shifts),
     "flips": (_flip_version(), flips),
     "values": (_value_version(), values),
+    "calc": (_calc_version(), calc),
     "detector": (_detector_version(), detector),
     "multilingual": (multicheck.version(), multicheck.signal),
 }

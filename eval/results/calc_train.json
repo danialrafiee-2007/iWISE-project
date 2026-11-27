@@ -1,0 +1,180 @@
+{
+  "answers": 13448,
+  "grounded": 7416,
+  "counts": {
+    "arithmetic:verified:label0": 2,
+    "arithmetic:verified:label1": 2,
+    "arithmetic:wrong:label0": 2,
+    "arithmetic:wrong:label1": 2,
+    "change:verified:label1": 1,
+    "total:verified:label0": 1,
+    "total:verified:label1": 2
+  },
+  "false_alarm_answers": 1,
+  "false_alarm_rate": 0.00013,
+  "within_bar": true,
+  "false_alarms": [
+    {
+      "id": "ragtruth-14386",
+      "sentence": "Therefore, the total interior room dimension would be 144 square feet (main area) minus 152 square feet (surface area of doors and windows), which results in a net area of 48 square feet (144 - 152 = 48).",
+      "stated": "48",
+      "expected": "-8",
+      "detail": "144 - 152 = -8"
+    },
+    {
+      "id": "ragtruth-16406",
+      "sentence": "Therefore, 370 miles = 370 miles x 0.8571 minutes = 317.967 minutes, or 5.3 hours and 5 minutes.",
+      "stated": "317.967",
+      "expected": "317.127",
+      "detail": "370 x 0.8571 = 317.127"
+    }
+  ],
+  "edits": {
+    "edits": 8,
+    "caught": 0.75,
+    "fixed_exactly": 0.625,
+    "examples": [
+      {
+        "edited": "In 2010, at the height of cartel violence, Juarez averaged 8.5 killings per day, while in 2020, there were only 89 killings, a reduction of almost 64%.",
+        "found": [
+          {
+            "kind": "change",
+            "span": [
+              147,
+              149
+            ],
+            "stated": "64",
+            "verified": false,
+            "expected": "90",
+            "detail": "89 to 8.5 is a fall of 90.4%",
+            "evidence": ""
+          }
+        ]
+      },
+      {
+        "edited": "Along with his prison term, Ansari has been ordered to register as a sex offender, and pay fines and restitution totalling over $50170.",
+        "found": [
+          {
+            "kind": "total",
+            "span": [
+              129,
+              134
+            ],
+            "stated": "50170",
+            "verified": false,
+            "expected": "40,450",
+            "detail": "33,750 + 1600 + 100 + 5000 = 40,450",
+            "evidence": "In addition to the prison term, Judge Aenlle-Rocha ordered Ansari to pay a $33,750 fine, $1,600 in restitution, a $100 special assessment, and an additional $5,000 special assessment."
+          }
+        ]
+      },
+      {
+        "edited": "El Torito has an average rating of 2.5 stars, with a total of 21 reviews.",
+        "found": []
+      },
+      {
+        "edited": "Bake the tenderloin at 500°F (EXACTLY 5 1/2 minutes per pound) for a total of 15-12 minutes (Passage 2).",
+        "found": []
+      },
+      {
+        "edited": "For example, if the length is 50 feet and the width is 20 feet, the square footage would be 50 x 20 = 816 square feet.",
+        "found": [
+          {
+            "kind": "arithmetic",
+            "span": [
+              102,
+              105
+            ],
+            "stated": "816",
+            "verified": false,
+            "expected": "1000",
+            "detail": "50 x 20 = 1000",
+            "evidence": ""
+          }
+        ]
+      },
+      {
+        "edited": "If there are two doors and one window, and the surface area of each door and window is 32 square feet, 80 square feet, and 40 square feet respectively, the total surface area of doors and windows would be 152 square feet (32+80+40=103).",
+        "found": [
+          {
+            "kind": "arithmetic",
+            "span": [
+              231,
+              234
+            ],
+            "stated": "103",
+            "verified": false,
+            "expected": "152",
+            "detail": "32 + 80 + 40 = 152",
+            "evidence": ""
+          }
+        ]
+      },
+      {
+        "edited": "For example, if your BMR is 1,800 calories and you are moderately active, your daily calorie needs would be around 1,800 x 1.2 = 2583 calories.",
+        "found": [
+          {
+            "kind": "arithmetic",
+            "span": [
+              129,
+              133
+            ],
+            "stated": "2583",
+            "verified": false,
+            "expected": "2160",
+            "detail": "1,800 x 1.2 = 2160",
+            "evidence": ""
+          }
+        ]
+      },
+      {
+        "edited": "Therefore, 1010 = 8 + 4 + 2 + 1 = 17.",
+        "found": [
+          {
+            "kind": "arithmetic",
+            "span": [
+              34,
+              36
+            ],
+            "stated": "17",
+            "verified": false,
+            "expected": "15",
+            "detail": "8 + 4 + 2 + 1 = 15",
+            "evidence": ""
+          }
+        ]
+      }
+    ]
+  },
+  "cases": {
+    "counts": {
+      "right:cases": 22,
+      "right:false_alarm": 0,
+      "right:verified": 17,
+      "wrong:cases": 15,
+      "wrong:caught": 14,
+      "wrong:fixed_exactly": 14
+    },
+    "misses": [
+      {
+        "case": 14,
+        "kind": "missed",
+        "answer": "Shirt sales rose 50% in June.",
+        "found": [
+          {
+            "kind": "change",
+            "span": [
+              17,
+              19
+            ],
+            "stated": "50",
+            "verified": true,
+            "expected": "",
+            "detail": "200 to 300 is 50.0%",
+            "evidence": "The store sold 300 shirts, 200 hats and 150 scarves in May, and 400 shirts in June."
+          }
+        ]
+      }
+    ]
+  }
+}
