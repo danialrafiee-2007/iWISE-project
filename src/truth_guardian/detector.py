@@ -6,9 +6,17 @@ MiniLM-L6 (22M parameters), is small enough to fine-tune on the laptop CPU. Atta
 kinds (number, entity, negation, swapped roles, added claim); the kinds built from fixed word lists (opposite words,
 quantifiers, hedges) are left out, so the Fool-the-Guardian suite still measures transfer to them. Training saves a
 checkpoint every few hundred steps and resumes from it.
+
+The app's detector (D-228, P1): ModernBERT-base fine-tuned on the same 41,455 examples on a Kaggle GPU (branch
+train/p1-spans), in models/detector/modernbert with the word thresholds fixed on RAGTruth dev (thresholds.json); the
+MiniLM detector above (models/detector/full) when that folder is absent. Its words are used two ways: inside a
+sentence the fusion model flags, to narrow the claim to its exact words (gated threshold), and on their own, in every
+sentence, as suspect words (suspect threshold) shown beside the verdict without changing it. Shown alone they find
+the annotators' words best: cross-fitted span F1 on dev 0.510, against 0.409 inside flagged sentences only.
 """
 
 import hashlib
+import json
 import math
 import random
 from functools import lru_cache
@@ -24,6 +32,7 @@ from truth_guardian.signals import premises
 from truth_guardian.text import split_sentences
 
 SHIPPED = Path(__file__).resolve().parents[2] / "models" / "detector" / "full"
+MODERNBERT = SHIPPED.parent / "modernbert"
 BACKBONE = "sentence-transformers/all-MiniLM-L6-v2"
 BACKBONE_REVISION = REVISIONS[BACKBONE]
 MAX_LENGTH = 256
@@ -116,15 +125,56 @@ def train(data: list[Example], out_dir: Path, epochs: int = 2, batch_size: int =
     return out_dir
 
 
+def active_path(root: Path | None = None) -> Path:
+    """The detector the app uses: ModernBERT when it and its thresholds are there, else the MiniLM detector."""
+    modern, full = (root / "models" / "detector" / "modernbert", root / "models" / "detector" / "full") if root else (MODERNBERT, SHIPPED)
+    return modern if (modern / "model.safetensors").exists() and (modern / "thresholds.json").exists() else full
+
+
+@lru_cache(maxsize=1)
+def thresholds() -> dict:
+    """The active detector's word thresholds: "gated" inside flagged sentences, "suspect" on their own (None: no
+    suspect words, as for the MiniLM detector, which has no thresholds.json)."""
+    path = active_path() / "thresholds.json"
+    if not path.exists():
+        return {"gated": WORD_THRESHOLD, "suspect": None}
+    found = json.loads(path.read_text(encoding="utf-8"))
+    return {"gated": float(found["gated_threshold"]), "suspect": float(found["suspect_threshold"])}
+
+
+def word_threshold() -> float:
+    return thresholds()["gated"]
+
+
+def available() -> bool:
+    """Whether the app has a trained detector, without loading it."""
+    return (active_path() / "model.safetensors").exists()
+
+
 @lru_cache(maxsize=1)
 def shipped() -> "Detector | None":
     """The trained detector the app uses for exact words, if it is present."""
-    return Detector(SHIPPED) if (SHIPPED / "model.safetensors").exists() else None
+    path = active_path()
+    return Detector(path) if (path / "model.safetensors").exists() else None
 
 
 def fingerprint() -> str:
-    path = SHIPPED / "model.safetensors"
+    path = active_path() / "model.safetensors"
     return hashlib.sha256(path.read_bytes()).hexdigest()[:12] if path.exists() else "missing"
+
+
+def suspects(detector_rows: list[dict]) -> list[tuple[int, int, float]]:
+    """The suspect words of an answer: ranges of tokens at or above the suspect threshold in any sentence, each with
+    its highest token probability; none when the active detector has no suspect threshold."""
+    threshold = thresholds()["suspect"]
+    if threshold is None:
+        return []
+    found = []
+    for row in detector_rows:
+        tokens = [tuple(t) for t in row.get("det_tokens", [])]
+        for a, b in merged(tokens, threshold):
+            found.append((a, b, round(max(p for x, y, p in tokens if a <= x and y <= b), 4)))
+    return found
 
 
 def merged(tokens: list[tuple[int, int, float]], threshold: float) -> list[tuple[int, int]]:
@@ -145,7 +195,8 @@ class Detector:
         from transformers import AutoModelForTokenClassification, AutoTokenizer
 
         self.tokenizer = AutoTokenizer.from_pretrained(path)
-        self.model = AutoModelForTokenClassification.from_pretrained(path).eval()
+        # ModernBERT was saved in float16 on the GPU; the CPU computes in float32.
+        self.model = AutoModelForTokenClassification.from_pretrained(path).float().eval()
         self.batch_size = batch_size
 
     def score(self, pairs: list[tuple[str, str]]) -> list[tuple[float, list[tuple[int, int]]]]:

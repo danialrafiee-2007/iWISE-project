@@ -6,7 +6,8 @@
 // (panels.*, verdict.*, status.*, action.*, lane.*, blame.*, dimension.*, stage.* in js/i18n.js).
 // TGReport.render(element, answer, { compact }) fills an element; compact keeps the chat's bubble short. The full view
 // adds the claim map (js/claimmap.js, C1) under the answer (or under both columns when the main one is narrow), and a
-// claim's recomputed calculations (calc.py, D-225).
+// claim's recomputed calculations (calc.py, D-225). The exact-word detector's suspect words (D-228) are underlined in
+// the answer, apart from the claims' colours, which they do not change.
 
 (() => {
   const tr = (key, vars) => (window.TG ? window.TG.t(key, vars) : key);
@@ -21,23 +22,42 @@
   const STAGES = ["lexical", "symbolic", "dense", "hhem", "polarity", "shifts", "score", "claims", "checks", "verdict", "multilingual"];
   const MAP_MIN = 560; // the main column's width below which the claim map goes across both columns, under them
 
-  // The answer with each claim as a coloured, clickable stretch.
-  function answerHTML(text, claims, selected) {
+  // The text from..to with the suspect words in it underlined (D-228: the exact-word detector's words on their own).
+  function withSuspects(text, from, to, words) {
+    let html = "";
+    let at = from;
+    for (const w of words) {
+      const a = Math.max(w.start, at);
+      const b = Math.min(w.end, to);
+      if (b <= a) continue;
+      html += `${esc(text.slice(at, a))}<span class="suspect" title="${esc(tr("html.r.suspectTip", { p: pct(w.probability) }))}">${esc(text.slice(a, b))}</span>`;
+      at = b;
+    }
+    return html + esc(text.slice(at, to));
+  }
+
+  // The answer with each claim as a coloured, clickable stretch, and its suspect words underlined.
+  function answerHTML(text, claims, selected, suspects = []) {
     const spans = claims.map((c, i) => ({ ...c, i })).filter((c) => c.end > c.start).sort((a, b) => a.start - b.start);
+    const words = [...suspects].sort((a, b) => a.start - b.start);
     let html = "";
     let at = 0;
     for (const c of spans) {
       if (c.start < at) continue;
-      html += esc(text.slice(at, c.start));
-      html += `<button type="button" class="claim-mark ${c.status}${c.i === selected ? " on" : ""}" data-claim="${c.i}">${esc(text.slice(c.start, c.end))}</button>`;
+      html += withSuspects(text, at, c.start, words);
+      html += `<button type="button" class="claim-mark ${c.status}${c.i === selected ? " on" : ""}" data-claim="${c.i}">${withSuspects(text, c.start, c.end, words)}</button>`;
       at = c.end;
     }
-    return html + esc(text.slice(at));
+    return html + withSuspects(text, at, text.length, words);
   }
 
-  function legend() {
-    return `<div class="legend-row">${["supported", "contradicted", "unsupported", "insufficient_evidence", "contested"].map((s) => `<span class="legend-item ${s}"><span class="legend-dot"></span>${esc(label("status", s))}</span>`).join("")}</div>`;
+  function legend(suspects = []) {
+    const key = suspects.length ? `<span class="legend-item suspect-key"><span class="suspect">abc</span>${esc(tr("html.r.suspect"))}</span>` : "";
+    return `<div class="legend-row">${["supported", "contradicted", "unsupported", "insufficient_evidence", "contested"].map((s) => `<span class="legend-item ${s}"><span class="legend-dot"></span>${esc(label("status", s))}</span>`).join("")}${key}</div>`;
   }
+
+  // Under the answer: how many suspect words there are and that they do not change the verdict.
+  const suspectNote = (suspects = []) => (suspects.length ? `<p class="rp-small suspect-note">${esc(tr("html.r.suspectNote", { n: new Intl.NumberFormat(loc()).format(suspects.length) }))}</p>` : "");
 
   function claimHTML(c) {
     if (!c) return "";
@@ -129,11 +149,11 @@
     const draw = () => {
       el.innerHTML = compact
         ? `${verdictHTML(r)}
-           <div class="rp-card"><h4>${esc(tr("analyze.answerTitle"))}</h4>${legend()}<p class="rp-answer">${answerHTML(a.text, r.claims, selected)}</p></div>
+           <div class="rp-card"><h4>${esc(tr("analyze.answerTitle"))}</h4>${legend(r.suspect_words)}<p class="rp-answer">${answerHTML(a.text, r.claims, selected, r.suspect_words)}</p>${suspectNote(r.suspect_words)}</div>
            ${claimHTML(r.claims[selected])}`
         : `<div class="rp-grid">
              <div class="rp-main">
-               <div class="rp-card"><h4>${esc(tr("analyze.answerTitle"))}</h4>${legend()}<p class="rp-answer">${answerHTML(a.text, r.claims, selected)}</p></div>
+               <div class="rp-card"><h4>${esc(tr("analyze.answerTitle"))}</h4>${legend(r.suspect_words)}<p class="rp-answer">${answerHTML(a.text, r.claims, selected, r.suspect_words)}</p>${suspectNote(r.suspect_words)}</div>
                ${mapBelow ? "" : map()}
                ${claimHTML(r.claims[selected])}
                ${(r.warnings || []).map((w) => `<p class="rp-warn">${esc(w)}</p>`).join("")}

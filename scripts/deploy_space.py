@@ -19,6 +19,7 @@ FILES = [
     "Dockerfile", ".dockerignore", "pyproject.toml", "uv.lock",
     "src/**", "scripts/**", "models/fusion/**", "models/tracer/**", "models/profiles/**", "eval/results/**",
     "models/detector/full/*.json", "models/detector/full/model.safetensors",
+    "models/detector/modernbert/*.json", "models/detector/modernbert/model.safetensors",
 ]
 NEVER = ["**/__pycache__/**", "**/*.pyc"]
 
