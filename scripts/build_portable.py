@@ -38,6 +38,7 @@ LEFT_OUT = {
     ".git", ".pytest_cache", ".venv", "data/features", "dist", "eval/predictions", "layers-originals", "runtime/hf/hub/.locks",
     "runtime/browser-profile", "runtime/hf/xet", "runtime/logs", "runtime/npm-cache", "runtime/online", "runtime/python/.temp", "runtime/rag-eval", "web/node_modules",
     "runtime/tmp", "runtime/media-smoke",
+    "data/web/liar",  # this computer's rounds of the Liar (D-227): they stay here, as the person's own documents do
 }
 # The chat's document library: the project's documents go into the package, the person's own never (D-214).
 LIBRARY = "data/web/library/library.sqlite"

@@ -184,6 +184,15 @@ class LanguageReport(_Strict):
     measured: bool = Field(default=True, description="False for a language the multilingual check has no labelled data in")
 
 
+class SuspectWord(_Strict):
+    """Words the exact-word detector marks on its own, in any sentence (D-228); they do not change the verdict."""
+
+    start: int
+    end: int
+    text: str
+    probability: float
+
+
 class Report(_Strict):
     id: str
     verdict: Literal["grounded", "hallucinated", "uncertain"]
@@ -191,6 +200,7 @@ class Report(_Strict):
     response_threshold: float
     sentence_threshold: float
     claims: list[ClaimReport]
+    suspect_words: list[SuspectWord] = Field(default_factory=list)
     agent: AgentReport | None = None
     diagnosis: DiagnosisReport | None = None
     completeness: CompletenessReport | None = None
@@ -281,9 +291,9 @@ def claim_report(
         return ClaimReport(start=sentence.start, end=sentence.end, text=sentence.text, status="supported", risk=risk, evidence=evidence, explanation="the sources support this claim", action="keep", **extras)
     explanation = explain_sentence(row, sentence.start, sentence.end)
     if explanation.spans == [(sentence.start, sentence.end)] and row.get("det_tokens"):
-        from truth_guardian.detector import WORD_THRESHOLD, merged
+        from truth_guardian.detector import merged, word_threshold
 
-        words = merged([tuple(t) for t in row["det_tokens"]], WORD_THRESHOLD)
+        words = merged([tuple(t) for t in row["det_tokens"]], word_threshold())
         explanation = explanation._replace(spans=words or explanation.spans)
     status: Status = _STATUS[explanation.type]
     replacements = [Fix(start=f.start, end=f.end, original=f.original, replacement=f.replacement, confidence=f.confidence) for f in fixes]

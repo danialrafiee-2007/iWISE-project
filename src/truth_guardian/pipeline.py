@@ -24,9 +24,9 @@ from truth_guardian.conformal import Calibration
 from truth_guardian.guardian import Policy, replay
 from truth_guardian.heal import Healing
 from truth_guardian.heal import heal as heal_answer
-from truth_guardian.detector import shipped as shipped_detector
+from truth_guardian.detector import available as detector_available, suspects
 from truth_guardian.overrides import apply_calc, apply_flips, apply_polarity, apply_shifts, apply_values, with_words
-from truth_guardian.report import DomainReport, LanguageReport, Report, agent_report, build_report, completeness_report, verdict, with_diagnosis, with_guarantee, with_triage
+from truth_guardian.report import DomainReport, LanguageReport, Report, SuspectWord, agent_report, build_report, completeness_report, verdict, with_diagnosis, with_guarantee, with_triage
 from truth_guardian.triage import BLOCK_FALSE_ALARM
 from truth_guardian.triage import Policy as TriagePolicy
 from truth_guardian.schema import AgentStep, Document, Meta, Sample
@@ -132,7 +132,7 @@ def analyze(
     overrides = [*(["polarity"] if use_polarity else []), *(["shifts"] if use_shifts else []), *(["flips"] if use_flips else [])]
     overrides += ["values"] if use_values else []
     overrides += ["calc"] if use_calc else []
-    overrides += ["detector"] if use_detector and shipped_detector() is not None else []
+    overrides += ["detector"] if use_detector and detector_available() else []
     signal_fns = signal_fns or {name: SIGNALS[name][1] for name in [*model.signals, *overrides]}
     per_signal = {}
     for name in signal_fns:
@@ -171,6 +171,16 @@ def analyze(
     shares = contributions(sample, model, per_signal, prediction.score, use_polarity, use_shifts)
     progress("verdict")
     report = build_report(sample, sentences, prediction, merged, fixes, model.thresholds, model_version, agent, focus, omissions, found, sides, citation_checks, shares)
+    if "detector" in per_signal:  # the detector's words on their own, beside the verdict (D-228)
+        words = []
+        for a, b, p in suspects(per_signal["detector"]):
+            # ModernBERT's tokens carry the space before them: the word starts after it. A mark without a letter or a
+            # digit (a lone full stop) is left out. On dev both raise the cross-fitted span F1 a little (0.5095 to 0.5114).
+            text = sample.answer[a:b]
+            a, b = a + len(text) - len(text.lstrip()), b - len(text) + len(text.rstrip())
+            if b > a and any(ch.isalnum() for ch in sample.answer[a:b]):
+                words.append(SuspectWord(start=a, end=b, text=sample.answer[a:b], probability=p))
+        report = report.model_copy(update={"suspect_words": words})
     if profile is not None:
         risk = profile.domain_risk(report.risk, domain_features(report.risk, merged))
         report = report.model_copy(update={
