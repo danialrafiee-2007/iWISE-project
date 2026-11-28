@@ -23,6 +23,11 @@ SPLITS = 200
 XDEV = ("qa", "dialogue", "summary")
 
 
+def cached(model, name: str) -> bool:
+    """Whether every signal the model reads is cached for this dataset."""
+    return all((FEATURES / s / f"{name}.jsonl").exists() for s in model.signals)
+
+
 def scored(model, name: str) -> tuple[np.ndarray, np.ndarray, list]:
     """Risks (with the polarity and role-swap overrides), labels and samples of a processed dataset."""
     samples, predictions = cached_predictions(model, ROOT / "data/processed" / f"{name}.jsonl", FEATURES)
@@ -83,6 +88,9 @@ def main() -> None:
     )
     shift = {}
     for name in XDEV:
+        if not cached(model, f"xdev_halueval_{name}"):  # a model's HaluEval signals not computed yet: left out, said so
+            shift[name] = "not computed: no cached HaluEval signals for this model"
+            continue
         x_risks, x_labels, _ = scored(model, f"xdev_halueval_{name}")
         shift[name] = {str(t.alpha): rates(x_risks, x_labels, t) for t in final.pooled}
 
@@ -104,6 +112,9 @@ def main() -> None:
         if key.endswith("/0.1"):
             print(f"  {key:28} miss {m['miss_rate_catch']:.3f}  false alarm {m['false_alarm_rate_alarm']:.3f}")
     for name, by_alpha in shift.items():
+        if isinstance(by_alpha, str):
+            print(f"  HaluEval {name:9} {by_alpha}")
+            continue
         m = by_alpha["0.1"]
         print(f"  HaluEval {name:9} alpha 0.1: miss {m['miss_rate_catch']:.3f}  false alarm {m['false_alarm_rate_alarm']:.3f}")
     print(f"saved {out.relative_to(ROOT).as_posix()} and {saved.relative_to(ROOT).as_posix()}")

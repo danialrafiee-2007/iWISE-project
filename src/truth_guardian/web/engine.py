@@ -61,7 +61,8 @@ class Engine:
         """Load every saved model and calibration, then run one check so later checks are warm."""
         try:
             started = time.perf_counter()
-            self.model, self.manifest = fusion.load(self.root / "models" / "fusion")
+            # The latest fusion model, or the one before it when this computer lacks the P3 model it reads (D-229).
+            self.model, self.manifest = fusion.load(self.root / "models" / "fusion", fusion.usable_version(self.root / "models" / "fusion"))
             self.version = self.manifest["version"]
             folder = self.root / "models" / "fusion" / self.version
             self.calibration = conformal.load(folder, self.version)

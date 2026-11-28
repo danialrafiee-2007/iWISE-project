@@ -85,6 +85,17 @@ def hhem(sample: Sample, sentences: list[Sentence]) -> list[dict]:
     return [{"hhem_consistency": float(v)} for v in (models.hhem_consistency(pairs) if pairs else [])]
 
 
+def p3(sample: Sample, sentences: list[Sentence]) -> list[dict]:
+    """P3's risk that each sentence is not supported by its evidence (models.p3_risk, D-229), on the same evidence HHEM
+    reads; the fusion model reads it beside the other signals."""
+    pairs = list(zip(premises(sample, sentences), (s.text for s in sentences)))
+    return [{"p3_risk": float(v)} for v in (models.p3_risk(pairs) if pairs else [])]
+
+
+# The P3 model this signal was trained into the fusion model with: the Kaggle run that made it (scriptVersionId).
+P3_VERSION = "v1:p3-nli-deberta-v3-base:kaggle-374823165"
+
+
 def polarity(sample: Sample, sentences: list[Sentence]) -> list[dict]:
     from truth_guardian.polarity import check_sample as polarity_check
 
@@ -247,6 +258,7 @@ SIGNALS: dict[str, tuple[str, Callable]] = {
     "nli": (f"v1:{models.NLI_MODEL}:hybrid-top{PREMISE_SENTENCES}", nli),
     "nli_large": (f"v1:{models.NLI_LARGE_MODEL}:hybrid-top{PREMISE_SENTENCES}", nli_large),
     "hhem": (f"v1:{models.HHEM_REVISION[:8]}:hybrid-top{PREMISE_SENTENCES}", hhem),
+    "p3": (P3_VERSION, p3),
     "lettuce": (f"v1:{models.LETTUCE_MODEL}", lettuce),
     "polarity": (f"v2:wordnet3.0:{models.NLI_MODEL}:overlap0.65:ratio2.5:confirm0.8", polarity),
     "shifts": (_shift_version(), shifts),

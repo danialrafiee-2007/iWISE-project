@@ -32,6 +32,10 @@ REVISIONS = {
     HHEM_MODEL: HHEM_REVISION,
 }
 CACHE_SIZE = 50_000
+# P3 (D-229): the NLI model above fine-tuned on a Kaggle GPU into "is this sentence unsupported by its evidence?"
+# (branch train/p3-flips, notebook6a7b606cfa); scored exactly as on Kaggle: the pair cut to 320 tokens from the evidence.
+P3_MODEL = Path(__file__).resolve().parents[2] / "models" / "p3"
+P3_MAX_LENGTH = 320
 HHEM_ONNX = Path(__file__).resolve().parents[2] / "models" / "onnx" / f"hhem-{HHEM_REVISION[:8]}.onnx"
 HHEM_TOKENIZER = HHEM_ONNX.with_name(f"hhem-{HHEM_REVISION[:8]}-tokenizer")
 
@@ -141,6 +145,36 @@ def _hhem_scores(pairs: list[tuple[str, str]]) -> np.ndarray:
         feed = {"input_ids": enc["input_ids"].astype(np.int64), "attention_mask": enc["attention_mask"].astype(np.int64)}
         scores.append(session.run(None, feed)[0][0])
     return np.array(scores, dtype=float)
+
+
+@lru_cache(maxsize=1)
+def _p3():
+    from transformers import AutoModelForSequenceClassification, AutoTokenizer
+
+    return AutoTokenizer.from_pretrained(P3_MODEL), AutoModelForSequenceClassification.from_pretrained(P3_MODEL).float().eval()
+
+
+def p3_available() -> bool:
+    return (P3_MODEL / "model.safetensors").exists()
+
+
+def p3_risk(pairs: list[tuple[str, str]]) -> np.ndarray:
+    """(evidence, sentence) pairs to P3's probability that the sentence is not supported, in [0, 1]."""
+
+    def compute(batch):
+        import torch
+
+        tokenizer, model = _p3()
+        out = []
+        with torch.no_grad():
+            for i in range(0, len(batch), 16):
+                chunk = batch[i : i + 16]
+                enc = tokenizer([p for p, _ in chunk], [h for _, h in chunk], truncation="only_first", max_length=P3_MAX_LENGTH,
+                                padding=True, return_tensors="pt")
+                out += torch.softmax(model(**enc).logits.float(), dim=-1)[:, 1].tolist()
+        return np.array(out, dtype=float)
+
+    return _cached("p3", [tuple(p) for p in pairs], compute)
 
 
 def hhem_consistency(pairs: list[tuple[str, str]]) -> np.ndarray:
