@@ -323,6 +323,12 @@ the locked numbers somewhat less clean than a single one would be, which is why 
   answer as suspect words, which do not change the verdict: dev span F1 0.511, both cross-fitted as above. The locked
   test sets were not reopened for it. It costs about 4.4 seconds per answer on this computer's CPU, against 0.6 for the
   MiniLM detector it replaces (both timed on the same 60 dev answers).
+- **The whole source at once** (D-231, P4): a second ModernBERT-base, trained on a Kaggle GPU to read the whole answer
+  beside the whole sources (up to 4,096 tokens), is the fusion model's sixth signal beside P3, and its words are now the
+  suspect words. RAGTruth dev answer AUROC 0.884 to 0.906 (rebuilt here 0.904), sentence AUROC 0.887 to 0.928,
+  calibration error 0.034 to 0.021, summaries 0.748 to 0.773; suspect-word span F1 0.511 to 0.603. It learned on long
+  sources and reads short ones poorly, so answers over sources under 100 words keep the model before it. About 1.1
+  seconds more per answer.
 - **Overclaims** (D-114): stronger quantifiers and dropped hedges now count as hallucinations when confirmed, with
   settings chosen on train. Fool the Guardian: quantifier edits caught 37% to 57%, hedge edits 20% to 37%; opposite
   words unchanged at 45%.
