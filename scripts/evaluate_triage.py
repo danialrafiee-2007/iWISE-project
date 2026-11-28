@@ -47,6 +47,9 @@ def main() -> None:
     final = triage.fit(risks, labels, manifest["version"], "ragtruth_dev.jsonl")
     shift = {}
     for domain in ("qa", "dialogue", "summary"):
+        if not all((FEATURES / s / f"xdev_halueval_{domain}.jsonl").exists() for s in model.signals):  # not computed yet: said so
+            shift[domain] = "not computed: no cached HaluEval signals for this model"
+            continue
         _, x_risks, x_labels = scored(model, f"xdev_halueval_{domain}")
         shift[domain] = triage.workload(x_risks, x_labels, final)
 
@@ -61,6 +64,9 @@ def main() -> None:
     print("risk-coverage:", coverage, "base rate", round(report["base_rate"], 3))
     print(f"final policy: pass below {final.pass_below:.3f}, block from {final.block_from:.3f}")
     for d, w in shift.items():
+        if isinstance(w, str):
+            print(f"  HaluEval {d}: {w}")
+            continue
         print(f"  HaluEval {d}: pass {w['pass']:.2f} review {w['review']:.2f} block {w['block']:.2f}; among passed {w['hallucinated_among_passed']}; among blocked {w['hallucinated_among_blocked']}; grounded blocked {w['grounded_blocked']}")
     print(f"saved {out.relative_to(ROOT).as_posix()} and {saved.relative_to(ROOT).as_posix()}")
 

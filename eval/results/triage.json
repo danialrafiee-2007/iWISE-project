@@ -1,64 +1,40 @@
 {
-  "model_version": "20261022-082833-ensemble",
+  "model_version": "20261127-212239-ensemble-p3",
   "pass_error": 0.1,
   "block_false_alarm": 0.05,
   "confidence": 0.9,
   "held_out": {
-    "pass": 0.09462301587301589,
-    "review": 0.6818121693121693,
-    "block": 0.2235648148148148,
-    "hallucinated_among_passed": 0.05151782892523104,
-    "hallucinated_among_blocked": 0.8811912855227457,
-    "grounded_blocked": 0.048559611141619816,
-    "hallucinations_caught": 0.9830455486629457,
-    "passed_within_target": 0.9115646258503401,
-    "blocked_within_target": 0.59
+    "pass": 0.13295634920634922,
+    "review": 0.5789153439153439,
+    "block": 0.2881283068783069,
+    "hallucinated_among_passed": 0.058052175520740684,
+    "hallucinated_among_blocked": 0.9068790283575227,
+    "grounded_blocked": 0.048822126342426976,
+    "hallucinations_caught": 0.9765819651879266,
+    "passed_within_target": 0.8723404255319149,
+    "blocked_within_target": 0.58
   },
   "risk_coverage": {
-    "10%": 0.05333333333333334,
-    "20%": 0.06976744186046512,
-    "30%": 0.12195121951219512,
-    "40%": 0.1644518272425249,
-    "50%": 0.20053120849933598,
-    "60%": 0.22812846068660023
+    "10%": 0.04,
+    "20%": 0.07308970099667775,
+    "30%": 0.10421286031042129,
+    "40%": 0.12458471760797342,
+    "50%": 0.15803452855245684,
+    "60%": 0.20376522702104097
   },
   "base_rate": 0.4435590969455511,
   "final_policy": {
-    "model_version": "20261022-082833-ensemble",
+    "model_version": "20261127-212239-ensemble-p3",
     "data": "ragtruth_dev.jsonl",
-    "pass_below": 0.179082261187405,
-    "block_from": 0.705916239496188,
+    "pass_below": 0.14674737806265475,
+    "block_from": 0.6863083008019418,
     "pass_error": 0.1,
     "block_false_alarm": 0.05,
     "confidence": 0.9
   },
   "halueval": {
-    "qa": {
-      "pass": 0.646,
-      "review": 0.19,
-      "block": 0.164,
-      "hallucinated_among_passed": 0.24148606811145512,
-      "hallucinated_among_blocked": 1.0,
-      "grounded_blocked": 0.0,
-      "hallucinations_caught": 0.688
-    },
-    "dialogue": {
-      "pass": 0.06,
-      "review": 0.312,
-      "block": 0.628,
-      "hallucinated_among_passed": 0.1,
-      "hallucinated_among_blocked": 0.6114649681528662,
-      "grounded_blocked": 0.488,
-      "hallucinations_caught": 0.988
-    },
-    "summary": {
-      "pass": 0.378,
-      "review": 0.516,
-      "block": 0.106,
-      "hallucinated_among_passed": 0.30158730158730157,
-      "hallucinated_among_blocked": 0.5660377358490566,
-      "grounded_blocked": 0.092,
-      "hallucinations_caught": 0.772
-    }
+    "qa": "not computed: no cached HaluEval signals for this model",
+    "dialogue": "not computed: no cached HaluEval signals for this model",
+    "summary": "not computed: no cached HaluEval signals for this model"
   }
 }
