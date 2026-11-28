@@ -13,7 +13,7 @@ so any question, sources and answer can be checked.
 
 from collections.abc import Callable
 
-from truth_guardian import calc, citations, completeness, conflicts, diagnosis, models, multicheck, persian, shortanswer, values
+from truth_guardian import calc, citations, completeness, conflicts, diagnosis, errortype, models, multicheck, persian, shortanswer, values
 from truth_guardian.card import build_card
 from truth_guardian.claims import localize
 from truth_guardian.correct import suggest
@@ -112,6 +112,7 @@ def analyze(
     use_values: bool = True,
     use_calc: bool = True,
     use_short: bool = True,
+    use_kind: bool = True,
     use_detector: bool = True,
     classify=None,
     calibration: Calibration | None = None,
@@ -162,6 +163,11 @@ def analyze(
     progress("claims")
     merged = [{k: v for name in per_signal for k, v in per_signal[name][i].items()} for i in range(len(sentences))]
     flagged = {(s.start, s.end) for s in prediction.sentences if s.score >= model.thresholds["sentence"]}
+    if use_kind and flagged and errortype.available() and errortype.suits(sample):  # the kind of error of each flagged claim (D-233, P7)
+        rows_of = {(s.start, s.end): row for s, row in zip(sentences, merged)}
+        spans = [(s.start, s.end) for s in sentences if (s.start, s.end) in flagged]
+        for span, probabilities in zip(spans, errortype.kinds(sample, spans)):
+            rows_of[span]["p7_kind"] = probabilities
     fixes = [calc.fixes(row) + values.fixes(row) + suggest(sample, s) if (s.start, s.end) in flagged else [] for s, row in zip(sentences, merged)]
     premise_for = lambda text: premises(sample, [Sentence(0, len(text), text)])[0]
     focus = [localize(s, row, premise_for, consistency) if (s.start, s.end) in flagged else [] for s, row in zip(sentences, merged)]

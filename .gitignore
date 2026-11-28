@@ -53,6 +53,8 @@ models/p3/
 models/p4/
 # The P6 short-answer check (D-232), 558 MB: in the ready-made package, like P3 and P4
 models/p6/
+# The P7 kind-of-error check (D-233), 299 MB: in the ready-made package, like P3, P4 and P6
+models/p7/
 # data/web holds this computer's library and caches; the project's learned examples (D-222) are kept in git.
 data/web/*
 !data/web/learned_seed.json
