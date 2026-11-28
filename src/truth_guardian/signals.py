@@ -96,6 +96,54 @@ def p3(sample: Sample, sentences: list[Sentence]) -> list[dict]:
 P3_VERSION = "v1:p3-nli-deberta-v3-base:kaggle-374823165"
 
 
+def p4_premise(sample: Sample) -> str:
+    """What P4 reads the answer beside, as it was trained (training/p4-summaries/p4_data.py): the question, a line
+    break, then every source one per line."""
+    question = (sample.question or "").strip()
+    documents = "\n".join(d.text for d in sample.documents if d.source != "question")
+    return f"{question}\n{documents}" if question else documents
+
+
+def p4(sample: Sample, sentences: list[Sentence]) -> list[dict]:
+    """P4's risk for each sentence (D-231): the highest probability of its tokens, read once for the whole answer beside
+    the whole sources (models.p4_tokens); its tokens are kept for the suspect words (p4_words)."""
+    if not sentences:
+        return []
+    tokens = models.p4_tokens(p4_premise(sample), sample.answer)
+    rows = []
+    for s in sentences:
+        mine = [[a, b, p] for a, b, p in tokens if a < s.end and s.start < b]
+        rows.append({"p4_risk": max((p for *_, p in mine), default=0.0), "p4_tokens": mine})
+    return rows
+
+
+# The P4 run this signal was trained into the fusion model with (its out-of-fold scores on train, the full model's on dev).
+P4_VERSION = "v1:p4-modernbert-long-4096:kaggle-notebook11fcb1a9f7"
+# P4 learned on RAGTruth, whose sources are 76 words and more (every dev one 113 and more); on shorter ones it reads
+# poorly (one-sentence sources: right answers marked; HaluEval QA, sources about 70 words: answer AUROC 0.674 alone), so
+# the app reads answers over shorter sources with the model before P4 (web/engine.py).
+P4_MIN_WORDS = 100
+
+
+def p4_suits(sample: Sample) -> bool:
+    """Whether the sources (with the question) are long enough for P4, as it was trained and measured."""
+    return len(p4_premise(sample).split()) >= P4_MIN_WORDS
+
+
+# P4's word line for the suspect words: chosen on each half of RAGTruth dev's source groups on Kaggle (0.4 and 0.3) and
+# measured on the other (span F1 0.576 and 0.618, cross-fitted 0.597); the app uses their mean.
+P4_WORD_LINE = 0.35
+
+
+def p4_words(rows: list[dict]) -> list[tuple[int, int, float]]:
+    """The answer's suspect words by P4: ranges of tokens at or above its word line, each with its highest probability.
+    A token across two sentences is counted once."""
+    from truth_guardian.detector import merged
+
+    tokens = sorted({tuple(t) for row in rows for t in row.get("p4_tokens", [])})
+    return [(a, b, round(max(p for x, y, p in tokens if a <= x and y <= b), 4)) for a, b in merged(tokens, P4_WORD_LINE)]
+
+
 def polarity(sample: Sample, sentences: list[Sentence]) -> list[dict]:
     from truth_guardian.polarity import check_sample as polarity_check
 
@@ -259,6 +307,7 @@ SIGNALS: dict[str, tuple[str, Callable]] = {
     "nli_large": (f"v1:{models.NLI_LARGE_MODEL}:hybrid-top{PREMISE_SENTENCES}", nli_large),
     "hhem": (f"v1:{models.HHEM_REVISION[:8]}:hybrid-top{PREMISE_SENTENCES}", hhem),
     "p3": (P3_VERSION, p3),
+    "p4": (P4_VERSION, p4),
     "lettuce": (f"v1:{models.LETTUCE_MODEL}", lettuce),
     "polarity": (f"v2:wordnet3.0:{models.NLI_MODEL}:overlap0.65:ratio2.5:confirm0.8", polarity),
     "shifts": (_shift_version(), shifts),

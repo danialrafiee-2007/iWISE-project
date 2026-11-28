@@ -11,7 +11,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from truth_guardian import adapt, conformal, fusion, language, persian, triage
+from truth_guardian import adapt, conformal, fusion, language, models, persian, triage
 from truth_guardian.heal import Healing
 from truth_guardian.heal import heal as heal_answer
 from truth_guardian.media import models_dir, multilingual
@@ -20,6 +20,7 @@ from truth_guardian.perturb import KINDS, entity_pool, perturb
 from truth_guardian.pipeline import analyze, analyze_multilingual, analyze_persian, make_sample
 from truth_guardian.report import LanguageReport, Report
 from truth_guardian.schema import Sample, read_jsonl
+from truth_guardian.signals import p4_suits
 
 ROOT = Path(__file__).resolve().parents[3]
 WARM_UP = make_sample(
@@ -67,12 +68,22 @@ class Engine:
         """Load every saved model and calibration, then run one check so later checks are warm."""
         try:
             started = time.perf_counter()
-            # The latest fusion model, or the one before it when this computer lacks the P3 model it reads (D-229).
-            self.model, self.manifest = fusion.load(self.root / "models" / "fusion", fusion.usable_version(self.root / "models" / "fusion"))
+            # The latest fusion model, or an earlier one when this computer lacks the P3 or P4 model it reads (D-229, D-231).
+            fusion_dir = self.root / "models" / "fusion"
+            self.model, self.manifest = fusion.load(fusion_dir, fusion.usable_version(fusion_dir))
             self.version = self.manifest["version"]
-            folder = self.root / "models" / "fusion" / self.version
+            folder = fusion_dir / self.version
             self.calibration = conformal.load(folder, self.version)
             self.triage = triage.load(folder, self.version)
+            # P4 reads short sources poorly (D-231): answers over sources under P4_MIN_WORDS words get the newest model
+            # without P4, with its own guarantee and triage, as before P4.
+            self.short = None
+            short = fusion.usable_version(fusion_dir, avoid=("p4",)) if "p4" in self.manifest["signals"] else None
+            if short:
+                model, manifest = fusion.load(fusion_dir, short)
+                self.short = {"model": model, "version": manifest["version"], "calibration": conformal.load(fusion_dir / short, short),
+                              "triage": triage.load(fusion_dir / short, short)}
+                models._p4()  # loaded now, so the first long answer is not slower
             self.tracer, self.tracer_manifest = fusion.load(self.root / "models" / "tracer")
             self.profiles = {
                 p.name: p for p in (adapt.load(path, self.version) for path in sorted((self.root / "models" / "profiles").glob("*.json"))) if p is not None
@@ -108,6 +119,7 @@ class Engine:
             "tracer_version": self.tracer_manifest["version"] if ready else None,
             "multilingual_version": self.multilingual_manifest["version"] if ready and self.multilingual_manifest else None,
             "persian_version": persian.version() if ready and getattr(self, "persian", False) else None,
+            "short_sources_model_version": self.short["version"] if ready and getattr(self, "short", None) else None,
             "profiles": sorted(self.profiles) if ready else [],
         }
 
@@ -123,13 +135,22 @@ class Engine:
             raise NotChecked(found._replace(check=None, why_not="language"), "language")
         return found
 
-    def _options(self, profile: str | None, policy: str) -> dict:
-        options = {"model_version": self.version, "tracer": self.tracer, "guardian_policy": policy}
+    def _english(self, sample: Sample) -> dict:
+        """The English engine's fusion model for this answer, its version, guarantee and triage: the newest, or the one
+        before P4 when the sources are too short for P4 (D-231)."""
+        short = getattr(self, "short", None)
+        if short and not p4_suits(sample):
+            return short
+        return {"model": self.model, "version": self.version, "calibration": self.calibration, "triage": self.triage}
+
+    def _options(self, profile: str | None, policy: str, sample: Sample | None = None) -> dict:
+        chosen = self._english(sample) if sample is not None else {"version": self.version, "calibration": self.calibration, "triage": self.triage}
+        options = {"model_version": chosen["version"], "tracer": self.tracer, "guardian_policy": policy}
         if profile:
             if profile not in self.profiles:
                 raise KeyError(f"unknown domain profile {profile!r}")
             return {**options, "profile": self.profiles[profile]}
-        return {**options, "calibration": self.calibration, "triage_policy": self.triage}
+        return {**options, "calibration": chosen["calibration"], "triage_policy": chosen["triage"]}
 
     def analyze(
         self, sample: Sample, profile: str | None = None, policy: str = "strict", progress: Callable[[str], None] | None = None,
@@ -145,7 +166,7 @@ class Engine:
                 return analyze_multilingual(sample, self.multilingual, report, self.multilingual_manifest["version"], progress)
             if found.check == "persian":
                 return analyze_persian(sample, report.model_copy(update={"measured": True}), progress)
-            checked = analyze(sample, self.model, progress=progress, **self._options(profile, policy))
+            checked = analyze(sample, self._english(sample)["model"], progress=progress, **self._options(profile, policy, sample))
             return checked.model_copy(update={"language": report.model_copy(update={"measured": True})})
 
     def heal(
@@ -163,13 +184,13 @@ class Engine:
                 return analyze_multilingual(s, self.multilingual, report, self.multilingual_manifest["version"])
             if found.check == "persian":
                 return analyze_persian(s, report)
-            return analyze(s, self.model, **options).model_copy(update={"language": report})
+            return analyze(s, self._english(s)["model"], **self._options(profile, "strict", s)).model_copy(update={"language": report})
 
         with self._lock:
             _proceed(cancelled)
             found = self.route(sample, hint)
             report = LanguageReport(check=found.check, answer=found.answer, sources=found.sources, guessed=found.guessed, measured=found.answer in MEASURED or found.check == "persian")
-            options = self._options(profile, "strict")
+            self._options(profile, "strict")  # an unknown profile is refused before any check
             return heal_answer(sample, check)
 
     def edit(self, sample: Sample, kind: str, seed: int, pool_from: list[Sample]) -> Sample | None:

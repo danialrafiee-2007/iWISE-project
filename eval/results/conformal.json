@@ -1,218 +1,218 @@
 {
-  "model_version": "20261127-212239-ensemble-p3",
+  "model_version": "20261128-094628-ensemble-p3-p4",
   "splits": 200,
   "pooled": {
     "0.05": {
-      "miss_rate_catch": 0.05101921239026323,
-      "false_alarm_rate_catch": 0.6050263592814261,
-      "false_alarm_rate_alarm": 0.04856748131630801,
-      "miss_rate_alarm": 0.41198863739097746,
-      "miss_rate_catch_p90": 0.07501533342855461,
-      "miss_rate_catch_within_alpha": 0.52,
-      "false_alarm_rate_alarm_p90": 0.07095703807195249,
-      "false_alarm_rate_alarm_within_alpha": 0.595
+      "miss_rate_catch": 0.05169349959732849,
+      "false_alarm_rate_catch": 0.583855109890699,
+      "false_alarm_rate_alarm": 0.04955006893803475,
+      "miss_rate_alarm": 0.33777936435166495,
+      "miss_rate_catch_p90": 0.08410590823381521,
+      "miss_rate_catch_within_alpha": 0.555,
+      "false_alarm_rate_alarm_p90": 0.06963296340815699,
+      "false_alarm_rate_alarm_within_alpha": 0.54
     },
     "0.1": {
-      "miss_rate_catch": 0.10366821765264923,
-      "false_alarm_rate_catch": 0.40971011244073324,
-      "false_alarm_rate_alarm": 0.09780621905541662,
-      "miss_rate_alarm": 0.3275300790123473,
-      "miss_rate_catch_p90": 0.14042353151862463,
-      "miss_rate_catch_within_alpha": 0.485,
-      "false_alarm_rate_alarm_p90": 0.12628711051527666,
-      "false_alarm_rate_alarm_within_alpha": 0.55
+      "miss_rate_catch": 0.10011408152900177,
+      "false_alarm_rate_catch": 0.3586589066463861,
+      "false_alarm_rate_alarm": 0.09846282550373892,
+      "miss_rate_alarm": 0.2604056504998951,
+      "miss_rate_catch_p90": 0.1409235337014272,
+      "miss_rate_catch_within_alpha": 0.535,
+      "false_alarm_rate_alarm_p90": 0.12628536500174642,
+      "false_alarm_rate_alarm_within_alpha": 0.535
     },
     "0.2": {
-      "miss_rate_catch": 0.20371041901303258,
-      "false_alarm_rate_catch": 0.2051419458359521,
-      "false_alarm_rate_alarm": 0.19926345007527962,
-      "miss_rate_alarm": 0.20391468558844622,
-      "miss_rate_catch_p90": 0.2555098706603131,
-      "miss_rate_catch_within_alpha": 0.48,
-      "false_alarm_rate_alarm_p90": 0.23921739130434783,
-      "false_alarm_rate_alarm_within_alpha": 0.515
+      "miss_rate_catch": 0.20496506934693365,
+      "false_alarm_rate_catch": 0.14632566787981005,
+      "false_alarm_rate_alarm": 0.2020600604174922,
+      "miss_rate_alarm": 0.16087527539830251,
+      "miss_rate_catch_p90": 0.25393207393263006,
+      "miss_rate_catch_within_alpha": 0.465,
+      "false_alarm_rate_alarm_p90": 0.240009324009324,
+      "false_alarm_rate_alarm_within_alpha": 0.49
     }
   },
   "by_task": {
     "data2text/per_task/0.05": {
-      "miss_rate_catch": 0.046435398920072576,
-      "false_alarm_rate_catch": 0.3925799164780277,
-      "false_alarm_rate_alarm": 0.044992066008913804,
-      "miss_rate_alarm": 0.3540255349085581,
-      "miss_rate_catch_p90": 0.08008080808080807,
-      "miss_rate_catch_within_alpha": 0.645,
-      "false_alarm_rate_alarm_p90": 0.08557926829268292,
-      "false_alarm_rate_alarm_within_alpha": 0.605
+      "miss_rate_catch": 0.04878228534361649,
+      "false_alarm_rate_catch": 0.2571105615245275,
+      "false_alarm_rate_alarm": 0.04337856335473655,
+      "miss_rate_alarm": 0.3223589378144552,
+      "miss_rate_catch_p90": 0.07746408619313647,
+      "miss_rate_catch_within_alpha": 0.595,
+      "false_alarm_rate_alarm_p90": 0.09650308551278283,
+      "false_alarm_rate_alarm_within_alpha": 0.645
     },
     "data2text/per_task/0.1": {
-      "miss_rate_catch": 0.09719338934148297,
-      "false_alarm_rate_catch": 0.2018327819533647,
-      "false_alarm_rate_alarm": 0.09130887365355626,
-      "miss_rate_alarm": 0.20387493372372362,
-      "miss_rate_catch_p90": 0.14371631736526946,
-      "miss_rate_catch_within_alpha": 0.565,
-      "false_alarm_rate_alarm_p90": 0.14634146341463414,
-      "false_alarm_rate_alarm_within_alpha": 0.635
+      "miss_rate_catch": 0.09955145850835669,
+      "false_alarm_rate_catch": 0.14825972551803382,
+      "false_alarm_rate_alarm": 0.0898440555804152,
+      "miss_rate_alarm": 0.13465007999490627,
+      "miss_rate_catch_p90": 0.14215456674473068,
+      "miss_rate_catch_within_alpha": 0.555,
+      "false_alarm_rate_alarm_p90": 0.1579589216944801,
+      "false_alarm_rate_alarm_within_alpha": 0.63
     },
     "data2text/per_task/0.2": {
-      "miss_rate_catch": 0.19828738619679598,
-      "false_alarm_rate_catch": 0.093262080422843,
-      "false_alarm_rate_alarm": 0.19400920818086526,
-      "miss_rate_alarm": 0.10972638462261458,
-      "miss_rate_catch_p90": 0.2501282051282051,
-      "miss_rate_catch_within_alpha": 0.55,
-      "false_alarm_rate_alarm_p90": 0.27496359062624126,
-      "false_alarm_rate_alarm_within_alpha": 0.585
+      "miss_rate_catch": 0.1973670421685471,
+      "false_alarm_rate_catch": 0.047070925407339564,
+      "false_alarm_rate_alarm": 0.19686688801738042,
+      "miss_rate_alarm": 0.07381799024693475,
+      "miss_rate_catch_p90": 0.25015337423312883,
+      "miss_rate_catch_within_alpha": 0.59,
+      "false_alarm_rate_alarm_p90": 0.274838954149299,
+      "false_alarm_rate_alarm_within_alpha": 0.52
     },
     "data2text/pooled/0.05": {
-      "miss_rate_catch": 0.0,
-      "false_alarm_rate_catch": 0.9704053540742964,
-      "false_alarm_rate_alarm": 0.10198209083198777,
-      "miss_rate_alarm": 0.1886109239131772,
-      "miss_rate_catch_p90": 0.0,
+      "miss_rate_catch": 0.0030114128127383968,
+      "false_alarm_rate_catch": 0.8475810346975436,
+      "false_alarm_rate_alarm": 0.0825580227548863,
+      "miss_rate_alarm": 0.13848618860056802,
+      "miss_rate_catch_p90": 0.011192229558151344,
       "miss_rate_catch_within_alpha": 1.0,
-      "false_alarm_rate_alarm_p90": 0.15475967331637436,
-      "false_alarm_rate_alarm_within_alpha": 0.085
+      "false_alarm_rate_alarm_p90": 0.12658380112269446,
+      "false_alarm_rate_alarm_within_alpha": 0.195
     },
     "data2text/pooled/0.1": {
-      "miss_rate_catch": 0.00716191839587173,
-      "false_alarm_rate_catch": 0.7145932471882258,
-      "false_alarm_rate_alarm": 0.18517695322855998,
-      "miss_rate_alarm": 0.11733032593781914,
-      "miss_rate_catch_p90": 0.013368822820409791,
+      "miss_rate_catch": 0.017493896972349036,
+      "false_alarm_rate_catch": 0.48057665624498597,
+      "false_alarm_rate_alarm": 0.16984219368207712,
+      "miss_rate_alarm": 0.08770116756451538,
+      "miss_rate_catch_p90": 0.02844174503657262,
       "miss_rate_catch_within_alpha": 1.0,
-      "false_alarm_rate_alarm_p90": 0.22795485740430074,
-      "false_alarm_rate_alarm_within_alpha": 0.005
+      "false_alarm_rate_alarm_p90": 0.21885302197802198,
+      "false_alarm_rate_alarm_within_alpha": 0.02
     },
     "data2text/pooled/0.2": {
-      "miss_rate_catch": 0.04524536150658839,
-      "false_alarm_rate_catch": 0.3874608078308542,
-      "false_alarm_rate_alarm": 0.37992207107192527,
-      "miss_rate_alarm": 0.045949532456190184,
-      "miss_rate_catch_p90": 0.0652745995423341,
+      "miss_rate_catch": 0.059715022500612065,
+      "false_alarm_rate_catch": 0.2254786169161109,
+      "false_alarm_rate_alarm": 0.2813999990701826,
+      "miss_rate_alarm": 0.0400813409883122,
+      "miss_rate_catch_p90": 0.08235940530058176,
       "miss_rate_catch_within_alpha": 1.0,
-      "false_alarm_rate_alarm_p90": 0.4831831090258057,
-      "false_alarm_rate_alarm_within_alpha": 0.005
+      "false_alarm_rate_alarm_p90": 0.3292960088691796,
+      "false_alarm_rate_alarm_within_alpha": 0.01
     },
     "qa/per_task/0.05": {
-      "miss_rate_catch": 0.04905094361965251,
-      "false_alarm_rate_catch": 0.5437350209231983,
-      "false_alarm_rate_alarm": 0.047456155828928794,
-      "miss_rate_alarm": 0.5110079465369354,
-      "miss_rate_catch_p90": 0.10123850868232889,
-      "miss_rate_catch_within_alpha": 0.625,
-      "false_alarm_rate_alarm_p90": 0.08341121495327102,
-      "false_alarm_rate_alarm_within_alpha": 0.6
+      "miss_rate_catch": 0.05379305185595559,
+      "false_alarm_rate_catch": 0.5426464988054885,
+      "false_alarm_rate_alarm": 0.04682160164473141,
+      "miss_rate_alarm": 0.4776918547090723,
+      "miss_rate_catch_p90": 0.13485247629083244,
+      "miss_rate_catch_within_alpha": 0.615,
+      "false_alarm_rate_alarm_p90": 0.08198966988547046,
+      "false_alarm_rate_alarm_within_alpha": 0.635
     },
     "qa/per_task/0.1": {
-      "miss_rate_catch": 0.0997081182013395,
-      "false_alarm_rate_catch": 0.3972825529672194,
-      "false_alarm_rate_alarm": 0.09615097623626945,
-      "miss_rate_alarm": 0.4003625437134916,
-      "miss_rate_catch_p90": 0.1585920177383592,
-      "miss_rate_catch_within_alpha": 0.545,
-      "false_alarm_rate_alarm_p90": 0.1411242603550296,
-      "false_alarm_rate_alarm_within_alpha": 0.6
+      "miss_rate_catch": 0.105199421363623,
+      "false_alarm_rate_catch": 0.3581787434614132,
+      "false_alarm_rate_alarm": 0.09702318162653097,
+      "miss_rate_alarm": 0.3119755624881341,
+      "miss_rate_catch_p90": 0.18280881195908733,
+      "miss_rate_catch_within_alpha": 0.515,
+      "false_alarm_rate_alarm_p90": 0.1477932551319648,
+      "false_alarm_rate_alarm_within_alpha": 0.61
     },
     "qa/per_task/0.2": {
-      "miss_rate_catch": 0.20668646179578454,
-      "false_alarm_rate_catch": 0.2296425002251258,
-      "false_alarm_rate_alarm": 0.1969995427685786,
-      "miss_rate_alarm": 0.23561078804872662,
-      "miss_rate_catch_p90": 0.293048128342246,
-      "miss_rate_catch_within_alpha": 0.5,
-      "false_alarm_rate_alarm_p90": 0.2504237288135593,
-      "false_alarm_rate_alarm_within_alpha": 0.55
+      "miss_rate_catch": 0.2057742057560818,
+      "false_alarm_rate_catch": 0.17496400506556398,
+      "false_alarm_rate_alarm": 0.19632163076997253,
+      "miss_rate_alarm": 0.18441045424443517,
+      "miss_rate_catch_p90": 0.31758807588075877,
+      "miss_rate_catch_within_alpha": 0.49,
+      "false_alarm_rate_alarm_p90": 0.25709690807221414,
+      "false_alarm_rate_alarm_within_alpha": 0.53
     },
     "qa/pooled/0.05": {
-      "miss_rate_catch": 0.0954196914924465,
-      "false_alarm_rate_catch": 0.40404219675289155,
-      "false_alarm_rate_alarm": 0.03461439887393849,
-      "miss_rate_alarm": 0.5553661423659997,
-      "miss_rate_catch_p90": 0.14740430622009568,
-      "miss_rate_catch_within_alpha": 0.105,
-      "false_alarm_rate_alarm_p90": 0.05390873982977765,
-      "false_alarm_rate_alarm_within_alpha": 0.84
+      "miss_rate_catch": 0.08373644085615414,
+      "false_alarm_rate_catch": 0.40398123581456874,
+      "false_alarm_rate_alarm": 0.04860890546455013,
+      "miss_rate_alarm": 0.44965907079562956,
+      "miss_rate_catch_p90": 0.1458841463414634,
+      "miss_rate_catch_within_alpha": 0.245,
+      "false_alarm_rate_alarm_p90": 0.06783513097072419,
+      "false_alarm_rate_alarm_within_alpha": 0.575
     },
     "qa/pooled/0.1": {
-      "miss_rate_catch": 0.1755946542847422,
-      "false_alarm_rate_catch": 0.26167901081389133,
-      "false_alarm_rate_alarm": 0.06570030465683387,
-      "miss_rate_alarm": 0.4541367992277667,
-      "miss_rate_catch_p90": 0.2387310606060606,
-      "miss_rate_catch_within_alpha": 0.035,
-      "false_alarm_rate_alarm_p90": 0.09792719919110213,
-      "false_alarm_rate_alarm_within_alpha": 0.915
+      "miss_rate_catch": 0.13788671938941427,
+      "false_alarm_rate_catch": 0.2669437142434962,
+      "false_alarm_rate_alarm": 0.08023668713196085,
+      "miss_rate_alarm": 0.33983667106715926,
+      "miss_rate_catch_p90": 0.20268664427796435,
+      "miss_rate_catch_within_alpha": 0.27,
+      "false_alarm_rate_alarm_p90": 0.11236619905591383,
+      "false_alarm_rate_alarm_within_alpha": 0.815
     },
     "qa/pooled/0.2": {
-      "miss_rate_catch": 0.2977890899026106,
-      "false_alarm_rate_catch": 0.13881610596085867,
-      "false_alarm_rate_alarm": 0.13695460383005806,
-      "miss_rate_alarm": 0.2964909937693035,
-      "miss_rate_catch_p90": 0.3638318670576735,
-      "miss_rate_catch_within_alpha": 0.03,
-      "false_alarm_rate_alarm_p90": 0.16891891891891891,
-      "false_alarm_rate_alarm_within_alpha": 0.995
+      "miss_rate_catch": 0.2577719112112728,
+      "false_alarm_rate_catch": 0.12397900976778557,
+      "false_alarm_rate_alarm": 0.16415566039153673,
+      "miss_rate_alarm": 0.20546848019615918,
+      "miss_rate_catch_p90": 0.3418054630246502,
+      "miss_rate_catch_within_alpha": 0.215,
+      "false_alarm_rate_alarm_p90": 0.19709057263287758,
+      "false_alarm_rate_alarm_within_alpha": 0.92
     },
     "summary/per_task/0.05": {
-      "miss_rate_catch": 0.03972786674535807,
-      "false_alarm_rate_catch": 0.8129911255317758,
-      "false_alarm_rate_alarm": 0.04892016325904809,
-      "miss_rate_alarm": 0.766081516525841,
-      "miss_rate_catch_p90": 0.08006451612903226,
-      "miss_rate_catch_within_alpha": 0.69,
-      "false_alarm_rate_alarm_p90": 0.08033204825270489,
-      "false_alarm_rate_alarm_within_alpha": 0.555
+      "miss_rate_catch": 0.043726387765807166,
+      "false_alarm_rate_catch": 0.8119240525144241,
+      "false_alarm_rate_alarm": 0.05048536743645315,
+      "miss_rate_alarm": 0.6717965725232983,
+      "miss_rate_catch_p90": 0.09165424739195227,
+      "miss_rate_catch_within_alpha": 0.665,
+      "false_alarm_rate_alarm_p90": 0.07147525676937441,
+      "false_alarm_rate_alarm_within_alpha": 0.56
     },
     "summary/per_task/0.1": {
-      "miss_rate_catch": 0.09276284038945377,
-      "false_alarm_rate_catch": 0.675848590707414,
-      "false_alarm_rate_alarm": 0.09673685169740559,
-      "miss_rate_alarm": 0.691274137095956,
-      "miss_rate_catch_p90": 0.15724789915966383,
-      "miss_rate_catch_within_alpha": 0.595,
-      "false_alarm_rate_alarm_p90": 0.14293313069908814,
-      "false_alarm_rate_alarm_within_alpha": 0.54
+      "miss_rate_catch": 0.09303253195933901,
+      "false_alarm_rate_catch": 0.7069610967190553,
+      "false_alarm_rate_alarm": 0.09950744332772007,
+      "miss_rate_alarm": 0.5617345038236805,
+      "miss_rate_catch_p90": 0.1714732142857143,
+      "miss_rate_catch_within_alpha": 0.62,
+      "false_alarm_rate_alarm_p90": 0.14372487900910508,
+      "false_alarm_rate_alarm_within_alpha": 0.55
     },
     "summary/per_task/0.2": {
-      "miss_rate_catch": 0.18892666065754937,
-      "false_alarm_rate_catch": 0.5052422847812309,
-      "false_alarm_rate_alarm": 0.19987374058900048,
-      "miss_rate_alarm": 0.4503006756971387,
-      "miss_rate_catch_p90": 0.2729907773386034,
-      "miss_rate_catch_within_alpha": 0.575,
-      "false_alarm_rate_alarm_p90": 0.2675500454959054,
-      "false_alarm_rate_alarm_within_alpha": 0.54
+      "miss_rate_catch": 0.19037384864056028,
+      "false_alarm_rate_catch": 0.5202724075262153,
+      "false_alarm_rate_alarm": 0.20552564055527875,
+      "miss_rate_alarm": 0.4051428889623725,
+      "miss_rate_catch_p90": 0.27446650124069477,
+      "miss_rate_catch_within_alpha": 0.535,
+      "false_alarm_rate_alarm_p90": 0.2750240076824584,
+      "false_alarm_rate_alarm_within_alpha": 0.49
     },
     "summary/pooled/0.05": {
-      "miss_rate_catch": 0.12367066345791715,
-      "false_alarm_rate_catch": 0.6176953744842144,
-      "false_alarm_rate_alarm": 0.03515459453506475,
-      "miss_rate_alarm": 0.8047513085727195,
-      "miss_rate_catch_p90": 0.18294400549639298,
-      "miss_rate_catch_within_alpha": 0.04,
-      "false_alarm_rate_alarm_p90": 0.0511509324009324,
-      "false_alarm_rate_alarm_within_alpha": 0.885
+      "miss_rate_catch": 0.13409271374604947,
+      "false_alarm_rate_catch": 0.6270271158967177,
+      "false_alarm_rate_alarm": 0.033672199115057866,
+      "miss_rate_alarm": 0.7088817218927591,
+      "miss_rate_catch_p90": 0.21256147540983605,
+      "miss_rate_catch_within_alpha": 0.05,
+      "false_alarm_rate_alarm_p90": 0.052659426343636864,
+      "false_alarm_rate_alarm_within_alpha": 0.875
     },
     "summary/pooled/0.1": {
-      "miss_rate_catch": 0.2578114970139145,
-      "false_alarm_rate_catch": 0.3998984164174989,
-      "false_alarm_rate_alarm": 0.085061370257066,
-      "miss_rate_alarm": 0.7078395270951731,
-      "miss_rate_catch_p90": 0.3429464285714286,
+      "miss_rate_catch": 0.26232796969521716,
+      "false_alarm_rate_catch": 0.3863919047023118,
+      "false_alarm_rate_alarm": 0.07998579811983558,
+      "miss_rate_alarm": 0.6046056601502886,
+      "miss_rate_catch_p90": 0.33855371032163123,
       "miss_rate_catch_within_alpha": 0.005,
-      "false_alarm_rate_alarm_p90": 0.12025702281901308,
-      "false_alarm_rate_alarm_within_alpha": 0.69
+      "false_alarm_rate_alarm_p90": 0.11641586867305061,
+      "false_alarm_rate_alarm_within_alpha": 0.78
     },
     "summary/pooled/0.2": {
-      "miss_rate_catch": 0.4889985659443113,
-      "false_alarm_rate_catch": 0.17645897319877854,
-      "false_alarm_rate_alarm": 0.16808704586642764,
-      "miss_rate_alarm": 0.4922322382083502,
-      "miss_rate_catch_p90": 0.5972402597402597,
+      "miss_rate_catch": 0.5102919094675437,
+      "false_alarm_rate_catch": 0.1278537667416802,
+      "false_alarm_rate_alarm": 0.1988261315078479,
+      "miss_rate_alarm": 0.4153558113084938,
+      "miss_rate_catch_p90": 0.59375,
       "miss_rate_catch_within_alpha": 0.0,
-      "false_alarm_rate_alarm_p90": 0.20627540398532765,
-      "false_alarm_rate_alarm_within_alpha": 0.845
+      "false_alarm_rate_alarm_p90": 0.2559852835606604,
+      "false_alarm_rate_alarm_within_alpha": 0.53
     }
   },
   "halueval_shift": {
@@ -221,27 +221,27 @@
     "summary": "not computed: no cached HaluEval signals for this model"
   },
   "final_calibration": {
-    "model_version": "20261127-212239-ensemble-p3",
+    "model_version": "20261128-094628-ensemble-p3-p4",
     "data": "ragtruth_dev.jsonl",
     "pooled": [
       {
         "alpha": 0.05,
-        "catch": 0.17023082887783192,
-        "alarm": 0.6863083008019417,
+        "catch": 0.1422527301574567,
+        "alarm": 0.6991944844119937,
         "hallucinated": 668,
         "grounded": 838
       },
       {
         "alpha": 0.1,
-        "catch": 0.2613012637460049,
-        "alarm": 0.5630914762963808,
+        "catch": 0.2192624660266757,
+        "alarm": 0.5531947858274981,
         "hallucinated": 668,
         "grounded": 838
       },
       {
         "alpha": 0.2,
-        "catch": 0.3891282431971824,
-        "alarm": 0.39041188659750564,
+        "catch": 0.41091784961164396,
+        "alarm": 0.3412131623128283,
         "hallucinated": 668,
         "grounded": 838
       }
@@ -250,22 +250,22 @@
       "data2text": [
         {
           "alpha": 0.05,
-          "catch": 0.392883308975744,
-          "alarm": 0.7886770505368712,
+          "catch": 0.3662274215648723,
+          "alarm": 0.8551216660131324,
           "hallucinated": 357,
           "grounded": 171
         },
         {
           "alpha": 0.1,
-          "catch": 0.5275993680031525,
-          "alarm": 0.6909722870880448,
+          "catch": 0.60315314199427,
+          "alarm": 0.6642304088756097,
           "hallucinated": 357,
           "grounded": 171
         },
         {
           "alpha": 0.2,
-          "catch": 0.7028293347897641,
-          "alarm": 0.5302462710226903,
+          "catch": 0.7959279155677543,
+          "alarm": 0.46685179740690513,
           "hallucinated": 357,
           "grounded": 171
         }
@@ -273,22 +273,22 @@
       "qa": [
         {
           "alpha": 0.05,
-          "catch": 0.12103089037595713,
-          "alarm": 0.6130363905184821,
+          "catch": 0.11700848032296446,
+          "alarm": 0.703097978318678,
           "hallucinated": 176,
           "grounded": 328
         },
         {
           "alpha": 0.1,
-          "catch": 0.1803817679263091,
-          "alarm": 0.5162007296986693,
+          "catch": 0.15233789028154693,
+          "alarm": 0.4890626848357883,
           "hallucinated": 176,
           "grounded": 328
         },
         {
           "alpha": 0.2,
-          "catch": 0.2865794611140191,
-          "alarm": 0.3114853468694482,
+          "catch": 0.3221442610958849,
+          "alarm": 0.2801525978936972,
           "hallucinated": 176,
           "grounded": 328
         }
@@ -296,22 +296,22 @@
       "summary": [
         {
           "alpha": 0.05,
-          "catch": 0.10720084007142713,
-          "alarm": 0.637122995091636,
+          "catch": 0.10357478861393407,
+          "alarm": 0.6322814089362165,
           "hallucinated": 135,
           "grounded": 339
         },
         {
           "alpha": 0.1,
-          "catch": 0.1598774870305494,
-          "alarm": 0.5455888847796935,
+          "catch": 0.12720366113740247,
+          "alarm": 0.49582457532299434,
           "hallucinated": 135,
           "grounded": 339
         },
         {
           "alpha": 0.2,
-          "catch": 0.2228008009913977,
-          "alarm": 0.37235848336476995,
+          "catch": 0.18066615886587856,
+          "alarm": 0.3365322585976099,
           "hallucinated": 135,
           "grounded": 339
         }

@@ -1,33 +1,33 @@
 {
-  "model_version": "20261127-212239-ensemble-p3",
+  "model_version": "20261128-094628-ensemble-p3-p4",
   "pass_error": 0.1,
   "block_false_alarm": 0.05,
   "confidence": 0.9,
   "held_out": {
-    "pass": 0.13295634920634922,
-    "review": 0.5789153439153439,
-    "block": 0.2881283068783069,
-    "hallucinated_among_passed": 0.058052175520740684,
-    "hallucinated_among_blocked": 0.9068790283575227,
-    "grounded_blocked": 0.048822126342426976,
-    "hallucinations_caught": 0.9765819651879266,
-    "passed_within_target": 0.8723404255319149,
-    "blocked_within_target": 0.58
+    "pass": 0.12067460317460316,
+    "review": 0.5583531746031746,
+    "block": 0.3209722222222222,
+    "hallucinated_among_passed": 0.059694809922169426,
+    "hallucinated_among_blocked": 0.9156694893655907,
+    "grounded_blocked": 0.04912877103052912,
+    "hallucinations_caught": 0.9744289076456307,
+    "passed_within_target": 0.7261146496815286,
+    "blocked_within_target": 0.55
   },
   "risk_coverage": {
-    "10%": 0.04,
-    "20%": 0.07308970099667775,
-    "30%": 0.10421286031042129,
-    "40%": 0.12458471760797342,
-    "50%": 0.15803452855245684,
-    "60%": 0.20376522702104097
+    "10%": 0.04666666666666667,
+    "20%": 0.06312292358803986,
+    "30%": 0.09977827050997783,
+    "40%": 0.10631229235880399,
+    "50%": 0.12749003984063745,
+    "60%": 0.1760797342192691
   },
   "base_rate": 0.4435590969455511,
   "final_policy": {
-    "model_version": "20261127-212239-ensemble-p3",
+    "model_version": "20261128-094628-ensemble-p3-p4",
     "data": "ragtruth_dev.jsonl",
-    "pass_below": 0.14674737806265475,
-    "block_from": 0.6863083008019418,
+    "pass_below": 0.12263671268912761,
+    "block_from": 0.6991944844119938,
     "pass_error": 0.1,
     "block_false_alarm": 0.05,
     "confidence": 0.9

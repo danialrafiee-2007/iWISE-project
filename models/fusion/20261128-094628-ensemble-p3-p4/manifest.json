@@ -1,0 +1,38 @@
+{
+  "version": "20261128-094628-ensemble-p3-p4",
+  "name": "fusion-ensemble-lexical+symbolic+dense+hhem+p3+p4-nostructure",
+  "created": "2026-11-28T09:46:28+00:00",
+  "commit": "kaggle",
+  "kind": "ensemble",
+  "structure": false,
+  "signals": {
+    "lexical": "v1",
+    "symbolic": "v2",
+    "dense": "v1:sentence-transformers/all-MiniLM-L6-v2",
+    "hhem": "v1:de9a5e6b:hybrid-top5",
+    "p3": "v1:p3-nli-deberta-v3-base:kaggle-374823165",
+    "p4": "v1:p4-modernbert-long-4096:kaggle-notebook11fcb1a9f7"
+  },
+  "train": {
+    "data": "ragtruth_train.jsonl",
+    "oof_sentence_auroc": 0.9219435998153441,
+    "oof_response_auroc": 0.8972519405672443,
+    "samples": 13448,
+    "groups": 2264,
+    "sentences": 109106
+  },
+  "folds": 5,
+  "thresholds": {
+    "response": 0.42260983468909175,
+    "sentence": 0.4841398401897312
+  },
+  "dev": {
+    "data": "ragtruth_dev.jsonl",
+    "n": 1506,
+    "auroc": 0.904254140882912,
+    "f1": 0.8184615384615385,
+    "ece": 0.024773981538812422,
+    "span_f1": 0.4998788913366936
+  },
+  "model_sha256": "0c9ca69ba416440edaf08b640ecb55c38b384673b1860b63fddc730177ca48dd"
+}
