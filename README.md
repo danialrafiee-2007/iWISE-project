@@ -334,6 +334,9 @@ the locked numbers somewhat less clean than a single one would be, which is why 
   own XQuAD cases AUROC rose from about 0.5 to 0.978 in English and 0.974 to 0.996 in Spanish, Arabic, Russian and
   Chinese (trained on English only); right answers not shown as grounded fell from 75–80% to 5–7%. It decides only when
   the sources hold the answer's words; other answers keep the usual checks.
+- **Kind of error** (D-233, P7): a flagged claim is called a conflict with the sources or baseless, evident or subtle, by a check
+  trained on a Kaggle GPU on RAGTruth's four labels, where no rule proves it. On the sentences the app flags in RAGTruth dev, telling
+  conflicts from other errors went from 0.682 (it never said conflict) to 0.948 accuracy, macro F1 0.405 to 0.940.
 - **Overclaims** (D-114): stronger quantifiers and dropped hedges now count as hallucinations when confirmed, with
   settings chosen on train. Fool the Guardian: quantifier edits caught 37% to 57%, hedge edits 20% to 37%; opposite
   words unchanged at 45%.
