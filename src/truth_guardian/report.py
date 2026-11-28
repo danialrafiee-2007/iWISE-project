@@ -73,6 +73,7 @@ class ClaimReport(_Strict):
     citation: CitationReport | None = None
     contribution: float | None = None
     calculations: list[str] = Field(default_factory=list, description="calculations of the claim recomputed and borne out (calc.py), as formulas")
+    kind: str | None = Field(default=None, description="the kind of error from P7 (errortype.py): evident or subtle conflict, evident or subtle baseless information")
 
 
 class AgentStepReport(_Strict):
@@ -314,6 +315,10 @@ def claim_report(
         action = "verify"
     else:
         action = "remove"
+    if row.get("p7_kind") is not None:
+        from truth_guardian import errortype
+
+        extras["kind"] = errortype.label(row["p7_kind"])
     return ClaimReport(
         start=sentence.start, end=sentence.end, text=sentence.text, status=status, risk=risk,
         type=explanation.type, spans=explanation.spans, evidence=evidence,

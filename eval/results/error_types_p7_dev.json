@@ -1,0 +1,46 @@
+{
+  "fusion_model": "20261128-094628-ensemble-p3-p4",
+  "sentence_line": 0.4841398401897312,
+  "p7": "p7-modernbert-error-type:575a58f74b1f",
+  "answers": 1506,
+  "rules_only": {
+    "sentences": 830,
+    "gold_conflicts": 264,
+    "conflict_vs_other_accuracy": 0.6819,
+    "majority": 0.6819,
+    "macro_f1": 0.4054,
+    "conflicts_called": 0,
+    "confusion": {
+      "contradicted -> numeric_entity_mismatch": 41,
+      "contradicted -> overclaim": 1,
+      "contradicted -> unsupported": 222,
+      "unsupported -> numeric_entity_mismatch": 113,
+      "unsupported -> overclaim": 1,
+      "unsupported -> unsupported": 354,
+      "unsupported -> weak_evidence": 98
+    }
+  },
+  "with_p7": {
+    "sentences": 830,
+    "gold_conflicts": 264,
+    "conflict_vs_other_accuracy": 0.9482,
+    "majority": 0.6819,
+    "macro_f1": 0.9395,
+    "conflicts_called": 251,
+    "confusion": {
+      "contradicted -> contradicted": 236,
+      "contradicted -> overclaim": 1,
+      "contradicted -> unsupported": 27,
+      "unsupported -> contradicted": 15,
+      "unsupported -> overclaim": 1,
+      "unsupported -> unsupported": 452,
+      "unsupported -> weak_evidence": 98
+    }
+  },
+  "p7_labels": {
+    "evident baseless information": 473,
+    "evident conflict": 252,
+    "subtle baseless information": 105
+  },
+  "note": "gold: RAGTruth dev span types on the sentences the app flags; conflict (contradicted) vs any other type"
+}
