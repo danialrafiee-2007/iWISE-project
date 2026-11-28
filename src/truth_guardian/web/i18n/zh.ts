@@ -5,7 +5,7 @@ import type { Messages } from "./index";
 export const zh: Messages = {
   "lang.label": "语言",
   "lang.choose": "选择界面语言",
-  "lang.checkedLanguages": "界面已翻译。回答可用英文核查，阿拉伯文、中文、法文、俄文和西班牙文则由较新的多语言核查处理；不核查波斯文。",
+  "lang.checkedLanguages": "界面已翻译。回答可用英文核查；阿拉伯文、中文、法文、俄文和西班牙文由较新的多语言核查处理；基于波斯文来源的波斯文回答由波斯语核查处理。",
 
   "nav.main": "主菜单",
   "nav.analyze": "核查回答",
@@ -85,6 +85,7 @@ export const zh: Messages = {
   "footer.rights": "© {year} Truth Guardian · iWISE 2026 人工智能挑战赛 4",
   "engine.readyOnline": "模型就绪 · 在线核查已开启",
   "stage.multilingual": "多语言核查",
+  "stage.persian": "波斯语核查",
   "engine.connecting": "正在连接",
   "engine.unreachable": "无法连接服务器",
   "engine.ready": "离线 · 模型已就绪",
@@ -269,7 +270,7 @@ export const zh: Messages = {
   "inputs.checkAnyway": "仍然核查",
   "inputs.checkTitle": "回答对照文件中读到的文字的检查结果",
   "inputs.checkedAnyway": "已应您的要求核查，但无法判断文件的语言：结论很可能有误。",
-  "check.notChecked": "此回答或其某个来源使用{language}，该语言不在核查范围内。Truth Guardian 核查英文、阿拉伯文、中文、法文、俄文和西班牙文。",
+  "check.notChecked": "此回答或其某个来源使用{language}，该语言不在核查范围内。Truth Guardian 核查英文、阿拉伯文、中文、法文、俄文和西班牙文，以及基于波斯文来源的波斯文回答。",
   "check.unknownLanguage": "无法判断此回答的语言，因此未进行核查。",
   "check.notInstalled": "此电脑未安装多语言核查，因此不核查英文以外的回答。",
   "check.multilingual": "已由多语言核查以{language}核查（实验性）：它能识别的错误类型少于英文引擎。",

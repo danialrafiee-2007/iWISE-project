@@ -1,0 +1,26 @@
+{
+  "model": "p2-mdeberta-psiloqa-fa:df8db99586cc",
+  "data": "PsiloQA validation, Persian (CC BY 4.0; wrong words marked by GPT-4o); never trained on",
+  "answers": 164,
+  "with_wrong_words": 152,
+  "answer_auroc": 0.8849,
+  "answer_line": 0.8,
+  "word_line": 0.2,
+  "flagged_with_wrong_words": 0.9276,
+  "flagged_clean": 0.1667,
+  "suspect_words_span_f1": 0.6683,
+  "suspect_words_span_f1_halves": [
+    0.7107,
+    0.6336
+  ],
+  "seconds_per_answer": 1.23,
+  "kaggle": {
+    "notebook": "notebook02d0a8ca10",
+    "scriptVersionId": 374985432,
+    "answer_auroc": 0.886,
+    "span_f1": 0.6698,
+    "start_answer_auroc": 0.7884,
+    "start_span_f1": 0.5649
+  },
+  "note": "the answer line was chosen on this dev (12 clean answers), so the flagged shares are optimistic"
+}
