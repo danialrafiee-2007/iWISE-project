@@ -13,7 +13,7 @@ so any question, sources and answer can be checked.
 
 from collections.abc import Callable
 
-from truth_guardian import calc, citations, completeness, conflicts, diagnosis, models, multicheck, persian, values
+from truth_guardian import calc, citations, completeness, conflicts, diagnosis, models, multicheck, persian, shortanswer, values
 from truth_guardian.card import build_card
 from truth_guardian.claims import localize
 from truth_guardian.correct import suggest
@@ -27,7 +27,7 @@ from truth_guardian.heal import Healing
 from truth_guardian.heal import heal as heal_answer
 from truth_guardian.detector import available as detector_available, merged as merged_tokens, suspects
 from truth_guardian.overrides import apply_calc, apply_flips, apply_polarity, apply_shifts, apply_values, with_words
-from truth_guardian.report import DomainReport, LanguageReport, Report, SuspectWord, agent_report, build_report, completeness_report, verdict, with_diagnosis, with_guarantee, with_triage
+from truth_guardian.report import DomainReport, LanguageReport, Report, ShortAnswerReport, SuspectWord, agent_report, build_report, completeness_report, verdict, with_diagnosis, with_guarantee, with_triage
 from truth_guardian.triage import BLOCK_FALSE_ALARM
 from truth_guardian.triage import Policy as TriagePolicy
 from truth_guardian.schema import AgentStep, Document, Meta, Sample
@@ -111,6 +111,7 @@ def analyze(
     use_flips: bool = True,
     use_values: bool = True,
     use_calc: bool = True,
+    use_short: bool = True,
     use_detector: bool = True,
     classify=None,
     calibration: Calibration | None = None,
@@ -152,6 +153,9 @@ def analyze(
         prediction = apply_values(prediction, per_signal["values"])
     if use_calc and "calc" in per_signal:
         prediction = apply_calc(prediction, per_signal["calc"])
+    short = shortanswer.risk(sample) if use_short and shortanswer.applies(sample) else None
+    if short is not None:  # an answer of a few words with a question: the short-answer check decides (D-232)
+        prediction = shortanswer.apply(prediction, short, model.thresholds)
     if "detector" in per_signal:
         prediction = with_words(prediction, per_signal["detector"])
 
@@ -172,6 +176,8 @@ def analyze(
     shares = contributions(sample, model, per_signal, prediction.score, use_polarity, use_shifts)
     progress("verdict")
     report = build_report(sample, sentences, prediction, merged, fixes, model.thresholds, model_version, agent, focus, omissions, found, sides, citation_checks, shares)
+    if short is not None:
+        report = report.model_copy(update={"short_answer": ShortAnswerReport(probability=round(short, 4), model_version=shortanswer.version())})
     if "p4" in per_signal:  # P4's words over the whole answer, beside the verdict (D-231; cross-fitted span F1 0.597)
         report = report.model_copy(update={"suspect_words": suspect_words(sample.answer, p4_words(per_signal["p4"]))})
     elif "detector" in per_signal:  # the detector's words on their own, beside the verdict (D-228)
@@ -215,6 +221,9 @@ def analyze_multilingual(
     per_signal = {"multilingual": rows}
     progress("score")
     prediction = model.predictions([sample], build_table([sample], {"multilingual": {sample.id: rows}}, model.signals, model.structure))[0]
+    short = shortanswer.risk(sample) if shortanswer.applies(sample) else None
+    if short is not None:  # an answer of a few words with a question: the short-answer check decides (D-232)
+        prediction = shortanswer.apply(prediction, short, model.thresholds)
     progress("claims")
     merged = [{**row, **extra} for row, extra in zip(rows, multicheck.explain(sample, sentences))]
     flagged = {(s.start, s.end) for s in prediction.sentences if s.score >= model.thresholds["sentence"]}
@@ -223,6 +232,8 @@ def analyze_multilingual(
     progress("verdict")
     report = build_report(sample, sentences, prediction, merged, fixes, model.thresholds, model_version, contributions=shares)
     report = report.model_copy(update={"language": language})
+    if short is not None:
+        report = report.model_copy(update={"short_answer": ShortAnswerReport(probability=round(short, 4), model_version=shortanswer.version())})
     return report.model_copy(update={"card": build_card(report)})
 
 

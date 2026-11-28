@@ -185,6 +185,14 @@ class LanguageReport(_Strict):
     measured: bool = Field(default=True, description="False for a language the multilingual check has no labelled data in")
 
 
+class ShortAnswerReport(_Strict):
+    """An answer of a few words with a question, decided by the short-answer check (D-232, P6): its probability that the
+    answer does not answer the question by the sources; the report's risk is this, on the model's scale."""
+
+    probability: float
+    model_version: str
+
+
 class SuspectWord(_Strict):
     """Words the exact-word detector marks on its own, in any sentence (D-228); they do not change the verdict."""
 
@@ -214,6 +222,7 @@ class Report(_Strict):
     warnings: list[str] = Field(default_factory=list)
     model_version: str | None = None
     language: LanguageReport | None = None
+    short_answer: ShortAnswerReport | None = None
 
 
 _STATUS = {

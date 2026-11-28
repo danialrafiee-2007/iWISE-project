@@ -51,6 +51,8 @@ models/detector/
 models/p3/
 # The P4 long-context detector (D-231), 289 MB: in the ready-made package, like P3
 models/p4/
+# The P6 short-answer check (D-232), 558 MB: in the ready-made package, like P3 and P4
+models/p6/
 # data/web holds this computer's library and caches; the project's learned examples (D-222) are kept in git.
 data/web/*
 !data/web/learned_seed.json
