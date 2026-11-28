@@ -5,7 +5,7 @@ import type { Messages } from "./index";
 export const es: Messages = {
   "lang.label": "Idioma",
   "lang.choose": "Elegir el idioma de la interfaz",
-  "lang.checkedLanguages": "La interfaz está traducida. Las respuestas se verifican en inglés, y en árabe, chino, francés, ruso y español con una verificación multilingüe más reciente; el persa no se verifica.",
+  "lang.checkedLanguages": "La interfaz está traducida. Las respuestas se verifican en inglés; en árabe, chino, francés, ruso y español con una verificación multilingüe más reciente; y en persa, sobre fuentes en persa, con una verificación persa.",
 
   "nav.main": "Menú principal",
   "nav.analyze": "Verificar una respuesta",
@@ -85,6 +85,7 @@ export const es: Messages = {
   "footer.rights": "© {year} Truth Guardian · iWISE 2026, reto de IA 4",
   "engine.readyOnline": "modelos listos · verificación en línea activada",
   "stage.multilingual": "Verificación multilingüe",
+  "stage.persian": "Verificación en persa",
   "engine.connecting": "conectando",
   "engine.unreachable": "servidor inaccesible",
   "engine.ready": "sin conexión · modelos listos",
@@ -269,7 +270,7 @@ export const es: Messages = {
   "inputs.checkAnyway": "Verificar de todos modos",
   "inputs.checkTitle": "La respuesta, comprobada con las palabras leídas en el archivo",
   "inputs.checkedAnyway": "Verificado a petición suya, aunque no se pudo determinar el idioma del archivo: el veredicto bien puede ser erróneo.",
-  "check.notChecked": "Esta respuesta o una de sus fuentes está en {language}, un idioma que no se verifica. Truth Guardian verifica inglés, árabe, chino, francés, ruso y español.",
+  "check.notChecked": "Esta respuesta o una de sus fuentes está en {language}, un idioma que no se verifica. Truth Guardian verifica inglés, árabe, chino, francés, ruso y español, y respuestas en persa sobre fuentes en persa.",
   "check.unknownLanguage": "No se pudo determinar el idioma de esta respuesta, así que no se verificó.",
   "check.notInstalled": "La verificación multilingüe no está instalada en este equipo, así que las respuestas que no están en inglés no se verifican.",
   "check.multilingual": "Verificado en {language} con la verificación multilingüe (experimental): detecta menos tipos de error que el motor en inglés.",

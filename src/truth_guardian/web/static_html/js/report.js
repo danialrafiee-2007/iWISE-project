@@ -19,7 +19,7 @@
   const pct = (x) => (x == null ? "–" : new Intl.NumberFormat(loc(), { style: "percent", maximumFractionDigits: 1 }).format(x));
   const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : "");
   const label = (family, key) => (has(`${family}.${key}`) ? tr(`${family}.${key}`) : key.replace(/_/g, " "));
-  const STAGES = ["lexical", "symbolic", "dense", "hhem", "polarity", "shifts", "score", "claims", "checks", "verdict", "multilingual"];
+  const STAGES = ["lexical", "symbolic", "dense", "hhem", "polarity", "shifts", "score", "claims", "checks", "verdict", "multilingual", "persian"];
   const MAP_MIN = 560; // the main column's width below which the claim map goes across both columns, under them
 
   // The text from..to with the suspect words in it underlined (D-228: the exact-word detector's words on their own).
@@ -126,10 +126,12 @@
     return parts.join("");
   }
 
-  // Which of the engine's stages read the answer: the text engine's checks and the multilingual check.
+  // Which of the engine's stages read the answer: the text engine's checks, the multilingual check, or the Persian
+  // check (D-230), which reads with its own detector and gives the verdict alone.
   function stagesHTML(r) {
-    const used = new Set(STAGES.filter((s) => s !== "multilingual"));
-    if (r.language && r.language.check && r.language.check !== "english") used.add("multilingual");
+    const check = r.language && r.language.check;
+    const used = check === "persian" ? new Set(["persian", "verdict"]) : new Set(STAGES.filter((s) => s !== "multilingual" && s !== "persian"));
+    if (check === "multilingual") used.add("multilingual");
     return `<div class="stage-row">${STAGES.map((s) => `<span class="stage-chip${used.has(s) ? " on" : ""}">${esc(label("stage", s))}</span>`).join("")}</div>`;
   }
 

@@ -5,7 +5,7 @@ import type { Messages } from "./index";
 export const fr: Messages = {
   "lang.label": "Langue",
   "lang.choose": "Choisir la langue de l'interface",
-  "lang.checkedLanguages": "L'interface est traduite. Les réponses sont vérifiées en anglais, et en arabe, chinois, français, russe et espagnol par une vérification multilingue plus récente ; le persan n'est pas vérifié.",
+  "lang.checkedLanguages": "L'interface est traduite. Les réponses sont vérifiées en anglais ; en arabe, chinois, français, russe et espagnol par une vérification multilingue plus récente ; et en persan, sur des sources en persan, par une vérification persane.",
 
   "nav.main": "Menu principal",
   "nav.analyze": "Vérifier une réponse",
@@ -85,6 +85,7 @@ export const fr: Messages = {
   "footer.rights": "© {year} Truth Guardian · iWISE 2026, défi IA n° 4",
   "engine.readyOnline": "modèles prêts · vérification en ligne activée",
   "stage.multilingual": "Vérification multilingue",
+  "stage.persian": "Vérification en persan",
   "engine.connecting": "connexion",
   "engine.unreachable": "serveur injoignable",
   "engine.ready": "hors ligne · modèles prêts",
@@ -269,7 +270,7 @@ export const fr: Messages = {
   "inputs.checkAnyway": "Vérifier quand même",
   "inputs.checkTitle": "La réponse, vérifiée d’après les mots lus dans le fichier",
   "inputs.checkedAnyway": "Vérifié à votre demande, bien que la langue du fichier n'ait pas pu être déterminée : le verdict peut fort bien être faux.",
-  "check.notChecked": "Cette réponse ou l'une de ses sources est en {language}, une langue qui n'est pas vérifiée. Truth Guardian vérifie l'anglais, l'arabe, le chinois, le français, le russe et l'espagnol.",
+  "check.notChecked": "Cette réponse ou l'une de ses sources est en {language}, une langue qui n'est pas vérifiée. Truth Guardian vérifie l'anglais, l'arabe, le chinois, le français, le russe et l'espagnol, et les réponses en persan sur des sources en persan.",
   "check.unknownLanguage": "La langue de cette réponse n'a pas pu être déterminée ; elle n'a donc pas été vérifiée.",
   "check.notInstalled": "La vérification multilingue n'est pas installée sur cet ordinateur ; les réponses dans une autre langue que l'anglais ne sont donc pas vérifiées.",
   "check.multilingual": "Vérifié en {language} par la vérification multilingue (expérimentale) : elle repère moins de types d'erreurs que le moteur anglais.",

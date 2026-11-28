@@ -3,8 +3,11 @@
 The language comes from the texts themselves, never from the interface's language: a page in Spanish may be checking an
 English answer. English answers over English sources go to the English engine. Arabic, Chinese, French, Russian and
 Spanish (the interface's other languages, Persian aside) go to the multilingual check, also when the answer and its
-sources are in different ones of these. Persian and every other language get no verdict: Persian is left out by the
-owner's decision, and the multilingual NLI model was not trained on it (XNLI has no Persian).
+sources are in different ones of these. Persian answers over Persian sources go to the Persian check (persian.py,
+D-230: the exact-word detector trained on PsiloQA on Kaggle); a Persian answer over sources in another language, or
+another language over Persian sources, gets no verdict, since the detector was trained and measured on question,
+passage and answer in one language, and the multilingual NLI model was not trained on Persian (XNLI has none). Every
+other language gets no verdict either.
 
 Told without a model: the script of the letters first; where several languages share a script, function words (the OCR
 reader's lists, with question words and Cyrillic lists added here) and letters only one of them writes. A text too short
@@ -23,6 +26,7 @@ from truth_guardian.media.ocr import FUNCTION_WORDS, OWN_LETTERS, SHARED_SCRIPTS
 
 ENGLISH = "en"
 MULTILINGUAL = ("ar", "es", "fr", "ru", "zh")
+PERSIAN = "fa"  # its own check, over Persian sources only (D-230)
 CHECKED = (ENGLISH, *MULTILINGUAL)
 MIN_LETTERS = 4  # fewer letters than this say nothing about a language
 MIN_WORDS = 4  # fewer words than this say nothing about which of a script's languages it is
@@ -56,7 +60,7 @@ OWN = {**OWN_LETTERS, "fas": OWN_LETTERS["fas"] + "یک", "ara": "يكة", "rus"
        "spa": "ñ¿¡", "por": "ãõ", "fra": "œ", "deu": "ß", "tur": "ğış"}
 SHARED = {**SHARED_SCRIPTS, "Arabic": ["ara", "fas", "urd"], "Cyrillic": ["rus", "ukr", "bul"]}
 
-Check = Literal["english", "multilingual"]
+Check = Literal["english", "multilingual", "persian"]
 
 
 class Language(NamedTuple):
@@ -154,4 +158,6 @@ def route(answer: str, sources: list[str], question: str | None = None, hint: st
         return Route("english", language, found, guessed=guessed)
     if every <= set(CHECKED):
         return Route("multilingual", language, found, guessed=guessed)
+    if every == {PERSIAN}:
+        return Route("persian", language, found, guessed=guessed)
     return Route(None, language, found, "language", guessed)

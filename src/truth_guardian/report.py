@@ -175,9 +175,10 @@ class Card(_Strict):
 
 
 class LanguageReport(_Strict):
-    """Which check read the answer (language.py): the English engine or the multilingual check, and the languages told."""
+    """Which check read the answer (language.py): the English engine, the multilingual check or the Persian check (D-230),
+    and the languages told."""
 
-    check: Literal["english", "multilingual"]
+    check: Literal["english", "multilingual", "persian"]
     answer: str | None
     sources: list[str | None] = Field(default_factory=list)
     guessed: bool = Field(default=False, description="too short to tell; taken as the checked language its script most likely is")
@@ -293,7 +294,8 @@ def claim_report(
     if explanation.spans == [(sentence.start, sentence.end)] and row.get("det_tokens"):
         from truth_guardian.detector import merged, word_threshold
 
-        words = merged([tuple(t) for t in row["det_tokens"]], word_threshold())
+        # The Persian check gives its own word line with its tokens (D-230); the English detector's is read from its folder.
+        words = merged([tuple(t) for t in row["det_tokens"]], row["det_threshold"] if "det_threshold" in row else word_threshold())
         explanation = explanation._replace(spans=words or explanation.spans)
     status: Status = _STATUS[explanation.type]
     replacements = [Fix(start=f.start, end=f.end, original=f.original, replacement=f.replacement, confidence=f.confidence) for f in fixes]
