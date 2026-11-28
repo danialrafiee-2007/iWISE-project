@@ -34,6 +34,7 @@ SIGNAL_KEYS = {
     "nli_large": ["nlil_contradiction", "nlil_entailment", "nlil_neutral"],
     "hhem": ["hhem_consistency"],
     "p3": ["p3_risk"],
+    "p4": ["p4_risk"],
     "lettuce": ["lettuce_cover", "lettuce_max"],
     "multilingual": ["m_dense_max", "m_nli_contradiction", "m_nli_entailment", "m_nli_neutral", "m_lex_unsupported", "m_lex_cross",
                      "m_numbers", "m_numbers_unmatched"],
@@ -284,18 +285,23 @@ def save(model: FusionModel, directory: str | Path, manifest: dict) -> Path:
     return out
 
 
-def usable_version(directory: str | Path) -> str:
-    """The latest model, unless it reads a signal whose own model is not on this computer (P3's, D-229): then the
-    version FALLBACK names (the model before it), so a computer without that model still checks answers."""
+def usable_version(directory: str | Path, avoid: tuple[str, ...] = ()) -> str | None:
+    """The latest model, unless it reads a signal whose own model is not on this computer (P3's, D-229; P4's, D-231):
+    then the first version FALLBACK names, one per line from the newest, whose signals this computer has, so a computer
+    without those models still checks answers. With none usable, the latest (loading it says what is missing).
+    avoid: signals the model must not read (the newest model without P4, for short sources); None when there is none."""
     from truth_guardian import models
 
-    needs = {"p3": models.p3_available}
+    needs = {"p3": models.p3_available, "p4": models.p4_available}
     directory = Path(directory)
     latest = (directory / "LATEST").read_text(encoding="utf-8").strip()
-    manifest = json.loads((directory / latest / "manifest.json").read_text(encoding="utf-8"))
-    missing = [s for s in manifest["signals"] if s in needs and not needs[s]()]
     fallback = directory / "FALLBACK"
-    return fallback.read_text(encoding="utf-8").strip() if missing and fallback.exists() else latest
+    candidates = [latest] + ([v.strip() for v in fallback.read_text(encoding="utf-8").splitlines() if v.strip()] if fallback.exists() else [])
+    for version in candidates:
+        manifest = json.loads((directory / version / "manifest.json").read_text(encoding="utf-8"))
+        if not any(s in avoid for s in manifest["signals"]) and all(needs[s]() for s in manifest["signals"] if s in needs):
+            return version
+    return None if avoid else latest
 
 
 def load(directory: str | Path, version: str = "latest") -> tuple[FusionModel, dict]:

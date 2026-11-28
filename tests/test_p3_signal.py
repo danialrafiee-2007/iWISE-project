@@ -19,7 +19,8 @@ def test_the_latest_fusion_model_reads_p3_and_every_signal_it_reads_is_the_codes
     assert fusion.SIGNAL_KEYS["p3"] == ["p3_risk"]
     # its guarantee and triage lanes were made for this very model, on RAGTruth dev
     assert conformal.load(FUSION / latest, latest) is not None and triage.load(FUSION / latest, latest) is not None
-    fallback = (FUSION / "FALLBACK").read_text(encoding="utf-8").strip()
+    # the last model FALLBACK names (D-231: one per line, newest first) reads no P3
+    fallback = (FUSION / "FALLBACK").read_text(encoding="utf-8").split()[-1]
     assert "p3" not in json.loads((FUSION / fallback / "manifest.json").read_text(encoding="utf-8"))["signals"]
 
 

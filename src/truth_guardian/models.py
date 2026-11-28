@@ -36,6 +36,11 @@ CACHE_SIZE = 50_000
 # (branch train/p3-flips, notebook6a7b606cfa); scored exactly as on Kaggle: the pair cut to 320 tokens from the evidence.
 P3_MODEL = Path(__file__).resolve().parents[2] / "models" / "p3"
 P3_MAX_LENGTH = 320
+# P4 (D-231): a long-context exact-word detector, answerdotai/ModernBERT-base fine-tuned on a Kaggle GPU (branch
+# train/p4-summaries, notebook11fcb1a9f7) to read the whole answer beside the whole sources, the question first, in up
+# to 4,096 tokens (the sources cut first, as trained); every RAGTruth answer fits whole.
+P4_MODEL = P3_MODEL.parent / "p4"
+P4_MAX_LENGTH = 4096
 HHEM_ONNX = Path(__file__).resolve().parents[2] / "models" / "onnx" / f"hhem-{HHEM_REVISION[:8]}.onnx"
 HHEM_TOKENIZER = HHEM_ONNX.with_name(f"hhem-{HHEM_REVISION[:8]}-tokenizer")
 
@@ -175,6 +180,32 @@ def p3_risk(pairs: list[tuple[str, str]]) -> np.ndarray:
         return np.array(out, dtype=float)
 
     return _cached("p3", [tuple(p) for p in pairs], compute)
+
+
+@lru_cache(maxsize=1)
+def _p4():
+    from transformers import AutoModelForTokenClassification, AutoTokenizer
+
+    # Saved in float16 on the GPU; the CPU computes in float32.
+    return AutoTokenizer.from_pretrained(P4_MODEL), AutoModelForTokenClassification.from_pretrained(P4_MODEL).float().eval()
+
+
+def p4_available() -> bool:
+    return (P4_MODEL / "model.safetensors").exists()
+
+
+@lru_cache(maxsize=256)
+def p4_tokens(premise: str, answer: str) -> tuple[tuple[int, int, float], ...]:
+    """P4's probability that each token of the answer is wrong, read beside the premise (the question, a line break,
+    the sources one per line): (start, end, probability) with offsets in the answer."""
+    import torch
+
+    tokenizer, model = _p4()
+    enc = tokenizer(premise, answer, truncation="only_first", max_length=P4_MAX_LENGTH, return_offsets_mapping=True, return_tensors="pt")
+    parts, offsets = enc.sequence_ids(0), enc["offset_mapping"][0].tolist()
+    with torch.no_grad():
+        probs = torch.softmax(model(input_ids=enc["input_ids"], attention_mask=enc["attention_mask"]).logits.float(), dim=-1)[0, :, 1].tolist()
+    return tuple((a, b, round(p, 5)) for part, (a, b), p in zip(parts, offsets, probs) if part == 1 and b > a)
 
 
 def hhem_consistency(pairs: list[tuple[str, str]]) -> np.ndarray:

@@ -31,7 +31,7 @@ from truth_guardian.report import DomainReport, LanguageReport, Report, SuspectW
 from truth_guardian.triage import BLOCK_FALSE_ALARM
 from truth_guardian.triage import Policy as TriagePolicy
 from truth_guardian.schema import AgentStep, Document, Meta, Sample
-from truth_guardian.signals import SIGNALS, premises
+from truth_guardian.signals import SIGNALS, p4_words, premises
 from truth_guardian.text import Sentence, split_sentences
 from truth_guardian.tracer import LearnedTracer
 
@@ -172,7 +172,9 @@ def analyze(
     shares = contributions(sample, model, per_signal, prediction.score, use_polarity, use_shifts)
     progress("verdict")
     report = build_report(sample, sentences, prediction, merged, fixes, model.thresholds, model_version, agent, focus, omissions, found, sides, citation_checks, shares)
-    if "detector" in per_signal:  # the detector's words on their own, beside the verdict (D-228)
+    if "p4" in per_signal:  # P4's words over the whole answer, beside the verdict (D-231; cross-fitted span F1 0.597)
+        report = report.model_copy(update={"suspect_words": suspect_words(sample.answer, p4_words(per_signal["p4"]))})
+    elif "detector" in per_signal:  # the detector's words on their own, beside the verdict (D-228)
         report = report.model_copy(update={"suspect_words": suspect_words(sample.answer, suspects(per_signal["detector"]))})
     if profile is not None:
         risk = profile.domain_risk(report.risk, domain_features(report.risk, merged))
