@@ -4,7 +4,7 @@
 export const en = {
   "lang.label": "Language",
   "lang.choose": "Choose the language of the interface",
-  "lang.checkedLanguages": "The interface is translated. Answers are checked in English, and in Arabic, Chinese, French, Russian and Spanish by a newer multilingual check; Persian is not checked.",
+  "lang.checkedLanguages": "The interface is translated. Answers are checked in English; in Arabic, Chinese, French, Russian and Spanish by a newer multilingual check; and in Persian, over Persian sources, by a Persian check.",
 
   "nav.main": "Main",
   "nav.analyze": "Check an answer",
@@ -84,6 +84,7 @@ export const en = {
   "footer.rights": "© {year} Truth Guardian · iWISE 2026 AI Challenge 4",
   "engine.readyOnline": "models ready · online check on",
   "stage.multilingual": "Multilingual check",
+  "stage.persian": "Persian check",
   "engine.connecting": "connecting",
   "engine.unreachable": "server not reachable",
   "engine.ready": "offline · models ready",
@@ -268,7 +269,7 @@ export const en = {
   "inputs.checkAnyway": "Check it anyway",
   "inputs.checkTitle": "The answer, checked against the words read in the file",
   "inputs.checkedAnyway": "Checked at your request, though the file's language could not be told: the verdict may well be wrong.",
-  "check.notChecked": "This answer or one of its sources is in {language}, which is not checked. Truth Guardian checks English, Arabic, Chinese, French, Russian and Spanish.",
+  "check.notChecked": "This answer or one of its sources is in {language}, which is not checked. Truth Guardian checks English, Arabic, Chinese, French, Russian and Spanish, and Persian answers over Persian sources.",
   "check.unknownLanguage": "The language of this answer could not be told, so it was not checked.",
   "check.notInstalled": "The multilingual check is not installed on this computer, so answers outside English are not checked.",
   "check.multilingual": "Checked in {language} by the multilingual check (experimental): it sees fewer kinds of error than the English engine.",

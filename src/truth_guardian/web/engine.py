@@ -11,13 +11,13 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from truth_guardian import adapt, conformal, fusion, language, triage
+from truth_guardian import adapt, conformal, fusion, language, persian, triage
 from truth_guardian.heal import Healing
 from truth_guardian.heal import heal as heal_answer
 from truth_guardian.media import models_dir, multilingual
 from truth_guardian.multicheck import MEASURED
 from truth_guardian.perturb import KINDS, entity_pool, perturb
-from truth_guardian.pipeline import analyze, analyze_multilingual, make_sample
+from truth_guardian.pipeline import analyze, analyze_multilingual, analyze_persian, make_sample
 from truth_guardian.report import LanguageReport, Report
 from truth_guardian.schema import Sample, read_jsonl
 
@@ -27,6 +27,12 @@ WARM_UP = make_sample(
     ["Anne Frank died of typhus in February 1945 at the Bergen-Belsen concentration camp."],
     "When did Anne Frank die?",
     sample_id="warm-up",
+)
+WARM_UP_FA = make_sample(
+    "آنه فرانک در سال ۱۹۴۵ در برگن-بلزن درگذشت.",
+    ["آنه فرانک در فوریهٔ ۱۹۴۵ در اردوگاه برگن-بلزن بر اثر تیفوس درگذشت."],
+    "آنه فرانک کی درگذشت؟",
+    sample_id="warm-up-fa",
 )
 
 
@@ -77,8 +83,12 @@ class Engine:
             readers = [models_dir() / multilingual.E5, models_dir() / multilingual.NLI]
             if (self.root / "models" / "fusion-multilingual" / "LATEST").exists() and all(p.is_dir() for p in readers):
                 self.multilingual, self.multilingual_manifest = fusion.load(self.root / "models" / "fusion-multilingual")
+            # The Persian check (D-230) needs the detector trained for it and its thresholds (models/detector/persian).
+            self.persian = persian.available(self.root / "models" / "detector" / "persian")
             self.state = "warming"
             self.analyze(WARM_UP)
+            if self.persian:
+                self.analyze(WARM_UP_FA)
             self.warm_seconds = time.perf_counter() - started
             self.state = "ready"
         except Exception as e:
@@ -97,6 +107,7 @@ class Engine:
             "model_version": self.version if ready else None,
             "tracer_version": self.tracer_manifest["version"] if ready else None,
             "multilingual_version": self.multilingual_manifest["version"] if ready and self.multilingual_manifest else None,
+            "persian_version": persian.version() if ready and getattr(self, "persian", False) else None,
             "profiles": sorted(self.profiles) if ready else [],
         }
 
@@ -107,6 +118,9 @@ class Engine:
             raise NotChecked(found, found.why_not or "language")
         if found.check == "multilingual" and getattr(self, "multilingual", None) is None:
             raise NotChecked(found, "not_installed")
+        if found.check == "persian" and not getattr(self, "persian", False):
+            # Without the Persian detector no check reads Persian, as before D-230 (the chat then gives its light check).
+            raise NotChecked(found._replace(check=None, why_not="language"), "language")
         return found
 
     def _options(self, profile: str | None, policy: str) -> dict:
@@ -129,6 +143,8 @@ class Engine:
             report = LanguageReport(check=found.check, answer=found.answer, sources=found.sources, guessed=found.guessed, measured=found.answer in MEASURED)
             if found.check == "multilingual":
                 return analyze_multilingual(sample, self.multilingual, report, self.multilingual_manifest["version"], progress)
+            if found.check == "persian":
+                return analyze_persian(sample, report.model_copy(update={"measured": True}), progress)
             checked = analyze(sample, self.model, progress=progress, **self._options(profile, policy))
             return checked.model_copy(update={"language": report.model_copy(update={"measured": True})})
 
@@ -145,12 +161,14 @@ class Engine:
                 on_check(next(checks))
             if found.check == "multilingual":
                 return analyze_multilingual(s, self.multilingual, report, self.multilingual_manifest["version"])
+            if found.check == "persian":
+                return analyze_persian(s, report)
             return analyze(s, self.model, **options).model_copy(update={"language": report})
 
         with self._lock:
             _proceed(cancelled)
             found = self.route(sample, hint)
-            report = LanguageReport(check=found.check, answer=found.answer, sources=found.sources, guessed=found.guessed, measured=found.answer in MEASURED)
+            report = LanguageReport(check=found.check, answer=found.answer, sources=found.sources, guessed=found.guessed, measured=found.answer in MEASURED or found.check == "persian")
             options = self._options(profile, "strict")
             return heal_answer(sample, check)
 

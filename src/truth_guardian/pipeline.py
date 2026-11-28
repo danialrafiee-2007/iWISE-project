@@ -13,18 +13,19 @@ so any question, sources and answer can be checked.
 
 from collections.abc import Callable
 
-from truth_guardian import calc, citations, completeness, conflicts, diagnosis, models, multicheck, values
+from truth_guardian import calc, citations, completeness, conflicts, diagnosis, models, multicheck, persian, values
 from truth_guardian.card import build_card
 from truth_guardian.claims import localize
 from truth_guardian.correct import suggest
 from truth_guardian.evidence import Encoder
+from truth_guardian.evaluation import Prediction, SentenceScore
 from truth_guardian.fusion import EnsembleModel, FusionModel, build_table
 from truth_guardian.adapt import DomainProfile, domain_features
 from truth_guardian.conformal import Calibration
 from truth_guardian.guardian import Policy, replay
 from truth_guardian.heal import Healing
 from truth_guardian.heal import heal as heal_answer
-from truth_guardian.detector import available as detector_available, suspects
+from truth_guardian.detector import available as detector_available, merged as merged_tokens, suspects
 from truth_guardian.overrides import apply_calc, apply_flips, apply_polarity, apply_shifts, apply_values, with_words
 from truth_guardian.report import DomainReport, LanguageReport, Report, SuspectWord, agent_report, build_report, completeness_report, verdict, with_diagnosis, with_guarantee, with_triage
 from truth_guardian.triage import BLOCK_FALSE_ALARM
@@ -172,15 +173,7 @@ def analyze(
     progress("verdict")
     report = build_report(sample, sentences, prediction, merged, fixes, model.thresholds, model_version, agent, focus, omissions, found, sides, citation_checks, shares)
     if "detector" in per_signal:  # the detector's words on their own, beside the verdict (D-228)
-        words = []
-        for a, b, p in suspects(per_signal["detector"]):
-            # ModernBERT's tokens carry the space before them: the word starts after it. A mark without a letter or a
-            # digit (a lone full stop) is left out. On dev both raise the cross-fitted span F1 a little (0.5095 to 0.5114).
-            text = sample.answer[a:b]
-            a, b = a + len(text) - len(text.lstrip()), b - len(text) + len(text.rstrip())
-            if b > a and any(ch.isalnum() for ch in sample.answer[a:b]):
-                words.append(SuspectWord(start=a, end=b, text=sample.answer[a:b], probability=p))
-        report = report.model_copy(update={"suspect_words": words})
+        report = report.model_copy(update={"suspect_words": suspect_words(sample.answer, suspects(per_signal["detector"]))})
     if profile is not None:
         risk = profile.domain_risk(report.risk, domain_features(report.risk, merged))
         report = report.model_copy(update={
@@ -228,6 +221,46 @@ def analyze_multilingual(
     progress("verdict")
     report = build_report(sample, sentences, prediction, merged, fixes, model.thresholds, model_version, contributions=shares)
     report = report.model_copy(update={"language": language})
+    return report.model_copy(update={"card": build_card(report)})
+
+
+def suspect_words(answer: str, found: list[tuple[int, int, float]]) -> list[SuspectWord]:
+    """The detector's words on their own (D-228). Its tokens may carry the space before them: the word starts after
+    it. A mark without a letter or a digit (a lone full stop) is left out. On RAGTruth dev both raise the cross-fitted
+    span F1 a little (0.5095 to 0.5114)."""
+    words = []
+    for a, b, p in found:
+        text = answer[a:b]
+        a, b = a + len(text) - len(text.lstrip()), b - len(text) + len(text.rstrip())
+        if b > a and any(ch.isalnum() for ch in answer[a:b]):
+            words.append(SuspectWord(start=a, end=b, text=answer[a:b], probability=p))
+    return words
+
+
+def analyze_persian(sample: Sample, language: LanguageReport, progress: Callable[[str], None] | None = None) -> Report:
+    """The Persian check (D-230, persian.py) of a Persian answer over Persian sources: each sentence's risk is the
+    highest probability the Persian detector gives one of its tokens, the answer's the highest of its sentences, and
+    a flagged sentence's exact words are its tokens at the word line, which also mark the suspect words of every
+    sentence. Left out, because they read English only or were calibrated on it: the English rules, HHEM, Fix-it,
+    atomic claims, the citation, omission, conflict and blame checks, and the RAGTruth guarantee and triage."""
+    progress = progress or (lambda stage: None)
+    sentences = split_sentences(sample.answer)
+    if not sentences:
+        raise ValueError(NO_WORDS)
+    progress("persian")
+    rows = [{"start": s.start, "end": s.end, **row} for s, row in zip(sentences, persian.rows(sample, sentences))]
+    line = persian.thresholds()
+    prediction = Prediction(
+        id=sample.id, score=max(r["det_max"] for r in rows), sentences=[SentenceScore(start=r["start"], end=r["end"], score=r["det_max"]) for r in rows]
+    )
+    progress("verdict")
+    thresholds = {"response": line["answer"], "sentence": line["answer"]}
+    report = build_report(sample, sentences, prediction, rows, [[] for _ in sentences], thresholds, persian.version())
+    found = []
+    for r in rows:
+        tokens = [tuple(t) for t in r["det_tokens"]]
+        found += [(a, b, round(max(p for x, y, p in tokens if a <= x and y <= b), 4)) for a, b in merged_tokens(tokens, line["word"])]
+    report = report.model_copy(update={"language": language, "suspect_words": suspect_words(sample.answer, found)})
     return report.model_copy(update={"card": build_card(report)})
 
 

@@ -137,7 +137,10 @@ The interface speaks English, Arabic, Chinese, French, Russian, Spanish and Pers
 Arabic pages read right to left. English answers over English sources go to the English engine; Arabic, Chinese, French,
 Russian and Spanish (also across languages) go to a separate, experimental multilingual check (multilingual E5 and
 mDeBERTa NLI, D-137, D-138), which on its dev set ranks answers at 0.77 to 0.85 AUROC by language but sees fewer kinds of
-error than the English engine; Persian answers get a lighter check of numbers, dates and names, and the page says so.
+error than the English engine. Persian answers over Persian sources go to the Persian check (D-230): an exact-word
+detector trained on a Kaggle GPU for Persian (P1's multilingual mDeBERTa, then PsiloQA in 14 languages), which on
+PsiloQA's Persian dev ranks answers at 0.885 AUROC (0.788 before that training) and finds the wrong words at span F1 0.668,
+against labels GPT-4o wrote; any other mix with Persian gets a lighter check of numbers, dates and names, and the page says so.
 The language comes from the texts, never from the interface.
 On real media (D-139, `scripts/evaluate_media.py`): Whisper hears read speech with 5.5 to 13% word errors in Spanish,
 English, Russian and French (33% Arabic, 22% of Chinese characters) and names the language every time, and the chain
@@ -180,7 +183,8 @@ recordings are untested.
 `POST /api/ask` answers a question from the library and streams its stages, its text and the result. The closest passages go
 to the local model (Qwen3-VL-2B), which cites them as [n]. When nothing
 is close enough, the answer says the documents do not say, without calling a model. The Guardian checks every answer against
-the passages it was given and its verdict is shown beside it; Persian gets a lighter check, labelled as such, and an answer
+the passages it was given and its verdict is shown beside it; a Persian answer gets the Persian check over Persian passages
+and a lighter check, labelled as such, over others, and an answer
 resting on the image model's description is marked as an opinion and not checked.
 
 Measured on the local model (`scripts/evaluate_answers.py`, final run of D-172). On held-out XQuAD articles, 90 of 100
@@ -198,7 +202,7 @@ Guardian then reads those pages (Wikipedia's API for Wikipedia articles, Jina Re
 finds its own sources on Wikipedia in the question's language and in English, never from the model's choice. The local
 engine checks every claim against all of them, and each source is labelled: supports, contradicts, unrelated, could not
 be opened (a page the model named that does not open may not exist), or read but not judged (the light check of a
-language no full check reads, such as Persian). The verdict is the local engine's, not another model's opinion; a
+language no full check reads, such as Persian over sources in another language). The verdict is the local engine's, not another model's opinion; a
 grounded verdict means the answer agrees with what was found, and Wikipedia does not hold everything. The HTML chat calls
 it by itself, and its "Truth Guardian check" button shows the last answer's full report under the chat.
 `scripts/free_trial.py` runs ten mixed questions through it and keeps every answer with its sources and labels.

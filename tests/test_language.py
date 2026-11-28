@@ -45,8 +45,9 @@ def test_an_answer_and_sources_in_different_checked_languages_are_checked_across
     assert (r.check, r.answer, r.sources) == ("multilingual", "es", ["en"])
 
 
-def test_persian_is_never_checked_neither_as_answer_nor_as_source():
-    for answer, sources in [(TEXTS["fa"], [TEXTS["fa"]]), (TEXTS["fa"], [TEXTS["en"]]), (TEXTS["en"], [TEXTS["fa"]])]:
+def test_persian_is_checked_only_over_persian_sources_by_its_own_check():
+    assert route(TEXTS["fa"], [TEXTS["fa"]])[:2] == ("persian", "fa")  # D-230
+    for answer, sources in [(TEXTS["fa"], [TEXTS["en"]]), (TEXTS["en"], [TEXTS["fa"]]), (TEXTS["ar"], [TEXTS["fa"]])]:
         r = route(answer, sources)
         assert (r.check, r.why_not) == (None, "language")
 
@@ -68,13 +69,15 @@ def test_short_latin_or_cyrillic_texts_are_taken_as_the_checked_language_of_thei
 
 
 def test_short_arabic_script_is_never_guessed_since_it_may_be_persian():
-    assert route("کتاب ۱۹۴۵", ["کتاب"]).why_not in ("language", "unknown_language")
+    # Told Persian by its own letters (ک) and digits, not guessed: since D-230 the Persian check reads it.
+    assert route("کتاب ۱۹۴۵", ["کتاب"])[:2] == ("persian", "fa") and not route("کتاب ۱۹۴۵", ["کتاب"]).guessed
     assert route("مات ١٩٤٥", ["مات"]).check is None
 
 
 def test_a_media_reader_language_decides_when_the_texts_cannot():
     assert route("1950", ["1950"], hint="zh-Hans")[:2] == ("multilingual", "zh")
-    assert route("1950", ["1950"], hint="fa").why_not == "language"
+    assert route("1950", ["1950"], hint="fa")[:2] == ("persian", "fa")
+    assert route("1950", ["1950"], hint="uk").why_not == "language"
 
 
 @pytest.mark.parametrize("hint", ["es", "ES", "es-ES", "es_ES"])

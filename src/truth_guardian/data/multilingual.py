@@ -18,7 +18,7 @@ from pathlib import Path
 from truth_guardian.data.ragtruth import LABEL_TYPES, TASKS
 from truth_guardian.schema import Document, Labels, Meta, Sample, Span
 
-PSILOQA_LANGUAGES = ("ar", "es", "fr", "zh")  # PsiloQA's languages that the check reads; its Persian is left out
+PSILOQA_LANGUAGES = ("ar", "es", "fr", "zh")  # PsiloQA's languages the multilingual check reads; Persian has its own check (D-230)
 PSILOQA_SPLITS = {"train": "train", "validation": "dev", "test": "test"}
 
 
