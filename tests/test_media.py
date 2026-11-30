@@ -146,6 +146,37 @@ def test_a_server_that_stopped_answering_is_replaced_not_left_running(tmp_path, 
     server.stop()
 
 
+def test_m2_gets_its_trained_prompt_the_image_first_and_a_description_keeps_two_sentences(monkeypatch):
+    sent = []
+
+    class Answer(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    def fake_urlopen(request, timeout=None):
+        sent.append(json.loads(request.data))
+        return Answer(json.dumps({"choices": [{"message": {"content": "A man rides a wave. He wears a black suit. A pier is behind him. A boat"}}]}).encode())
+
+    monkeypatch.setattr(vision, "trained", lambda: True)
+    monkeypatch.setattr(vision.VisionServer, "start", lambda self: None)
+    monkeypatch.setattr(vision.urllib.request, "urlopen", fake_urlopen)
+    image = Image.new("RGB", (64, 48), "white")
+    described = vision.describe(image, ui="fa")
+    assert described.text == "A man rides a wave. He wears a black suit."
+    system, person = sent[0]["messages"]
+    assert system == {"role": "system", "content": vision.SYSTEM.format(ui="Persian")}
+    assert [part["type"] for part in person["content"]] == ["image_url"] and sent[0]["max_tokens"] == vision.DESCRIPTION_TOKENS
+    answered = vision.describe(image, "What is written on the sign?")
+    assert answered.text.endswith("A boat"), "an answer to a request is not cut"
+    assert [part["type"] for part in sent[1]["messages"][1]["content"]] == ["image_url", "text"]
+    assert sent[1]["messages"][1]["content"][1]["text"] == "What is written on the sign?" and answered.needs_review
+    assert vision.first_sentences("一个人在冲浪。他穿着黑色衣服。天空") == "一个人在冲浪。他穿着黑色衣服。"
+    assert vision.first_sentences("No sentence ends here") == "No sentence ends here"
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="job objects are Windows only")
 def test_the_image_server_ends_with_the_process_that_started_it():
     parent = (
