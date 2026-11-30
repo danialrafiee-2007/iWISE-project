@@ -116,8 +116,11 @@ HF_HUB_OFFLINE=1 uv run --offline python scripts/export_onnx.py
 
 ## Web app
 
-`TruthGuardian.bat` starts it on http://127.0.0.1:8765 and opens the browser; the models load and warm up in the
-background (about a minute on the project laptop):
+`TruthGuardian.bat` starts it on http://127.0.0.1:8765 and opens the browser. Its window first lists every model the
+app runs (`TruthGuardian.bat check` prints the same list), then loads each one with its version and the seconds it took
+(D-236): the Guardian's models, the English, Persian and other-language checks, in about 40 seconds on the project's
+CPU, then the readers of sound and images. Together they reserve about 16 GB of memory (13.6 GB the app, 2.2 GB the
+image model's server), part of it in Windows' page file:
 
 ```bash
 uv run --offline python -m truth_guardian.web
