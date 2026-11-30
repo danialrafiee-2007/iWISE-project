@@ -11,7 +11,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from truth_guardian import adapt, conformal, fusion, language, models, persian, triage
+from truth_guardian import adapt, conformal, fusion, language, persian, triage
 from truth_guardian.heal import Healing
 from truth_guardian.heal import heal as heal_answer
 from truth_guardian.media import models_dir, multilingual
@@ -20,7 +20,8 @@ from truth_guardian.perturb import KINDS, entity_pool, perturb
 from truth_guardian.pipeline import analyze, analyze_multilingual, analyze_persian, make_sample
 from truth_guardian.report import LanguageReport, Report
 from truth_guardian.schema import Sample, read_jsonl
-from truth_guardian.signals import p4_suits
+from truth_guardian.signals import P4_MIN_WORDS, p4_suits
+from truth_guardian.web import lineup
 
 ROOT = Path(__file__).resolve().parents[3]
 WARM_UP = make_sample(
@@ -56,18 +57,43 @@ def _proceed(cancelled: threading.Event | None) -> None:
 
 
 class Engine:
-    def __init__(self, root: Path = ROOT):
+    def __init__(self, root: Path = ROOT, say: Callable[[str], None] | None = None, readers: bool = False):
+        """say: where each model's line goes while it loads (the console, D-236); readers: also load the readers of
+        sound and images once the Guardian is ready (the app does; tests and setup do not)."""
         self.root = root
         self.state = "loading"
         self.error: str | None = None
         self.warm_seconds: float | None = None
+        self.loaded: list[str] = []
+        self.say = say or (lambda line: None)
+        self.readers = readers
         self._lock = threading.Lock()
         self._pool: dict[str, list[str]] | None = None
 
+    def _said(self, name: str, started: float, detail: str | None = None) -> None:
+        """One loaded model's line: the seconds it took, its name and its version."""
+        self.loaded.append(name)
+        self.say(f"  ok {time.perf_counter() - started:6.1f} s  {name}" + (f"  [{detail}]" if detail else ""))
+
+    def _load(self, part: lineup.Part) -> None:
+        """Load one model of the lineup; a model the app can do without reports its failure and the app goes on."""
+        started = time.perf_counter()
+        try:
+            part.load()
+            detail = part.version()
+        except Exception as e:
+            self.say(f"  FAIL        {part.name}: {type(e).__name__}: {e}")
+            if part.required:
+                raise
+            return
+        self._said(part.name, started, detail)
+
     def load(self) -> None:
-        """Load every saved model and calibration, then run one check so later checks are warm."""
+        """Load every saved model and calibration, then run one check so later checks are warm. Each model is loaded
+        here, not on first use, and says its line (D-236); the readers of sound and images follow once the Guardian is ready."""
         try:
             started = time.perf_counter()
+            self.say("Loading the models, one line each (seconds, model, version):")
             # The latest fusion model, or an earlier one when this computer lacks the P3 or P4 model it reads (D-229, D-231).
             fusion_dir = self.root / "models" / "fusion"
             self.model, self.manifest = fusion.load(fusion_dir, fusion.usable_version(fusion_dir))
@@ -75,36 +101,74 @@ class Engine:
             folder = fusion_dir / self.version
             self.calibration = conformal.load(folder, self.version)
             self.triage = triage.load(folder, self.version)
+            self._said("fusion model, the judge over every signal", started, f"{self.version}; reads {', '.join(self.manifest['signals'])}")
             # P4 reads short sources poorly (D-231): answers over sources under P4_MIN_WORDS words get the newest model
             # without P4, with its own guarantee and triage, as before P4.
             self.short = None
             short = fusion.usable_version(fusion_dir, avoid=("p4",)) if "p4" in self.manifest["signals"] else None
             if short:
+                step = time.perf_counter()
                 model, manifest = fusion.load(fusion_dir, short)
                 self.short = {"model": model, "version": manifest["version"], "calibration": conformal.load(fusion_dir / short, short),
                               "triage": triage.load(fusion_dir / short, short)}
-                models._p4()  # loaded now, so the first long answer is not slower
+                self._said(f"fusion model for sources under {P4_MIN_WORDS} words", step, short)
+            step = time.perf_counter()
             self.tracer, self.tracer_manifest = fusion.load(self.root / "models" / "tracer")
+            self._said("tracer, the check of agent runs", step, self.tracer_manifest["version"])
+            step = time.perf_counter()
             self.profiles = {
                 p.name: p for p in (adapt.load(path, self.version) for path in sorted((self.root / "models" / "profiles").glob("*.json"))) if p is not None
             }
+            if self.profiles:
+                self._said(f"domain profiles ({len(self.profiles)})", step, ", ".join(sorted(self.profiles)))
+            elif any((self.root / "models" / "profiles").glob("*.json")):
+                self.say("  --          domain profiles: fitted for an earlier fusion model, not this one (the Domain profile menu is hidden)")
             # The multilingual check needs its fusion model and the two models it reads with (runtime/multimodal), which
             # the Docker image leaves out; without them answers outside English get NotChecked("not_installed").
             self.multilingual, self.multilingual_manifest = None, None
             readers = [models_dir() / multilingual.E5, models_dir() / multilingual.NLI]
             if (self.root / "models" / "fusion-multilingual" / "LATEST").exists() and all(p.is_dir() for p in readers):
+                step = time.perf_counter()
                 self.multilingual, self.multilingual_manifest = fusion.load(self.root / "models" / "fusion-multilingual")
+                self._said("fusion model for other languages", step, self.multilingual_manifest["version"])
             # The Persian check (D-230) needs the detector trained for it and its thresholds (models/detector/persian).
             self.persian = persian.available(self.root / "models" / "detector" / "persian")
+            # Every neural model, loaded now so no check waits for one (lineup.py, D-236).
+            parts = lineup.parts()
+            for part in parts:
+                if part.reader:
+                    continue
+                if part.present:
+                    self._load(part)
+                else:
+                    self.say(f"  --          {part.name}: not on this computer")
             self.state = "warming"
+            step = time.perf_counter()
             self.analyze(WARM_UP)
             if self.persian:
                 self.analyze(WARM_UP_FA)
+            self.say(f"  ok {time.perf_counter() - step:6.1f} s  warm-up: " + ("an English and a Persian answer checked" if self.persian else "an English answer checked"))
             self.warm_seconds = time.perf_counter() - started
             self.state = "ready"
+            self.say(f"Guardian ready in {self.warm_seconds:.0f} s with {len(self.loaded)} models; the page can check answers now.")
         except Exception as e:
             self.state, self.error = "failed", f"{type(e).__name__}: {e}"
+            self.say(f"The Guardian could not start: {self.error}")
             raise
+        if self.readers:
+            self._load_readers(parts)
+
+    def _load_readers(self, parts: list[lineup.Part]) -> None:
+        """The readers of sound and images, after the Guardian is ready, so the page works meanwhile; a reader that
+        fails says why and loads again when a file needs it."""
+        started, before = time.perf_counter(), len(self.loaded)
+        self.say("Loading the readers of sound and images:")
+        for part in (p for p in parts if p.reader):
+            if part.present:
+                self._load(part)
+            else:
+                self.say(f"  --          {part.name}: not on this computer")
+        self.say(f"All models loaded: {len(self.loaded)} in all ({len(self.loaded) - before} readers in {time.perf_counter() - started:.0f} s).")
 
     def busy(self) -> bool:
         return self._lock.locked()

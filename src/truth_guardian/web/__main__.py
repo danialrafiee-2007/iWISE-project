@@ -12,6 +12,12 @@ import sys
 import threading
 import webbrowser
 
+
+def console(line: str) -> None:
+    """A model's loading line in the window TruthGuardian.bat opened (D-236)."""
+    print(f"  {line}", flush=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8765)
@@ -37,7 +43,7 @@ def main() -> None:
         from truth_guardian.media import models_dir, multilingual
         from truth_guardian.rag.library import open_library
 
-        engine = Engine(ROOT)
+        engine = Engine(ROOT, say=console)
         try:
             prepare(engine, ExampleStore(ROOT), every_model=True)
             added = open_library(ROOT).ensure_project(ROOT) if (models_dir() / multilingual.E5).is_dir() else 0
@@ -49,6 +55,7 @@ def main() -> None:
     import uvicorn
 
     from truth_guardian.web.app import create_app
+    from truth_guardian.web.engine import Engine
 
     if args.host not in ("127.0.0.1", "localhost", "::1") and not os.environ.get("TG_ACCESS_CODE"):
         print(
@@ -60,7 +67,8 @@ def main() -> None:
     if not args.no_browser:
         threading.Timer(1.5, webbrowser.open, [url]).start()
     print(f"Truth Guardian: {url}  (Ctrl+C to stop)", flush=True)
-    uvicorn.run(create_app(), host=args.host, port=args.port, log_level="warning")
+    # Every model loads at the start, one line each in this window; the readers of sound and images follow once the Guardian is ready.
+    uvicorn.run(create_app(Engine(ROOT, say=console, readers=True)), host=args.host, port=args.port, log_level="warning")
 
 
 if __name__ == "__main__":

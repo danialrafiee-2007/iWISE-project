@@ -110,7 +110,7 @@ if errorlevel 1 (
 )
 echo.
 echo   %OK%Starting%R% on %B%http://127.0.0.1:%PORT%%R%
-echo   %DIM%The models warm up in the background, about a minute; the page shows when they are ready.%R%
+echo   %DIM%Each model loads below, one line each, with its version and seconds; the page works once the Guardian is ready.%R%
 echo   %DIM%Everything runs on this computer. Keep this window open; press Ctrl+C here to stop.%R%
 echo.
 uv run --offline --quiet python -m truth_guardian.web --port %PORT% %BROWSER%
