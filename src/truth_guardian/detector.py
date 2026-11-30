@@ -13,6 +13,9 @@ MiniLM detector above (models/detector/full) when that folder is absent. Its wor
 sentence the fusion model flags, to narrow the claim to its exact words (gated threshold), and on their own, in every
 sentence, as suspect words (suspect threshold) shown beside the verdict without changing it. Shown alone they find
 the annotators' words best: cross-fitted span F1 on dev 0.510, against 0.409 inside flagged sentences only.
+Since P4 (D-231) the suspect words are P4's wherever P4 reads the answer (0.60 against 0.51); inside the sentences the
+fusion model with P3 and P4 flags, this detector's words reach 0.581 cross-fitted at a gated line of 0.4 against P4's
+0.567, so it keeps that role, and both roles for sources under 100 words, which P4 does not read (D-235).
 """
 
 import hashlib

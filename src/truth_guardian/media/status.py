@@ -25,6 +25,22 @@ COMPONENTS = [
 ]
 
 
+def _vision_trained() -> str | None:
+    from truth_guardian.media import vision
+
+    return "Qwen3-VL-2B-Instruct trained for Truth Guardian (M2, GGUF)" if vision.trained() else None
+
+
+def _speech_trained() -> str | None:
+    from truth_guardian.media import speech
+
+    return "Whisper large-v3-turbo trained for Truth Guardian (M1, CTranslate2 int8)" if speech.trained() else None
+
+
+# A reader trained for Truth Guardian (models/m1, models/m2, D-234) replaces the downloaded one when its files are there.
+TRAINED = {"speech": _speech_trained, "vision": _vision_trained}
+
+
 @lru_cache(maxsize=1)
 def _manifest(folder: str) -> tuple[tuple[str, int], ...]:
     path = Path(folder) / "MODEL_MANIFEST.json"
@@ -52,9 +68,12 @@ def status() -> list[dict]:
     for name, role, model, folders, modules, server in COMPONENTS:
         runtime = all(importlib.util.find_spec(m) is not None for m in modules) and (not server or llama_server().is_file())
         ran = pilot.get(name, {})
+        present = files_present(folders)
+        if name in TRAINED and (trained := TRAINED[name]()):
+            model, present = trained, True
         rows.append({
             "name": name, "role": role, "model": model,
-            "files_present": files_present(folders), "runtime_ready": runtime,
+            "files_present": present, "runtime_ready": runtime,
             "run_tested": bool(ran.get("passed")), "quality_evaluated": bool(evaluation.get(name)),
             "pilot": {k: ran[k] for k in ("seconds", "peak_mb", "server_peak_mb", "checks", "passed_checks") if k in ran} or None,
         })
