@@ -1,4 +1,5 @@
-"""What an image shows, from Qwen3-VL-2B (GGUF, Q4_K_M with its Q8_0 vision part) run by llama.cpp's llama-server.
+"""What an image shows, from Qwen3-VL-2B (GGUF, Q4_K_M with its Q8_0 vision part) run by llama.cpp's llama-server:
+M2, the model trained for Truth Guardian on Kaggle (models/m2, D-234), or the base model when M2's files are not there.
 
 The server is started on demand on 127.0.0.1 only, with the model files from runtime/multimodal and no GPU layers, and is
 stopped by stop() (the web app calls it when it shuts down); on Windows it also ends with this process, however that
@@ -11,6 +12,7 @@ never treated as proof of a claim on its own.
 import base64
 import io
 import json
+import re
 import subprocess
 import sys
 import threading
@@ -24,6 +26,11 @@ from truth_guardian.media.contract import Place, Reading, Segment
 
 MODEL = "qwen3-vl-2b-gguf/Qwen3VL-2B-Instruct-Q4_K_M.gguf"
 PROJECTOR = "qwen3-vl-2b-gguf/mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf"
+# M2 (D-234): Qwen3-VL-2B with its language and vision parts trained on Kaggle (LoRA, merged, the same GGUF quantisation),
+# in models/m2. Used when both files are there; otherwise the base model above (runtime/multimodal), with its own prompt.
+TRAINED = ROOT / "models" / "m2"
+TRAINED_MODEL = "Qwen3VL-2B-Instruct-TG-M2-lm_vision-Q4_K_M.gguf"
+TRAINED_PROJECTOR = "mmproj-Qwen3VL-2B-Instruct-TG-M2-lm_vision-Q8_0.gguf"
 HOST, PORT, ALIAS = "127.0.0.1", 8081, "tg-vision"
 THREADS = 4
 START_TIMEOUT = 180
@@ -33,6 +40,41 @@ PROMPT = (
     "Copy written text exactly, in its original language and script; do not translate it. "
     "If a detail cannot be read or seen clearly, say it is unclear instead of guessing. Do not add anything that is not shown."
 )
+# The system prompt M2 was trained with, word for word (training/m2-vision/m2_kaggle_train.py); the image comes first in the
+# person's message, then the request, if any.
+SYSTEM = (
+    "You are the image assistant of Truth Guardian. Read the person's request about the image and do exactly what it asks: copy or extract the "
+    "text, answer the question, translate what is written, or say whether something is there. With no request, describe and analyse what the "
+    "image shows. Say only what is visible: if something cannot be seen or read clearly, or is not in the image, say so instead of guessing. "
+    "Copy text from the image exactly, in its own script. Reply in the language of the request unless it asks for another; with no request, "
+    "reply in {ui}."
+)
+NAMES = {"en": "English", "fa": "Persian", "ar": "Arabic", "zh": "Chinese", "fr": "French", "ru": "Russian", "es": "Spanish"}
+# A description with no request keeps its first two sentences. M2's own description runs to about 120 words and names
+# more objects that are not there toward its end: on its 300 COCO dev images (never trained on) CHAIRi 0.152 and CHAIRs
+# 0.280 for the whole description, 0.072 and 0.093 for the first two sentences (the base model: 0.116 and 0.093), while
+# it still names 57% of the objects there (the base: 33%). Answers to a request are not cut.
+DESCRIPTION_SENTENCES = 2
+DESCRIPTION_TOKENS = 200
+_SENTENCE_END = re.compile(r"(?<=[.!?؟])\s+|(?<=[。！？])")
+
+
+def first_sentences(text: str, n: int = DESCRIPTION_SENTENCES) -> str:
+    """The first n sentences of text; a last sentence cut off by the token limit is dropped, unless it is the only one."""
+    parts = [p.strip() for p in _SENTENCE_END.split(text.strip()) if p.strip()]
+    whole = [p for p in parts[:n] if p[-1] in ".!?؟。！？"]
+    return "".join(p if p[-1] in "。！？" else p + " " for p in whole).strip() if whole else text.strip()
+
+
+def trained() -> bool:
+    return (TRAINED / TRAINED_MODEL).is_file() and (TRAINED / TRAINED_PROJECTOR).is_file()
+
+
+def model_files() -> tuple[Path, Path]:
+    """The model and its vision projector: M2 when present, otherwise the base model."""
+    if trained():
+        return TRAINED / TRAINED_MODEL, TRAINED / TRAINED_PROJECTOR
+    return models_dir() / MODEL, models_dir() / PROJECTOR
 
 
 KILL_ON_JOB_CLOSE = 0x2000
@@ -90,9 +132,9 @@ class VisionServer:
         return f"http://{HOST}:{self.port}"
 
     def command(self) -> list[str]:
-        models = models_dir()
+        model, projector = model_files()
         return [
-            str(llama_server()), "-m", str(models / MODEL), "--mmproj", str(models / PROJECTOR), "--host", HOST, "--port", str(self.port),
+            str(llama_server()), "-m", str(model), "--mmproj", str(projector), "--host", HOST, "--port", str(self.port),
             "--alias", ALIAS, "--ctx-size", "4096", "--threads", str(THREADS), "--n-gpu-layers", "0", "--no-mmproj-offload", "--parallel", "1",
         ]
 
@@ -135,15 +177,16 @@ class VisionServer:
             self.output.close()
             self.output = None
 
-    def ask(self, image_png: bytes, prompt: str = PROMPT, max_tokens: int = 256) -> str:
+    def ask(self, image_png: bytes, prompt: str | None = PROMPT, max_tokens: int = 256, system: str | None = None) -> str:
+        """With a system prompt (M2), the person's message is the image and then the request, as M2 was trained;
+        without one (the base model), the prompt and then the image."""
         self.start()
-        body = {
-            "model": ALIAS, "temperature": 0, "max_tokens": max_tokens, "stream": False,
-            "messages": [{"role": "user", "content": [
-                {"type": "text", "text": prompt},
-                {"type": "image_url", "image_url": {"url": "data:image/png;base64," + base64.b64encode(image_png).decode()}},
-            ]}],
-        }
+        image = {"type": "image_url", "image_url": {"url": "data:image/png;base64," + base64.b64encode(image_png).decode()}}
+        if system is not None:
+            messages = [{"role": "system", "content": system}, {"role": "user", "content": [image, *([{"type": "text", "text": prompt}] if prompt else [])]}]
+        else:
+            messages = [{"role": "user", "content": [{"type": "text", "text": prompt or PROMPT}, image]}]
+        body = {"model": ALIAS, "temperature": 0, "max_tokens": max_tokens, "stream": False, "messages": messages}
         request = urllib.request.Request(f"{self.url}/v1/chat/completions", data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(request, timeout=ASK_TIMEOUT) as r:
             return json.load(r)["choices"][0]["message"]["content"].strip()
@@ -158,19 +201,28 @@ def server() -> VisionServer:
 
 def reader_name() -> str:
     build = version_file().read_text(encoding="utf-8").split()[0] if version_file().is_file() else "build unknown"
-    return f"Qwen3-VL-2B-Instruct Q4_K_M + mmproj Q8_0, llama.cpp {build}"
+    name = "Qwen3-VL-2B-Instruct trained for Truth Guardian (M2)" if trained() else "Qwen3-VL-2B-Instruct"
+    return f"{name} Q4_K_M + mmproj Q8_0, llama.cpp {build}"
 
 
-def describe(image_or_path, question: str | None = None) -> Reading:
-    """What the image shows, as one description segment. `question` narrows it (it is added to the standing prompt)."""
+def describe(image_or_path, question: str | None = None, ui: str = "en") -> Reading:
+    """What the image shows, as one description segment, or the answer to `question` about it. `ui`: the language of a
+    description with no question (M2 answers a question in the question's language)."""
     from PIL import Image
 
     started = time.perf_counter()
     image = image_or_path if isinstance(image_or_path, Image.Image) else Image.open(image_or_path)
     buffer = io.BytesIO()
     image.convert("RGB").save(buffer, format="PNG")
-    prompt = PROMPT if not question else f"{PROMPT}\nQuestion: {question}"
-    text = server().ask(buffer.getvalue(), prompt)
+    if trained():
+        system = SYSTEM.format(ui=NAMES.get(ui, "English"))
+        if question:
+            text = server().ask(buffer.getvalue(), question, system=system)
+        else:
+            text = first_sentences(server().ask(buffer.getvalue(), None, max_tokens=DESCRIPTION_TOKENS, system=system))
+    else:
+        prompt = PROMPT if not question else f"{PROMPT}\nQuestion: {question}"
+        text = server().ask(buffer.getvalue(), prompt)
     reading = Reading(kind="image", reader=reader_name(), segments=[Segment(text=text, role="description", place=Place(box=(0, 0, image.width, image.height)))])
     reading.review("an image description is the model's opinion, not proof on its own")
     reading.seconds = round(time.perf_counter() - started, 2)
@@ -182,8 +234,8 @@ def stop() -> None:
 
 
 def files_present() -> bool:
-    models = models_dir()
-    return llama_server().is_file() and (models / MODEL).is_file() and (models / PROJECTOR).is_file()
+    model, projector = model_files()
+    return llama_server().is_file() and model.is_file() and projector.is_file()
 
 
 def version_file() -> Path:

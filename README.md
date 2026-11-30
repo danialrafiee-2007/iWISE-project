@@ -237,11 +237,11 @@ into text segments that say where they came from (a box in the image, a time ran
 script, and how sure the reader is; an unknown or uncertain language, silence or a weak reading goes to review instead
 of being guessed.
 
-| Input | Reader | Model (in `runtime/multimodal`, checked against `MODEL_MANIFEST.json`) |
+| Input | Reader | Model (the team's trained one in `models/m1`, `models/m2` when present; otherwise in `runtime/multimodal`, checked against `MODEL_MANIFEST.json`) |
 |---|---|---|
-| Sound | `speech.py` | Whisper Small through faster-whisper (CTranslate2 int8), language per segment |
+| Sound | `speech.py` | M1: Whisper large-v3-turbo trained by the team on FLEURS (D-234), else Whisper Small; through faster-whisper (CTranslate2 int8), language per segment |
 | Text in images | `ocr.py` | Tesseract 5.5 (inside the `tesserocr` package) with tessdata_fast: the script first, then a few likely languages |
-| What an image shows | `vision.py` | Qwen3-VL-2B (GGUF) through llama.cpp's `llama-server` in `runtime/tools`, an opinion, never proof |
+| What an image shows | `vision.py` | M2: Qwen3-VL-2B trained by the team (D-234), else the base model; GGUF through llama.cpp's `llama-server` in `runtime/tools`, an opinion, never proof |
 | Other languages' text | `multilingual.py` | multilingual E5 (retrieval) and mDeBERTa NLI, read by the multilingual check (D-138) |
 
 Their Python packages come with the default `media` dependency group (`uv sync`), not with the Docker image; setup
@@ -337,6 +337,7 @@ the locked numbers somewhat less clean than a single one would be, which is why 
 - **Kind of error** (D-233, P7): a flagged claim is called a conflict with the sources or baseless, evident or subtle, by a check
   trained on a Kaggle GPU on RAGTruth's four labels, where no rule proves it. On the sentences the app flags in RAGTruth dev, telling
   conflicts from other errors went from 0.682 (it never said conflict) to 0.948 accuracy, macro F1 0.405 to 0.940.
+- **Speech and images** (D-234, M1, M2): the readers are the team's own. Speech is read by Whisper large-v3-turbo trained on FLEURS: on this project's CPU its word error rate is 0.13 in Persian (Whisper Small 0.56) and 0.09 over seven languages (0.22), at about 2.6 minutes of CPU per minute of speech. Images are described by Qwen3-VL-2B trained to do what the request asks (copy, answer, translate, say whether something is there), and with no request it keeps the first two sentences of its description, where it names far fewer objects that are not there.
 - **Overclaims** (D-114): stronger quantifiers and dropped hedges now count as hallucinations when confirmed, with
   settings chosen on train. Fool the Guardian: quantifier edits caught 37% to 57%, hedge edits 20% to 37%; opposite
   words unchanged at 45%.
