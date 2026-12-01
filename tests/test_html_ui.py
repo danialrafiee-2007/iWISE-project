@@ -339,13 +339,19 @@ def test_the_activity_log_button_window_and_the_site_records():
     page = (HTML / "index.html").read_text(encoding="utf-8")
     assert page.index('src="/js/ui.js') < page.index('src="/js/activity.js') < page.index('src="/js/pages.js')
     script = (HTML / "js" / "activity.js").read_text(encoding="utf-8")
-    for part in ("/api/activity?after=", "/api/activity/history", "/api/activity/download?format=", "localStorage", "window.TGLog"):
+    for part in ("/api/activity?after=", "/api/activity/history", "window.TGLog"):
         assert part in script, part
+    # D-254: every page load starts the log afresh (nothing kept in the browser, the engine's rows since the page was
+    # opened), the first tab shows the page's rows and the engine's together, and downloads hold what is shown.
+    assert "localStorage.removeItem(STORE)" in script and "localStorage.setItem" not in script and "/api/activity/download" not in script
+    assert "const together = ()" in script and "table(together())" in script and "if (!marked) { marked = true; return; }" in script
+    app = (ROOT / "src" / "truth_guardian" / "web" / "app.py").read_text(encoding="utf-8")
+    assert "class Watched:" in app and app.count("Watched(emit)") == 2  # the Guardian's steps reach the log during an answer
     hooks = {"pages.js": '"page", "open"', "chat.js": '"chat", "ask"', "arch-graph.js": '"code opened"', "ui.js": '"tour"', "app.js": '"lamp"'}
     for name, hook in hooks.items():
         assert hook in (HTML / "js" / name).read_text(encoding="utf-8"), name
     strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
-    for key in ("html.log.title", "html.log.tab.engine", "html.log.tab.history", "html.log.csv", "html.log.empty.site"):
+    for key in ("html.log.title", "html.log.tab.engine", "html.log.tab.history", "html.log.csv", "html.log.empty.site", "html.log.guardian"):
         assert strings.count(f'"{key}"') == 7, key
 
 

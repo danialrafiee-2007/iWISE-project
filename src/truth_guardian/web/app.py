@@ -845,6 +845,21 @@ def create_app(
 
         return _stream(work, log, "agent", body.task)
 
+    class Watched:
+        """The engine, with each step of its check told as a stage (D-254): the activity log shows which of the project's
+        models read an answer, step by step, as it happens."""
+
+        def __init__(self, emit):
+            self._emit = emit
+
+        def analyze(self, sample, *args, **kwargs):
+            if "progress" not in kwargs and len(args) < 3:
+                kwargs["progress"] = lambda step: self._emit({"type": "stage", "stage": "guardian", "step": step})
+            return engine.analyze(sample, *args, **kwargs)
+
+        def __getattr__(self, name):
+            return getattr(engine, name)
+
     @app.post("/api/ask")
     def ask(body: AskIn) -> StreamingResponse:
         """An answer written from the library and checked before it is shown (rag/answer.py), told as it comes."""
@@ -856,7 +871,7 @@ def create_app(
 
         def work(emit, cancelled) -> dict:
             history = [turn.model_dump() for turn in body.history]
-            found = answer(body.question, books, engine, writer, tuple(body.collections), history, body.language, emit, cancelled)
+            found = answer(body.question, books, Watched(emit), writer, tuple(body.collections), history, body.language, emit, cancelled)
             # Kept when the page shows it; otherwise the page asks online and that answer is kept (D-252).
             from truth_guardian.rag.memory import shown
 
@@ -894,7 +909,7 @@ def create_app(
             except HTTPException:
                 books = None  # no library on this computer: online only, and no last look
             writer = writers().get("local")
-            found = recall.ask_online(body.question, engine, memory() if books is not None else None, books, writer, body.language, body.local, emit, cancelled, root=root)
+            found = recall.ask_online(body.question, Watched(emit), memory() if books is not None else None, books, writer, body.language, body.local, emit, cancelled, root=root)
             keep_turn(body.question, found)
             # An answer the Guardian found grounded is kept, to be answered offline next time (rag/learned.py, D-222).
             from truth_guardian.rag import learned
