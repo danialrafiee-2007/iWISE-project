@@ -65,6 +65,9 @@ def record_of(answer) -> dict | None:
     report = answer.report
     if answer.status != "checked" or report is None or report.verdict != "grounded" or not answer.text.strip() or not answer.question.strip():
         return None
+    # What the answer says of the model that wrote it is true of that model only, not of the one that answers later (D-251).
+    if getattr(answer, "identity", None) is not None and answer.identity.claims:
+        return None
     stances = [c.stance for c in answer.citations]
     if "contradicts" in stances or "supports" not in stances:
         return None
