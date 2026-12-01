@@ -1356,6 +1356,7 @@ textarea.code.plain { min-height: 120px; font: inherit; font-size: 0.95rem; line
 .agent-state { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #2f7a62; }
 .agent-head.halted .agent-state { color: #a02424; }
 .tracer-row { display: grid; grid-template-columns: 70px 1fr 48px; align-items: center; gap: 10px; font-size: 0.82rem; }
+.tracer-row.judge-row { grid-template-columns: auto 1fr 48px; margin-bottom: 6px; }
 
 /* Fool the Guardian: the title with the score beside it, the tricks' cards, the answer, the outcome lamp. */
 .fool-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; }

@@ -5,7 +5,11 @@
 // The steps are drawn as the Guardian's path (D-220): a rail down the steps with a shield on each step it has checked,
 // green where the step passed, amber for a warning, red where it stopped the run, the rail cut under the stop; the
 // step just reached lands on the rail as the rail fills down to it.
-// Server: /api/examples (the agents), /api/examples/{id}, /api/agent (streamed, its result is the report).
+// P5's detection (D-248): once the check is back, the whole run is sent to a large free online model (Nemotron 3 Ultra,
+// with the NVIDIA key in free.local.env) that says how likely it went wrong; it takes half a minute or more, so the steps
+// play meanwhile and its card fills in when it answers. Without a key it says so, and the tracer's reading stands alone.
+// Server: /api/examples (the agents), /api/examples/{id}, /api/agent (streamed, its result is the report),
+// /api/agent/judge (the online reader's word on the run).
 
 (() => {
   const root = document.getElementById("agent-tab");
@@ -42,6 +46,8 @@
   let card = null;
   let custom = JSON.stringify(SAMPLE, null, 2);
   let drawnShown = 0; // how many steps the last drawing showed: the ones after it are the steps just reached
+  let judged = null; // the online reader's word on the run: { state: "asking" } until it answers
+  let judgeAsk = 0; // which run the reader's answer belongs to: an answer for an earlier run is dropped
 
   // The path's marks, drawn for this site: the shield (its outline as on the rail's logo) with a tick, a bar or "!",
   // and a small sign for each kind of step.
@@ -85,11 +91,14 @@
     shown = 0;
     drawnShown = 0;
     playing = false;
+    judged = null;
+    judgeAsk += 1;
     draw();
     try {
       const result = await stream("/api/agent", { ...body, policy });
       run = { question, steps, answer, report: result.report };
       playing = true;
+      judge(body);
       tick();
     } catch (e) {
       error = e.message;
@@ -97,6 +106,51 @@
       busy = false;
       draw();
     }
+  }
+
+  // P5's detection: the online reader's word on the whole run, asked once the check is back.
+  async function judge(body) {
+    const ask = ++judgeAsk;
+    judged = { state: "asking" };
+    let got;
+    try {
+      const res = await fetch("/api/agent/judge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const data = await res.json();
+      got = res.ok ? data : { state: "failed", detail: typeof data.detail === "string" ? data.detail : `HTTP ${res.status}` };
+    } catch (e) {
+      got = { state: "failed", detail: e.message };
+    }
+    if (ask !== judgeAsk) return;
+    judged = got;
+    draw();
+  }
+
+  const modelName = (m) => {
+    const name = String(m || "nvidia/nemotron-3-ultra-550b-a55b").split("/").pop();
+    return name.startsWith("nemotron-3-ultra") ? "Nemotron 3 Ultra" : name;
+  };
+
+  function judgeHTML() {
+    const j = judged;
+    if (!j) return "";
+    const m = modelName(j.model);
+    let body;
+    if (j.state === "asking") {
+      body = `<p class="rp-small">${esc(tr("agent.judgeAsking", { model: m }))}</p>`;
+    } else if (j.state === "answered") {
+      const k = j.measured || {};
+      body = `<div class="tracer-row judge-row"><span class="pill ${j.went_wrong ? "contradicted" : "supported"}">${esc(tr(j.went_wrong ? "agent.judgeWrong" : "agent.judgeRight"))}</span>
+          <div class="bar ${j.went_wrong ? "bad" : "ok"}"><span style="width:${Math.max(2, j.probability * 100).toFixed(0)}%"></span></div><span class="mono">${pct(j.probability)}</span></div>
+        <p class="rp-text">${esc(tr("agent.judgeChance", { p: pct(j.probability) }))}</p>
+        ${j.first_wrong_step != null ? `<p class="rp-small">${esc(tr("agent.judgeStep", { i: int(j.first_wrong_step) }))}</p>` : ""}
+        ${j.reason ? `<p class="rp-small"><span>${esc(tr("agent.judgeReason", { reason: "" }))}</span><span dir="ltr">${esc(j.reason)}</span></p>` : ""}
+        <p class="rp-small">${esc(tr("agent.judgeNote", { model: m, s: num(j.seconds, 0) }))}</p>
+        <p class="rp-small">${esc(tr("agent.judgeMeasured", { n: int(k.runs ?? 0), a: num(k.auroc, 3), t: num(k.tracer, 3), c: int(k.caught ?? 0), h: int(k.hallucinated ?? 0), f: int(k.false_alarms ?? 0), g: int(k.faithful ?? 0) }))}</p>`;
+    } else {
+      const key = j.state === "no_key" ? "agent.judgeNoKey" : j.state === "off" ? "agent.judgeOff" : "agent.judgeFailed";
+      body = `<p class="rp-small">${esc(tr(key, { detail: j.detail || "" }))}</p>`;
+    }
+    return `<div class="rp-card agent-judge ${esc(j.state)}" aria-live="polite"><h4>${esc(tr("agent.judgeTitle"))}</h4>${body}</div>`;
   }
 
   const agent = () => run?.report?.agent;
@@ -221,6 +275,7 @@
           </div>
         </div>
         <div class="rp-card gp-trail"><h4>${esc(tr("agent.trajectory"))}</h4>${pathHTML(a, stop, finished)}</div>
+        ${finished || halted ? judgeHTML() : ""}
         ${finished ? `
           <div class="rp-grid">
             <div class="rp-main">
