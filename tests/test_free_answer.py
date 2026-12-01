@@ -4,6 +4,7 @@ own on Wikipedia, the local engine checks the answer, and every source gets a la
 import json
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 from truth_guardian.rag import free
@@ -317,19 +318,22 @@ def test_a_page_is_told_apart_as_made_up_or_closed_to_programs():
     assert free.read_page("https://www.britannica.com/x", set(), shut) == ("", "blocked")
 
 
-def test_a_source_left_unrelated_is_judged_again_on_its_own():
-    class Alone:
-        def __init__(self):
-            self.calls = 0
+def test_a_source_left_unrelated_supports_by_the_light_check_without_the_whole_engine():
+    """D-255: judging each source with the whole engine took two thirds of the online answer's time (33 s of 48 s)."""
+
+    class Whole:
+        calls = 0
 
         def analyze(self, sample, cancelled=None):
-            self.calls += 1
-            claim = ClaimReport(start=0, end=4, text="1889", status="supported", risk=0.1, explanation="x", action="keep", evidence=Evidence(document_id="source1", text="1889"))
-            return Report(id=sample.id, verdict="grounded", risk=0.1, response_threshold=0.4, sentence_threshold=0.3, claims=[claim])
+            Whole.calls += 1
+            raise AssertionError("no claim was found contradicted, so the whole engine is not asked again")
 
-    engine = Alone()
-    labels = free.judge_each("It opened in 1889.", "When?", ["a", "b", "c"], ["supports", "unrelated", "contradicts"], engine)
-    assert labels == ["supports", "supports", "contradicts"] and engine.calls == 1
+    close = lambda texts, kind: np.ones((len(texts), 4), dtype=np.float32) / 2  # every sentence as close as can be
+    texts = ["x", "The tower opened in Paris in 1889 for the World's Fair.", "The tower in Paris opened in 1890.", "Paris is a city in France, 1889."]
+    labels = free.judge_each("The tower opened in Paris in 1889.", "When?", texts, ["supports", "unrelated", "unrelated", "unrelated"], Whole(), encode=close)
+    # the second holds the words and the year; the third lacks the year; the fourth shares one word only
+    assert labels == ["supports", "supports", "unrelated", "unrelated"] and Whole.calls == 0
+    assert free.judge_each("The tower opened in Paris in 1889.", "When?", texts[:2], ["supports", "contradicts"], Whole(), encode=close) == ["supports", "contradicts"]
 
 
 def test_a_source_alone_never_turns_into_a_contradiction():
