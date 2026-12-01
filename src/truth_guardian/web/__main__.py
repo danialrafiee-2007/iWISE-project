@@ -10,7 +10,6 @@ import argparse
 import os
 import sys
 import threading
-import webbrowser
 
 
 def console(line: str) -> None:
@@ -25,12 +24,17 @@ def main() -> None:
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--check", action="store_true", help="print the readiness checklist and exit")
     parser.add_argument("--prepare", action="store_true", help="download and warm up the models, cache the examples, exit")
+    parser.add_argument("--open", action="store_true", help="only open the page of an app already running, full screen, and exit")
     args = parser.parse_args()
     if not args.prepare:
         os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
+    from truth_guardian.web.browser import open_page
     from truth_guardian.web.engine import ROOT
 
+    if args.open:
+        open_page(f"http://127.0.0.1:{args.port}", ROOT)
+        return
     if args.check:
         from truth_guardian.web.doctor import report
 
@@ -65,7 +69,7 @@ def main() -> None:
         )
     url = f"http://{'127.0.0.1' if args.host == '0.0.0.0' else args.host}:{args.port}"
     if not args.no_browser:
-        threading.Timer(1.5, webbrowser.open, [url]).start()
+        threading.Timer(1.5, open_page, [url, ROOT]).start()  # full screen (D-238)
     print(f"Truth Guardian: {url}  (Ctrl+C to stop)", flush=True)
     # Every model loads at the start, one line each in this window; the readers of sound and images follow once the Guardian is ready.
     uvicorn.run(create_app(Engine(ROOT, say=console, readers=True)), host=args.host, port=args.port, log_level="warning")

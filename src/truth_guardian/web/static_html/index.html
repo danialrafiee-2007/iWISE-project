@@ -188,13 +188,6 @@
                project's documents by the local model and checked by the Guardian before it is shown (/api/ask). js/chat.js -->
           <section class="card section chat" id="chat" aria-labelledby="chat-title">
             <h2 class="section-title" id="chat-title" data-i18n="html.chat.title">Ask Truth Guardian</h2>
-            <!-- What the Guardian learned online (D-222): the online answers it verified, kept to be answered offline next
-                 time; the window lists them, switches the keeping off and removes any of them (js/chat.js). -->
-            <button type="button" class="learn-btn" id="chat-learned">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 5.5A2 2 0 016.5 3.5H19v15H6.5a2 2 0 00-2 2z"/><path d="M4.5 20.5v-15"/><path d="M9.5 9.5l1.8 1.8 3.4-3.6"/></svg>
-              <span data-i18n="html.learn.btn">What it learned online</span>
-              <span class="learn-n" data-n hidden></span>
-            </button>
             <p class="section-note" data-i18n="html.chat.lead"></p>
             <ol class="chat-log" id="chat-log" aria-live="polite"></ol>
             <form class="composer" id="composer">
@@ -228,12 +221,6 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
             </button>
             <div class="report-dialog-body"></div>
-          </dialog>
-          <dialog class="person-dialog learn-dialog" id="learn-dialog" aria-labelledby="learn-title">
-            <button type="button" class="dialog-x" data-i18n-aria="team.close" aria-label="Close">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-            </button>
-            <div class="learn-body"></div>
           </dialog>
         </div>
 
