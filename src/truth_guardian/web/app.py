@@ -438,18 +438,33 @@ def create_app(
 
         return _stream(work, log, "heal")
 
-    @app.post("/api/agent")
-    def agent(body: AgentIn) -> StreamingResponse:
+    def agent_sample(body: AgentIn) -> Sample:
         if body.example_id:
-            found = example(body.example_id)
-            return check(found.sample(), policy=body.policy, example_id=body.example_id)
+            return example(body.example_id).sample()
         if not body.steps:
             raise HTTPException(422, "the trajectory has no steps")
         answer = body.answer or next((s.content for s in reversed(body.steps) if s.kind == "answer"), "")
         if not split_sentences(answer):
             raise HTTPException(422, "the trajectory has no final answer")
         steps = [s.model_dump(exclude_none=True) for s in body.steps]
-        return check(make_sample(answer, [], body.question or None, steps, sample_id="agent-input"), policy=body.policy)
+        return make_sample(answer, [], body.question or None, steps, sample_id="agent-input")
+
+    @app.post("/api/agent")
+    def agent(body: AgentIn) -> StreamingResponse:
+        return check(agent_sample(body), policy=body.policy, example_id=body.example_id)
+
+    @app.post("/api/agent/judge")
+    def agent_judge(body: AgentIn) -> dict:
+        """P5's detection (rag/agentjudge.py, D-248): the whole run read by a large free online model, which says how
+        likely it went wrong. Needs an NVIDIA key and the internet; without them it says why and the tracer stands."""
+        from truth_guardian.rag import agentjudge
+
+        sample = agent_sample(body)
+        started = activity.timer()
+        found = agentjudge.judge(sample, root)
+        detail = f"{found.model}: {found.probability:.0%} went wrong" if found.state == "answered" else f"{found.state}: {found.detail}"
+        log.record("agent", "P5 reader", detail, "error" if found.state == "failed" else "ok", (activity.timer() - started) * 1000)
+        return found.model_dump()
 
     @app.get("/api/fool/answers")
     def fool_list() -> list[dict]:
