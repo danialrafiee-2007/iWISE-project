@@ -7,6 +7,10 @@
 // rag/free.py): the Guardian reads the pages the model named, finds its own sources on Wikipedia, and the project's own
 // models check every claim; each source is labelled (supports, contradicts, unrelated, could not be opened).
 // "Truth Guardian check" then shows the last answer's full report under the chat, on this page.
+// The conversation is kept on this computer (D-252, rag/memory.py): the online model is given it, so what the person said
+// before ("my name is Majid") answers what they ask now. When the online model has no answer, or does not answer, the
+// Guardian looks again on this computer and the local model answers from what is there; when nothing holds an answer,
+// that is said, and the full report shows every place the Guardian looked.
 
 (() => {
   const form = document.getElementById("composer");
@@ -214,6 +218,12 @@
     [/^the free model wrote no answer$/, () => tr("html.free.n.noAnswer")],
     [/^the answer written from the documents did not pass the Guardian's check/, () => tr("html.free.n.local")],
     [/^this answer rests on what an image model says it sees/, () => tr("html.free.n.opinion")],
+    // The conversation's memory and the last look (D-252).
+    [/^part of the sources are your own words earlier in this conversation/, () => tr("html.mem.n.said")],
+    [/^the online model had no answer, so Truth Guardian looked again/, () => tr("html.mem.n.looked")],
+    [/^the online model did not answer, so Truth Guardian looked again/, () => tr("html.mem.n.lookedOffline")],
+    [/^no answer was found in the documents, in what Truth Guardian learned online/, () => tr("html.mem.n.nothing")],
+    [/^the online model replied: ([\s\S]*)$/, (m) => tr("html.mem.n.replied", { t: m[1] })],
   ];
   function noteText(note) {
     for (const [pattern, say] of NOTES) {
@@ -278,6 +288,23 @@
     </div>`;
   }
 
+  // Where the Guardian looked for the answer, in order, and what each place gave (D-252): the documents, the online
+  // model, this conversation, the local model. An online model's name or a service's own words stay as they are.
+  const TRAIL_TONE = { found: "supports", answered: "supports", nothing: "unjudged", no_answer: "unjudged", untrusted: "contradicts", unreachable: "contradicts", unavailable: "unjudged" };
+  function trailDetail(step) {
+    if (!step.detail) return "";
+    if (step.place === "conversation" && /^\d+$/.test(step.detail)) return esc(tr("html.trail.said", { n: count(step.detail) }));
+    if (step.place === "local" && step.outcome === "answered") return esc(step.detail.split(", ").map((c) => tr(`html.trail.from.${c}`)).join(" · "));
+    return `<span class="mono" lang="en" dir="ltr">${esc(step.detail)}</span>`;
+  }
+  function trailHTML(a) {
+    if (!a.trail?.length) return "";
+    return `<div class="rp-card trail-card">
+      <h4>${esc(tr("html.trail.title"))}</h4>
+      <ol class="light-list">${a.trail.map((step) => `<li><span class="stance ${TRAIL_TONE[step.outcome] || "unjudged"}">${esc(tr(`html.trail.out.${step.outcome}`))}</span><span dir="auto">${esc(tr(`html.trail.place.${step.place}`))}</span>${step.detail ? `<span class="rp-small">${trailDetail(step)}</span>` : ""}</li>`).join("")}</ol>
+    </div>`;
+  }
+
   function lightHTML(a) {
     if (!a.light?.length) return "";
     return `<ul class="light-list">${a.light.map((l) => `<li class="${l.status}"><span class="stance ${l.status === "close" ? "supports" : "contradicts"}">${esc(tr(l.status === "close" ? "html.full.close" : "html.full.doubtful"))}</span><span dir="auto">${esc(l.text)}</span>${l.reasons.length ? `<span class="rp-small">${l.reasons.map((r) => esc(REASON[r] ? tr(REASON[r]) : r)).join(" · ")}</span>` : ""}</li>`).join("")}</ul>`;
@@ -288,10 +315,19 @@
       box.innerHTML = `<p>${esc(a.text)}</p>`;
       return;
     }
-    // Online, or written offline from what was learned online (D-222).
+    // Nothing anywhere held an answer (D-252): said plainly, and the report shows where the Guardian looked.
+    if (a.status === "no_data") {
+      box.innerHTML = `<p class="msg-off" dir="auto">${esc(a.text)}</p><p class="msg-hint" dir="auto">${esc(tr("html.chat.hint"))}</p>`;
+      return;
+    }
+    // Online, or written offline from what was learned online (D-222), or on this computer once no answer came online
+    // (D-252); an answer resting on what the person said earlier says so.
     const fromLearned = (a.citations || []).some((c) => c.collection === "learned");
-    const online = isFree(a) ? `<p class="online-tag" dir="auto">${esc(tr("html.free.tag", { m: freeModel(a) }))}</p>`
-      : fromLearned ? `<p class="online-tag learn-tag" dir="auto">${esc(tr("html.learn.from"))}</p>` : "";
+    const fromTalk = (a.citations || []).some((c) => c.collection === "conversation");
+    const lookedAgain = (a.trail || []).some((step) => step.place === "local" && step.outcome === "answered");
+    const tag = (key, extra = "") => `<p class="online-tag${extra}" dir="auto">${esc(tr(key, { m: freeModel(a) }))}</p>`;
+    const online = (isFree(a) ? tag("html.free.tag") : lookedAgain ? tag("html.mem.looked", " learn-tag") : fromLearned ? tag("html.learn.from", " learn-tag") : "")
+      + (fromTalk ? tag("html.mem.tag", " learn-tag") : "");
     if (!a.text) {
       box.innerHTML = `${online}<p class="msg-off" dir="auto">${esc((a.notes || []).map((n) => noteText(n).text).join(" · ") || tr("html.chat.error", { error: "" }))}</p>`;
       return;
@@ -356,7 +392,8 @@
     const a = { citations: [], notes: [], ...last.answer };
     fullBody.innerHTML = `${head}
       ${isFree(a) ? `<p class="online-tag">${esc(tr("html.free.tag", { m: freeModel(a) }))}</p>` : ""}
-      <p class="mono rp-small">${esc(tr("html.full.meta", { g: a.generator || "", s: Number(a.seconds || 0).toFixed(1) }))}</p>
+      ${a.generator ? `<p class="mono rp-small">${esc(tr("html.full.meta", { g: a.generator, s: Number(a.seconds || 0).toFixed(1) }))}</p>` : ""}
+      ${trailHTML(a)}
       ${identityHTML(a)}
       ${seenHTML(a)}
       ${secondHTML(a)}
@@ -426,10 +463,16 @@
         status(ans("html.chat.online"));
         window.TGLog?.log("chat", "went online", rejected ? "the documents' answer did not pass the check" : "not in the documents");
         try {
-          const online = await stream("/api/ask/free", { question }, (event) => {
-            if (event.type === "text") { said = event.text; return; }
+          // The server keeps the conversation and gives it to the online model itself (D-252); the page says why the
+          // question came online, and in which language to say that nothing holds an answer.
+          let again = false; // the last look on this computer: the local model's words come in pieces
+          const online = await stream("/api/ask/free", { question, language: code || lang(), local: rejected ? "untrusted" : "not_in_documents" }, (event) => {
+            if (event.type === "text") { said = again ? said + event.text : event.text; return; }
             if (event.type !== "stage") return;
             clearInterval(countdown);
+            if (event.stage === "recall") { again = true; said = ""; status(ans("html.mem.recall")); }
+            if (event.stage === "write") status(ans("html.mem.writing"));
+            if (event.stage === "heal") status(ans("html.free.checking"));
             if (event.stage === "online") status(ans("html.free.asking", { p: `${event.provider} · ${event.model}` }));
             if (event.stage === "waiting") {
               let left = event.seconds;
@@ -454,7 +497,10 @@
       if (kept) window.TGLog?.log("chat", "learned online", kept.question);
       remember({ question, answer: a, lang: told });
       window.TGLog?.log("chat", "answer", [a.generator, a.status, a.report?.verdict, a.report ? `risk ${(+a.report.risk).toFixed(2)}` : ""].filter(Boolean).join(" · "));
-      history.push({ role: "user", content: question.slice(0, 5000) }, { role: "assistant", content: String(a.text).slice(0, 5000) });
+      history.push({ role: "user", content: question.slice(0, 5000) });
+      // A sentence saying that nothing holds an answer is no part of the conversation a model goes on from: given it, the
+      // local model wrote it back as its answer to the next question (D-252).
+      if (a.text && !["no_data", "not_in_documents"].includes(a.status)) history.push({ role: "assistant", content: String(a.text).slice(0, 5000) });
       fileList.innerHTML = "";
       fileList.hidden = true;
     } catch (err) {

@@ -14,6 +14,13 @@ online. Then:
 The verdict is the local engine's, not another model's opinion. A grounded verdict means the answer agrees with what was
 found; a source that is wrong itself is not caught, and Wikipedia does not hold everything, which the notes say.
 
+The model is also given the conversation (D-252, rag/memory.py): the latest six turns and six earlier ones closest to the
+question, each cut to 600 characters, so what the person told it before ("my name is Majid") answers what they ask now;
+that is sent to the model with the question. The person's own words that hold a word of the answer the question does not
+are checked against too, labelled as theirs. A model with no answer says NO_ANSWER, or says in its own words that it
+does not know, in any of the seven languages; such an answer is not checked but handed back as "no_answer", and the
+Guardian looks again on this computer (rag/recall.py).
+
 Free services, tried in this order (D-251, fastest first as measured on 2026-12-01): Groq, NVIDIA, Cloudflare Workers AI,
 Mistral and OpenRouter when their keys are set (free.local.env, which git and Docker ignore; free.example.env shows the
 lines; the owner fills it in, never the code), each with up to ten keys (GROQ_API_KEY, GROQ_API_KEY_2 ... _10) taken in
@@ -45,6 +52,7 @@ from truth_guardian.pipeline import make_sample
 from truth_guardian.rag.answer import Answer, Citation, light_check
 from truth_guardian.rag import selfname
 from truth_guardian.rag.generators import NotAvailable
+from truth_guardian.rag.memory import CONVERSATION, sources_from
 from truth_guardian.rag.words import terms
 from truth_guardian.report import Report
 from truth_guardian.web.engine import NotChecked, _proceed
@@ -174,12 +182,37 @@ TIMEOUT = 25  # the free model's answer
 FIRST_TIMEOUT = 15  # a service with others after it: a slow one hands the question on sooner (D-251)
 PAGE_TIMEOUT = 8  # one page or one Wikipedia call: a slow or dead page never holds the answer up
 GENERATOR = "free-online"
+NO_ANSWER = "NO_ANSWER"
 SYSTEM = (
     "Answer the question in at most five whole sentences, in the language of the question, each naming what it is about. "
-    "Then, on a new line, write SOURCES: followed by the full addresses (URLs) of up to three web pages that support your "
-    "answer, separated by spaces, or SOURCES: none if you cannot name any."
+    "The conversation so far comes before the question: what the person told you there, about themselves or anything "
+    "else, counts when they ask about it. If the person tells you something instead of asking, acknowledge it in one "
+    f"sentence. If neither the conversation nor what you know holds the answer, reply with exactly {NO_ANSWER} and nothing "
+    "else. Otherwise, after the answer, on a new line, write SOURCES: followed by the full addresses (URLs) of up to three "
+    "web pages that support your answer, separated by spaces, or SOURCES: none if you cannot name any."
+)
+# A model that does not know may say so in its own words instead of NO_ANSWER: such a short reply, in any of the seven
+# languages, with no "but" after which it might still answer, is taken as no answer (D-252).
+REFUSAL = re.compile(
+    r"\bi (?:do not|don't|cannot|can't|am not able to|am unable to) (?:know|tell|say|access|determine|find)|\bi have no (?:way|information|access|data)"
+    r"|\bi don't have (?:any|that|access|personal|information)|\bno information about you"
+    r"|نمی\u200c?دانم|نمیدونم|نمی\u200c?توانم (?:بدانم|بگویم)|(?:اطلاعاتی|اطلاعات شخصی|دسترسی)[^.؟!]{0,40}(?:ندارم|در اختیار ندارم)"
+    r"|لا أعرف|لا أعلم|لا يمكنني (?:معرفة|أن أعرف)|ليس لدي[ي]? (?:أي )?معلومات|لا أملك (?:أي )?معلومات"
+    r"|je ne (?:sais|connais) pas|je n'ai (?:pas|aucune) (?:accès|d'information|information)|je ne peux pas (?:savoir|connaître)"
+    r"|я не знаю|не могу знать|у меня нет (?:информации|доступа|сведений|данных)"
+    r"|\bno (?:lo )?sé\b|no tengo (?:información|acceso|datos)|no puedo saber"
+    r"|我不知道|我无法知道|我没有[^。]{0,6}(?:信息|资料)|无法获取|我不清楚",
+    re.I,
+)
+STILL_ANSWERS = re.compile(r"\b(?:but|however|mais|pero|sin embargo|но|однако)\b|اما|ولی|لكن|但是|不过|但", re.I)
+REFUSAL_CHARS = 400
+SAID_NOTE = (
+    "part of the sources are your own words earlier in this conversation: what rests on them is checked against what you "
+    "said, not against a public source"
 )
 _SOURCES = re.compile(r"^\s*\**\s*(SOURCES|Sources|sources)\s*\**\s*:(.*)$", re.M | re.S)
+# The same at the end of the answer's own line, as Groq's gpt-oss wrote it once: "Your name is Majid. (SOURCES: none)" (D-252).
+_SOURCES_AT_END = re.compile(r"\s*[\(\[]?\s*\**SOURCES\**\s*:([^\n]*?)[\)\]]?\s*$")
 _URL = re.compile(r"https?://[^\s<>\"'\]]+")
 _WAIT = re.compile(r"[Rr]etry after (\d+)\s*s")
 NOTE = (
@@ -297,13 +330,22 @@ def _request(url: str, data: dict | None = None, headers: dict | None = None, ti
         return 0, f"{type(e).__name__}: {e}"
 
 
-def generate(question: str, service: Service, fetch=_request, timeout: float = TIMEOUT) -> str:
-    """The free model's reply as it wrote it. Busy when it asks to wait; BadKey when it refuses the key; ValueError on any
+def no_answer(text: str) -> bool:
+    """The model said it has no answer: NO_ANSWER, or a short reply saying it does not know, with no "but" after it (D-252)."""
+    if NO_ANSWER in text.upper().replace(" ", "_"):
+        return True
+    return len(text) <= REFUSAL_CHARS and bool(REFUSAL.search(text)) and not STILL_ANSWERS.search(text)
+
+
+def generate(question: str, service: Service, fetch=_request, timeout: float = TIMEOUT, history: list[dict] | None = None, earlier: str = "") -> str:
+    """The free model's reply as it wrote it: history is the conversation's latest turns, earlier the older ones close to
+    the question (rag/memory.py, D-252). Busy when it asks to wait; BadKey when it refuses the key; ValueError on any
     other failure."""
     spec = PROVIDERS[service.name]
     headers = {"Authorization": f"Bearer {service.key}"} if service.key else {}
-    system = f"{SYSTEM} {introduce(service)}"
-    payload = {"model": service.model, "messages": [{"role": "system", "content": system}, {"role": "user", "content": question}], "temperature": 0.7}
+    system = f"{SYSTEM} {introduce(service)}" + (f"\n\n{earlier}" if earlier else "")
+    messages = [{"role": "system", "content": system}, *(history or []), {"role": "user", "content": question}]
+    payload = {"model": service.model, "messages": messages, "temperature": 0.7}
     if service.name == "groq" and "gpt-oss" in service.model:
         payload["reasoning_effort"] = "low"  # its thinking kept short, so the answer comes sooner (D-251)
     status, text = fetch(spec["url"].format(account=service.account or ""), payload, headers, timeout)
@@ -337,9 +379,9 @@ def _balanced(url: str) -> str:
 def split_reply(reply: str) -> tuple[str, list[str]]:
     """The answer without its SOURCES line, and the addresses it named (up to MAX_MODEL_PAGES, each once)."""
     reply = re.sub(r"<think>.*?</think>", "", reply, flags=re.S).strip()
-    found = _SOURCES.search(reply)
+    found = _SOURCES.search(reply) or _SOURCES_AT_END.search(reply)
     text = reply[: found.start()].strip() if found else reply
-    named = _URL.findall(found.group(2)) if found else []
+    named = _URL.findall(found.group(found.lastindex)) if found else []
     named += [url for url in _URL.findall(text) if url not in named]
     text = _URL.sub("", text) if not found else text
     urls = [_balanced(url) for url in dict.fromkeys(named)][:MAX_MODEL_PAGES]
@@ -765,9 +807,14 @@ def answer_free(
     root: Path = ROOT,
     fetch=_request,
     sleep=time.sleep,
+    history: list[dict] | None = None,
+    earlier: str = "",
+    told: list[dict] | None = None,
 ) -> Answer:
     """A free model's answer, checked by the local Guardian against the pages it named and the Wikipedia articles found
-    for it. `fetch` and `sleep` stand in for the network and the clock in tests. NotAvailable when no free service answers."""
+    for it. `fetch` and `sleep` stand in for the network and the clock in tests. NotAvailable when no free service answers.
+    history, earlier and told: the conversation, from rag/memory.py's context (D-252). A model with no answer gets the
+    status no_answer, unchecked, with its own words in `original` when it wrote any."""
     started = time.perf_counter()
     emit = emit or (lambda event: None)
     stage = lambda name, **more: emit({"type": "stage", "stage": name, "t": round(time.perf_counter() - started, 2), **more})
@@ -785,7 +832,7 @@ def answer_free(
         stage("online", provider=name, model=model)
         try:
             try:
-                reply = generate(question, service, fetch, TIMEOUT if last else FIRST_TIMEOUT)
+                reply = generate(question, service, fetch, TIMEOUT if last else FIRST_TIMEOUT, history, earlier)
             except Busy as busy:
                 if not last:
                     raise
@@ -796,7 +843,7 @@ def answer_free(
                     _proceed(cancelled)
                     sleep(1)
                 stage("online", provider=name, model=model)
-                reply = generate(question, service, fetch)
+                reply = generate(question, service, fetch, TIMEOUT, history, earlier)
             break
         except NotAvailable:
             raise
@@ -820,6 +867,10 @@ def answer_free(
     text, urls = split_reply(reply)
     if not text:
         return done(status="unchecked", text="", generator=generator, notes=["the free model wrote no answer"])
+    if no_answer(text):  # the Guardian looks again on this computer (rag/recall.py, D-252)
+        return done(status="no_answer", text="", generator=generator, original=None if NO_ANSWER in text.upper().replace(" ", "_") else text)
+    # The person's own words that hold a word of the answer the question does not: checked against, as theirs (D-252).
+    theirs = sources_from(told or [], question, text)
     # What the answer says of the model that wrote it, against the model that did (rag/selfname.py, D-251).
     me = who(service)
     identity = selfname.check(text, *me, also=("GPT",) if name == "pollinations" else ())
@@ -863,7 +914,8 @@ def answer_free(
     articles += [(m.group(1), urllib.parse.unquote(m.group(2)).replace("_", " ")) for url in urls if (m := _WIKI_PAGE.match(url))]
     facts = wikidata(list(dict.fromkeys(articles))[:4], fetch)
     _proceed(cancelled)
-    sources: list[dict] = [{"title": url, "url": url, "text": passage, "opened": state == "ok", "state": state, "found_by": "model"} for url, (passage, state) in zip(urls, read)]
+    sources: list[dict] = [{"title": t["title"], "url": "", "text": t["text"], "opened": True, "state": "ok", "found_by": "conversation"} for t in theirs]
+    sources += [{"title": url, "url": url, "text": passage, "opened": state == "ok", "state": state, "found_by": "model"} for url, (passage, state) in zip(urls, read)]
     for lang, hits in zip(langs, found):
         for title, url, passage in hits:
             same = [s for s in sources if urllib.parse.unquote(s["url"]).replace(" ", "_") == urllib.parse.unquote(url)]
@@ -909,7 +961,9 @@ def answer_free(
         notes.append(f"{len(gone)} page(s) the model named do not exist (the address answers not found): " + ", ".join(gone))
     if shut:
         notes.append(f"{len(shut)} page(s) the model named could not be read; the site may keep programs out: " + ", ".join(shut))
-    if not urls:
+    if theirs:
+        notes.append(SAID_NOTE)
+    elif not urls:
         notes.append("the model named no page for its answer")
     before = lambda s, judged: first.get(s["state"]) or ("unrelated" if not s["text"].strip() else judged)
     if not opened:
@@ -937,9 +991,14 @@ def answer_free(
     return finish(sources, found, status=status, text=text, report=report, light=selfname.mark_light(light, identity), notes=notes)
 
 
+ROLES = {"model": "cited by the model", "guardian": "found by the Guardian", "both": "cited by the model and found by the Guardian",
+         "conversation": "your own words earlier in this conversation"}
+
+
 def _citations(sources: list[dict], labels: list[str]) -> list[Citation]:
     return [
-        Citation(n=n, document=s["title"], collection="web", page=None, text=s["text"], place=s["url"], role={"model": "cited by the model", "guardian": "found by the Guardian", "both": "cited by the model and found by the Guardian"}[s["found_by"]], stance=label, found_by=s["found_by"])
+        Citation(n=n, document=s["title"], collection=CONVERSATION if s["found_by"] == "conversation" else "web", page=None, text=s["text"], place=s["url"],
+                 role=ROLES[s["found_by"]], stance=label, found_by=s["found_by"])
         for n, (s, label) in enumerate(zip(sources, labels), 1)
     ]
 

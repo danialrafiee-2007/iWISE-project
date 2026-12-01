@@ -286,7 +286,8 @@ class Library:
             self._indexes.clear()
         return bool(removed)
 
-    def search(self, query: str, collections: tuple[str, ...] = (MINE, PROJECT, LEARNED), k: int = 5) -> Found:
+    def search(self, query: str, collections: tuple[str, ...] = (MINE, PROJECT, LEARNED), k: int = 5, margin: float = 0.0) -> Found:
+        """margin: how far under the line the closest passage may be and still be enough (the last look, rag/recall.py)."""
         index = self._index(tuple(sorted(collections)))
         if not index.rows:
             return Found([], 0.0, False)
@@ -295,7 +296,7 @@ class Library:
         hits = [Hit(*index.rows[i][:6], float(dense[i]), float(fused[i]), *index.rows[i][7:9], index.rows[i][9] is not None) for i in np.argsort(-fused, kind="stable")[:k]]
         closest = int(dense.argmax())
         best = float(dense[closest])
-        return Found(hits, best, close_enough(best, enough_line(detect(query).code, index.rows[closest][6]), query, index.rows[closest][5]))
+        return Found(hits, best, close_enough(best, enough_line(detect(query).code, index.rows[closest][6]) - margin, query, index.rows[closest][5]))
 
     def ensure_project(self, root: Path) -> int:
         """Adds the project's own documents, replacing one whose text changed; returns how many were added."""
