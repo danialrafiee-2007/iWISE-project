@@ -57,12 +57,13 @@ def _source(tmp_path: Path, name: str, data: bytes) -> dict:
 
 def test_every_listed_file_can_be_fetched_and_checked():
     listed = json.loads(fetch.LIST.read_text(encoding="utf-8"))
-    assert len(listed["files"]) == 193
+    assert len(listed["files"]) == 185
     for f in listed["files"]:
         assert f["url"].startswith("https://") and len(f["sha256"]) == 64 and f["actual_size"] > 0
         assert not f["relative_path"].startswith(("/", "..")) and ".." not in f["relative_path"]
     tops = {f["relative_path"].split("/", 1)[0] for f in listed["files"]}
-    assert tops == {"whisper-small-ct2", "qwen3-vl-2b-gguf", "tessdata_fast", "licenses", "multilingual-e5-small", "mdeberta-v3-base-mnli-xnli"}
+    # Whisper Small and the base Qwen3-VL left with D-237: M1 and M2 read sound and images (models/m1, models/m2).
+    assert tops == {"tessdata_fast", "licenses", "multilingual-e5-small", "mdeberta-v3-base-mnli-xnli"}
     assert listed["llama_cpp"]["url"].startswith("https://") and len(listed["llama_cpp"]["sha256"]) == 64
 
 

@@ -1,6 +1,6 @@
 """A second, independent opinion on an image or a recording, from a free online model (D-200).
 
-The local models read an image (Qwen3-VL-2B) and hear a recording (Whisper Small). Their reading cannot be checked against
+The local models read an image (M2, Qwen3-VL-2B) and hear a recording (M1, Whisper large-v3-turbo). Their reading cannot be checked against
 itself, so the owner asked that a second model look and listen too, and the Guardian judge between them:
 
 - an image: Groq's vision model (qwen3.8-27b, else OpenRouter's free Nemotron VL) answers the same question about the same

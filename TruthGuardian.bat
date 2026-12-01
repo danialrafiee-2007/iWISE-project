@@ -135,7 +135,7 @@ if exist "data\processed\perturb_dev.jsonl" (call :skip 4 "Fool-the-Guardian sui
 if exist "data\processed\tg_agent_dev.jsonl" (call :skip 5 "TG-Agent trajectories") else (call :step 5 "TG-Agent trajectories" "uv run --offline python scripts\build_tg_agent.py" || goto fail)
 if exist "models\onnx\hhem-de9a5e6b.onnx" (call :skip 6 "Fast HHEM (ONNX export)") else (call :step 6 "Fast HHEM (ONNX export, a few minutes)" "uv run --offline python scripts\export_onnx.py" || echo   %WARN%ONNX export failed; the app still runs, about a third slower.%R%)
 set "MODELS_MISSING=0"
-call :step 7 "Models for sound, images and languages (4.5 GB, checksums verified)" "uv run --offline python scripts\fetch_media_models.py" || (set "MODELS_MISSING=1" & echo   %WARN%Some of these models could not be downloaded; run setup again to continue.%R%)
+call :step 7 "Models for text in images and other languages, llama.cpp (2.5 GB, checksums verified)" "uv run --offline python scripts\fetch_media_models.py" || (set "MODELS_MISSING=1" & echo   %WARN%Some of these models could not be downloaded; run setup again to continue.%R%)
 call :step 8 "Language models, warm-up and example cache" "uv run --offline python -m truth_guardian.web --prepare" || goto fail
 echo.
 echo   %B%Final check (offline)%R%

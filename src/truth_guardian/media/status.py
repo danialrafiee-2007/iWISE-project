@@ -15,30 +15,21 @@ from truth_guardian.media import ROOT, llama_server, models_dir
 PILOT = ROOT / "eval" / "results" / "media_pilot.json"
 EVALUATION = ROOT / "eval" / "results" / "media_eval.json"
 
-# name, what it does, model, folders it needs in runtime/multimodal, Python modules it needs, whether it needs llama-server
+# name, what it does, model, folders it needs in runtime/multimodal (None: the team's trained reader in models/m1 or
+# models/m2, D-234; the downloaded ones it replaced were removed, D-237), Python modules it needs, whether it needs llama-server
 COMPONENTS = [
-    ("speech", "speech to text", "Whisper Small (Systran/faster-whisper-small)", ["whisper-small-ct2"], ["faster_whisper", "ctranslate2", "av"], False),
+    ("speech", "speech to text", "Whisper large-v3-turbo trained for Truth Guardian (M1, CTranslate2 int8)", None, ["faster_whisper", "ctranslate2", "av"], False),
     ("ocr", "text in images", "Tesseract 5 with tessdata_fast", ["tessdata_fast"], ["tesserocr"], False),
-    ("vision", "what an image shows", "Qwen3-VL-2B-Instruct (GGUF)", ["qwen3-vl-2b-gguf"], [], True),
+    ("vision", "what an image shows", "Qwen3-VL-2B-Instruct trained for Truth Guardian (M2, GGUF)", None, [], True),
     ("retrieval", "multilingual retrieval", "intfloat/multilingual-e5-small", ["multilingual-e5-small"], ["sentence_transformers"], False),
     ("nli", "multilingual entailment", "MoritzLaurer/mDeBERTa-v3-base-mnli-xnli", ["mdeberta-v3-base-mnli-xnli"], ["transformers"], False),
 ]
 
 
-def _vision_trained() -> str | None:
-    from truth_guardian.media import vision
+def _trained(name: str) -> bool:
+    from truth_guardian.media import speech, vision
 
-    return "Qwen3-VL-2B-Instruct trained for Truth Guardian (M2, GGUF)" if vision.trained() else None
-
-
-def _speech_trained() -> str | None:
-    from truth_guardian.media import speech
-
-    return "Whisper large-v3-turbo trained for Truth Guardian (M1, CTranslate2 int8)" if speech.trained() else None
-
-
-# A reader trained for Truth Guardian (models/m1, models/m2, D-234) replaces the downloaded one when its files are there.
-TRAINED = {"speech": _speech_trained, "vision": _vision_trained}
+    return {"speech": speech.trained, "vision": vision.trained}[name]()
 
 
 @lru_cache(maxsize=1)
@@ -68,9 +59,7 @@ def status() -> list[dict]:
     for name, role, model, folders, modules, server in COMPONENTS:
         runtime = all(importlib.util.find_spec(m) is not None for m in modules) and (not server or llama_server().is_file())
         ran = pilot.get(name, {})
-        present = files_present(folders)
-        if name in TRAINED and (trained := TRAINED[name]()):
-            model, present = trained, True
+        present = files_present(folders) if folders is not None else _trained(name)
         rows.append({
             "name": name, "role": role, "model": model,
             "files_present": present, "runtime_ready": runtime,
