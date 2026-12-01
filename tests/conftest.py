@@ -8,3 +8,14 @@ import os  # noqa: E402
 os.environ["TG_SECOND_OPINION"] = "0"
 os.environ["TG_AGENT_JUDGE"] = "0"  # nor does P5's online reader of an agent run (rag/agentjudge.py, D-248)
 os.environ["TG_ACTIVITY_FILES"] = "0"  # the activity log stays in memory: tests never write to runtime/logs
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _conversation_apart(tmp_path, monkeypatch):
+    """Tests never keep a conversation in data/web/memory: the chat's memory (rag/memory.py, D-252) goes to each test's
+    own folder, also for an app made on the project's folder."""
+    from truth_guardian.rag import memory
+
+    monkeypatch.setattr(memory, "FOLDER", tmp_path / "conversation")

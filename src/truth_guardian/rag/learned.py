@@ -21,6 +21,7 @@ import time
 from pathlib import Path
 
 from truth_guardian.rag.library import LEARNED
+from truth_guardian.rag.memory import CONVERSATION
 
 SETTINGS = Path("data") / "web" / "library" / "learned.json"
 SEED = Path("data") / "web" / "learned_seed.json"
@@ -68,10 +69,15 @@ def record_of(answer) -> dict | None:
     # What the answer says of the model that wrote it is true of that model only, not of the one that answers later (D-251).
     if getattr(answer, "identity", None) is not None and answer.identity.claims:
         return None
-    stances = [c.stance for c in answer.citations]
-    if "contradicts" in stances or "supports" not in stances:
+    if "contradicts" in [c.stance for c in answer.citations]:
+        return None
+    # What the person said earlier in the conversation is theirs, not a public source: an answer resting on it ("your name
+    # is Majid") is not learned, to be given to anyone who asks later (D-252).
+    if any(c.stance == "supports" and getattr(c, "collection", None) == CONVERSATION for c in answer.citations):
         return None
     supporting = [c for c in answer.citations if c.stance == "supports"][:MAX_SOURCES]
+    if not supporting:
+        return None
     return {
         "question": _SPACE.sub(" ", answer.question).strip(),
         "answer": answer.text.strip(),

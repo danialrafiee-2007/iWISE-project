@@ -197,6 +197,8 @@ class AskIn(_Strict):
 
 class AskFreeIn(_Strict):
     question: str = Field(min_length=1, max_length=MAX_QUESTION)
+    language: str | None = Field(default=None, pattern=r"^[A-Za-z]{2,3}([_-][A-Za-z]{2,8})?$", description="the interface's language, for the sentence that no answer was found when the question is too short to tell its own")
+    local: Literal["not_in_documents", "untrusted"] | None = Field(default=None, description="why the question came online: the documents held no answer, or theirs did not pass the check (D-252)")
 
 
 class LearnedIn(_Strict):
@@ -792,6 +794,30 @@ def create_app(
         found = shelf().search(body.query, tuple(body.collections), body.k)
         return {"hits": [hit._asdict() for hit in found.hits], "similarity": found.similarity, "enough": found.enough}
 
+    remembered = None
+
+    def memory():
+        """The conversation's memory (rag/memory.py, D-252), opened on first use with the library's reader; None when the
+        library cannot open (no multilingual E5), so the chat still answers, only without it."""
+        nonlocal remembered
+        if remembered is None:
+            from truth_guardian.rag.memory import open_memory
+
+            try:
+                remembered = open_memory(root, shelf().encode)
+            except HTTPException:
+                return None
+        return remembered
+
+    def keep_turn(question: str, found) -> None:
+        """A question and the answer the page shows for it, kept in the memory; keeping is a help, never a failure."""
+        try:
+            kept = memory()
+            if kept is not None:
+                kept.add(question, found)
+        except Exception as e:  # a full disk or a locked file: the answer is shown all the same
+            log.record("memory", "error", f"{type(e).__name__}: {e}", "error")
+
     def writers() -> dict:
         nonlocal generators
         if generators is None:
@@ -831,6 +857,11 @@ def create_app(
         def work(emit, cancelled) -> dict:
             history = [turn.model_dump() for turn in body.history]
             found = answer(body.question, books, engine, writer, tuple(body.collections), history, body.language, emit, cancelled)
+            # Kept when the page shows it; otherwise the page asks online and that answer is kept (D-252).
+            from truth_guardian.rag.memory import shown
+
+            if shown(found):
+                keep_turn(body.question, found)
             return {"answer": found.model_dump(mode="json")}
 
         return _stream(work, log, "answer", body.question)
@@ -847,16 +878,24 @@ def create_app(
 
     @app.post("/api/ask/free")
     def ask_free(body: AskFreeIn) -> StreamingResponse:
-        """When the documents hold no answer: a free online model answers (no Claude), and the local Guardian checks the
-        answer against the pages the model named and the Wikipedia articles it finds itself, labelling each source
-        (rag/free.py, D-191). Needs no key: Pollinations answers when no free key is set."""
-        from truth_guardian.rag import free
+        """When the documents hold no answer: a free online model answers (no Claude), given the conversation kept on this
+        computer, and the local Guardian checks the answer against the pages the model named, the Wikipedia articles it
+        finds itself and the person's own words, labelling each source (rag/free.py, D-191). When the model has no
+        answer, or does not answer, the Guardian looks again on this computer and the local model answers from what is
+        there; when nothing holds an answer, that is said, with where it looked (rag/recall.py, D-252). Needs no key:
+        Pollinations answers when no free key is set."""
+        from truth_guardian.rag import recall
 
         ready()
 
         def work(emit, cancelled) -> dict:
-            # NotAvailable (the free service is busy or unreachable) is a ValueError, so it reaches the page as the stream's error.
-            found = free.answer_free(body.question, engine, emit, cancelled, root=root)
+            try:
+                books = shelf()
+            except HTTPException:
+                books = None  # no library on this computer: online only, and no last look
+            writer = writers().get("local")
+            found = recall.ask_online(body.question, engine, memory() if books is not None else None, books, writer, body.language, body.local, emit, cancelled, root=root)
+            keep_turn(body.question, found)
             # An answer the Guardian found grounded is kept, to be answered offline next time (rag/learned.py, D-222).
             from truth_guardian.rag import learned
 
@@ -870,6 +909,29 @@ def create_app(
             return {"answer": found.model_dump(mode="json"), "learned": kept}
 
         return _stream(work, log, "online", body.question)
+
+    @app.get("/api/memory")
+    def memory_list(limit: int = 50) -> dict:
+        """The conversation kept on this computer (rag/memory.py, D-252): how many turns, and the latest, newest first."""
+        kept = memory()
+        if kept is None:
+            return {"count": 0, "items": [], "max": 0}
+        from truth_guardian.rag.memory import MAX_TURNS
+
+        return {"count": kept.count(), "items": kept.items(max(1, min(limit, 500))), "max": MAX_TURNS}
+
+    @app.delete("/api/memory/{turn_id}")
+    def memory_forget(turn_id: int) -> dict:
+        kept = memory()
+        if kept is None or not kept.forget(turn_id):
+            raise HTTPException(404, f"no turn of the conversation has the id {turn_id}")
+        return {"removed": turn_id}
+
+    @app.delete("/api/memory")
+    def memory_clear() -> dict:
+        """Forgets the whole conversation kept on this computer."""
+        kept = memory()
+        return {"removed": kept.clear() if kept is not None else 0}
 
     @app.get("/api/learned")
     def learned_list() -> dict:

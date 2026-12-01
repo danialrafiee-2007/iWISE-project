@@ -39,6 +39,7 @@ LEFT_OUT = {
     "runtime/browser-profile", "runtime/hf/xet", "runtime/logs", "runtime/npm-cache", "runtime/online", "runtime/python/.temp", "runtime/rag-eval", "web/node_modules",
     "runtime/tmp", "runtime/media-smoke",
     "data/web/liar",  # this computer's rounds of the Liar (D-227): they stay here, as the person's own documents do
+    "data/web/memory", "runtime/chat-training",  # this computer's conversation and the training examples made of it (D-252)
 }
 # The chat's document library: the project's documents go into the package, the person's own never (D-214).
 LIBRARY = "data/web/library/library.sqlite"

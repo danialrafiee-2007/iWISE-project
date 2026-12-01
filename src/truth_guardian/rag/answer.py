@@ -67,7 +67,8 @@ NOT_IN_DOCUMENTS = {
 _MARK = re.compile(r"\s*\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\]")
 _LEADING_MARK = re.compile(r"^(\[[\d, ]+\])\s+")
 _WORDS = re.compile(r"\w")
-Status = Literal["checked", "healed", "light", "opinion", "unchecked", "not_in_documents", "stopped"]
+# no_answer: the online model said it has none (rag/free.py); no_data: nothing anywhere held one, which is said (D-252).
+Status = Literal["checked", "healed", "light", "opinion", "unchecked", "not_in_documents", "stopped", "no_answer", "no_data"]
 OPINION_NOTE = "this answer rests on what an image model says it sees, which is its opinion, so it was not checked"
 
 
@@ -83,7 +84,7 @@ class Citation(BaseModel):
     reviewed: bool = Field(default=False, description="A person read and corrected what the reader extracted")
     inferred: bool = Field(default=False, description="The model cited nothing; this is a passage close to what it wrote")
     stance: Literal["supports", "contradicts", "unrelated", "missing", "not_found", "unjudged"] | None = Field(default=None, description="What the check found this source says of the answer (online answers, rag/free.py)")
-    found_by: Literal["model", "guardian", "both"] | None = Field(default=None, description="Named by the model that answered, or found by the Guardian itself")
+    found_by: Literal["model", "guardian", "both", "conversation"] | None = Field(default=None, description="Named by the model that answered, found by the Guardian itself, or the person's own words earlier in the conversation (D-252)")
 
 
 class LightClaim(BaseModel):
@@ -92,6 +93,14 @@ class LightClaim(BaseModel):
     text: str
     status: Literal["close", "doubtful"]
     reasons: list[str] = Field(default_factory=list)
+
+
+class Step(BaseModel):
+    """One place the Guardian looked for an answer, and what it found there (D-252), shown in its report."""
+
+    place: Literal["documents", "online", "conversation", "local"]
+    outcome: Literal["found", "nothing", "untrusted", "answered", "no_answer", "unreachable", "unavailable"]
+    detail: str = ""
 
 
 class Answer(BaseModel):
@@ -111,6 +120,7 @@ class Answer(BaseModel):
     notes: list[str] = Field(default_factory=list)
     seen: SeenCheck | None = Field(default=None, description="An answer resting on an image model's description: what it says the image reads, checked against the OCR reader (rag/seen.py)")
     second: Any = Field(default=None, description="A second online model's opinion on the image or recording, and each sentence agreed or disputed by it (rag/second.py)")
+    trail: list[Step] = Field(default_factory=list, description="Where the Guardian looked for the answer, in order, and what it found (D-252)")
     identity: Identity | None = Field(default=None, description="An online answer: the model that wrote it, and each sentence in which it speaks of itself, right or wrong (rag/selfname.py)")
 
 
@@ -250,9 +260,14 @@ def answer(
     language: str | None = None,
     emit: Callable[[dict], None] | None = None,
     cancelled: threading.Event | None = None,
+    remembered: Sequence[Hit] = (),
+    margin: float = 0.0,
 ) -> Answer:
     """language: the interface's, for the fixed sentence when the question is too short to tell its own. emit gets the
-    stages and the text as it comes. cancelled: the person has gone, so the writing and the checks stop."""
+    stages and the text as it comes. cancelled: the person has gone, so the writing and the checks stop. remembered: the
+    person's own words earlier in the conversation, given to the model before the documents' passages (rag/memory.py,
+    D-252); with any, the model is asked even when no passage is close. margin: how far under the documents' own line a
+    passage still counts, for the last look once the online model has no answer (rag/recall.py)."""
     started = time.perf_counter()
     emit = emit or (lambda event: None)
     stage = lambda name: emit({"type": "stage", "stage": name, "t": round(time.perf_counter() - started, 2)})
@@ -265,29 +280,31 @@ def answer(
 
     stage("search")
     searched_for, spent = _standalone(question, history, generator)
-    found = library.search(searched_for, collections, PASSAGES)
+    found = library.search(searched_for, collections, PASSAGES, margin) if margin else library.search(searched_for, collections, PASSAGES)
     code = (detect(question).code or language or "en").replace("_", "-").split("-")[0].lower()
     fixed = NOT_IN_DOCUMENTS.get(code, NOT_IN_DOCUMENTS["en"])
-    if not found.enough:
+    if not found.enough and not remembered:
         return done(status="not_in_documents", searched_for=searched_for, text=fixed, similarity=found.similarity, cost_usd=round(spent, 4))
+    # The person's words first, then the passages; passages under the line are not given beside them.
+    hits = [*remembered, *(found.hits if found.enough else [])]
 
     stage("write")
-    pictures = _pictures(found, library)
+    pictures = _pictures(found, library) if found.enough else {}
     turns = _recent(history, HISTORY_TURNS_WITH_PICTURES if pictures else HISTORY_TURNS)
-    messages = [*turns, {"role": "user", "content": _prompt(question, found.hits, list(pictures))}]
+    messages = [*turns, {"role": "user", "content": _prompt(question, hits, list(pictures))}]
     system = f"{SYSTEM} The question is in {WRITE_IN[code]}: write the whole answer in {WRITE_IN[code]}." if code in WRITE_IN and detect(question).code == code else SYSTEM
     written = generator.write(system, messages, _HoldBack(tell), images=list(pictures.values()))
     base = dict(searched_for=searched_for, generator=generator.name, similarity=found.similarity, cost_usd=round(spent + written.cost_usd, 4), looked_at=list(pictures))
-    if not written.text or NO_ANSWER in written.text or written.refused:
+    if not written.text or NO_ANSWER in written.text or written.refused or _no_answer_in(written.text, question):
         return done(status="not_in_documents", text=fixed, **base)
-    text, citations, notes = _tidy_citations(written.text, found.hits)
-    read = [hit for hit in found.hits if hit.role != "description"]
+    text, citations, notes = _tidy_citations(written.text, hits)
+    read = [hit for hit in hits if hit.role != "description"]
     if not read or any(c.role == "description" for c in citations):
         # The description is the model's own opinion and is not checked against; what the answer says the image reads is
         # checked against what the OCR reader read in the same images (D-199).
         stage("check")
-        other = look_again(question, found.hits, citations, library)
-        seen = check_seen(text, image_reading(found.hits, citations, library), other[2] if other else "")
+        other = look_again(question, hits, citations, library)
+        seen = check_seen(text, image_reading(hits, citations, library), other[2] if other else "")
         second = _second("image", other[0], other[1], text, question, engine, other[2], cancelled) if other else None
         return done(status="opinion", text=text, citations=citations, notes=[*notes, OPINION_NOTE], seen=seen, second=second, **base)
     sources = [hit.text for hit in read]
@@ -296,13 +313,22 @@ def answer(
     stage("check")
     sample = make_sample(text, sources, question, sample_id="rag", origins=origins)
     # Healing would remove what the model saw and the sources do not say, which may be right; the verdict and a note say so instead.
-    checked = check_written(sample, citations, notes, read, found.hits, engine, stage, cancelled, may_heal=not pictures)
+    checked = check_written(sample, citations, notes, read, hits, engine, stage, cancelled, may_heal=not pictures)
     # An answer resting on a recording: checked again against a second listener's transcript, when one was kept (D-200).
     heard = [library.second_of(c.document_id) for c in checked.get("citations", []) if c.role == "transcript" and c.document_id is not None]
     heard = [h for h in dict.fromkeys(heard) if h]
     if heard:
         checked["second"] = _second("recording", heard[0][0], "\n".join(text for _, text in heard), checked["text"], question, engine, "", cancelled)
     return done(**checked, **base)
+
+
+def _no_answer_in(text: str, question: str) -> bool:
+    """The model said in its own words that the passages hold no answer ("The name is not provided in the text.", in the
+    owner's trial, which the check then found grounded and the page showed), or wrote the question back: no answer
+    either, so the page asks online, where the conversation may hold it (rag/recall.py, D-252)."""
+    from truth_guardian.rag.recall import no_answer_in  # here, as rag/recall.py reads this module
+
+    return no_answer_in(text, question)
 
 
 def _second(kind: str, model: str, other: str, text: str, question: str, engine, read: str, cancelled):
