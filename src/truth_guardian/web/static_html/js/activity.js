@@ -1,9 +1,12 @@
 // The activity log (D-210), after the earlier project's: a button at the bottom right opens a window with three tabs.
-// 1. On this page: what the person does on the site (pages, tabs, questions, files, reports, code opened, the tour,
-//    the language, the lamps), kept in this browser.
-// 2. The engine: what the server did, stage by stage, with times and failures (/api/activity, followed live).
+// Every page load starts it afresh (D-254, the owner's wish, for the judges to watch what happens now): nothing is kept
+// from an earlier visit, and the engine's rows are those since the page was opened.
+// 1. On this page: everything since the page was opened, live and in order: what the person does on the site (pages,
+//    tabs, questions, files, reports, code opened, the tour, the language, the lamps) and what the engine does for it
+//    (each request, each step of an answer, the online model asked, the Guardian's models reading the answer, step by step).
+// 2. The engine: the engine's rows alone (/api/activity, followed live), since the page was opened.
 // 3. Project history: the project's decisions and commits (/api/activity/history).
-// Each can be downloaded as CSV or JSON. Only the first words of a question are kept, never a file's content.
+// Each can be downloaded as CSV or JSON, as shown. Only the first words of a question are kept, never a file's content.
 
 (() => {
   const tr = (key, vars) => (window.TG ? window.TG.t(key, vars) : key);
@@ -12,14 +15,16 @@
   const KEEP = 1000;
   const short = (text, size = 120) => { const t = String(text ?? "").replace(/\s+/g, " ").trim(); return t.length > size ? `${t.slice(0, size - 1)}…` : t; };
 
-  // ---- 1. The site's rows, in this browser ----
+  // ---- 1. The site's rows, since this page was opened (D-254): kept in memory only; what an earlier version kept in the
+  // browser is removed ----
   let site = [];
-  try { site = JSON.parse(localStorage.getItem(STORE) || "[]"); if (!Array.isArray(site)) site = []; } catch { site = []; }
-  const save = () => { try { localStorage.setItem(STORE, JSON.stringify(site.slice(-KEEP))); } catch { /* storage unavailable */ } };
+  let arrived = 0; // the order rows reached the page, to order rows of the same second (the engine's times are to the second)
+  try { localStorage.removeItem(STORE); } catch { /* storage unavailable */ }
+  const save = () => {};
   let seen = 0; // rows (site and engine) added since the window was last opened, for the button's count
 
   function log(category, action, detail = "", status = "ok") {
-    const row = { time: new Date().toISOString(), category, action, detail: short(detail, 300), status };
+    const row = { time: new Date().toISOString(), category, action, detail: short(detail, 300), status, seq: ++arrived };
     site.push(row);
     if (site.length > KEEP) site = site.slice(-KEEP);
     save();
@@ -30,9 +35,11 @@
   }
   window.TGLog = { log, short };
 
-  // ---- 2. The engine's rows, from the server ----
+  // ---- 2. The engine's rows, from the server, since the page was opened (D-254): the first read only marks where the
+  // engine's log stands, so what it did before this visit is not shown ----
   let engine = [];
   let lastId = 0;
+  let marked = false;
   let engineDown = false;
   async function pull() {
     try {
@@ -40,18 +47,22 @@
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const rows = (await res.json()).rows || [];
       engineDown = false;
-      if (!rows.length) return;
+      if (!rows.length) { marked = true; return; }
       lastId = rows[rows.length - 1].id;
-      engine = engine.concat(rows).slice(-3000);
+      if (!marked) { marked = true; return; }
+      engine = engine.concat(rows.map((r) => ({ ...r, seq: ++arrived }))).slice(-3000);
       seen += rows.length;
       badge();
-      if (dialog?.open && tab === "engine") render();
+      if (dialog?.open && tab !== "history") render();
     } catch {
       engineDown = true;
     }
   }
-  // Every 2 seconds while the window shows the engine, else every 15 for the button's count.
-  (function loop() { pull().finally(() => setTimeout(loop, dialog?.open && tab === "engine" ? 2000 : 15000)); })();
+  // Every 2 seconds while the window is open, every 4 while an answer is being made (to count), else every 15.
+  (function loop() { pull().finally(() => setTimeout(loop, dialog?.open && tab !== "history" ? 2000 : 15000)); })();
+  // Both, in order: the person's rows and the engine's.
+  const together = () => site.map((r) => ({ ...r, from: "site" })).concat(engine.map((r) => ({ ...r, from: "engine" })))
+    .sort((a, b) => Math.floor(Date.parse(a.time) / 1000) - Math.floor(Date.parse(b.time) / 1000) || a.seq - b.seq);
 
   // ---- 3. The project's history ----
   let history = null;
@@ -122,10 +133,17 @@
     q('[data-act="csv"]').textContent = tr("html.log.csv");
     q('[data-act="json"]').textContent = tr("html.log.json");
     q('[data-act="clear"]').textContent = tr("html.log.clear");
-    q('[data-act="clear"]').hidden = tab !== "site";
+    q('[data-act="clear"]').hidden = tab === "history";
     q(".log-errors").hidden = tab === "history";
-    q(".log-live").textContent = tab === "engine" ? (engineDown ? tr("html.log.down") : tr("html.log.live")) : "";
+    q(".log-live").textContent = tab !== "history" ? (engineDown ? tr("html.log.down") : tr("html.log.live")) : "";
     q(".log-live").classList.toggle("down", engineDown);
+  }
+
+  // An engine row's detail in words: a step of the Guardian's check names the models that read it (D-254).
+  function detailOf(r) {
+    const step = String(r.detail || "").match(/^guardian step=(\w+)/);
+    if (r.action === "stage" && step) return `${tr("html.log.guardian")} · ${tr(`stage.${step[1]}`)}`;
+    return r.detail;
   }
 
   function table(rows) {
@@ -136,7 +154,7 @@
       <td class="lt-time">${esc(when(r.time))}</td>
       <td><span class="lt-cat lt-${esc(String(r.category).replace(/[^a-z]/gi, ""))}" dir="ltr">${esc(r.category)}</span></td>
       <td class="lt-act" dir="auto">${esc(r.action)}</td>
-      <td class="lt-detail" dir="auto">${esc(r.detail)}</td>
+      <td class="lt-detail" dir="auto">${esc(detailOf(r))}</td>
       <td class="lt-ms">${r.ms == null ? "" : esc(r.ms >= 1000 ? `${(r.ms / 1000).toFixed(1)} s` : `${r.ms} ms`)}</td></tr>`).join("");
     return `<table class="log-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
   }
@@ -154,10 +172,10 @@
   function render() {
     words();
     const wrap = q(".log-table-wrap");
-    wrap.innerHTML = tab === "site" ? table(site) : tab === "engine" ? table(engine) : historyView();
+    wrap.innerHTML = tab === "site" ? table(together()) : tab === "engine" ? table(engine) : historyView();
   }
 
-  // Downloads: the site's rows and the history are written here; the engine's come whole from the server.
+  // Downloads: what the tab shows, since the page was opened (D-254), and the history.
   function save_file(name, text, type) {
     const url = URL.createObjectURL(new Blob([text], { type }));
     const a = Object.assign(document.createElement("a"), { href: url, download: name });
@@ -169,14 +187,11 @@
   const csvOf = (rows, cols) => "﻿" + [cols.join(","), ...rows.map((r) => cols.map((c) => `"${String(r[c] ?? "").replace(/"/g, '""')}"`).join(","))].join("\r\n") + "\r\n";
   const stamp = () => new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");
   function download(format) {
-    if (tab === "engine") {
-      const a = Object.assign(document.createElement("a"), { href: `/api/activity/download?format=${format}` });
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    } else if (tab === "site") {
-      if (format === "json") save_file(`truth-guardian-site-${stamp()}.json`, JSON.stringify(site, null, 1), "application/json");
-      else save_file(`truth-guardian-site-${stamp()}.csv`, csvOf(site, ["time", "category", "action", "detail", "status"]), "text/csv;charset=utf-8");
+    if (tab !== "history") {
+      const rows = (tab === "site" ? together() : engine).map((r) => ({ ...r, detail: detailOf(r) }));
+      const name = `truth-guardian-${tab === "site" ? "activity" : "engine"}-${stamp()}`;
+      if (format === "json") save_file(`${name}.json`, JSON.stringify(rows, null, 1), "application/json");
+      else save_file(`${name}.csv`, csvOf(rows, ["time", "from", "category", "action", "detail", "status", "ms"]), "text/csv;charset=utf-8");
     } else if (history) {
       if (format === "json") save_file(`truth-guardian-history-${stamp()}.json`, JSON.stringify(history, null, 1), "application/json");
       else {
@@ -198,7 +213,7 @@
   async function show(which) {
     tab = which;
     render();
-    if (which === "engine") pull();
+    if (which !== "history") pull();
     if (which === "history") { await loadHistory(); if (tab === "history") render(); }
   }
   fab.addEventListener("click", () => {
@@ -215,7 +230,7 @@
     if (which) return show(which);
     const act = e.target.closest("[data-act]")?.dataset.act;
     if (act === "csv" || act === "json") download(act);
-    if (act === "clear") { site = []; save(); render(); }
+    if (act === "clear") { site = []; engine = []; render(); }
   });
   dialog.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
   q(".log-errors input").addEventListener("change", (e) => { onlyErrors = e.target.checked; render(); });

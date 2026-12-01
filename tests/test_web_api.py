@@ -271,6 +271,23 @@ def test_the_activity_log_follows_a_check_and_leaves_out_the_polling(client):
     assert history["decisions"] and history["decisions"][0]["id"] == "D-001"
 
 
+def test_the_guardians_steps_during_an_online_answer_are_rows_of_the_log(client, monkeypatch):
+    """D-254: while an online answer is checked, each step of the Guardian's models is a row of the activity log, as on
+    /api/analyze, so the judges see the project's models at work."""
+    from truth_guardian.pipeline import make_sample
+    from truth_guardian.rag import free
+    from truth_guardian.rag.answer import Answer
+
+    def online(question, engine, emit=None, cancelled=None, **rest):
+        engine.analyze(make_sample("She died in 1945.", ["She died in 1945."], question, sample_id="free"))
+        return Answer(status="checked", question=question, searched_for=question, text="She died in 1945.", generator="free-online:groq/x")
+
+    monkeypatch.setattr(free, "answer_free", online)
+    events(client.post("/api/ask/free", json={"question": "When did she die?", "local": "not_in_documents"}))
+    rows = client.get("/api/activity").json()["rows"]
+    assert [r["detail"] for r in rows if r["action"] == "stage" and r["detail"].startswith("guardian")] == ["guardian step=lexical", "guardian step=score", "guardian step=verdict"]
+
+
 def test_the_activity_log_writes_day_files_and_keeps_questions_short(tmp_path):
     from truth_guardian.web import activity
 
