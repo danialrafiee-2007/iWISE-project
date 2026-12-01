@@ -3,8 +3,9 @@
 The page opens as an app window of a Chromium browser (no tabs or address bar) in full screen: the default browser when it
 is Chrome, Edge, Brave or Vivaldi, otherwise Edge, which every Windows 10 and 11 has. A browser that is already running
 ignores the full-screen switch for a new window, so the window gets its own profile in runtime/browser-profile (left out
-of the ready-made package, scripts/build_portable.py); there the page's language and settings start fresh. F11 leaves
-full screen. Anywhere else, or with no such browser, the page opens as before in the default browser.
+of the ready-made package, scripts/build_portable.py); there the page's language and settings start fresh, and the
+opening's sound may play before the first click (D-244). F11 leaves full screen. Anywhere else, or with no such
+browser, the page opens as before in the default browser.
 """
 
 import os
@@ -47,7 +48,9 @@ def chromium() -> Path | None:
 
 
 def command(exe: Path, url: str, profile: Path) -> list[str]:
-    return [str(exe), f"--user-data-dir={profile}", "--no-first-run", "--no-default-browser-check", "--start-fullscreen", f"--app={url}"]
+    # the opening's sound may play before the first click (D-244), in this window only
+    return [str(exe), f"--user-data-dir={profile}", "--no-first-run", "--no-default-browser-check", "--start-fullscreen",
+            "--autoplay-policy=no-user-gesture-required", f"--app={url}"]
 
 
 def open_page(url: str, root: Path) -> None:
