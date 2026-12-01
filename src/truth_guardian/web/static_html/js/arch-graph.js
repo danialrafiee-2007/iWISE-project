@@ -4,7 +4,7 @@
 // page's language), its inputs and outputs and its whole real code (js/arch-src.js, D-208). A double-click on the
 // background opens, under it, the
 // graph that explains this graph; on that one a double-click resets the zoom. In the site's colours: modules in deep
-// green, functions in peach, on the warm panel.
+// green, functions in peach, on the warm panel; a model the team trained (D-240) has a gold ring and its name in gold.
 
 (() => {
   const stack = document.getElementById("arch-graphs");
@@ -75,7 +75,8 @@
     // The words in the page's language; called again when the language changes.
     function words() {
       head.innerHTML = `<b>${esc(tr(opts.title))}</b><span>${esc(tr(opts.subtitle))}</span>`;
-      legend.innerHTML = `<span><i class="ag-dot hub"></i>${esc(tr("html.ag.module"))}</span><span><i class="ag-dot leaf"></i>${esc(tr("html.ag.function"))}</span><span class="ag-hint">${esc(tr(opts.closable ? "html.ag.hintMeta" : "html.ag.hint"))}</span>`;
+      const trained = nodes.some((n) => n.model) ? `<span><i class="ag-dot trained"></i>${esc(tr("html.ag.trained"))}</span>` : "";
+      legend.innerHTML = `<span><i class="ag-dot hub"></i>${esc(tr("html.ag.module"))}</span><span><i class="ag-dot leaf"></i>${esc(tr("html.ag.function"))}</span>${trained}<span class="ag-hint">${esc(tr(opts.closable ? "html.ag.hintMeta" : "html.ag.hint"))}</span>`;
       svg.setAttribute("aria-label", tr(opts.title));
       if (hovered) hover(hovered);
     }
@@ -154,7 +155,7 @@
     const circles = {};
     for (const n of nodes) {
       const c = sv("circle");
-      c.setAttribute("class", `ag-node ${n.type}`);
+      c.setAttribute("class", `ag-node ${n.type}${n.model ? " trained" : ""}`);
       c.setAttribute("r", radius(n));
       c.setAttribute("tabindex", "0");
       c.dataset.id = n.id;
@@ -168,6 +169,21 @@
       c.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(n); } });
       c.addEventListener("pointerdown", (e) => startDrag(e, n));
     }
+    // A model the team trained on Kaggle (D-240: P1 to P7, M1, M2) carries its name in gold beside its node; the tag
+    // moves and dims with the node and takes no clicks.
+    const labels = {};
+    function tags() {
+      for (const n of nodes) {
+        if (!n.model) continue;
+        const t = sv("text");
+        t.setAttribute("class", "ag-tag");
+        t.setAttribute("aria-hidden", "true");
+        t.textContent = n.model;
+        gRoot.appendChild(t);
+        labels[n.id] = t;
+      }
+    }
+    tags();
     function paint() {
       for (const line of edges) {
         const s = byId[line.dataset.s], t = byId[line.dataset.t];
@@ -178,6 +194,12 @@
         line.setAttribute("y2", t.y - uy * (radius(t) + 5));
       }
       for (const n of nodes) { circles[n.id].setAttribute("cx", n.x); circles[n.id].setAttribute("cy", n.y); }
+      for (const id in labels) {
+        const n = byId[id], r = radius(n), right = n.x + r + 20 < W; // near the right edge the tag goes to the left
+        labels[id].setAttribute("x", right ? n.x + r * 0.72 + 2 : n.x - r * 0.72 - 2);
+        labels[id].setAttribute("y", n.y - r * 0.72 - 2);
+        labels[id].setAttribute("text-anchor", right ? "start" : "end");
+      }
       applyTransform();
       if (hovered) placeTip(hovered);
     }
@@ -190,6 +212,7 @@
         const hot = n === hovered || n === selected;
         circles[n.id].classList.toggle("hot", hot);
         circles[n.id].classList.toggle("dim", !!focus && !near.has(n.id));
+        labels[n.id]?.classList.toggle("dim", !!focus && !near.has(n.id));
       }
       for (const line of edges) {
         const on = !!focus && (line.dataset.s === focus.id || line.dataset.t === focus.id);
@@ -205,7 +228,7 @@
     function hover(n) {
       hovered = n;
       if (n) {
-        const sub = n.type === "leaf" ? `${roleOf(n)} · ${byId[n.group]?.title || ""}` : roleOf(n);
+        const sub = (n.type === "leaf" ? `${roleOf(n)} · ${byId[n.group]?.title || ""}` : roleOf(n)) + (n.model ? ` · ${n.model}` : "");
         tip.innerHTML = `${esc(n.title)}<small>${esc(sub)}</small>`;
         tip.hidden = false;
         placeTip(n);
@@ -332,6 +355,7 @@
     guardian: ["html.ag.t.guardian", "html.ag.s.guardian"],
     answers: ["html.ag.t.answers", "html.ag.s.answers"],
     readers: ["html.ag.t.readers", "html.ag.s.readers"],
+    trained: ["html.ag.t.trained", "html.ag.s.trained"],
   };
   let main = null, kind = null, meta = null;
   function openMeta() {
@@ -378,7 +402,7 @@
     if (!dialog) return;
     const q = (s) => dialog.querySelector(s);
     q(".code-dialog-title").textContent = n.title;
-    q(".code-dialog-role").textContent = roleName(n);
+    q(".code-dialog-role").textContent = roleName(n) + (n.model ? ` · ${n.model} · ${tr("html.ag.trained")}` : "");
     q(".code-dialog-desc").textContent = tr(`html.ag.${n.id}`);
     q(".code-io-h.in").textContent = tr("html.ag.in");
     q(".code-io-h.out").textContent = tr("html.ag.out");

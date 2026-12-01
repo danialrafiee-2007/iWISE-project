@@ -1950,6 +1950,14 @@ button.person-card { text-align: center; padding: 0 16px 18px; }
 .ag-close { border-color: rgb(255 255 255 / 0.2); background: rgb(255 255 255 / 0.08); color: #f1f7f3; }
 .ag-tip { background: #fffdf8; color: var(--ink); border: 1px solid #e4ddca; }
 .ag-tip small { color: #2f7a62; }
+/* D-240: a model the team trained on Kaggle (P1 to P7, M1, M2) has a gold ring and its name in gold beside it, in the
+   graphs, and a gold chip in the stages and the banner's legend. */
+.ag-node.trained { stroke: #ffd27a; stroke-width: 2.6; }
+.ag-tag { font-size: 10px; font-weight: 700; letter-spacing: 0.02em; fill: #ffd27a; paint-order: stroke; stroke: #0b2723; stroke-width: 3px; stroke-linejoin: round; pointer-events: none; transition: opacity 160ms; }
+.ag-tag.dim { opacity: 0.22; }
+.ag-dot.trained { background: #2fb36a; box-shadow: 0 0 0 2px #ffd27a; }
+.arch-chip.trained { background: rgb(214 168 54 / 0.15); border-color: rgb(190 140 30 / 0.5); color: #6b4c05; }
+.arch-legend .arch-chip.trained { background: rgb(255 210 122 / 0.12); color: #ffe3a8; border-color: rgb(255 210 122 / 0.4); }
 .arch-flow-title { margin: 6px 4px 0; }
 .arch-fns { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 8px; border-top: 1px dashed #e4ddca; }
 .arch-fns-h { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); margin-inline-end: 2px; }

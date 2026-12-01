@@ -189,7 +189,8 @@
   });
 
   // ---- The site tour (D-209, D-211), after the previous site's, for the judges: the site as a whole, the home page,
-  // Model performance, the brain (Architecture: its map, its three parts and six stages), Team, About and Contact. Each step opens its page (and tab), dims everything but the part it explains, and puts the card
+  // Model performance, the brain (Architecture: its map, its four parts, the trained models among them since D-240, and
+  // six stages), Team, About and Contact. Each step opens its page (and tab), dims everything but the part it explains, and puts the card
   // where it covers none of that part; Back, Next, Autoplay (which counts only once the part is on screen), the arrow
   // keys and Escape, as there. The page stays usable underneath; only the card takes clicks. ----
 
@@ -211,6 +212,7 @@
     { url: "/architecture", graph: "guardian", target: ".ag-graph", seconds: 14 },
     { url: "/architecture", graph: "answers", target: ".ag-graph", seconds: 12 },
     { url: "/architecture", graph: "readers", target: ".ag-graph", seconds: 11 },
+    { url: "/architecture", graph: "trained", target: ".ag-graph", seconds: 13 },
     { url: "/architecture", target: ".arch-flow > li:nth-child(1)" },
     { url: "/architecture", target: ".arch-flow > li:nth-child(2)" },
     { url: "/architecture", target: ".arch-flow > li:nth-child(3)" },
