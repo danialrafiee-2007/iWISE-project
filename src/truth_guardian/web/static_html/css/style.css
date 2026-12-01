@@ -1988,6 +1988,43 @@ dialog[open] { overscroll-behavior: contain; }
 .code-dialog .ag-code { max-height: none; overflow-x: auto; overflow-y: visible; overscroll-behavior: contain; }
 .ag-wrap, .ag-wrap.with-panel { grid-template-columns: minmax(0, 1fr); }
 
+/* ---- D-242: the code window scrolls as one page under the wheel (js/arch-graph.js), its code coloured as code
+   editors colour it, after VS Code's Dark+, with numbered lines; each stage of the Architecture page is a row: its name
+   and what it does, then small cards, one per model or part, each saying how it works and opening its code. ---- */
+.code-dialog .ag-code { overscroll-behavior: auto; padding: 12px 16px 12px 8px; background: #0d1f1c; color: #d4d4d4; font-size: 0.76rem; line-height: 1.6; counter-reset: line; }
+.code-line::before { counter-increment: line; content: counter(line); display: inline-block; width: 3.4ch; margin-inline-end: 1.4ch; padding-inline-end: 0.8ch; border-inline-end: 1px solid rgb(255 255 255 / 0.08); text-align: right; color: #58776d; user-select: none; }
+.tok-kw, .tok-self { color: #569cd6; }
+.tok-ctrl { color: #c586c0; }
+.tok-str { color: #ce9178; }
+.tok-com { color: #6a9955; font-style: italic; }
+.tok-num { color: #b5cea8; }
+.tok-fn, .tok-dec { color: #dcdcaa; }
+.tok-cls { color: #4ec9b0; }
+.tok-const { color: #4fc1ff; }
+.tok-var { color: #9cdcfe; }
+.tok-re { color: #d16969; }
+
+.arch-flow { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.arch-step { grid-template-columns: minmax(200px, 260px) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 20px; row-gap: 8px; align-items: start; padding: 16px 18px; }
+.arch-step > :not(.arch-parts) { grid-column: 1; }
+.arch-step .arch-text { font-size: 0.84rem; line-height: 1.6; }
+.arch-parts { grid-column: 2; grid-row: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.arch-part { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 12px; border: 1px solid #e4ddca; border-inline-start: 3px solid #2fb36a; border-radius: 12px; background: rgb(255 253 248 / 0.78); }
+.arch-part.online { border-inline-start-color: #4084d6; }
+.arch-part.trained { border-inline-start-color: #d6a836; background: linear-gradient(180deg, rgb(255 246 222 / 0.75), rgb(255 253 248 / 0.8)); }
+.arch-part-head { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 6px; }
+.arch-part-name { font-size: 0.82rem; font-weight: 650; line-height: 1.35; color: var(--ink); }
+.arch-part-name.model { direction: ltr; unicode-bidi: isolate; }
+.arch-tag { padding: 1px 6px; border-radius: 6px; background: #14403a; color: #ffd27a; font: 700 0.66rem ui-monospace, Consolas, monospace; letter-spacing: 0.03em; direction: ltr; }
+.arch-part-head .arch-chip { margin-inline-start: auto; padding: 1px 7px; font-size: 0.64rem; }
+.arch-part-text { flex: 1; margin: 0; font-size: 0.77rem; line-height: 1.55; color: #3a4a43; }
+.arch-part .arch-fns { gap: 4px; padding-top: 6px; }
+.arch-part .arch-fn { padding: 2px 7px; border-radius: 6px; font-size: 0.68rem; }
+@media (max-width: 1000px) {
+  .arch-step { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .arch-parts { grid-column: 1; grid-row: auto; }
+}
+
 
 /* ---- The site tour (D-209): the page dims around the part a step explains, which stays lit inside a soft frame; the
    card sits beside it. Only the card takes clicks; the page stays usable underneath. ---- */
