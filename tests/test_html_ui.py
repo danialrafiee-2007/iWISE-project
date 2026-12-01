@@ -470,3 +470,20 @@ def test_the_code_window_scrolls_alone_its_code_coloured_and_the_stages_are_smal
         for key in keys:
             assert strings.count(f'"{key}"') == 7, key
     assert strings.count('"html.ag.x_colors"') == 7 and '"html.arch.n.heal": "خوداصلاحی"' in strings
+
+
+def test_a_main_part_rings_a_bright_beep_and_an_opened_part_a_soft_low_note():
+    """D-243: a click on one of the site's main parts (the rail) rings a bright beep, a click that opens a part inside
+    a page (a tab, a graph, a node, a code button, a card, a menu, the log) a soft, low note; both made by Web Audio
+    from sine partials that fade like a bell, no sound file; only a person's own clicks ring."""
+    page = (HTML / "index.html").read_text(encoding="utf-8")
+    assert page.index('src="/js/ui.js') < page.index('src="/js/sound.js') < page.index('src="/js/activity.js')
+    script = (HTML / "js" / "sound.js").read_text(encoding="utf-8")
+    for part in ("window.AudioContext", "createOscillator", "exponentialRampToValueAtTime", 'document.addEventListener("click"',
+                 "if (!e.isTrusted) return;", ".rail-btn:not(.rail-lamp)", '[role="tab"]', ".ag-node", ".arch-fn", ".person-card",
+                 ".log-fab"):
+        assert part in script, part
+    main = re.search(r"main: \(\) => ring\(([\d.]+),", script)
+    soft = re.search(r"open: \(\) => ring\(([\d.]+),", script)
+    assert main and soft and float(main.group(1)) > 1000 > 300 > float(soft.group(1))
+    assert not list(HTML.rglob("*.mp3")) and not list(HTML.rglob("*.wav")) and not list(HTML.rglob("*.ogg"))
