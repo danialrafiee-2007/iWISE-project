@@ -36,6 +36,81 @@
     return tr("html.ag.noCode");
   }
 
+  // ---- The code in the window coloured as code editors colour it (D-242, after VS Code's Dark+ theme): keywords,
+  // control words, strings, comments, numbers, functions, classes, constants and decorators, every line numbered.
+  // Python for the brain's files, JavaScript for this script's own. One pass over the text, token by token. ----
+  const words = (s) => new Set(s.split(" "));
+  const LANGS = {
+    py: {
+      token: /(#[^\n]*)|((?:[rRbBuUfF]{1,2})?(?:"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'))|(@[A-Za-z_][\w.]*)|(\b(?:0[xX][\da-fA-F_]+|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][-+]?\d+)?)\b)|([A-Za-z_]\w*)|(\s+)|([\s\S])/y,
+      control: words("if elif else for while return yield import from as try except finally raise with break continue pass await async match case assert del global nonlocal"),
+      keyword: words("def class lambda and or not in is None True False"),
+      self: words("self cls"),
+      types: words("int float str bool list dict set tuple bytes object type frozenset range len print isinstance min max sum any all zip enumerate sorted round abs open super next iter map filter Exception ValueError KeyError TypeError RuntimeError"),
+      defines: words("def class"),
+    },
+    js: {
+      token: /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`)|((?!))|(\b(?:0[xX][\da-fA-F]+|\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)\b)|([A-Za-z_$][\w$]*)|(\s+)|([\s\S])/y,
+      control: words("if else for while do return break continue switch case default try catch finally throw await import export from yield"),
+      keyword: words("const let var function class extends new typeof instanceof in of this null undefined true false async void delete static get set"),
+      self: words("window document"),
+      types: words("Math Object Array Set Map Number String JSON Promise Date"),
+      defines: words("function class new extends"),
+    },
+  };
+  // A slash after these starts a regular expression in JavaScript; after a name, a number or a closing bracket it divides.
+  const REGEX_AFTER = words("( , = : [ ! & | ? { } ; + - * % < > ~ ^ return typeof case do else in of new throw yield await delete void");
+  const REGEX = /\/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\/[dgimsuy]*/y;
+
+  function tokens(code, lang) {
+    const L = LANGS[lang] || LANGS.py;
+    const out = [];
+    let i = 0, prev = "", prevWord = "";
+    while (i < code.length) {
+      if (lang === "js" && code[i] === "/" && !"/*".includes(code[i + 1]) && (prev === "" || REGEX_AFTER.has(prev))) {
+        REGEX.lastIndex = i;
+        const r = REGEX.exec(code);
+        if (r) { out.push(["re", r[0]]); i += r[0].length; prev = "re"; continue; }
+      }
+      L.token.lastIndex = i;
+      const m = L.token.exec(code);
+      const [text, comment, string, decorator, number, word, space] = m;
+      let kind = "";
+      if (comment) kind = "com";
+      else if (string) kind = "str";
+      else if (decorator) kind = "dec";
+      else if (number) kind = "num";
+      else if (word) {
+        if (L.defines.has(prevWord) && prev === prevWord) kind = prevWord === "def" || prevWord === "function" ? "fn" : "cls";
+        else if (L.control.has(word)) kind = "ctrl";
+        else if (L.keyword.has(word)) kind = "kw";
+        else if (L.self.has(word)) kind = "self";
+        else if (L.types.has(word)) kind = "cls";
+        else if (code[i + word.length] === "(") kind = "fn";
+        else if (/^[A-Z][A-Z0-9_]+$/.test(word)) kind = "const";
+        else if (/^[A-Z]/.test(word)) kind = "cls";
+        else kind = "var";
+        prevWord = word;
+      }
+      out.push([kind, text]);
+      if (!space) prev = word || (comment ? prev : text);
+      i += text.length;
+    }
+    return out;
+  }
+
+  function colorize(code, lang) {
+    const lines = [""];
+    for (const [kind, text] of tokens(code, lang)) {
+      text.split("\n").forEach((part, j) => {
+        if (j) lines.push("");
+        if (part) lines[lines.length - 1] += kind ? `<span class="tok-${kind}">${esc(part)}</span>` : esc(part);
+      });
+    }
+    return lines.map((line) => `<span class="code-line">${line}</span>`).join("\n");
+  }
+  const langOf = (src) => (String(src || "").startsWith("js/") ? "js" : "py");
+
   let gid = 0;
   function makeGraph(mount, key, opts = {}) {
     const { nodes, flow } = DATA[key];
@@ -412,7 +487,7 @@
     q(".code-dialog-desc").hidden = false;
     q(".code-dialog-h").textContent = tr("html.ag.code");
     q(".ag-file").textContent = n.src ? fileOf(n.src) : "";
-    q("code").textContent = codeOf(n);
+    q("code").innerHTML = colorize(codeOf(n), langOf(n.src));
     onClosed = closed || null;
     window.TGLog?.log("architecture", "code opened", n.src || n.title);
     if (!dialog.open) dialog.showModal();
@@ -431,6 +506,16 @@
     dialog.querySelector(".dialog-x").addEventListener("click", closeCode);
     dialog.addEventListener("click", (e) => { if (e.target === dialog) closeCode(); });
     dialog.addEventListener("cancel", (e) => { e.preventDefault(); closeCode(); });
+    // While the window is open the wheel moves only the window (D-242): anywhere over it, over its code too, or over
+    // the dimmed page around it; the page behind stays where it was (style.css locks it) until the window closes with
+    // its X, Escape or a click outside it. A sideways turn (or Shift) still moves a long code line sideways.
+    const body = dialog.querySelector(".code-dialog-body");
+    dialog.addEventListener("wheel", (e) => {
+      if (!body || e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      const unit = e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? body.clientHeight : 1;
+      body.scrollTop += e.deltaY * unit;
+    }, { passive: false });
   }
   document.querySelectorAll(".arch-fn[data-src]").forEach((b) => b.addEventListener("click", () => openCode(b.dataset.src)));
 })();
