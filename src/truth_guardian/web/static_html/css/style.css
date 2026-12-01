@@ -987,6 +987,11 @@ a.pop-item { text-decoration: none; }
 .msg-text { margin: 0; white-space: pre-wrap; }
 /* Under an answer in the chat: where its Guardian report is (D-198). */
 .msg-hint { margin: 8px 0 0; font-size: 0.78rem; color: var(--ink-soft); }
+/* At the head of the Guardian's report: its word on the answer (D-253), green, amber or red. */
+.msg-verdict { margin: 0; font-size: 0.8rem; font-weight: 700; color: var(--ink-soft); }
+.msg-verdict.supports { color: #2f7a62; }
+.msg-verdict.disputed { color: #a8641e; }
+.msg-verdict.contradicts { color: #b3322e; }
 .thinking { margin: 0; color: var(--ink-soft); animation: content-in 900ms ease-in-out infinite alternate; }
 .msg-off { margin: 8px 0 0; padding: 8px 12px; border-radius: 12px; background: rgb(230 152 109 / 0.14); color: #6b3416; font-size: 0.86rem; }
 .online-tag {

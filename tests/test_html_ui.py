@@ -177,7 +177,11 @@ def test_the_chat_bubble_shows_the_answer_alone_and_an_untrusted_documents_answe
     """D-198: the Guardian's report is under the chat only; a documents' answer the check does not trust is not shown."""
     chat = (HTML / "js" / "chat.js").read_text(encoding="utf-8")
     bubble = chat[chat.index("  function showAnswer(box, a"):chat.index("  function untrusted(a) {")]
-    assert "TGReport.render" not in bubble and "sourcesHTML" not in bubble and "msg-hint" in bubble
+    assert "TGReport.render" not in bubble and "sourcesHTML" not in bubble
+    # D-253: the answer alone, as a chatbot; the model, the Guardian's word and the tags are in the report.
+    assert "msg-hint" not in bubble and "verdictLine" not in bubble and "tagsHTML" not in bubble and "online-tag" not in bubble
+    full = chat[chat.index("  function drawFullIn(code) {"):]
+    assert "${tagsHTML(a)}" in full and "${verdictLine(a)}" in full
     assert "function untrusted(a)" in chat and 'a.status === "not_in_documents" || rejected' in chat
 
 

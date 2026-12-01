@@ -155,8 +155,8 @@ def test_a_key_at_its_limit_hands_over_to_the_next_and_a_failing_service_to_the_
 
     a = free.answer_free("When?", Engine(), root=tmp_path, fetch=fetch, sleep=lambda s: None)
     assert a.generator == "free-online:nvidia/nvidia/nemotron-3.5-lightning-30b-a3b" and len(asked) == 4
-    assert "You are gpt-oss-120b by OpenAI, answering through Groq" in asked[0][1] and asked[0][2] == "low"
-    assert "You are Nemotron 3.5 Lightning by NVIDIA, answering through NVIDIA" in asked[3][1]
+    assert "You are Truth Guardian" in asked[0][1] and "written by the model gpt-oss-120b by OpenAI through Groq" in asked[0][1] and asked[0][2] == "low"
+    assert "written by the model Nemotron 3.5 Lightning by NVIDIA through NVIDIA" in asked[3][1]  # D-253: it speaks as Truth Guardian
 
     def down(url, data=None, headers=None, timeout=None):
         if "groq.com" in url:
@@ -456,3 +456,31 @@ def test_the_online_lamp_asks_only_what_costs_nothing_and_keeps_its_answer(tmp_p
     assert not any("tavily" in url or "openrouter" in url for url in asked)  # no search spent; no key, no request
     free.online_status(tmp_path, fetch, lambda: next(clock))
     assert len(asked) == 3  # kept for a minute: nothing asked again
+
+
+def test_a_persian_answer_is_checked_in_full_against_its_persian_sources(tmp_path):
+    """D-253: a Persian answer goes to the Persian check against the Persian sources found (the English ones read but
+    not judged), not to the light check; it speaks as Truth Guardian, which is right of itself."""
+    from truth_guardian.rag import selfname
+
+    reply = "برج ایفل در سال ۱۸۸۹ ساخته شد و ۳۳۰ متر بلندی دارد.\nSOURCES: https://example.org/eiffel"
+    net = Net(reply=reply)
+    fa = "برج ایفل در سال ۱۸۸۹ برای نمایشگاه جهانی پاریس ساخته شد و امروز با آنتن‌هایش ۳۳۰ متر بلندی دارد."
+
+    english = "Title: Eiffel Tower\n\nMarkdown Content:\n" + "The Eiffel Tower (برج ایفل in Persian) was completed in 1889 for the World's Fair in Paris and is 330 metres tall. " * 4
+
+    def fetch(url, data=None, headers=None, timeout=None):
+        if url == free.READER + "https://example.org/eiffel":  # an English page that names the tower in Persian too
+            return 200, english
+        if "fa.wikipedia.org" in url and "list=search" in url:
+            return 200, json.dumps({"query": {"search": [{"title": "برج ایفل"}]}})
+        if "fa.wikipedia.org" in url and "prop=extracts" in url:
+            return 200, json.dumps({"query": {"pages": {"1": {"extract": fa}}}})
+        return net(url, data, headers, timeout)
+
+    engine = Engine()
+    a = free.answer_free("برج ایفل کی ساخته شد و چقدر بلند است؟", engine, root=tmp_path, fetch=fetch, sleep=lambda s: None)
+    assert a.status == "checked" and engine.samples[0].documents and all("برج ایفل" in d.text for d in engine.samples[0].documents)
+    stance = {c.document: c.stance for c in a.citations}
+    assert stance["https://example.org/eiffel"] == "unjudged" and any("Wikipedia (fa)" in d for d in stance)
+    assert [c.status for c in selfname.check("من Truth Guardian هستم. اسم من ChatGPT است.", "gpt-oss-120b", "OpenAI", "Groq").claims] == ["right", "wrong"]
