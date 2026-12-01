@@ -1281,6 +1281,10 @@ a.pop-item { text-decoration: none; }
 .gauge-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); border-radius: 2px; }
 .gauge-scale { display: flex; justify-content: space-between; color: var(--ink-soft); }
 .rp-lane { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 12px; background: rgb(var(--emerald) / 0.05); }
+/* D-249: a report written in Persian or Arabic (the question's language) keeps the lane's word on one line, and its
+   numbers and notes in the text's own font: monospace fonts draw Arabic script letter by letter. */
+.rp-lane .pill { flex: none; white-space: nowrap; }
+.report-dialog:is(:lang(fa), :lang(ar)) .mono { font-family: inherit; }
 .share { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; }
 .share > *, .share-row > span { min-width: 0; }
 .share-row { display: flex; justify-content: space-between; gap: 10px; font-size: 0.84rem; }
