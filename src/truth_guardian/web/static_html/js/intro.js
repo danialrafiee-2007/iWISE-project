@@ -1,7 +1,7 @@
 // The opening (D-239). Circuit traces start on all four edges of the screen and grow toward the middle on a grid
 // whose step is the gap between traces: each goes straight on or turns 45 degrees, whichever leads best toward the
 // guard, never onto a cell another trace holds, across another's diagonal, or through the name and the hint, so no two
-// traces cross. A spark of lightning, green or now and then red, rides each growing head. The long traces all reach the
+// traces cross. A spark of electricity rides each growing head. The long traces all reach the
 // middle at the same moment (JOIN) and sink under it, as into a dark hole there; the others end on the way in a pad,
 // a dot or a ring. From JOIN the lightning weaves the guard as a basket is woven: on every outline two strands of
 // lightning run in opposite directions, each swinging from one side of the line to the other, so they cross again and
@@ -12,6 +12,9 @@
 // on a wire: a white-hot head with a long trail of crackling arcs that stray a little from the wire and change every
 // frame, now and then a short fork; a pad flashes as its spark arrives, and a trace under the guard carries its spark
 // into it. The sparks are painted on a canvas (.intro-circuits-lit), only those running at that moment.
+// The electricity looks as in the owner's second film (D-245): white-gold flares with their glow, golden filaments and
+// orange-red embers thrown off them; while the guard is built a network of points and thin lines surrounds it, its
+// lines lighting up gold near each flare.
 //
 // The way in: the first click, scroll (wheel), touch or key opens the site. Only one of them counts; the opening stops
 // listening at once, so the same gesture never reaches the site underneath. The logo leaves the middle of the guard for
@@ -46,13 +49,16 @@
   const FLASH = 420; // ms a pad shines after its spark arrives
   const SAMPLE = 5; // px between the points of a crackling arc
   const CRACKLE = 2.6; // px the arc strays from the wire at most, near the head
-  // Lightning in the logo's green, and now and then in red: each spark takes one at random.
+  // The electricity's colours, as in the owner's second film (D-245): a white-gold heart, an amber and orange glow and
+  // golden filaments, now and then a hotter orange-red one. The comet on the way in keeps its green and red (D-241).
   const PALETTES = {
     green: { glow: "125, 255, 190", core: "236, 255, 245", arc: "160, 255, 210", head: "246, 255, 250" },
     red: { glow: "255, 84, 98", core: "255, 236, 236", arc: "255, 150, 158", head: "255, 246, 246" },
+    gold: { glow: "255, 158, 48", core: "255, 238, 205", arc: "255, 198, 112", head: "255, 251, 238" },
+    ember: { glow: "255, 96, 36", core: "255, 218, 176", arc: "255, 146, 70", head: "255, 240, 214" },
   };
-  const RED = 0.35; // the share of red sparks
-  const palette = () => (Math.random() < RED ? PALETTES.red : PALETTES.green);
+  const EMBER = 0.35; // the share of hotter, orange-red sparks
+  const palette = () => (Math.random() < EMBER ? PALETTES.ember : PALETTES.gold);
   // One clock for the lightning and the CSS animations: the time since the opening's animations began, read from the
   // name's light (it starts with no delay and never ends), so a slow first frame cannot put the bolts out of step with
   // the parts they build; null until the animations have begun.
@@ -293,7 +299,7 @@
 
   // One spark at distance front along a trace: the wire lit behind it over trail px, two crackling arcs on the wire's
   // surface, now and then a fork, and the white-hot head while it is still on the trace.
-  function spark(ctx, t, front, trail, light, pal) {
+  function spark(ctx, t, front, trail, light, pal, sparks) {
     if (front - trail < t.px) {
       const head = Math.min(front, t.px);
       const tail = Math.max(0, front - trail);
@@ -327,17 +333,59 @@
       ctx.stroke();
       if (Math.random() < 0.3) fork(ctx, pts, light, pal);
       if (front < t.px) {
-        // the head: a white-hot point in a flickering halo
-        ctx.beginPath();
-        ctx.fillStyle = `rgba(${pal.glow}, ${(0.34 * light).toFixed(3)})`;
-        ctx.arc(hx, hy, 6 + Math.random() * 2.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.fillStyle = `rgba(${pal.head}, ${light.toFixed(3)})`;
-        ctx.arc(hx, hy, 2.1, 0, Math.PI * 2);
-        ctx.fill();
+        // the head: a white-gold flare whose glow spreads round it, throwing off embers
+        flare(ctx, hx, hy, 15 + Math.random() * 7, light, pal);
+        if (sparks && Math.random() < 0.8) emit(sparks, hx, hy, 1 + Math.floor(Math.random() * 2), 1);
       }
     }
+  }
+
+  // A flare: the white-gold heart of the energy and its glow, added to what is under it as light.
+  function flare(ctx, x, y, radius, light, pal) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    glow.addColorStop(0, `rgba(${pal.head}, ${(0.95 * light).toFixed(3)})`);
+    glow.addColorStop(0.16, `rgba(${pal.arc}, ${(0.75 * light).toFixed(3)})`);
+    glow.addColorStop(0.42, `rgba(${pal.glow}, ${(0.3 * light).toFixed(3)})`);
+    glow.addColorStop(1, `rgba(${pal.glow}, 0)`);
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Embers: sparks thrown off a flare, golden to orange-red, drifting outward, slowing, sinking a little and dimming.
+  function emit(list, x, y, count, spread) {
+    for (let i = 0; i < count && list.length < 500; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = (0.02 + Math.random() * 0.09) * spread; // px per ms
+      list.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.012, life: 0, max: 380 + Math.random() * 640,
+        size: 0.6 + Math.random() * 1.5, heat: Math.random() });
+    }
+  }
+  function embers(ctx, list, dt) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (let i = list.length - 1; i >= 0; i--) {
+      const e = list[i];
+      e.life += dt;
+      if (e.life > e.max) {
+        list.splice(i, 1);
+        continue;
+      }
+      e.x += e.vx * dt;
+      e.y += e.vy * dt;
+      e.vx *= 0.985;
+      e.vy = e.vy * 0.985 + 0.00012 * dt;
+      const k = 1 - e.life / e.max;
+      ctx.fillStyle = `rgba(255, ${Math.round(96 + 130 * e.heat * k)}, ${Math.round(28 + 70 * e.heat * k)}, ${(0.9 * k).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.size * (0.6 + 0.4 * k), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   function startCurrent(width, height) {
@@ -351,6 +399,8 @@
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     cancelAnimationFrame(frame);
+    const sparks = [];
+    let last = null;
     const paint = () => {
       if (gone) return;
       const now = clock();
@@ -358,13 +408,15 @@
         frame = requestAnimationFrame(paint);
         return;
       }
+      const dt = last === null ? 16 : Math.min(50, Math.max(0, now - last));
+      last = now;
       ctx.clearRect(0, 0, width, height);
       for (const t of board) {
         const growing = now - t.growStart;
         if (growing >= 0 && growing <= t.grow + FLASH) {
           const light = 0.75 + Math.random() * 0.25;
-          if (growing <= t.grow) spark(ctx, t, (t.px * growing) / t.grow, TAIL * 0.55, light, t.pal);
-          else if (t.pad) flashPad(ctx, t.pad, 1 - (growing - t.grow) / FLASH, light, t.pal);
+          if (growing <= t.grow) spark(ctx, t, (t.px * growing) / t.grow, TAIL * 0.55, light, t.pal, sparks);
+          else if (t.pad) flashPad(ctx, t.pad, 1 - (growing - t.grow) / FLASH, light, t.pal, sparks);
           continue;
         }
         const since = now - t.next;
@@ -376,19 +428,21 @@
         }
         const front = (since / t.run) * (t.px + TAIL);
         const light = 0.72 + Math.random() * 0.28; // the whole spark flickers
-        spark(ctx, t, front, TAIL, light, t.pal);
+        spark(ctx, t, front, TAIL, light, t.pal, sparks);
         if (t.pad && since >= t.run * (t.px / (t.px + TAIL))) {
-          flashPad(ctx, t.pad, Math.max(0, 1 - (since - t.run * (t.px / (t.px + TAIL))) / FLASH), light, t.pal);
+          flashPad(ctx, t.pad, Math.max(0, 1 - (since - t.run * (t.px / (t.px + TAIL))) / FLASH), light, t.pal, sparks);
         }
       }
+      embers(ctx, sparks, dt);
       frame = requestAnimationFrame(paint);
     };
     frame = requestAnimationFrame(paint);
   }
 
   // A pad as its spark arrives: it flashes, throws a few sparks, then dims (k from 1 to 0).
-  function flashPad(ctx, pad, k, light, pal) {
+  function flashPad(ctx, pad, k, light, pal, sparks) {
     const [px, py] = pad;
+    if (sparks && k > 0.93) emit(sparks, px, py, 3, 1.3); // the pad bursts as the spark arrives
     ctx.beginPath();
     ctx.fillStyle = `rgba(${pal.glow}, ${(0.5 * k * light).toFixed(3)})`;
     ctx.arc(px, py, 9, 0, Math.PI * 2);
@@ -521,6 +575,35 @@
   }
   const onPart = (part) => part.points[Math.floor(Math.random() * part.points.length)];
 
+  // The network the energy runs through while the guard is built, as in the owner's second film: points on and about
+  // the guard's outlines and some between them, each joined to its nearest neighbours by a thin line.
+  function plexus() {
+    const random = seeded(240);
+    const nodes = [];
+    const scatter = (points, every, jitter) => points.forEach((p, i) => {
+      if (i % every === 0) nodes.push([p[0] + (random() * 2 - 1) * jitter, p[1] + (random() * 2 - 1) * jitter]);
+    });
+    scatter(circle(103).slice(0, 48), 1, 7);
+    scatter(circle(84).slice(0, 48), 2, 6);
+    for (let i = 0; i < 8; i++) scatter(TAB.slice(0, 8).map((p) => turned(p, i * 45)), 2, 2);
+    scatter(PLATE, 1, 4);
+    scatter(LOGO, 1, 3);
+    for (let k = 0; k < 44; k++) {
+      const a = random() * Math.PI * 2;
+      const r = 18 + random() * 100;
+      nodes.push([120 + r * Math.cos(a), 120 + r * Math.sin(a)]);
+    }
+    const edges = [];
+    nodes.forEach((a, i) => {
+      nodes.map((b, k) => [Math.hypot(b[0] - a[0], b[1] - a[1]), k])
+        .filter(([d, k]) => k > i && d < 40)
+        .sort((x, y) => x[0] - y[0])
+        .slice(0, 3)
+        .forEach(([, k]) => edges.push([i, k]));
+    });
+    return { nodes, edges };
+  }
+
   function forge() {
     const canvas = intro.querySelector(".intro-forge");
     const guard = intro.querySelector(".intro-guard");
@@ -537,7 +620,10 @@
     const list = bolts();
     const weft = wefts();
     const parts = [outline(RING), outline(PLATE), outline(LOGO)];
-    const end = JOIN + 2300;
+    const mesh = plexus();
+    const sparks = [];
+    let last = null;
+    const end = JOIN + 2600;
     const paint = () => {
       const now = clock();
       if (now === null && !gone) {
@@ -548,6 +634,46 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       if (gone || now > end) return; // done: the guard stands on its own
       ctx.setTransform(ratio * scale, 0, 0, ratio * scale, ratio * margin, ratio * margin);
+      const dt = last === null ? 16 : Math.min(50, Math.max(0, now - last));
+      last = now;
+      // the network: faint while the guard is built, its lines lit gold near each flare, gone once the guard stands
+      const heads = [];
+      for (const b of list) {
+        const p = (now - b.start) / b.dur;
+        if (p >= 0 && p <= 1) heads.push(pointAt(b, p * b.px));
+      }
+      const net = now < JOIN ? 0 : now < JOIN + 300 ? (now - JOIN) / 300 : now < JOIN + 1800 ? 1 : Math.max(0, 1 - (now - JOIN - 1800) / 500);
+      if (net > 0) {
+        ctx.beginPath();
+        for (const [a, b] of mesh.edges) {
+          ctx.moveTo(mesh.nodes[a][0], mesh.nodes[a][1]);
+          ctx.lineTo(mesh.nodes[b][0], mesh.nodes[b][1]);
+        }
+        ctx.strokeStyle = `rgba(255, 214, 160, ${(0.16 * net).toFixed(3)})`;
+        ctx.lineWidth = 0.6;
+        ctx.stroke();
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (const [a, b] of mesh.edges) {
+          const [x0, y0] = mesh.nodes[a];
+          const [x1, y1] = mesh.nodes[b];
+          const mx = (x0 + x1) / 2;
+          const my = (y0 + y1) / 2;
+          let near = Infinity;
+          for (const [hx, hy] of heads) near = Math.min(near, Math.hypot(hx - mx, hy - my));
+          if (near >= 46) continue;
+          const k = 1 - near / 46;
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x1, y1);
+          ctx.strokeStyle = `rgba(255, ${Math.round(150 + 90 * k)}, ${Math.round(60 + 110 * k)}, ${(0.85 * k * net).toFixed(3)})`;
+          ctx.lineWidth = 0.7 + 1.1 * k;
+          ctx.stroke();
+        }
+        ctx.fillStyle = `rgba(255, 220, 170, ${(0.35 * net).toFixed(3)})`;
+        for (const [x, y] of mesh.nodes) ctx.fillRect(x - 0.7, y - 0.7, 1.4, 1.4);
+        ctx.restore();
+      }
       for (const b of list) {
         const p = (now - b.start) / b.dur;
         if (p < 0 || p > 1.6) continue;
@@ -560,7 +686,7 @@
         ctx.strokeStyle = `rgba(${b.pal.glow}, ${(0.5 * fade * light).toFixed(3)})`;
         ctx.lineWidth = 2.4;
         ctx.stroke();
-        if (p <= 1) spark(ctx, b, welded, 60, light, b.pal);
+        if (p <= 1) spark(ctx, b, welded, 60, light, b.pal, sparks);
       }
       // the weft across the plate, each thread drawn from one side to the other
       for (const w of weft) {
@@ -580,6 +706,7 @@
           }
         }
       }
+      embers(ctx, sparks, dt);
       requestAnimationFrame(paint);
     };
     requestAnimationFrame(paint);
