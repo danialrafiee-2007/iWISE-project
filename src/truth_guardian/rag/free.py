@@ -54,6 +54,7 @@ from truth_guardian.rag import selfname
 from truth_guardian.rag.generators import NotAvailable
 from truth_guardian.rag.memory import CONVERSATION, sources_from
 from truth_guardian.rag.words import terms
+from truth_guardian.text import split_sentences
 from truth_guardian.report import Report
 from truth_guardian.web.engine import NotChecked, _proceed
 
@@ -181,6 +182,8 @@ LONGEST_WAIT = 60  # seconds: a longer wait asked for by a free service is not w
 TIMEOUT = 25  # the free model's answer
 FIRST_TIMEOUT = 15  # a service with others after it: a slow one hands the question on sooner (D-251)
 PAGE_TIMEOUT = 8  # one page or one Wikipedia call: a slow or dead page never holds the answer up
+PERSIAN_SOURCES = 3  # a Persian answer's Persian check reads at most this many sources (D-253) ...
+PERSIAN_CHARS = 500  # ... and of each about this many characters, its sentences closest to the answer
 GENERATOR = "free-online"
 NO_ANSWER = "NO_ANSWER"
 SYSTEM = (
@@ -295,11 +298,15 @@ def who(service: Service) -> tuple[str, str | None, str]:
 
 
 def introduce(service: Service) -> str:
-    """What the model is told of itself, so that asked who it is it gives its own name (D-251)."""
+    """What the model is told of itself (D-251, D-253): it speaks as Truth Guardian, the assistant the person talks to, and
+    the page names under each answer the model that wrote it; asked who it is, it says Truth Guardian and may name that
+    model, never another."""
     name, maker, via = who(service)
     made = f" by {maker}" if maker else ""
-    return (f"You are {name}{made}, answering through {via} for Truth Guardian. If you are asked who or what you are, or your "
-            f"name, say that you are {name}{made}, reached through {via}; never call yourself ChatGPT or any other model or product.")
+    return (f"You are Truth Guardian, an assistant whose every answer is checked for hallucinations before it is shown. This "
+            f"answer is written by the model {name}{made} through {via}. If you are asked who or what you are, or your name, "
+            f"say that you are Truth Guardian; you may add that this answer was written by {name}{made}. Never call yourself "
+            "ChatGPT or any other model or product.")
 
 
 def ascii_url(url: str) -> str:
@@ -404,6 +411,20 @@ def clean(page: str) -> str:
             continue
         lines.append(re.sub(r"^[#>*\-\s]+", "", stripped).replace("**", "").replace("__", ""))
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+
+def closest(text: str, words: set[str], limit: int) -> str:
+    """The sentences of a source sharing most words with the answer, in the source's order, up to limit characters
+    (D-253: what the Persian check reads of a source)."""
+    sentences = [sentence.text for sentence in split_sentences(text)]
+    shared = [len(words & set(terms(sentence))) for sentence in sentences]
+    kept, size = set(), 0
+    for i in sorted((i for i in range(len(sentences)) if shared[i]), key=lambda i: -shared[i]):
+        if size + len(sentences[i]) > limit and kept:
+            break
+        kept.add(i)
+        size += len(sentences[i])
+    return " ".join(sentences[i] for i in sorted(kept))
 
 
 def relevant(page: str, words: set[str], limit: int = PASSAGE_CHARS) -> str:
@@ -954,6 +975,23 @@ def answer_free(
         for s in apart:
             s["state"] = "apart"
         first["apart"] = "unjudged"
+    elif said == "fa":
+        # A Persian answer is checked in full by the Persian check (P2, D-230), which reads Persian sources only: against
+        # the Persian sources found, the others read but not judged; with none, the light check reads them all (D-253).
+        # The Persian detector reads every source in windows beside each sentence, slowly on this computer's CPU (one
+        # source of 3,000 characters took more than a minute): it reads the sentences of each closest to the answer, of
+        # the PERSIAN_SOURCES closest sources, as it was trained on one short passage (PsiloQA).
+        farsi = [s for s in opened if (detect(s["text"]).code or "").split("-")[0].lower() == "fa"]
+        if farsi:
+            told = set(terms(text))
+            for s in farsi:
+                s["text"] = closest(s["text"], told, PERSIAN_CHARS) or s["text"][:PERSIAN_CHARS]
+            farsi = sorted(farsi, key=lambda s: -len(told & set(terms(s["text"]))))[:PERSIAN_SOURCES]
+            for s in opened:
+                if s not in farsi:
+                    s["state"] = "apart"
+            opened = farsi
+            first["apart"] = "unjudged"
     notes = [NOTE]
     gone = [s["url"] for s in sources if s["state"] == "not_found"]
     shut = [s["url"] for s in sources if s["state"] == "blocked"]

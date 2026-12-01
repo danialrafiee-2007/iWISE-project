@@ -333,7 +333,7 @@ def test_the_api_keeps_each_turn_asks_online_with_it_and_looks_again(client, mon
 def test_the_page_tells_why_it_went_online_and_the_report_shows_where_the_guardian_looked():
     chat = (HTML / "js" / "chat.js").read_text(encoding="utf-8")
     assert 'local: rejected ? "untrusted" : "not_in_documents"' in chat and "history: history.slice(-8)" in chat
-    assert "function trailHTML(a)" in chat and "${trailHTML(a)}" in chat and 'a.status === "no_data"' in chat
+    assert "function trailHTML(a)" in chat and "${trailHTML(a)}" in chat
     assert 'event.stage === "recall"' in chat and "html.free.by.conversation" not in chat  # the label comes through FOUND_BY's key
     strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
     blocks = strings.split('\n "')[1:]

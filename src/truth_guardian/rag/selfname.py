@@ -1,6 +1,7 @@
 """What an online answer says of the model that wrote it, against the model that did (D-251).
 
-Truth Guardian knows which model answered: it asked it, through one service, with one model name. When the answer speaks
+Truth Guardian knows which model answered: it asked it, through one service, with one model name. The model speaks as
+Truth Guardian (D-253), so that name is right too. When the answer speaks
 of itself ("My name is ChatGPT", "من یک مدل زبانی ساخته‌شده توسط OpenAI هستم"), each model, maker or service it names
 is compared with the one that answered: a sentence naming only the right ones is right, one naming another is wrong
 ("ChatGPT" from gpt-oss-120b on Groq: ChatGPT is OpenAI's chat app, not this model). A sentence that does not speak of
@@ -20,6 +21,7 @@ from truth_guardian.text import split_sentences
 _ = r"[\s‌ \-‐-–]*"  # what may stand between the parts of a name: a space, a zero-width non-joiner, a hyphen of any kind
 # Each name, as it may be written in Latin, Persian or Arabic letters.
 NAMES: dict[str, tuple[str, ...]] = {
+    "Truth Guardian": (f"truth{_}guardian", f"تروث{_}گاردین", f"نگهبان{_}حقیقت", f"حارس{_}الحقيقة", "真相守护者", f"gardien{_}de{_}la{_}vérité", f"guardián{_}de{_}la{_}verdad", f"страж{_}истины"),
     "ChatGPT": (f"chat{_}gpt", f"چت{_}جی{_}پی{_}تی", f"(?:ت)?شات{_}جي{_}بي{_}تي"),
     "GPT": (rf"gpt{_}\d+(?:\.\d+)?o?", f"جی{_}پی{_}تی{_}[۰-۹0-9]"),  # GPT-4, GPT-4o, GPT-6 (not gpt-oss)
     "gpt-oss": (f"gpt{_}oss",),
@@ -92,7 +94,7 @@ def check(text: str, model: str, maker: str | None, service: str, also: tuple[st
     """Each sentence of the answer in which it speaks of itself and names a model, maker or service: right when every
     name it gives is the model that answered, its maker or the service; wrong otherwise. also: names that are right too
     (a model the service does not name exactly, such as Pollinations' GPT)."""
-    right = set(names_in(f"{model} {maker or ''} {service}")) | set(also)
+    right = set(names_in(f"{model} {maker or ''} {service}")) | {"Truth Guardian"} | set(also)
     claims = []
     for sentence in split_sentences(text):
         if not SELF.search(sentence.text):

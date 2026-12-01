@@ -310,34 +310,65 @@
     return `<ul class="light-list">${a.light.map((l) => `<li class="${l.status}"><span class="stance ${l.status === "close" ? "supports" : "contradicts"}">${esc(tr(l.status === "close" ? "html.full.close" : "html.full.doubtful"))}</span><span dir="auto">${esc(l.text)}</span>${l.reasons.length ? `<span class="rp-small">${l.reasons.map((r) => esc(REASON[r] ? tr(REASON[r]) : r)).join(" · ")}</span>` : ""}</li>`).join("")}</ul>`;
   }
 
-  function showAnswer(box, a, kept = null) {
-    if (a.status === "not_in_documents") {
-      box.innerHTML = `<p>${esc(a.text)}</p>`;
-      return;
+  // For an online answer, the model that wrote it this time (D-253), at the head of the Guardian's report: the assistant
+  // speaks as Truth Guardian, and this line names the model, its maker and the service, and says the Guardian checked it
+  // before it was shown.
+  function writer(a) {
+    const id = a.identity;
+    if (!id) return tr("html.free.tag", { m: freeModel(a) });
+    return id.maker ? tr("html.free.writer", { m: id.model, k: id.maker, s: id.service }) : tr("html.free.writerNone", { m: id.model, s: id.service });
+  }
+
+  // The Guardian's word on an answer, at the head of its report (D-253): the full check's verdict and how many claims it
+  // flagged, or the light check's doubtful sentences, or that nothing could be checked; and an answer naming another
+  // model as itself. The full report opens with "Truth Guardian check".
+  function verdictLine(a) {
+    const r = a.report;
+    let tone = "";
+    let text = "";
+    if (r) {
+      const flagged = r.claims.filter((c) => c.status !== "supported").length;
+      tone = r.verdict === "grounded" ? "supports" : r.verdict === "hallucinated" ? "contradicts" : "disputed";
+      text = tr(`html.chat.v.${r.verdict}`, { n: count(flagged), t: count(r.claims.length) });
+    } else if (a.light?.length) {
+      const doubtful = a.light.filter((l) => l.status === "doubtful").length;
+      tone = doubtful ? "disputed" : "supports";
+      text = tr(doubtful ? "html.chat.v.lightDoubtful" : "html.chat.v.lightClose", { n: count(doubtful), t: count(a.light.length) });
+    } else if (a.identity?.claims?.length) {
+      // Only what it says of itself could be checked: against the model Truth Guardian asked.
+      const wrong = a.identity.claims.some((c) => c.status === "wrong");
+      return `<p class="msg-verdict ${wrong ? "contradicts" : "supports"}" dir="auto">${esc(tr(wrong ? "html.chat.v.selfOnlyWrong" : "html.chat.v.selfRight"))}</p>`;
+    } else if (a.status === "unchecked") {
+      tone = "disputed";
+      text = tr("html.chat.v.unchecked");
     }
-    // Nothing anywhere held an answer (D-252): said plainly, and the report shows where the Guardian looked.
-    if (a.status === "no_data") {
-      box.innerHTML = `<p class="msg-off" dir="auto">${esc(a.text)}</p><p class="msg-hint" dir="auto">${esc(tr("html.chat.hint"))}</p>`;
-      return;
+    if (a.identity?.claims?.some((c) => c.status === "wrong")) {
+      tone = "contradicts";
+      text = [text, tr("html.chat.v.self")].filter(Boolean).join(" · ");
     }
-    // Online, or written offline from what was learned online (D-222), or on this computer once no answer came online
-    // (D-252); an answer resting on what the person said earlier says so.
+    return text ? `<p class="msg-verdict ${tone}" dir="auto">${esc(text)}</p>` : "";
+  }
+
+  // Where an answer came from, for the head of the Guardian's report: online (the model that wrote it, D-253), or written
+  // offline from what was learned online (D-222), or on this computer once no answer came online (D-252); and an answer
+  // resting on what the person said earlier.
+  function tagsHTML(a) {
     const fromLearned = (a.citations || []).some((c) => c.collection === "learned");
     const fromTalk = (a.citations || []).some((c) => c.collection === "conversation");
     const lookedAgain = (a.trail || []).some((step) => step.place === "local" && step.outcome === "answered");
     const tag = (key, extra = "") => `<p class="online-tag${extra}" dir="auto">${esc(tr(key, { m: freeModel(a) }))}</p>`;
-    const online = (isFree(a) ? tag("html.free.tag") : lookedAgain ? tag("html.mem.looked", " learn-tag") : fromLearned ? tag("html.learn.from", " learn-tag") : "")
+    return (isFree(a) ? `<p class="online-tag" dir="auto">${esc(writer(a))}</p>` : lookedAgain ? tag("html.mem.looked", " learn-tag") : fromLearned ? tag("html.learn.from", " learn-tag") : "")
       + (fromTalk ? tag("html.mem.tag", " learn-tag") : "");
+  }
+
+  // The chat shows the answer alone, as a chatbot does (D-198; D-253, the owner's word): who wrote it, the Guardian's
+  // word on it, where it came from, its sources and everything else are in the Guardian's report, "Truth Guardian check".
+  function showAnswer(box, a, kept = null) {
     if (!a.text) {
-      box.innerHTML = `${online}<p class="msg-off" dir="auto">${esc((a.notes || []).map((n) => noteText(n).text).join(" · ") || tr("html.chat.error", { error: "" }))}</p>`;
+      box.innerHTML = `<p class="msg-off" dir="auto">${esc((a.notes || []).map((n) => noteText(n).text).join(" · ") || tr("html.chat.error", { error: "" }))}</p>`;
       return;
     }
-    // The answer alone, as in a chat (D-198): the Guardian's report, the sources and their labels open under the chat
-    // with "Truth Guardian check", never inside the bubble.
-    box.innerHTML = `
-      ${online}
-      <p class="msg-text" dir="auto">${esc(a.text)}</p>
-      <p class="msg-hint" dir="auto">${esc(tr("html.chat.hint"))}</p>`;
+    box.innerHTML = `<p class="msg-text" dir="auto">${esc(a.text)}</p>`;
   }
 
   // An answer written from the documents that the Guardian's own check does not trust: a hallucination verdict, or half
@@ -391,14 +422,15 @@
     }
     const a = { citations: [], notes: [], ...last.answer };
     fullBody.innerHTML = `${head}
-      ${isFree(a) ? `<p class="online-tag">${esc(tr("html.free.tag", { m: freeModel(a) }))}</p>` : ""}
+      ${tagsHTML(a)}
+      ${verdictLine(a)}
       ${a.generator ? `<p class="mono rp-small">${esc(tr("html.full.meta", { g: a.generator, s: Number(a.seconds || 0).toFixed(1) }))}</p>` : ""}
       ${trailHTML(a)}
       ${identityHTML(a)}
       ${seenHTML(a)}
       ${secondHTML(a)}
       <div id="chat-full-report"></div>
-      ${a.light?.length ? `<div class="rp-card"><h4>${esc(tr("html.full.light"))}</h4>${lightHTML(a)}</div>` : ""}
+      ${a.light?.length ? `<div class="rp-card"><h4>${esc(tr(window.TG?.language?.(a.text) === "fa" ? "html.full.lightFa" : "html.full.light"))}</h4>${lightHTML(a)}</div>` : ""}
       ${a.citations.length ? `<div class="rp-card full-sources">${sourcesHTML(a, true)}</div>` : ""}
       ${(a.notes || []).length ? `<div class="rp-card"><h4>${esc(tr("html.full.notes"))}</h4>${a.notes.map(noteHTML).join("")}</div>` : ""}`;
     const body = fullBody.querySelector("#chat-full-report");
@@ -458,7 +490,8 @@
       if (a.status === "not_in_documents" || rejected) {
         // The model's answer is shown the moment it comes; the Guardian's steps go on under it until its report is ready.
         let said = "";
-        const status = (text) => { box.innerHTML = `${said ? `<p class="msg-text" dir="auto">${esc(said)}</p>` : ""}<p class="thinking" dir="auto">${esc(text)}</p>`; };
+        // The answer is kept back until the Guardian has checked it (D-253): meanwhile only its steps are shown.
+        const status = (text) => { box.innerHTML = `<p class="thinking" dir="auto">${esc(text)}</p>`; };
         let countdown = 0;
         status(ans("html.chat.online"));
         window.TGLog?.log("chat", "went online", rejected ? "the documents' answer did not pass the check" : "not in the documents");
