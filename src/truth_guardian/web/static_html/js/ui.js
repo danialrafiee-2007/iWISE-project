@@ -27,11 +27,79 @@
   }
 
   let lang = detect();
+  let scoped = null; // the language of a report being drawn, while TG.within draws it (D-249)
   const listeners = new Set();
 
   function t(key, vars) {
-    const text = (MESSAGES[lang] && MESSAGES[lang][key]) || (MESSAGES.en && MESSAGES.en[key]) || key;
+    const use = scoped || lang;
+    const text = (MESSAGES[use] && MESSAGES[use][key]) || (MESSAGES.en && MESSAGES.en[key]) || key;
     return vars ? text.replace(/\{(\w+)\}/g, (all, name) => (name in vars ? String(vars[name]) : all)) : text;
+  }
+
+  // TG.within(code, draw): what draw writes with TG.t, and TG.lang while it runs, are in that language and not the
+  // page's: the Guardian's answer and report are written in the question's language (D-249). Drawing only: nothing
+  // asynchronous runs inside it.
+  function within(code, draw) {
+    const info = find(code);
+    if (!info) return draw();
+    const was = scoped;
+    scoped = info.code;
+    try { return draw(); } finally { scoped = was; }
+  }
+
+  // ---- The language a text is written in (D-249), told as the engine tells it (language.py, D-137) but smaller: the
+  // script of the letters first (a Chinese character weighs as a word), then, where several languages share a script,
+  // the letters only one of them writes and its small words. One of the site's languages or null: another language
+  // (German, Japanese, Ukrainian...), or a text too short to tell, such as a name, leaves the page's language.
+  const SCRIPTS = [
+    ["Latin", /\p{Script=Latin}/u], ["Arabic", /\p{Script=Arabic}/u], ["Cyrillic", /\p{Script=Cyrillic}/u],
+    ["Han", /\p{Script=Han}/u], ["Kana", /[\p{Script=Hiragana}\p{Script=Katakana}]/u], ["Hangul", /\p{Script=Hangul}/u],
+  ];
+  const WEIGHT = { Han: 3, Kana: 3, Hangul: 2 };
+  // Typed Persian writes its own yeh and kaf (ی ک), typed Arabic the Arabic ones (ي ك); words are compared with them folded.
+  const fold = (s) => s.replace(/ي/g, "ی").replace(/ك/g, "ک");
+  const SMALL = {
+    en: "the is are was were what who whom whose when where which how why does did do of in on and an to for with from has have its this that it be by at not or there",
+    fr: "le les des du est et un une dans pour sur avec quel quelle quels quelles où comment pourquoi quand qui quoi ce cette ces il elle ils sont ont été au aux qu c l d n se ne pas plus par",
+    es: "el los las del que y es un una por para con qué quién quiénes cuándo dónde cuál cuáles cómo está están son fue su sus al lo más hay",
+    pt: "o os as do da dos das em é um uma não onde qual quem quando como fica foi são no na pelo pela ao",
+    it: "il gli della dello che è per dove chi quando come perché sono nel nella questo questa",
+    de: "der die das und ist ein eine wo wer was wann wie warum nicht mit von zu im den dem des sind",
+    nl: "de het een van en niet wat wie waar wanneer hoe waarom zijn op met voor ligt",
+    fa: "است در به از که این آن را با برای یک می چه چیست چیه کجا کجاست کدام چرا چگونه چطور آیا هست بود شد کرد هستند",
+    ar: "في على إلى عن هل ماذا متى أين كيف لماذا هي التي الذي هذا هذه كان مع ذلك",
+    ur: "ہے ہیں کا کی کے میں نے کیا کہاں",
+  };
+  const SMALL_SETS = Object.fromEntries(Object.entries(SMALL).map(([code, words]) => [code, new Set(fold(words).split(" "))]));
+  const OWN = { fa: "پچژگیکۀ", ar: "يكةى", ur: "ٹڈڑںےھ", es: "ñ¿¡", fr: "œçèêëîïûùâ", pt: "ãõ", de: "ßäöü" };
+  function pick(text, codes) {
+    const words = fold(text.toLowerCase()).split(/[^\p{L}\p{M}]+/u).filter(Boolean);
+    let best = null;
+    let top = 0;
+    let tie = false;
+    for (const code of codes) {
+      const own = OWN[code] || "";
+      const score = 2 * words.filter((w) => SMALL_SETS[code].has(w)).length + [...text].filter((ch) => own.includes(ch)).length;
+      if (score > top) { best = code; top = score; tie = false; } else if (score && score === top) tie = true;
+    }
+    return top && !tie ? best : null;
+  }
+  function language(text) {
+    const s = String(text || "");
+    const count = {};
+    for (const ch of s) {
+      if (!/\p{L}/u.test(ch)) continue;
+      const script = (SCRIPTS.find(([, re]) => re.test(ch)) || ["Other"])[0];
+      count[script] = (count[script] || 0) + (WEIGHT[script] || 1);
+    }
+    const [script, n] = Object.entries(count).sort((a, b) => b[1] - a[1])[0] || [];
+    if (!script || n < 2) return null;
+    const code = script === "Han" ? (count.Kana ? "ja" : "zh")
+      : script === "Cyrillic" ? (/[іїєґ]/i.test(s) ? "uk" : "ru")
+      : script === "Arabic" ? pick(s, ["fa", "ar", "ur"])
+      : script === "Latin" ? pick(s, ["en", "fr", "es", "pt", "it", "de", "nl"])
+      : null;
+    return find(code)?.code || null;
   }
 
   // Every marked element takes its words in the chosen language: text (data-i18n), the rail's name tag and
@@ -72,7 +140,12 @@
     apply();
   }
 
-  window.TG = { t, setLang, get lang() { return lang; }, onLang: (fn) => listeners.add(fn) };
+  window.TG = {
+    t, setLang, within, language,
+    dir: (code) => (find(code) || LANGUAGES[0]).dir,
+    get lang() { return scoped || lang; },
+    onLang: (fn) => listeners.add(fn),
+  };
 
   // ---- The rail's menus: a click or tap opens one beside the rail; Esc, a click outside or a choice closes it ----
 
