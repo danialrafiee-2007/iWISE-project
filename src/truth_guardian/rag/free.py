@@ -787,18 +787,37 @@ def stances(report: Report | None, texts: list[str]) -> list[str]:
     return labels
 
 
-ALONE = 6  # at most this many sources are judged again on their own
+ALONE = 6  # at most this many sources are judged again on their own, when the check found a claim contradicted
+SUPPORT_WORDS = 2  # a sentence of the answer and a source it is close to share at least this many words, numbers aside
 
 
-def judge_each(text: str, question: str, texts: list[str], labels: list[str], engine, cancelled=None, report: Report | None = None) -> list[str]:
+def supported_by(text: str, source: str, encode=None) -> bool:
+    """Whether a source on its own supports the answer, by the light check (rag/answer.py) in well under a second instead of
+    the whole engine's 2 to 11 s (D-255): a sentence of the answer close to one of the source's sentences, every number
+    and date it gives found in the source, and at least SUPPORT_WORDS of its words, numbers aside, in the source."""
+    words = lambda t: {w for w in terms(t) if not any(ch.isdigit() for ch in w)}
+    held = words(source)
+    return any(c.status == "close" and len(words(c.text) & held) >= SUPPORT_WORDS for c in light_check(text, [SimpleNamespace(text=source)], encode))
+
+
+def judge_each(text: str, question: str, texts: list[str], labels: list[str], engine, cancelled=None, report: Report | None = None, encode=None) -> list[str]:
     """The check names one evidence for each claim, so a second source saying the same thing was left "unrelated".
-    Each source left so (up to ALONE) is judged again on its own against the whole answer, and becomes "supports" when a
-    claim is supported by it. It becomes "contradicts" only when a claim it contradicts alone is one the check against
-    all the sources (report) found contradicted too: alone, a source that simply lacks the answer's number but holds
-    other numbers reads as a contradiction (a trial marked five sources of a right answer so), while the World Bank's
-    figure against a wrong population is a real one (D-197)."""
+    Each source left so becomes "supports" when the light check finds it supports the answer on its own (supported_by).
+    Judging each one with the whole engine instead took two thirds of the online answer's time: on "What is the distance
+    from the Earth to the Moon?", 33 s of 48 s for four sources, and about 90 s for six on the owner's run (D-255). Only
+    when the check against all the sources (report) found a claim contradicted are the sources still left (up to ALONE)
+    judged again by the whole engine on their own, since only it can say a source contradicts: one becomes "contradicts"
+    only when a claim it contradicts alone is one the whole check found contradicted too, since alone a source that simply
+    lacks the answer's number but holds other numbers reads as a contradiction (a trial marked five sources of a right
+    answer so), while the World Bank's figure against a wrong population is a real one (D-197)."""
     wrong = {claim.text for claim in (report.claims if report else []) if claim.status == "contradicted"}
     labels = list(labels)
+    for i in [i for i, label in enumerate(labels) if label == "unrelated"]:
+        _proceed(cancelled)
+        if supported_by(text, texts[i], encode):
+            labels[i] = "supports"
+    if not wrong:
+        return labels
     for i in [i for i, label in enumerate(labels) if label == "unrelated"][:ALONE]:
         _proceed(cancelled)
         try:

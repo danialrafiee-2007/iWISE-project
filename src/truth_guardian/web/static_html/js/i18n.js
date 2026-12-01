@@ -1303,6 +1303,8 @@ window.TG_MESSAGES = {
   "html.mem.n.lookedOffline": "The online model did not answer, so Truth Guardian looked again on this computer, in this conversation and the documents, and the local model answered from what is there.",
   "html.mem.n.nothing": "No answer was found in the documents, in what Truth Guardian learned online, in this conversation or from the online model, so none is given rather than one made up.",
   "html.mem.n.replied": "The online model replied: {t}",
+  "html.learn.n.again": "Answered offline: this very question was answered online before by {m} and found grounded, so that answer is shown again, checked once more against the sources kept with it.",
+  "html.learn.n.same": "Answered offline: this very question was answered online on {d} by {m} and checked then by the same models of Truth Guardian, so that answer and its report are shown as they were.",
  },
  "ar": {
   "landing.lead": "لا تفوق إجابة الذكاء الاصطناعي دليلها جودةً. التحدي هو معرفة ما إذا كانت الإجابة موثّقة أم فيها هلوسة، وما مقدار الخطر، وأي أجزائها مشكوك فيها ولماذا؛ يفعل Truth Guardian ذلك للنص، وكذلك للصوت والصور.",
@@ -2600,6 +2602,8 @@ window.TG_MESSAGES = {
   "html.mem.n.lookedOffline": "لم يُجب النموذج على الإنترنت، فبحث Truth Guardian مجددًا على هذا الحاسوب، في هذه المحادثة وفي المستندات، وأجاب النموذج المحلي مما وجده هناك.",
   "html.mem.n.nothing": "لم يُعثر على إجابة في المستندات ولا فيما تعلّمه Truth Guardian عبر الإنترنت ولا في هذه المحادثة ولا لدى النموذج على الإنترنت، لذلك لم تُقدَّم إجابة بدلًا من اختلاق واحدة.",
   "html.mem.n.replied": "ردّ النموذج على الإنترنت: {t}",
+  "html.learn.n.again": "إجابة دون اتصال: سبق أن أُجيب عن هذا السؤال نفسه عبر الإنترنت بواسطة {m} ووُجدت موثّقة، لذلك تُعرض تلك الإجابة مرة أخرى بعد فحصها مجددًا مقابل المصادر المحفوظة معها.",
+  "html.learn.n.same": "إجابة دون اتصال: أُجيب عن هذا السؤال نفسه عبر الإنترنت في {d} بواسطة {m} وفُحص حينها بنماذج Truth Guardian نفسها، لذلك تُعرض تلك الإجابة وتقريرها كما كانا.",
  },
  "zh": {
   "landing.lead": "AI 的回答好坏取决于其证据。本挑战要判断回答是有依据还是存在幻觉、风险有多大、哪些部分可疑以及原因；Truth Guardian 对文本做到这一点，也对声音和图像做到。",
@@ -3897,6 +3901,8 @@ window.TG_MESSAGES = {
   "html.mem.n.lookedOffline": "在线模型没有回应，因此 Truth Guardian 在这台电脑上的本次对话和文档中重新查找，本地模型根据找到的内容作答。",
   "html.mem.n.nothing": "在文档、Truth Guardian 在线学到的内容、本次对话和在线模型中都没有找到答案，因此不给出答案，而不是编造一个。",
   "html.mem.n.replied": "在线模型的回复：{t}",
+  "html.learn.n.again": "离线回答：这个问题之前已由 {m} 在线回答并被判定有依据，因此再次显示该回答，并再次对照与它一起保存的来源核查。",
+  "html.learn.n.same": "离线回答：这个问题已于 {d} 由 {m} 在线回答，并当时由相同的 Truth Guardian 模型核查，因此按原样显示该回答及其报告。",
  },
  "fr": {
   "landing.lead": "La réponse d'une IA ne vaut que par ses preuves. Le défi consiste à dire si une réponse est fondée ou hallucinée, quel est le risque, quelles parties sont suspectes et pourquoi ; Truth Guardian le fait pour le texte, et aussi pour le son et les images.",
@@ -5198,6 +5204,8 @@ window.TG_MESSAGES = {
   "html.mem.n.lookedOffline": "Le modèle en ligne n'a pas répondu ; Truth Guardian a donc cherché à nouveau sur cet ordinateur, dans cette conversation et les documents, et le modèle local a répondu à partir de ce qui s'y trouve.",
   "html.mem.n.nothing": "Aucune réponse n'a été trouvée dans les documents, dans ce que Truth Guardian a appris en ligne, dans cette conversation ni auprès du modèle en ligne ; aucune n'est donc donnée, plutôt que d'en inventer une.",
   "html.mem.n.replied": "Le modèle en ligne a répondu : {t}",
+  "html.learn.n.again": "Réponse hors ligne : cette même question a déjà reçu en ligne une réponse de {m}, jugée fondée ; cette réponse est donc montrée à nouveau, vérifiée une fois de plus par rapport aux sources gardées avec elle.",
+  "html.learn.n.same": "Réponse hors ligne : cette même question a reçu en ligne le {d} une réponse de {m}, vérifiée alors par les mêmes modèles de Truth Guardian ; cette réponse et son rapport sont donc montrés tels quels.",
  },
  "ru": {
   "landing.lead": "Ответ ИИ хорош ровно настолько, насколько хороши его доказательства. Задача — определить, обоснован ли ответ или это галлюцинация, насколько велик риск, какие части подозрительны и почему; Truth Guardian делает это для текста, а также для звука и изображений.",
@@ -6499,6 +6507,8 @@ window.TG_MESSAGES = {
   "html.mem.n.lookedOffline": "Онлайн-модель не ответила, поэтому Truth Guardian снова поискал на этом компьютере — в этом разговоре и в документах, — и локальная модель ответила по найденному.",
   "html.mem.n.nothing": "Ответ не найден ни в документах, ни в том, что Truth Guardian узнал онлайн, ни в этом разговоре, ни у онлайн-модели, поэтому ответ не даётся, чтобы не выдумывать его.",
   "html.mem.n.replied": "Ответ онлайн-модели: {t}",
+  "html.learn.n.again": "Ответ без интернета: на этот самый вопрос уже ответила онлайн модель {m}, и ответ был признан обоснованным; поэтому он показан снова, ещё раз проверенный по сохранённым вместе с ним источникам.",
+  "html.learn.n.same": "Ответ без интернета: на этот самый вопрос {d} онлайн ответила модель {m}, и тогда же ответ проверили те же модели Truth Guardian; поэтому ответ и его отчёт показаны такими, какими были.",
  },
  "es": {
   "landing.lead": "La respuesta de una IA vale lo que vale su evidencia. El reto es saber si una respuesta está fundamentada o contiene una alucinación, cuánto riesgo tiene, qué partes son sospechosas y por qué; Truth Guardian lo hace con el texto, y también con sonido e imágenes.",
@@ -7800,6 +7810,8 @@ window.TG_MESSAGES = {
   "html.mem.n.lookedOffline": "El modelo en línea no respondió, así que Truth Guardian volvió a buscar en este equipo, en esta conversación y en los documentos, y el modelo local respondió a partir de lo que hay allí.",
   "html.mem.n.nothing": "No se encontró ninguna respuesta en los documentos, en lo que Truth Guardian aprendió en línea, en esta conversación ni en el modelo en línea, así que no se da ninguna, en lugar de inventarla.",
   "html.mem.n.replied": "El modelo en línea respondió: {t}",
+  "html.learn.n.again": "Respuesta sin conexión: esta misma pregunta ya la respondió en línea {m} y se consideró fundamentada, así que esa respuesta se muestra de nuevo, comprobada una vez más con las fuentes guardadas con ella.",
+  "html.learn.n.same": "Respuesta sin conexión: esta misma pregunta la respondió en línea {m} el {d}, y entonces la comprobaron los mismos modelos de Truth Guardian; por eso esa respuesta y su informe se muestran tal como eran.",
  },
  "fa": {
   "landing.lead": "پاسخ هوش مصنوعی فقط به اندازهٔ شاهدش درست است. چالش این است که معلوم شود پاسخ مستند است یا توهم، خطرش چقدر است، کدام بخش‌ها مشکوک‌اند و چرا؛ Truth Guardian این کار را برای متن، و افزون بر آن برای صدا و تصویر انجام می‌دهد.",
@@ -9097,5 +9109,7 @@ window.TG_MESSAGES = {
   "html.mem.n.lookedOffline": "مدل آنلاین پاسخ نداد، پس Truth Guardian دوباره در همین رایانه، در این گفتگو و در اسناد گشت و مدل محلی از آنچه آنجا بود پاسخ داد.",
   "html.mem.n.nothing": "نه در اسناد، نه در آموخته‌های آنلاین Truth Guardian، نه در این گفتگو و نه از مدل آنلاین پاسخی پیدا نشد؛ پس به‌جای ساختن پاسخ، پاسخی داده نشد.",
   "html.mem.n.replied": "پاسخ مدل آنلاین: {t}",
+  "html.learn.n.again": "پاسخ بدون اینترنت: همین پرسش پیش‌تر به‌صورت آنلاین با {m} پاسخ داده و مستند شناخته شده بود؛ پس همان پاسخ دوباره نشان داده می‌شود و یک بار دیگر با منابعی که همراهش نگه داشته شده سنجیده شده است.",
+  "html.learn.n.same": "پاسخ بدون اینترنت: همین پرسش در {d} به‌صورت آنلاین با {m} پاسخ داده شد و همان موقع با همین مدل‌های Truth Guardian بررسی شد؛ پس همان پاسخ و گزارشش همان‌طور که بود نشان داده می‌شود.",
  }
 };
