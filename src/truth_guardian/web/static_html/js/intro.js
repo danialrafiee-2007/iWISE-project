@@ -18,8 +18,8 @@
 //
 // The way in: the first click, scroll (wheel), touch or key opens the site. Only one of them counts; the opening stops
 // listening at once, so the same gesture never reaches the site underneath. The logo leaves the middle of the guard for
-// the rail's shield at the top left with a comet's tail of lightning, green and red, behind it (D-241), which fades once
-// it lands; a pale disc lights under it, and the site opens from that spot as a growing circle.
+// the rail's shield at the top left with a comet's tail behind it (D-241), a white-gold flare on the logo, golden
+// filaments and embers as in the owner's second film (D-246), which fades once it lands; a pale disc lights under it, and the site opens from that spot as a growing circle.
 //
 // Sound (D-244), made in the page with no sound file: electricity crackles and hums while the traces grow and the
 // guard is woven, louder while it is woven, and dies away once it stands; then a soft voice, the computer's own
@@ -50,7 +50,7 @@
   const SAMPLE = 5; // px between the points of a crackling arc
   const CRACKLE = 2.6; // px the arc strays from the wire at most, near the head
   // The electricity's colours, as in the owner's second film (D-245): a white-gold heart, an amber and orange glow and
-  // golden filaments, now and then a hotter orange-red one. The comet on the way in keeps its green and red (D-241).
+  // golden filaments, now and then a hotter orange-red one; the comet on the way in too (D-246).
   const PALETTES = {
     green: { glow: "125, 255, 190", core: "236, 255, 245", arc: "160, 255, 210", head: "246, 255, 250" },
     red: { glow: "255, 84, 98", core: "255, 236, 236", arc: "255, 150, 158", head: "255, 246, 246" },
@@ -862,10 +862,12 @@
     resizing = setTimeout(() => drawCircuits(true), 150);
   });
 
-  // The comet (D-241): while the logo flies to the rail, three strands of lightning, green, red and green, trail behind
-  // it. Each frame the logo's place is added to the tail and points older than COMET_LIFE fall off its end; the strands
-  // crackle about the path, widening and fading toward the tail, with now and then a fork. Once the logo lands no point
-  // is added, so the tail draws itself into the logo and its light fades there; then the canvas goes.
+  // The comet (D-241), in the look of the owner's second film (D-246): while the logo flies to the rail, a white-gold
+  // flare rides on it, three filaments, gold, orange and gold, trail behind it, and embers fall from the flare and the
+  // tail. Each frame the logo's place is added to the tail and points older than COMET_LIFE fall off its end; the
+  // filaments crackle about the path, widening and fading toward the tail, with now and then a fork, all added as light.
+  // As the logo lands it throws a last burst of embers; no point is added any more, so the tail draws itself into the
+  // logo, the flare dims, the embers die out, and then the canvas goes.
   function comet() {
     const canvas = document.createElement("canvas");
     canvas.setAttribute("aria-hidden", "true");
@@ -881,20 +883,35 @@
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     const strands = [
-      { pal: PALETTES.green, width: 2.6, stray: 1 },
-      { pal: PALETTES.red, width: 1.9, stray: 1.4 },
-      { pal: PALETTES.green, width: 1.2, stray: 1.9 },
+      { pal: PALETTES.gold, width: 2.6, stray: 1 },
+      { pal: PALETTES.ember, width: 1.9, stray: 1.4 },
+      { pal: PALETTES.gold, width: 1.2, stray: 1.9 },
     ];
     const tail = [];
+    const sparks = [];
+    let head = null;
+    let landed = false;
+    let last = null;
     const started = performance.now();
     const paint = (now) => {
       const flying = now - started < FLIGHT;
+      const dt = last === null ? 16 : Math.min(50, now - last);
+      last = now;
       if (flying) {
         const box = logo.getBoundingClientRect();
-        tail.push({ x: box.left + box.width / 2, y: box.top + box.height / 2, t: now });
+        head = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+        tail.push({ ...head, t: now });
+        emit(sparks, head.x, head.y, 2 + Math.floor(Math.random() * 2), 1.4); // embers off the flare
+        const behind = tail[Math.floor(Math.random() * tail.length)];
+        if (behind && Math.random() < 0.6) emit(sparks, behind.x, behind.y, 1, 0.8); // and off the tail
+      } else if (!landed && head) {
+        landed = true;
+        emit(sparks, head.x, head.y, 16, 1.8); // a last burst as it lands
       }
       while (tail.length && now - tail[0].t > COMET_LIFE) tail.shift();
       ctx.clearRect(0, 0, width, height);
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter"; // the filaments add up as light, as in the film
       if (tail.length > 1) {
         for (const { pal, width: w, stray } of strands) {
           // the strand's points: on the path, strayed across it, more toward the tail
@@ -939,20 +956,12 @@
           }
         }
       }
-      // the light round the logo: bright in flight, dimming once it lands
-      const last = tail[tail.length - 1];
-      if (last) {
-        const glow = flying ? 1 : Math.max(0, 1 - (now - started - FLIGHT) / COMET_LIFE);
-        const halo = ctx.createRadialGradient(last.x, last.y, 0, last.x, last.y, 26);
-        halo.addColorStop(0, `rgba(${PALETTES.green.head}, ${(0.55 * glow).toFixed(3)})`);
-        halo.addColorStop(0.45, `rgba(${PALETTES.green.glow}, ${(0.3 * glow).toFixed(3)})`);
-        halo.addColorStop(1, `rgba(${PALETTES.red.glow}, 0)`);
-        ctx.fillStyle = halo;
-        ctx.beginPath();
-        ctx.arc(last.x, last.y, 26, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      if (flying || tail.length) requestAnimationFrame(paint);
+      ctx.restore();
+      // the flare on the logo: bright in flight, flickering, dimming once it lands
+      const glow = flying ? 0.85 + Math.random() * 0.15 : Math.max(0, 1 - (now - started - FLIGHT) / (COMET_LIFE * 1.4));
+      if (head && glow > 0) flare(ctx, head.x, head.y, 30 + Math.random() * 8, glow, PALETTES.gold);
+      embers(ctx, sparks, dt);
+      if (flying || tail.length || sparks.length || glow > 0) requestAnimationFrame(paint);
       else canvas.remove();
     };
     requestAnimationFrame(paint);
