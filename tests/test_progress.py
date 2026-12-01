@@ -1,0 +1,70 @@
+"""D-247: the Progress tab reads the models' measured steps live (web/progress.py, /api/progress)."""
+
+import json
+import re
+from pathlib import Path
+
+from truth_guardian.web.progress import progress
+
+ROOT = Path(__file__).resolve().parents[1]
+HTML = ROOT / "src" / "truth_guardian" / "web" / "static_html"
+
+
+def _project(tmp: Path, versions: list[tuple[str, str, float, float]]) -> Path:
+    (tmp / "eval" / "results").mkdir(parents=True)
+    history = {
+        "start": "2026-10-21",
+        "versions": {"v1": {"d": "D-001"}},
+        "lines": [
+            {"id": "guardian", "source": "fusion", "field": "auroc", "baseline": 0.6, "better": "higher"},
+            {"id": "calibration", "source": "fusion", "field": "ece", "better": "lower"},
+            {"id": "p2", "model": "P2", "better": "higher", "steps": [{"date": "2026-11-28", "d": "D-230", "before": 0.788, "after": 0.885}]},
+        ],
+    }
+    (tmp / "eval" / "results" / "progress.json").write_text(json.dumps(history), encoding="utf-8")
+    for name, created, auroc, ece in versions:
+        folder = tmp / "models" / "fusion" / name
+        folder.mkdir(parents=True)
+        (folder / "manifest.json").write_text(json.dumps({"version": name, "created": created, "dev": {"auroc": auroc, "ece": ece}}), encoding="utf-8")
+    return tmp
+
+
+def test_every_fusion_version_is_a_step_and_a_new_one_shows_by_itself(tmp_path):
+    root = _project(tmp_path, [("v1", "2026-10-22T08:00:00+00:00", 0.845, 0.033)])
+    first = progress(root)
+    guardian = next(line for line in first["lines"] if line["id"] == "guardian")
+    assert [(s["d"], s["before"], s["after"]) for s in guardian["steps"]] == [("D-001", 0.6, 0.845)]
+    folder = root / "models" / "fusion" / "v2"
+    folder.mkdir()
+    (folder / "manifest.json").write_text(json.dumps({"version": "v2", "created": "2026-11-28T09:00:00+00:00", "dev": {"auroc": 0.904, "ece": 0.025}}))
+    later = progress(root)
+    guardian = next(line for line in later["lines"] if line["id"] == "guardian")
+    calibration = next(line for line in later["lines"] if line["id"] == "calibration")
+    assert [s["after"] for s in guardian["steps"]] == [0.845, 0.904] and guardian["steps"][1]["before"] == 0.845
+    assert [s["after"] for s in calibration["steps"]] == [0.033, 0.025] and calibration["steps"][0]["before"] is None
+    assert later["last"] == {"date": "2026-11-28T09:00:00+00:00", "model": "Fusion"}
+
+
+def test_the_last_training_comes_from_the_models_own_manifests(tmp_path):
+    root = _project(tmp_path, [("v1", "2026-10-22T08:00:00+00:00", 0.845, 0.033)])
+    folder = root / "models" / "detector" / "persian"
+    folder.mkdir(parents=True)
+    (folder / "p2_manifest.json").write_text(json.dumps({"built": "2026-11-28T01:28:28+00:00"}))
+    found = progress(root)
+    assert found["built"] == {"P2": "2026-11-28T01:28:28+00:00"} and found["last"]["model"] == "P2"
+
+
+def test_the_project_history_and_the_tab():
+    found = progress(ROOT)
+    ids = [line["id"] for line in found["lines"]]
+    assert ids[:3] == ["guardian", "calibration", "test"] and {"p1", "p2", "p5", "p6", "p7", "m1", "m2"} <= set(ids)
+    for line in found["lines"]:
+        for step in line["steps"]:
+            assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", step["date"]) and isinstance(step["after"], float), (line["id"], step)
+    page = (HTML / "index.html").read_text(encoding="utf-8")
+    assert 'id="tab-progress"' in page and 'id="panel-progress"' in page and 'src="/js/progress.js' in page
+    script = (HTML / "js" / "progress.js").read_text(encoding="utf-8")
+    assert '"/api/progress"' in script and "REFRESH = 30000" in script
+    strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
+    keys = set(re.findall(r'"(html\.pg\.[\w.]+)"', script + json.dumps(found)))
+    assert keys and all(strings.count(f'"{key}"') == 7 for key in keys), [k for k in keys if strings.count(f'"{k}"') != 7]

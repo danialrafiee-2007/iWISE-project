@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#051813">
   <title>Truth Guardian (HTML)</title>
   <link rel="preload" href="/fonts/fraunces-500.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/style.css?v=95">
-  <link rel="stylesheet" href="/css/intro.css?v=95">
+  <link rel="stylesheet" href="/css/style.css?v=96">
+  <link rel="stylesheet" href="/css/intro.css?v=96">
 </head>
 <body class="intro-on">
   <!-- The site, in plain HTML5, CSS3 and JavaScript; it talks to the app's API (/api/...). Started by
@@ -320,6 +320,7 @@
           <div class="tabs card" role="tablist" aria-label="Model performance" data-i18n-aria="html.models">
             <button type="button" class="tab" role="tab" id="tab-report" aria-controls="panel-report" aria-selected="true" data-i18n="nav.analyze">Check an answer</button>
             <button type="button" class="tab" role="tab" id="tab-reliability" aria-controls="panel-reliability" aria-selected="false" data-i18n="nav.model">Reliability</button>
+            <button type="button" class="tab" role="tab" id="tab-progress" aria-controls="panel-progress" aria-selected="false" data-i18n="html.pg.tab">Progress</button>
             <button type="button" class="tab" role="tab" id="tab-agent" aria-controls="panel-agent" aria-selected="false" data-i18n="nav.agent">Check an agent</button>
             <button type="button" class="tab" role="tab" id="tab-fool" aria-controls="panel-fool" aria-selected="false" data-i18n="nav.fool">Fool the Guardian</button>
           </div>
@@ -337,6 +338,18 @@
             <div class="media-models" id="media-models"></div>
             <h3 class="section-title small" data-i18n="html.mq.title">Sound and images, measured on real media</h3>
             <div class="media-quality" id="media-quality"></div>
+          </section>
+          <!-- Progress (D-247, js/progress.js): every measured step of the models from the first day to the last training,
+               a timeline and a card per model, read live from /api/progress while the tab is shown. -->
+          <section class="card section tab-panel" role="tabpanel" id="panel-progress" aria-labelledby="tab-progress" hidden>
+            <div class="pg-head">
+              <div>
+                <h3 class="section-title small" data-i18n="html.pg.title">How the models got better</h3>
+                <p class="section-text" data-i18n="html.pg.lead"></p>
+              </div>
+              <div class="pg-live" id="pg-live" aria-live="polite"></div>
+            </div>
+            <div class="pg-body" id="progress-body"><p class="section-note" data-i18n="html.m.loading"></p></div>
           </section>
           <!-- Check an agent (js/agent.js) and Fool the Guardian (js/fool.js), each as on
                the previous site's page of the same name. -->
@@ -815,24 +828,25 @@
       </main>
     </div>
   </div>
-  <script src="/js/i18n.js?v=95"></script>
-  <script src="/js/ui.js?v=95"></script>
-  <script src="/js/sound.js?v=95"></script>
-  <script src="/js/activity.js?v=95"></script>
-  <script src="/js/intro.js?v=95"></script>
-  <script src="/js/pages.js?v=95"></script>
-  <script src="/js/arch-data.js?v=95"></script>
-  <script src="/js/arch-src.js?v=95"></script>
-  <script src="/js/arch-graph.js?v=95"></script>
-  <script src="/js/contact.js?v=95"></script>
-  <script src="/js/claimmap.js?v=95"></script>
-  <script src="/js/report.js?v=95"></script>
-  <script src="/js/models.js?v=95"></script>
-  <script src="/js/deck.js?v=95"></script>
-  <script src="/js/check.js?v=95"></script>
-  <script src="/js/agent.js?v=95"></script>
-  <script src="/js/fool.js?v=95"></script>
-  <script src="/js/chat.js?v=95"></script>
-  <script src="/js/app.js?v=95"></script>
+  <script src="/js/i18n.js?v=96"></script>
+  <script src="/js/ui.js?v=96"></script>
+  <script src="/js/sound.js?v=96"></script>
+  <script src="/js/activity.js?v=96"></script>
+  <script src="/js/intro.js?v=96"></script>
+  <script src="/js/pages.js?v=96"></script>
+  <script src="/js/arch-data.js?v=96"></script>
+  <script src="/js/arch-src.js?v=96"></script>
+  <script src="/js/arch-graph.js?v=96"></script>
+  <script src="/js/contact.js?v=96"></script>
+  <script src="/js/claimmap.js?v=96"></script>
+  <script src="/js/report.js?v=96"></script>
+  <script src="/js/models.js?v=96"></script>
+  <script src="/js/progress.js?v=96"></script>
+  <script src="/js/deck.js?v=96"></script>
+  <script src="/js/check.js?v=96"></script>
+  <script src="/js/agent.js?v=96"></script>
+  <script src="/js/fool.js?v=96"></script>
+  <script src="/js/chat.js?v=96"></script>
+  <script src="/js/app.js?v=96"></script>
 </body>
 </html>

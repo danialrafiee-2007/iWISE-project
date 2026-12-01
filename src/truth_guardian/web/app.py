@@ -582,6 +582,13 @@ def create_app(
     def card() -> dict:
         return {**model_card(root), "engine": engine.info()}
 
+    @app.get("/api/progress")
+    def model_progress() -> dict:
+        """The models' measured progress over time (D-247), read from the project's files at every request."""
+        from truth_guardian.web.progress import progress
+
+        return progress(root)
+
     @app.get("/api/media/status")
     def media_status() -> dict:
         """What each media reader can do here: files present, runtime installed, run on known samples, quality evaluated."""
