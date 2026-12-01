@@ -20,6 +20,16 @@
   const send = document.getElementById("chat-send");
   const tr = (key, vars) => (window.TG ? window.TG.t(key, vars) : key);
   const lang = () => (window.TG ? window.TG.lang : "en");
+  // The Guardian answers and reports in the question's language, whatever the page's (D-249): a question in Chinese on
+  // the English page gets its answer's notes and its full report in Chinese. A question too short to tell (a name) takes
+  // the answer's language once it comes; one in a language the site does not have keeps the page's.
+  const askedIn = (question) => window.TG?.language?.(question) || null;
+  const inLang = (code, draw) => (code && window.TG?.within ? window.TG.within(code, draw) : draw());
+  const setLangOf = (el, code) => {
+    if (!el || !code) return;
+    el.lang = code;
+    el.dir = window.TG?.dir ? window.TG.dir(code) : "auto";
+  };
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const history = [];
   const uploads = new Set(); // files still being read
@@ -264,10 +274,10 @@
     }
     // Online, or written offline from what was learned online (D-222).
     const fromLearned = (a.citations || []).some((c) => c.collection === "learned");
-    const online = isFree(a) ? `<p class="online-tag">${esc(tr("html.free.tag", { m: freeModel(a) }))}</p>`
-      : fromLearned ? `<p class="online-tag learn-tag">${esc(tr("html.learn.from"))}</p>` : "";
+    const online = isFree(a) ? `<p class="online-tag" dir="auto">${esc(tr("html.free.tag", { m: freeModel(a) }))}</p>`
+      : fromLearned ? `<p class="online-tag learn-tag" dir="auto">${esc(tr("html.learn.from"))}</p>` : "";
     if (!a.text) {
-      box.innerHTML = `${online}<p class="msg-off">${esc((a.notes || []).map((n) => noteText(n).text).join(" · ") || tr("html.chat.error", { error: "" }))}</p>`;
+      box.innerHTML = `${online}<p class="msg-off" dir="auto">${esc((a.notes || []).map((n) => noteText(n).text).join(" · ") || tr("html.chat.error", { error: "" }))}</p>`;
       return;
     }
     // The answer alone, as in a chat (D-198): the Guardian's report, the sources and their labels open under the chat
@@ -275,7 +285,7 @@
     box.innerHTML = `
       ${online}
       <p class="msg-text" dir="auto">${esc(a.text)}</p>
-      <p class="msg-hint">${esc(tr("html.chat.hint"))}</p>`;
+      <p class="msg-hint" dir="auto">${esc(tr("html.chat.hint"))}</p>`;
   }
 
   // An answer written from the documents that the Guardian's own check does not trust: a hallucination verdict, or half
@@ -307,10 +317,16 @@
   }
   function drawFull() {
     if (!fullBody || !last) return;
+    // In the question's language, or the page's when it could not be told (then it follows the page's changes).
+    const code = last.lang || lang();
+    setLangOf(full, code);
+    inLang(code, () => drawFullIn(code));
+  }
+  function drawFullIn(code) {
     const a = last.answer;
     fullBody.innerHTML = `
       <h2 class="section-title report-dialog-title" id="chat-full-title">${esc(tr("html.full.title"))}</h2>
-      <p class="section-note"><strong>${esc(tr("html.full.question"))}:</strong> <span dir="auto">${esc(last.question)}</span></p>
+      <p class="section-note"><strong>${esc(tr("html.full.question"))}${code === "zh" ? "：" : ":"}</strong> <span dir="auto">${esc(last.question)}</span></p>
       ${isFree(a) ? `<p class="online-tag">${esc(tr("html.free.tag", { m: freeModel(a) }))}</p>` : ""}
       <p class="mono rp-small">${esc(tr("html.full.meta", { g: a.generator || "", s: Number(a.seconds || 0).toFixed(1) }))}</p>
       ${seenHTML(a)}
@@ -320,12 +336,12 @@
       ${a.citations.length ? `<div class="rp-card full-sources">${sourcesHTML(a, true)}</div>` : ""}
       ${(a.notes || []).length ? `<div class="rp-card"><h4>${esc(tr("html.full.notes"))}</h4>${a.notes.map(noteHTML).join("")}</div>` : ""}`;
     const body = fullBody.querySelector("#chat-full-report");
-    if (a.report && window.TGReport) window.TGReport.render(body, a);
+    if (a.report && window.TGReport) window.TGReport.render(body, a, { lang: code });
     else body.innerHTML = `<p class="msg-text" dir="auto">${esc(a.text)}</p>`;
   }
-  function remember(question, a) {
+  function remember(question, a, code) {
     if (!a.text || a.status === "not_in_documents") return;
-    last = { question, answer: a };
+    last = { question, answer: a, lang: code };
     checkBtn.disabled = false;
     if (full?.open) drawFull();
   }
@@ -355,8 +371,12 @@
     }
     bubble("user").textContent = question;
     window.TGLog?.log("chat", "ask", question);
+    // The Guardian's side of the conversation, in the question's language (D-249).
+    const code = askedIn(question);
+    const ans = (key, vars) => inLang(code, () => tr(key, vars));
     const box = bubble("assistant");
-    box.innerHTML = `<p class="thinking">${esc(tr("html.chat.thinking"))}</p>`;
+    if (code) box.lang = code;
+    box.innerHTML = `<p class="thinking" dir="auto">${esc(ans("html.chat.thinking"))}</p>`;
     try {
       let written = "";
       const result = await stream("/api/ask", { question, history: history.slice(-8), language: lang() }, (event) => {
@@ -370,23 +390,23 @@
       if (a.status === "not_in_documents" || rejected) {
         // The model's answer is shown the moment it comes; the Guardian's steps go on under it until its report is ready.
         let said = "";
-        const status = (text) => { box.innerHTML = `${said ? `<p class="msg-text" dir="auto">${esc(said)}</p>` : ""}<p class="thinking">${esc(text)}</p>`; };
+        const status = (text) => { box.innerHTML = `${said ? `<p class="msg-text" dir="auto">${esc(said)}</p>` : ""}<p class="thinking" dir="auto">${esc(text)}</p>`; };
         let countdown = 0;
-        status(tr("html.chat.online"));
+        status(ans("html.chat.online"));
         window.TGLog?.log("chat", "went online", rejected ? "the documents' answer did not pass the check" : "not in the documents");
         try {
           const online = await stream("/api/ask/free", { question }, (event) => {
             if (event.type === "text") { said = event.text; return; }
             if (event.type !== "stage") return;
             clearInterval(countdown);
-            if (event.stage === "online") status(tr("html.free.asking", { p: `${event.provider} · ${event.model}` }));
+            if (event.stage === "online") status(ans("html.free.asking", { p: `${event.provider} · ${event.model}` }));
             if (event.stage === "waiting") {
               let left = event.seconds;
-              status(tr("html.free.waiting", { s: left }));
-              countdown = setInterval(() => { left = Math.max(0, left - 1); status(tr("html.free.waiting", { s: left })); }, 1000);
+              status(ans("html.free.waiting", { s: left }));
+              countdown = setInterval(() => { left = Math.max(0, left - 1); status(ans("html.free.waiting", { s: left })); }, 1000);
             }
-            if (event.stage === "sources") status(tr("html.free.sources"));
-            if (event.stage === "check") status(tr("html.free.checking"));
+            if (event.stage === "sources") status(ans("html.free.sources"));
+            if (event.stage === "check") status(ans("html.free.checking"));
           });
           a = online.answer;
           kept = online.learned || null;
@@ -395,19 +415,21 @@
           clearInterval(countdown);
         }
       }
-      showAnswer(box, a, kept);
+      const told = code || askedIn(a.text);
+      if (told) box.lang = told;
+      inLang(told, () => showAnswer(box, a, kept));
       // An online answer the Guardian verified is kept in the backend, to be answered offline next time (D-222); the page
       // no longer lists what was kept (D-238), only the activity log says so.
       if (kept) window.TGLog?.log("chat", "learned online", kept.question);
-      remember(question, a);
+      remember(question, a, told);
       window.TGLog?.log("chat", "answer", [a.generator, a.status, a.report?.verdict, a.report ? `risk ${(+a.report.risk).toFixed(2)}` : ""].filter(Boolean).join(" · "));
       history.push({ role: "user", content: question.slice(0, 5000) }, { role: "assistant", content: String(a.text).slice(0, 5000) });
       fileList.innerHTML = "";
       fileList.hidden = true;
     } catch (err) {
-      // A free service that asks for a longer wait than the server waits says so in the page's language.
+      // A free service that asks for a longer wait than the server waits says so in the question's language.
       const busy = /free service .* (is|still) busy/.test(err.message);
-      box.innerHTML = `<p class="msg-off">${esc(busy ? tr("html.free.busy") : tr("html.chat.error", { error: err.message }))}</p>`;
+      box.innerHTML = `<p class="msg-off" dir="auto">${esc(busy ? ans("html.free.busy") : ans("html.chat.error", { error: err.message }))}</p>`;
       window.TGLog?.log("chat", "failed", err.message, "error");
     } finally {
       busy = false;
