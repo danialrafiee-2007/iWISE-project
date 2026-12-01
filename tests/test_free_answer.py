@@ -488,3 +488,24 @@ def test_a_persian_answer_is_checked_in_full_against_its_persian_sources(tmp_pat
     stance = {c.document: c.stance for c in a.citations}
     assert stance["https://example.org/eiffel"] == "unjudged" and any("Wikipedia (fa)" in d for d in stance)
     assert [c.status for c in selfname.check("من Truth Guardian هستم. اسم من ChatGPT است.", "gpt-oss-120b", "OpenAI", "Groq").claims] == ["right", "wrong"]
+
+
+def test_the_questions_language_is_named_and_an_answer_in_another_is_asked_again_without_the_turns(tmp_path, monkeypatch):
+    """D-256: asked in Persian after English turns, an answer in English is asked for once more without those turns."""
+    monkeypatch.setattr(free, "light_check", lambda text, hits, encode=None: [])
+    asked = []
+    english = "The Eiffel Tower was completed in 1889. It is 330 metres tall.\nSOURCES: https://example.org/eiffel"
+    persian = "برج ایفل در سال ۱۸۸۹ ساخته شد و ۳۳۰ متر بلندی دارد.\nSOURCES: https://example.org/eiffel"
+
+    class Twice(Net):
+        def __call__(self, url, data=None, headers=None, timeout=None):
+            if url.startswith("https://text.pollinations.ai") or "chat/completions" in url:
+                asked.append(data)
+                self.reply = english if len(asked) == 1 else persian
+            return super().__call__(url, data, headers, timeout)
+
+    history = [{"role": "user", "content": "When was the Eiffel Tower completed?"}, {"role": "assistant", "content": "In 1889."}]
+    a = free.answer_free("برج ایفل کی ساخته شد و چقدر بلند است؟", Engine(refuse=Route()), root=tmp_path, fetch=Twice(), sleep=lambda s: None, history=history)
+    assert len(asked) == 2 and asked[0]["messages"][0]["content"].count("write the whole answer in Persian.") == 1
+    assert history[0] in asked[0]["messages"] and history[0] not in asked[1]["messages"]
+    assert a.text.startswith("برج ایفل")

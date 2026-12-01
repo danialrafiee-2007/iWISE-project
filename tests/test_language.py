@@ -83,3 +83,45 @@ def test_a_media_reader_language_decides_when_the_texts_cannot():
 @pytest.mark.parametrize("hint", ["es", "ES", "es-ES", "es_ES"])
 def test_a_language_hint_is_read_in_any_form_the_api_accepts(hint):
     assert route("1950", ["1950"], hint=hint)[:2] == ("multilingual", "es")
+
+
+SEVEN = ("en", "ar", "zh", "fr", "ru", "es", "fa")
+
+
+@pytest.mark.parametrize("asked", SEVEN)
+def test_an_answer_is_in_the_questions_language_or_surely_not(asked):
+    """D-256: an answer in the question's language passes in each of the seven; one in another of them does not."""
+    from truth_guardian.language import NAMES, same_language, write_in
+
+    assert write_in(TEXTS[asked]) == NAMES[asked]
+    assert same_language(TEXTS[asked], TEXTS[asked])
+    for other in SEVEN:
+        if other != asked:
+            assert not same_language(TEXTS[asked], TEXTS[other]), (asked, other)
+
+
+def test_a_short_or_unsure_text_is_never_taken_for_another_language():
+    from truth_guardian.language import same_language, write_in
+
+    assert write_in("Où est-elle morte ?") is None and write_in("1945") is None  # short French was once taken for Spanish (D-166)
+    assert same_language("What is your name?", "Qwen")  # a bare name is no language
+    assert same_language("1945", "The museum opened in 1950 and it is the oldest building in the town.")
+    assert not same_language("اسم من چیه", "Your name is Majid.")  # the owner's trial: another script, four words
+
+
+def test_the_sources_a_check_reads_beside_an_answer():
+    from truth_guardian.language import readable_with
+
+    assert readable_with("en", ["en", "fa", None, "es"]) == [True, False, True, True]
+    assert readable_with("fa", ["en", "fa", None]) == [False, True, True]
+    assert readable_with("ja", ["ja", "en"]) == [False, False]
+
+
+def test_pashto_is_told_by_the_letters_persian_never_writes():
+    """D-256: a Pashto answer to a Persian question, learned online on the owner's computer, was told as no language."""
+    from truth_guardian.language import same_language
+
+    pashto = "د ځمکې بڼه نږدې کروي ده، خو په قطبونو کې لږه پلنه او د استوا پر کرښه لږه پړسېدلې ده."
+    assert detect(pashto).code == "ps" and detect(TEXTS["fa"]).code == "fa" and detect(TEXTS["ar"]).code == "ar"
+    assert not same_language("ایا زمین تخت است یا گرد و کروی", pashto)
+    assert route(pashto, [TEXTS["fa"]]).check is None  # no check reads Pashto: the light check, as for any such language

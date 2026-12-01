@@ -215,3 +215,24 @@ def test_a_kept_answer_is_shown_with_its_own_report_while_the_same_models_run(sh
     assert (html / "i18n.js").read_text(encoding="utf-8").count('"html.learn.n.same":') == 7
     assert 'tr("html.learn.n.same", { d: m[1], m: m[2] })' in (html / "chat.js").read_text(encoding="utf-8")
     assert '"data/web/library/answers"' in (ROOT / "scripts" / "build_portable.py").read_text(encoding="utf-8")
+
+
+PASHTO = "د ځمکې بڼه نږدې کروي ده، خو په قطبونو کې لږه پلنه او د استوا پر کرښه لږه پړسېدلې ده."
+FLAT = "ایا زمین تخت است یا گرد و کروی"
+
+
+def test_an_answer_in_another_language_than_its_question_is_neither_kept_nor_given_again(shelf, tmp_path):
+    """D-256: asked in Persian whether the Earth is flat, the online model answered in Pashto, and that was learned."""
+    from truth_guardian.rag.answer import _kept
+
+    wrong = online(text=PASHTO)
+    wrong.question = FLAT
+    assert learned.record_of(wrong) is None
+    persian = online(text="زمین تخت نیست؛ تقریباً کروی است و در قطب‌ها کمی پهن است.")
+    persian.question = FLAT
+    assert learned.record_of(persian)["answer"].startswith("زمین تخت نیست")
+    # One learned before this change is in the library still: not given again, so the question takes the usual way.
+    record = learned.record_of(online())
+    record.update(question=FLAT, answer=PASHTO)
+    learned.keep(shelf, record, tmp_path)
+    assert learned.again(shelf, FLAT)[1] == PASHTO and _kept(FLAT, shelf) is None
