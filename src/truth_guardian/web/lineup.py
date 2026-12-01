@@ -97,12 +97,13 @@ def parts() -> list[Part]:
         from truth_guardian.media import ocr, speech, vision
 
         found += [
-            Part(f"sound reader: {readers['speech']['model']}", reader("speech"), False, f"{SETUP} (without it sound files cannot be read)",
+            Part(f"sound reader: {readers['speech']['model']}", reader("speech"), False,
+                 "copy models/m1 from the ready-made package (without it sound files cannot be read)",
                  speech.model, lambda: None, True),
             Part(f"text in images: {readers['ocr']['model']}", reader("ocr"), False, f"{SETUP} (without it images cannot be read)",
                  _nothing, lambda: ocr.reader_name().split(" (")[0], True),
             Part(f"image model: {readers['vision']['model']}", reader("vision"), False,
-                 f"{SETUP} (without it the app cannot say what an image shows)",
+                 f"copy models/m2 from the ready-made package; llama.cpp comes with {SETUP.removeprefix('run ')} (without them the app cannot say what an image shows)",
                  lambda: vision.server().start(), lambda: "llama.cpp " + vision.reader_name().rsplit("llama.cpp ", 1)[-1], True),
         ]
     return found

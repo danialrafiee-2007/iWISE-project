@@ -55,7 +55,8 @@ models/p4/
 models/p6/
 # The P7 kind-of-error check (D-233), 299 MB: in the ready-made package, like P3, P4 and P6
 models/p7/
-# M1 (speech, Whisper Small and turbo fine-tuned on Kaggle) and M2 (image assistant GGUF): downloaded, not yet connected
+# M1 (speech, Whisper large-v3-turbo trained on Kaggle, CTranslate2 int8) and M2 (the image model, GGUF): the readers (D-234),
+# in the ready-made package
 models/m1/
 models/m2/
 # data/web holds this computer's library and caches; the project's learned examples (D-222) are kept in git.

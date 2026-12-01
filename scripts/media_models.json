@@ -1,62 +1,6 @@
 {
- "about": "Models for sound, images and other languages, as first downloaded and checked; scripts/fetch_media_models.py fetches them.",
+ "about": "Models for text in images and other languages, as first downloaded and checked; scripts/fetch_media_models.py fetches them. Sound and images are read by M1 and M2, the team's trained models (models/m1, models/m2, D-234, D-237).",
  "files": [
-  {
-   "relative_path": "whisper-small-ct2/model.bin",
-   "url": "https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/model.bin",
-   "actual_size": 483546902,
-   "sha256": "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671",
-   "license": "MIT"
-  },
-  {
-   "relative_path": "whisper-small-ct2/config.json",
-   "url": "https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/config.json",
-   "actual_size": 2370,
-   "sha256": "b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828",
-   "license": "MIT"
-  },
-  {
-   "relative_path": "whisper-small-ct2/tokenizer.json",
-   "url": "https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/tokenizer.json",
-   "actual_size": 2203239,
-   "sha256": "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab",
-   "license": "MIT"
-  },
-  {
-   "relative_path": "whisper-small-ct2/vocabulary.txt",
-   "url": "https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/vocabulary.txt",
-   "actual_size": 459861,
-   "sha256": "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913",
-   "license": "MIT"
-  },
-  {
-   "relative_path": "whisper-small-ct2/README.md",
-   "url": "https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/README.md",
-   "actual_size": 1998,
-   "sha256": "329373481008c7c38654aff8ecdcf0163c211557cc7ba8e2ef6f2f84b4f75ec8",
-   "license": "MIT"
-  },
-  {
-   "relative_path": "qwen3-vl-2b-gguf/Qwen3VL-2B-Instruct-Q4_K_M.gguf",
-   "url": "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF/resolve/52d6c8ffea26cc873ac5ad116f8631268d7eb503/Qwen3VL-2B-Instruct-Q4_K_M.gguf",
-   "actual_size": 1107409952,
-   "sha256": "089d75c52f4b7ffc56ba998ffc50aae89fcafc755f9e7208aacca281dca6c2ae",
-   "license": "Apache-2.0"
-  },
-  {
-   "relative_path": "qwen3-vl-2b-gguf/mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf",
-   "url": "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF/resolve/52d6c8ffea26cc873ac5ad116f8631268d7eb503/mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf",
-   "actual_size": 445053216,
-   "sha256": "f9a68fabba69c3b81e153367b2c7521030b0fa8bb0de400c9599c8e6725f9c82",
-   "license": "Apache-2.0"
-  },
-  {
-   "relative_path": "qwen3-vl-2b-gguf/README.md",
-   "url": "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF/resolve/52d6c8ffea26cc873ac5ad116f8631268d7eb503/README.md",
-   "actual_size": 7855,
-   "sha256": "2f7f75122a301c7022d16f23c98023c1cc31aca3296fcb62b4e77999a3406421",
-   "license": "Apache-2.0"
-  },
   {
    "relative_path": "tessdata_fast/eng.traineddata",
    "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/eng.traineddata",

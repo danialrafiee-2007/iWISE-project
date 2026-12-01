@@ -21,13 +21,11 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from truth_guardian.media import ROOT, llama_server, models_dir
+from truth_guardian.media import ROOT, llama_server
 from truth_guardian.media.contract import Place, Reading, Segment
 
-MODEL = "qwen3-vl-2b-gguf/Qwen3VL-2B-Instruct-Q4_K_M.gguf"
-PROJECTOR = "qwen3-vl-2b-gguf/mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf"
-# M2 (D-234): Qwen3-VL-2B with its language and vision parts trained on Kaggle (LoRA, merged, the same GGUF quantisation),
-# in models/m2. Used when both files are there; otherwise the base model above (runtime/multimodal), with its own prompt.
+# M2 (D-234): Qwen3-VL-2B with its language and vision parts trained on Kaggle (LoRA, merged, GGUF Q4_K_M with its vision
+# part in Q8_0), in models/m2. The base model it replaced was removed (D-237); without M2's files images are not described.
 TRAINED = ROOT / "models" / "m2"
 TRAINED_MODEL = "Qwen3VL-2B-Instruct-TG-M2-lm_vision-Q4_K_M.gguf"
 TRAINED_PROJECTOR = "mmproj-Qwen3VL-2B-Instruct-TG-M2-lm_vision-Q8_0.gguf"
@@ -71,10 +69,8 @@ def trained() -> bool:
 
 
 def model_files() -> tuple[Path, Path]:
-    """The model and its vision projector: M2 when present, otherwise the base model."""
-    if trained():
-        return TRAINED / TRAINED_MODEL, TRAINED / TRAINED_PROJECTOR
-    return models_dir() / MODEL, models_dir() / PROJECTOR
+    """M2 and its vision projector."""
+    return TRAINED / TRAINED_MODEL, TRAINED / TRAINED_PROJECTOR
 
 
 KILL_ON_JOB_CLOSE = 0x2000
@@ -201,8 +197,7 @@ def server() -> VisionServer:
 
 def reader_name() -> str:
     build = version_file().read_text(encoding="utf-8").split()[0] if version_file().is_file() else "build unknown"
-    name = "Qwen3-VL-2B-Instruct trained for Truth Guardian (M2)" if trained() else "Qwen3-VL-2B-Instruct"
-    return f"{name} Q4_K_M + mmproj Q8_0, llama.cpp {build}"
+    return f"Qwen3-VL-2B-Instruct trained for Truth Guardian (M2) Q4_K_M + mmproj Q8_0, llama.cpp {build}"
 
 
 def describe(image_or_path, question: str | None = None, ui: str = "en") -> Reading:
@@ -214,15 +209,11 @@ def describe(image_or_path, question: str | None = None, ui: str = "en") -> Read
     image = image_or_path if isinstance(image_or_path, Image.Image) else Image.open(image_or_path)
     buffer = io.BytesIO()
     image.convert("RGB").save(buffer, format="PNG")
-    if trained():
-        system = SYSTEM.format(ui=NAMES.get(ui, "English"))
-        if question:
-            text = server().ask(buffer.getvalue(), question, system=system)
-        else:
-            text = first_sentences(server().ask(buffer.getvalue(), None, max_tokens=DESCRIPTION_TOKENS, system=system))
+    system = SYSTEM.format(ui=NAMES.get(ui, "English"))
+    if question:
+        text = server().ask(buffer.getvalue(), question, system=system)
     else:
-        prompt = PROMPT if not question else f"{PROMPT}\nQuestion: {question}"
-        text = server().ask(buffer.getvalue(), prompt)
+        text = first_sentences(server().ask(buffer.getvalue(), None, max_tokens=DESCRIPTION_TOKENS, system=system))
     reading = Reading(kind="image", reader=reader_name(), segments=[Segment(text=text, role="description", place=Place(box=(0, 0, image.width, image.height)))])
     reading.review("an image description is the model's opinion, not proof on its own")
     reading.seconds = round(time.perf_counter() - started, 2)
