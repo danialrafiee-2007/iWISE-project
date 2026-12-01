@@ -15,7 +15,8 @@
 //
 // The way in: the first click, scroll (wheel), touch or key opens the site. Only one of them counts; the opening stops
 // listening at once, so the same gesture never reaches the site underneath. The logo leaves the middle of the guard for
-// the rail's shield at the top left, a pale disc lights under it, and the site opens from that spot as a growing circle.
+// the rail's shield at the top left with a comet's tail of lightning, green and red, behind it (D-241), which fades once
+// it lands; a pale disc lights under it, and the site opens from that spot as a growing circle.
 
 (() => {
   const intro = document.getElementById("intro");
@@ -29,6 +30,8 @@
   const DOCK = 44; // without the rail: the centre of the spot the logo flies to, from the top left
   const DOCK_SIZE = 34; // and its height there
   const OPENED = 1900; // the logo's flight (0.7 s), then the circle from 0.65 s for 1.1 s, in ms
+  const FLIGHT = 820; // ms until the logo lands (intro.css: its transition, 0.7 s after 0.08 s)
+  const COMET_LIFE = 340; // ms a point of the comet's tail lives, so the tail is about that long behind the logo
   const GROW_SPEED = 520; // px per second a trace grows, its spark at its head
   const JOIN = 2300; // ms: the long traces reach the guard together, and the lightning starts building it (intro.css)
   const DIRS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]]; // the eight ways, 45 degrees apart
@@ -584,6 +587,102 @@
     resizing = setTimeout(() => drawCircuits(true), 150);
   });
 
+  // The comet (D-241): while the logo flies to the rail, three strands of lightning, green, red and green, trail behind
+  // it. Each frame the logo's place is added to the tail and points older than COMET_LIFE fall off its end; the strands
+  // crackle about the path, widening and fading toward the tail, with now and then a fork. Once the logo lands no point
+  // is added, so the tail draws itself into the logo and its light fades there; then the canvas goes.
+  function comet() {
+    const canvas = document.createElement("canvas");
+    canvas.setAttribute("aria-hidden", "true");
+    Object.assign(canvas.style, { position: "absolute", inset: "0", width: "100%", height: "100%", pointerEvents: "none", zIndex: "1" });
+    intro.insertBefore(canvas, intro.querySelector(".intro-mark"));
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    const strands = [
+      { pal: PALETTES.green, width: 2.6, stray: 1 },
+      { pal: PALETTES.red, width: 1.9, stray: 1.4 },
+      { pal: PALETTES.green, width: 1.2, stray: 1.9 },
+    ];
+    const tail = [];
+    const started = performance.now();
+    const paint = (now) => {
+      const flying = now - started < FLIGHT;
+      if (flying) {
+        const box = logo.getBoundingClientRect();
+        tail.push({ x: box.left + box.width / 2, y: box.top + box.height / 2, t: now });
+      }
+      while (tail.length && now - tail[0].t > COMET_LIFE) tail.shift();
+      ctx.clearRect(0, 0, width, height);
+      if (tail.length > 1) {
+        for (const { pal, width: w, stray } of strands) {
+          // the strand's points: on the path, strayed across it, more toward the tail
+          const pts = tail.map((p, i) => {
+            const q = tail[Math.min(tail.length - 1, i + 1)];
+            const o = tail[Math.max(0, i - 1)];
+            const dx = q.x - o.x;
+            const dy = q.y - o.y;
+            const len = Math.hypot(dx, dy) || 1;
+            const life = Math.max(0, 1 - (now - p.t) / COMET_LIFE); // 1 at the head, 0 at the end of the tail
+            const off = i === tail.length - 1 ? 0 : (Math.random() * 2 - 1) * stray * (1.5 + 9 * (1 - life));
+            return [p.x - (dy / len) * off, p.y + (dx / len) * off, life];
+          });
+          for (let i = 1; i < pts.length; i++) {
+            const [x0, y0] = pts[i - 1];
+            const [x1, y1, life] = pts[i];
+            ctx.beginPath();
+            ctx.moveTo(x0, y0);
+            ctx.lineTo(x1, y1);
+            ctx.strokeStyle = `rgba(${pal.glow}, ${(0.32 * life).toFixed(3)})`;
+            ctx.lineWidth = (w * 2.8) * life + 0.5;
+            ctx.stroke();
+            ctx.strokeStyle = `rgba(${pal.core}, ${(0.95 * life).toFixed(3)})`;
+            ctx.lineWidth = w * life + 0.3;
+            ctx.stroke();
+          }
+          if (Math.random() < 0.35) {
+            // a fork off the front half of the tail
+            const [fx, fy, life] = pts[Math.floor(pts.length * (0.5 + Math.random() * 0.45))] || pts[pts.length - 1];
+            ctx.beginPath();
+            ctx.moveTo(fx, fy);
+            let x = fx;
+            let y = fy;
+            for (let k = 0; k < 3; k++) {
+              x += (Math.random() * 2 - 1) * 9;
+              y += (Math.random() * 2 - 1) * 9;
+              ctx.lineTo(x, y);
+            }
+            ctx.strokeStyle = `rgba(${pal.core}, ${(0.7 * life).toFixed(3)})`;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        }
+      }
+      // the light round the logo: bright in flight, dimming once it lands
+      const last = tail[tail.length - 1];
+      if (last) {
+        const glow = flying ? 1 : Math.max(0, 1 - (now - started - FLIGHT) / COMET_LIFE);
+        const halo = ctx.createRadialGradient(last.x, last.y, 0, last.x, last.y, 26);
+        halo.addColorStop(0, `rgba(${PALETTES.green.head}, ${(0.55 * glow).toFixed(3)})`);
+        halo.addColorStop(0.45, `rgba(${PALETTES.green.glow}, ${(0.3 * glow).toFixed(3)})`);
+        halo.addColorStop(1, `rgba(${PALETTES.red.glow}, 0)`);
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(last.x, last.y, 26, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (flying || tail.length) requestAnimationFrame(paint);
+      else canvas.remove();
+    };
+    requestAnimationFrame(paint);
+  }
+
   function enter(event) {
     if (gone) return;
     if (event.type === "keydown" && !KEYS.has(event.key)) return;
@@ -607,6 +706,7 @@
     logo.style.setProperty("--fly-s", `${size / (logo.offsetHeight || box.height)}`);
 
     body.classList.add("entering");
+    if (!reduced) comet();
     document.dispatchEvent(new Event("tg:entering")); // the page's layers come in behind the circle (pages.js)
     const finish = () => {
       body.classList.remove("intro-on", "entering");
