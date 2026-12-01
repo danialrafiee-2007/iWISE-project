@@ -2,6 +2,7 @@
 own on Wikipedia, the local engine checks the answer, and every source gets a label. The network is a stand-in here."""
 
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -118,9 +119,79 @@ def test_no_source_found_leaves_it_unchecked(tmp_path):
 def test_a_key_picks_its_service_and_its_model(tmp_path):
     (tmp_path / free.SETTINGS_FILE).write_text("GROQ_API_KEY=gsk_test\nOPENROUTER_API_KEY=sk-or-test\nOPENROUTER_MODEL=some/model:free\n", encoding="utf-8")
     values = free.settings(tmp_path)
-    assert free.provider(values) == ("groq", "openai/gpt-oss-120b", "gsk_test")
-    assert free.provider({**values, "TG_FREE_PROVIDER": "openrouter"}) == ("openrouter", "some/model:free", "sk-or-test")
-    assert free.provider({}) == ("pollinations", "openai-fast", None)
+    assert free.provider(values)[:3] == ("groq", "openai/gpt-oss-120b", "gsk_test")
+    assert free.provider({**values, "TG_FREE_PROVIDER": "openrouter"})[:3] == ("openrouter", "some/model:free", "sk-or-test")
+    assert free.provider({})[:3] == ("pollinations", "openai-fast", None)
+
+
+def test_every_key_in_the_file_is_used_in_turn_fastest_service_first(tmp_path):
+    """D-251: each service's numbered keys, Cloudflare's tokens with their accounts, in the measured order; the first key
+    turns each time, so their limits are shared."""
+    (tmp_path / free.SETTINGS_FILE).write_text(
+        "GROQ_API_KEY=g1\nGROQ_API_KEY_2=g2\nGROQ_API_KEY_3=g3\nNVIDIA_API_KEY=n1\nMISTRAL_API_KEY=m1\nCLOUDFLARE_API_TOKEN=c1\n"
+        "CLOUDFLARE_ACCOUNT_ID=a1\nCLOUDFLARE_API_TOKEN_2=c2\nCLOUDFLARE_ACCOUNT_ID_2=a2\nTAVILY_API_KEY=t1\nTAVILY_API_KEY_2=t2\n", encoding="utf-8")
+    values = free.settings(tmp_path)
+    chain = free.providers(values)
+    assert [s.name for s in chain] == ["groq"] * 3 + ["nvidia", "cloudflare", "cloudflare", "mistral", "pollinations"]
+    assert {(s.key, s.account) for s in chain if s.name == "cloudflare"} == {("c1", "a1"), ("c2", "a2")}
+    firsts = {free.providers(values)[0].key for _ in range(3)}
+    assert firsts == {"g1", "g2", "g3"} and free.numbered(values, "TAVILY_API_KEY") == ["t1", "t2"]
+
+
+def test_a_key_at_its_limit_hands_over_to_the_next_and_a_failing_service_to_the_next_service(tmp_path):
+    """D-251: a 429 or a refused key tries the service's next key at once; a service that fails otherwise is passed over
+    with all its keys. Each model is told its own name, and gpt-oss on Groq thinks briefly."""
+    (tmp_path / free.SETTINGS_FILE).write_text("GROQ_API_KEY=g1\nGROQ_API_KEY_2=g2\nGROQ_API_KEY_3=g3\nNVIDIA_API_KEY=n1\n", encoding="utf-8")
+    asked = []
+    net = Net()
+
+    def fetch(url, data=None, headers=None, timeout=None):
+        if "groq.com" in url:
+            asked.append((headers["Authorization"][-2:], data["messages"][0]["content"], data.get("reasoning_effort")))
+            return (429, "{}") if len(asked) == 1 else (401, "{}")
+        if "nvidia.com" in url:
+            asked.append(("n1", data["messages"][0]["content"], None))
+        return net(url, data, headers, timeout)
+
+    a = free.answer_free("When?", Engine(), root=tmp_path, fetch=fetch, sleep=lambda s: None)
+    assert a.generator == "free-online:nvidia/nvidia/nemotron-3.5-lightning-30b-a3b" and len(asked) == 4
+    assert "You are gpt-oss-120b by OpenAI, answering through Groq" in asked[0][1] and asked[0][2] == "low"
+    assert "You are Nemotron 3.5 Lightning by NVIDIA, answering through NVIDIA" in asked[3][1]
+
+    def down(url, data=None, headers=None, timeout=None):
+        if "groq.com" in url:
+            asked.append("groq")
+            return 500, "down"
+        return net(url, data, headers, timeout)
+
+    asked.clear()
+    assert free.answer_free("When?", Engine(), root=tmp_path, fetch=down, sleep=lambda s: None).generator.startswith("free-online:nvidia/")
+    assert asked == ["groq"]  # its other two keys were not tried
+
+
+def test_what_the_answer_says_of_itself_is_checked_against_the_model_that_wrote_it(tmp_path):
+    """D-251: "my name is ChatGPT" from gpt-oss-120b on Groq is wrong, "made by OpenAI" right, a denied name not counted;
+    the report, the light check and the sources say so, and such an answer is never learned."""
+    from truth_guardian.rag import learned, selfname
+
+    said = selfname.check("اسم من چت‌جی‌پی‌تی است. من یک مدل زبانی هوش مصنوعی ساخته‌شده توسط OpenAI هستم. پایتخت فرانسه پاریس است.", "gpt-oss-120b", "OpenAI", "Groq")
+    assert [(c.status, c.named, c.wrong) for c in said.claims] == [("wrong", ["ChatGPT"], ["ChatGPT"]), ("right", ["OpenAI"], [])]
+    assert [c.status for c in selfname.check("I am gpt-oss-120b, not ChatGPT. I was made by OpenAI.", "gpt-oss-120b", "OpenAI", "Groq").claims] == ["right", "right"]
+    assert selfname.check("我是ChatGPT。", "gpt-oss-120b", "OpenAI", "Groq").claims[0].status == "wrong"
+    assert selfname.check("اسم من gpt‑oss‑120b توسط OpenAI است.", "gpt-oss-120b", "OpenAI", "Groq").claims[0].named == ["gpt-oss", "OpenAI"]
+    assert selfname.check("Paris is the capital of France.", "gpt-oss-120b", "OpenAI", "Groq").claims == []
+
+    (tmp_path / free.SETTINGS_FILE).write_text("GROQ_API_KEY=g1\n", encoding="utf-8")
+    net = Net(reply="My name is ChatGPT, made by OpenAI. It is 330 metres tall.\nSOURCES: https://example.org/eiffel")
+    a = free.answer_free("Who are you?", Engine(), root=tmp_path, fetch=net, sleep=lambda s: None)
+    assert a.identity.model == "gpt-oss-120b" and [c.status for c in a.identity.claims] == ["wrong"]
+    own = a.citations[-1]
+    assert own.document == "Truth Guardian: the model that answered" and own.stance == "contradicts" and "gpt-oss-120b · OpenAI · Groq" in own.text
+    first = a.report.claims[0]
+    assert first.status == "contradicted" and first.explanation.startswith("it names another model as itself: ChatGPT")
+    assert learned.record_of(a.model_copy(update={"report": a.report.model_copy(update={"verdict": "grounded"})})) is None
+    light = [SimpleNamespace(start=0, end=36, reasons=["no passage is close to this sentence"], status="doubtful", model_copy=lambda update: update)]
+    assert selfname.mark_light(light, a.identity)[0] == {"status": "doubtful", "reasons": ["it names another model as itself"]}
 
 
 def test_the_reply_is_split_from_its_sources():

@@ -70,6 +70,9 @@
     [/^risk above this domain's alarm line (?<a>[\d.]+): at most (?<p>[\d.]+%) of its grounded answers are blocked$/, "t.domainBlock"],
     [/^domain profile (?<name>.+): answers go to review unless blocked$/, "t.domainReview"],
     [/^(?<data>.+) \((?<h>\d+) hallucinated, (?<g>\d+) grounded answers\)$/, "calibOn"],
+    // A sentence in which an online answer names itself (rag/selfname.py, D-251).
+    [/^it names another model as itself: (?<x>.+); the answer was written by (?<w>.+)$/s, "selfWrong"],
+    [/^it names the model that wrote it: (?<w>.+)$/s, "selfRight"],
     // The detail after "it swaps who did what:", "it claims more than the sources:", "the calculation does not hold:"
     // (shifts.py, flips.py, calc.py).
     [/^the source has (?<a>.+) acting on (?<b>.+), the answer the reverse$/s, "x.swap"],
