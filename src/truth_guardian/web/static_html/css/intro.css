@@ -1,9 +1,17 @@
-/* The opening: a deep emerald screen. The Guardian's shield is put together from small pieces, then shows solid and
-   glossy as on the React site (its gradient face, darker edge, bright rim and raised check), and the name rises
-   beneath it as in the React site's top bar: the same letters and sheen, and a light breathing out from behind the
-   name only (.brand-glow there), here in a light green brighter than the emerald round it.
-   A click, a scroll, a touch or a key: the name fades, the shield flies to the top left, and the site opens there as
-   a growing circle (intro.js, and .site in style.css). */
+/* The opening (D-239): the page's deep emerald. Circuit traces in the logo's green start on all four edges and grow
+   toward the middle with a spark of lightning, green or now and then red, at each head (intro.js lays them out for the
+   screen and paints the sparks). As they come, a dark hole opens in the middle and the long traces sink into it
+   together. Then the lightning builds the guard (intro.js, .intro-forge): bolts run round its thick gunmetal ring from
+   four sides until they meet, and the ring takes shape; round each of its eight raised tabs with cut corners, which
+   appear one by one and light their lamps; down both sides of its shield plate to the point; round the logo, which
+   becomes the solid, glossy shield (its gradient face, darker edge, bright rim and raised check). The name rises beneath
+   as in the React site's top bar, and current keeps crawling along the traces as lightning on a wire.
+   A click, a scroll, a touch or a key: everything but the logo fades, the logo leaves the guard for the top left, and the
+   site opens there as a growing circle (intro.js, and .site in style.css).
+
+   The timeline, in seconds (intro.js's bolts match it): traces 0 to 2.3; the hole 0.6 to 2.3; the ring's bolts 2.3,
+   the ring 2.55; the tabs' bolts from 2.8, the tabs 2.9 to 3.5 with their lamps; the plate's bolts 3.2, the plate 3.5,
+   its lit line 3.65; the logo's bolts 3.75, its pieces 3.75, the solid logo 4.25; the name 4.8; the hint 5.4. */
 
 @font-face {
   font-family: "Fraunces TG";
@@ -15,6 +23,7 @@
 .intro {
   --glow-rgb: 47 133 90;
   --name-light: 168 240 198;
+  --logo-light: 125 255 190; /* the light round the logo (.intro-pieces), for the current along the traces */
   position: fixed;
   inset: 0;
   z-index: 50;
@@ -30,20 +39,138 @@
   touch-action: none;
 }
 
+/* ---- The circuit traces (drawn by intro.js) ---- */
+
+.intro-circuits {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.intro-circuits .trace {
+  fill: none;
+  stroke: #2fb36a;
+  stroke-opacity: 0.58;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: trace-grow var(--t, 0.8s) linear var(--d, 0s) forwards; /* linear: intro.js keeps its spark at the head */
+}
+.intro-circuits .pad {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  scale: 0.2;
+  animation: pad-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.4) var(--d, 0s) forwards;
+}
+.intro-circuits .pad.dot { fill: #3fcf82; }
+.intro-circuits .pad.ring { fill: #06180f; stroke: #3fcf82; stroke-width: 1.4; }
+/* The current: on each trace a spark, a white-hot head with a glowing tail, runs from the screen's edge to the pad,
+   fast as current in a wire, and the pad flashes as it arrives. intro.js paints the running sparks on this canvas. */
+.intro-circuits-lit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.intro-circuits.settled .trace { animation: none; stroke-dashoffset: 0; }
+.intro-circuits.settled .pad { animation: none; opacity: 1; scale: 1; }
+
+/* ---- The guard, and the logo inside it ---- */
+
 .intro-mark {
   position: relative;
   display: grid;
   justify-items: center;
-  gap: 18px;
+  gap: 20px;
 }
 
-/* ---- The shield ---- */
+.intro-guard {
+  position: relative;
+  width: clamp(176px, 30vmin, 268px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.intro-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  z-index: 1;
+  filter: drop-shadow(0 12px 22px rgb(0 0 0 / 0.5));
+}
+/* The guard's parts, each appearing as the lightning closes round it (intro.js): the ring, the tabs one by one, the plate. */
+.intro-ring .g-part { opacity: 0; }
+.intro-ring .g-ring-part { animation: part-in 0.6s ease-out 2.55s forwards; }
+.intro-ring .g-tabs-part { opacity: 1; }
+.intro-ring .g-tabs-part > g { opacity: 0; animation: part-in 0.35s ease-out calc(2.9s + var(--k, 0) * 0.075s) forwards; }
+.intro-ring .g-plate-part { animation: part-in 0.55s ease-out 3.5s forwards; }
+/* The tabs: gunmetal lit from above, a pale top edge, and a dark slot holding the lamp. */
+.intro-ring .g-tab { fill: url(#g-tab); stroke: #050908; stroke-width: 1.2; stroke-linejoin: round; }
+.intro-ring .g-tab-top { stroke: #c4d6d0; stroke-opacity: 0.4; stroke-width: 1; stroke-linecap: round; }
+.intro-ring .g-slot { fill: #040807; stroke: #000; stroke-width: 0.6; }
+.intro-ring .g-lamp {
+  fill: #10372a;
+  filter: url(#g-glow);
+  animation: g-lamp 0.3s ease-out calc(3.05s + var(--k) * 0.075s) forwards,
+    g-lamp-breathe 3.2s ease-in-out calc(4.6s + var(--k) * 0.4s) infinite;
+}
+/* The shield plate: its metal rim, a pale edge catching the light, the dark green face and a thin lit line inside it. */
+.intro-ring .g-plate-rim { fill: url(#g-rim); stroke: #040807; stroke-width: 1.4; stroke-linejoin: round; }
+.intro-ring .g-plate-edge { fill: none; stroke: #d7e6e1; stroke-opacity: 0.18; stroke-width: 1; stroke-linejoin: round; }
+.intro-ring .g-plate-face { fill: url(#g-face); stroke: #020605; stroke-width: 2; stroke-linejoin: round; }
+.intro-ring .g-line {
+  fill: none;
+  stroke: #45e394;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  filter: url(#g-glow);
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: g-draw 0.9s ease-out 3.65s forwards, g-line-breathe 3.2s ease-in-out 4.8s infinite;
+}
+
+/* The hole the traces sink into: a dark well opening in the middle as they come; the guard is then built in it, and it
+   stays round the guard as depth. */
+.intro-hole {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 190%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  z-index: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgb(0 6 4 / 0.97) 0 24%, rgb(0 8 5 / 0.8) 36%, rgb(1 12 8 / 0.38) 50%, transparent 68%);
+  opacity: 0;
+  scale: 0.3;
+  animation: hole-open 1.7s cubic-bezier(0.3, 0, 0.3, 1) 0.6s forwards;
+}
+/* The canvas the lightning builds the guard on (intro.js), reaching a little past the guard on every side. */
+.intro-forge {
+  position: absolute;
+  inset: -15%;
+  width: 130%;
+  height: 130%;
+  z-index: 4;
+  pointer-events: none;
+}
 
 .intro-logo-box {
   position: relative;
-  width: clamp(64px, 10vmin, 92px);
+  width: 40%;
   aspect-ratio: 19 / 21.5;
   z-index: 2;
+  scale: 0.9;
+  animation: logo-grow 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.15) 3.75s forwards;
 }
 .intro-logo-box svg {
   position: absolute;
@@ -65,37 +192,39 @@
   transform-origin: center;
   opacity: 0;
   animation: intro-piece 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.25) forwards;
-  animation-delay: calc(0.35s + var(--i) * 0.06s);
+  animation-delay: calc(3.75s + var(--i) * 0.03s);
 }
 .intro-pieces {
-  filter: drop-shadow(0 0 4px rgb(125 255 190 / 0.5));
-  animation: intro-fade-out 0.45s ease-in 1.5s forwards;
+  filter: drop-shadow(0 0 4px rgb(var(--logo-light) / 0.5));
+  animation: intro-fade-out 0.45s ease-in 4.4s forwards;
 }
 
 /* The solid shield, glossy, turning once about its upright axis every few seconds as in the React site's top bar. */
 .intro-shield {
   opacity: 0;
-  filter: drop-shadow(0 3px 3px rgb(6 48 27 / 0.38)) drop-shadow(0 0 6px rgb(var(--glow-rgb) / 0.4));
-  animation: intro-shield-in 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2) 1.4s forwards,
-    intro-shield-turn 4s cubic-bezier(0.55, 0.05, 0.3, 1) 2.6s infinite;
+  filter: drop-shadow(0 3px 3px rgb(6 48 27 / 0.38)) drop-shadow(0 0 8px rgb(var(--logo-light) / 0.45));
+  animation: intro-shield-in 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2) 4.25s forwards,
+    intro-shield-turn 4s cubic-bezier(0.55, 0.05, 0.3, 1) 5.6s infinite;
 }
 .intro-shield .check {
   stroke-dasharray: 12;
   stroke-dashoffset: 12;
-  animation: intro-check 0.4s ease-out 1.75s forwards;
+  animation: intro-check 0.4s ease-out 4.6s forwards;
 }
 .intro-shield .gloss {
-  animation: intro-gloss 4s ease-in-out 2.2s infinite;
+  animation: intro-gloss 4s ease-in-out 5.2s infinite;
 }
 
 /* ---- The name, as .brand-name and .brand-glow in the React site's styles.css ---- */
 
 .intro-brand {
   position: relative;
+  z-index: 2;
   isolation: isolate;
+  margin: 0;
   opacity: 0;
   translate: 0 8px;
-  animation: intro-rise 0.8s ease-out 2s forwards;
+  animation: intro-rise 0.8s ease-out 4.8s forwards;
 }
 
 /* The light behind the name only: a rounded band just round the letters, blurred so it seems to come out from
@@ -151,24 +280,30 @@
     0 14px 22px rgb(0 0 0 / 0.25);
 }
 
-/* A quiet line at the bottom that says how to go on. */
+/* A quiet line at the bottom that says how to go on, on a dark band so the traces under it do not cross the words. */
 .intro-hint {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: max(28px, env(safe-area-inset-bottom));
-  margin: 0;
+  bottom: max(26px, env(safe-area-inset-bottom));
+  width: fit-content;
+  margin: 0 auto;
+  padding: 5px 16px;
+  border-radius: 999px;
+  background: rgb(3 15 12 / 0.78);
+  box-shadow: 0 0 18px 10px rgb(3 15 12 / 0.7);
   text-align: center;
+  white-space: nowrap;
   font: 500 0.82rem/1.4 system-ui, "Segoe UI", sans-serif;
   letter-spacing: 0.06em;
-  color: rgb(217 255 233 / 0.62);
+  color: rgb(217 255 233 / 0.7);
   opacity: 0;
-  animation: intro-rise 0.8s ease-out 3.2s forwards;
+  animation: intro-rise 0.8s ease-out 5.4s forwards;
 }
 
-/* ---- Leaving, as in the reference: the name goes, the shield flies to the top left and a pale disc lights under
-   it, and from that spot the site opens as a growing circle (.site in style.css). intro.js sets --fly-x, --fly-y and
-   --fly-s from where the shield stands. ---- */
+/* ---- Leaving: the traces, the guard, the light and the name go; the logo leaves the middle of the guard for the top
+   left, a pale disc lights under it, and from that spot the site opens as a growing circle (.site in style.css).
+   intro.js sets --fly-x, --fly-y and --fly-s from where the logo stands. ---- */
 
 .intro-dot {
   position: absolute;
@@ -190,22 +325,53 @@ body.entering .intro-brand,
 body.entering .intro-hint {
   animation: intro-fade-out 0.3s ease-in forwards;
 }
+body.entering .intro-circuits,
+body.entering .intro-circuits-lit,
+body.entering .intro-hole,
+body.entering .intro-forge,
+body.entering .intro-ring {
+  animation: intro-fade-out 0.45s ease-in forwards;
+}
 body.entering .intro-logo-box {
-  transition: transform 0.7s cubic-bezier(0.65, 0, 0.35, 1);
+  animation: none;
+  scale: 1;
+  transition: transform 0.7s cubic-bezier(0.65, 0, 0.35, 1) 0.08s;
   transform: translate(var(--fly-x, 0px), var(--fly-y, 0px)) scale(var(--fly-s, 0.5));
 }
+body.entering .intro-pieces { display: none; }
 body.entering .intro-shield {
   opacity: 1;
   animation: none;
 }
+body.entering .intro-shield .check { animation: none; stroke-dashoffset: 0; }
 body.entering .intro-dot {
-  animation: intro-dot 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.5s forwards;
+  animation: intro-dot 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.55s forwards;
 }
 body.entering .intro { animation: intro-fade-out 0.4s ease-in 1.5s forwards; }
 body.entered .intro { display: none; }
 
 /* ---- Motion ---- */
 
+@keyframes trace-grow { to { stroke-dashoffset: 0; } }
+@keyframes pad-in { to { opacity: 1; scale: 1; } }
+@keyframes g-draw { to { stroke-dashoffset: 0; } }
+@keyframes hole-open { to { opacity: 1; scale: 1; } }
+@keyframes part-in { to { opacity: 1; } }
+@keyframes g-body { to { opacity: 1; scale: 1; } }
+@keyframes g-lamp {
+  0% { fill: #10372a; }
+  45% { fill: #eafff4; }
+  100% { fill: #5fe6a0; }
+}
+@keyframes g-lamp-breathe {
+  0%, 100% { fill: #5fe6a0; }
+  50% { fill: #b4ffd6; }
+}
+@keyframes g-line-breathe {
+  0%, 100% { stroke-opacity: 1; }
+  50% { stroke-opacity: 0.6; }
+}
+@keyframes logo-grow { to { scale: 1; } }
 @keyframes intro-piece {
   from { opacity: 0; transform: scale(0.3); }
   to { opacity: 1; transform: scale(1); }
@@ -252,16 +418,23 @@ body.entered .intro { display: none; }
   75%, 100% { background-position: 0% 0; }
 }
 
-/* Visitors who ask for less motion see the finished logo and name at once, and the site opens without flying. */
+/* Visitors who ask for less motion see the finished opening at once (no growing, no running light), and the site opens
+   without flying. */
 @media (prefers-reduced-motion: reduce) {
   .intro-shield, .intro-brand, .intro-hint, .intro-shield .check, .intro-shield .gloss,
-  .intro-name, .intro-name-glow {
+  .intro-name, .intro-name-glow, .intro-logo-box, .intro-ring .g-part, .intro-ring .g-tabs-part > g, .intro-ring .g-line,
+  .intro-ring .g-lamp {
     animation: none;
     opacity: 1;
-    translate: none;
+    scale: 1;
     stroke-dashoffset: 0;
   }
-  .intro-pieces { display: none; }
+  .intro-brand { translate: none; }
+  .intro-ring .g-lamp { fill: #5fe6a0; }
+  .intro-pieces, .intro-circuits-lit, .intro-forge { display: none; }
+  .intro-hole { animation: none; opacity: 1; scale: 1; }
+  .intro-circuits .trace { animation: none; stroke-dashoffset: 0; }
+  .intro-circuits .pad { animation: none; opacity: 1; scale: 1; }
   body.entering .intro-logo-box { transition: none; }
   body.entering .intro { animation: none; opacity: 0; }
 }
