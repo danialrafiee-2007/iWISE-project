@@ -17,6 +17,12 @@
 // listening at once, so the same gesture never reaches the site underneath. The logo leaves the middle of the guard for
 // the rail's shield at the top left with a comet's tail of lightning, green and red, behind it (D-241), which fades once
 // it lands; a pale disc lights under it, and the site opens from that spot as a growing circle.
+//
+// Sound (D-244), made in the page with no sound file: electricity crackles and hums while the traces grow and the
+// guard is woven, louder while it is woven, and dies away once it stands; then a soft voice, the computer's own
+// English voice, says "Truth Guardian". The click that opens the site sends a soft sweep of electricity that rises
+// with the logo's flight and fades as it lands. Browsers keep a page silent until it is first clicked, except the
+// window TruthGuardian.bat opens (web/browser.py lets it play); elsewhere only the click's sound is heard.
 
 (() => {
   const intro = document.getElementById("intro");
@@ -579,7 +585,149 @@
     requestAnimationFrame(paint);
   }
 
+  // ---- Sound (D-244) ----
+
+  const audio = (() => {
+    if (reduced) return null;
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return null;
+    try {
+      const ctx = new Context();
+      const master = ctx.createGain();
+      master.gain.value = 0.5; // soft
+      master.connect(ctx.destination);
+      const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); // a second of white noise, the stuff of sparks
+      const data = noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      ctx.resume().catch(() => {});
+      return { ctx, master, noise };
+    } catch {
+      return null;
+    }
+  })();
+  const playing = () => audio && audio.ctx.state === "running";
+
+  // One crack of electricity: a few milliseconds of noise through a narrow band, high and random, cut off sharply.
+  function crack(level) {
+    if (!playing()) return;
+    const { ctx, master, noise } = audio;
+    const t = ctx.currentTime;
+    const length = 0.012 + Math.random() * 0.05;
+    const source = ctx.createBufferSource();
+    source.buffer = noise;
+    const band = ctx.createBiquadFilter();
+    band.type = "bandpass";
+    band.frequency.value = 1600 + Math.random() * 4800;
+    band.Q.value = 0.8 + Math.random() * 2.2;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(level * (0.4 + Math.random() * 0.6), t + 0.003);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    source.connect(band).connect(gain).connect(master);
+    source.start(t, Math.random() * 0.9, length + 0.02);
+  }
+
+  // The voice: the computer's own English voice (one on the computer before one online), slow and quiet.
+  function speak(text) {
+    const synth = window.speechSynthesis;
+    if (!synth || typeof SpeechSynthesisUtterance === "undefined") return;
+    const english = synth.getVoices().filter((v) => /^en([-_]|$)/i.test(v.lang));
+    const soft = (list) => list.find((v) => /zira|aria|jenny|hazel|susan|libby|sonia|female/i.test(v.name)) || list[0];
+    const voice = soft(english.filter((v) => v.localService)) || soft(english);
+    const words = new SpeechSynthesisUtterance(text);
+    if (voice) words.voice = voice;
+    words.lang = voice ? voice.lang : "en-US";
+    words.rate = 0.8;
+    words.pitch = 0.95;
+    words.volume = 0.7;
+    synth.cancel();
+    synth.speak(words);
+  }
+  if (!reduced && window.speechSynthesis) window.speechSynthesis.getVoices(); // the voices load in the background
+
+  // While the board and the guard are built: a low hum and cracks, more of them while the guard is woven, dying away
+  // once it stands; then the name, once. On the opening's clock, as the pictures. It stops at the click.
+  function soundtrack() {
+    if (!audio) return;
+    const { ctx, master } = audio;
+    const low = ctx.createBiquadFilter();
+    low.type = "lowpass";
+    low.frequency.value = 480;
+    const hum = ctx.createGain();
+    hum.gain.value = 0;
+    const tones = [["sawtooth", 98], ["square", 196.4]].map(([type, hz]) => {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.value = hz;
+      osc.connect(low);
+      osc.start();
+      return osc;
+    });
+    low.connect(hum).connect(master);
+    const quiet = () => {
+      hum.gain.setTargetAtTime(0, ctx.currentTime, 0.12);
+      setTimeout(() => tones.forEach((osc) => osc.stop()), 900);
+    };
+    let spoken = false;
+    const DONE = JOIN + 2000; // the guard stands, the logo is solid (intro.css: 4.25 s)
+    const tick = () => {
+      if (gone) return quiet();
+      const t = clock();
+      if (t !== null) {
+        const level = t < 150 ? 0 : t < JOIN ? 0.4 : t < DONE ? 0.9 : Math.max(0, 0.9 * (1 - (t - DONE) / 700));
+        hum.gain.setTargetAtTime(level * 0.045, ctx.currentTime, 0.1);
+        if (Math.random() < level * 0.55) crack(level * 0.2);
+        if (!spoken && t >= DONE + 450) {
+          spoken = true;
+          speak("Truth Guardian");
+        }
+        if (spoken && t > DONE + 900) return quiet();
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  // The click: a soft sweep of electricity rising with the logo's flight, cracks along the way, fading as it lands.
+  function sweep() {
+    if (!audio) return;
+    const { ctx, master, noise } = audio;
+    ctx.resume().then(() => {
+      const t = ctx.currentTime;
+      const flight = FLIGHT / 1000;
+      const source = ctx.createBufferSource();
+      source.buffer = noise;
+      source.loop = true;
+      const band = ctx.createBiquadFilter();
+      band.type = "bandpass";
+      band.Q.value = 1.3;
+      band.frequency.setValueAtTime(300, t);
+      band.frequency.exponentialRampToValueAtTime(2600, t + flight);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.3, t + 0.08);
+      gain.gain.setValueAtTime(0.26, t + flight * 0.7);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + flight + 0.15);
+      source.connect(band).connect(gain).connect(master);
+      source.start(t);
+      source.stop(t + flight + 0.2);
+      const tone = ctx.createOscillator();
+      tone.type = "triangle";
+      tone.frequency.setValueAtTime(140, t);
+      tone.frequency.exponentialRampToValueAtTime(440, t + flight);
+      const toneGain = ctx.createGain();
+      toneGain.gain.setValueAtTime(0.0001, t);
+      toneGain.gain.exponentialRampToValueAtTime(0.05, t + 0.1);
+      toneGain.gain.exponentialRampToValueAtTime(0.0001, t + flight + 0.12);
+      tone.connect(toneGain).connect(master);
+      tone.start(t);
+      tone.stop(t + flight + 0.2);
+      for (let k = 0; k < 18; k++) setTimeout(() => crack(0.16), Math.random() * FLIGHT);
+    }).catch(() => {});
+  }
+
   drawCircuits(false);
+  soundtrack();
   let resizing = 0;
   window.addEventListener("resize", () => {
     if (gone) return;
@@ -707,6 +855,7 @@
 
     body.classList.add("entering");
     if (!reduced) comet();
+    sweep();
     document.dispatchEvent(new Event("tg:entering")); // the page's layers come in behind the circle (pages.js)
     const finish = () => {
       body.classList.remove("intro-on", "entering");
