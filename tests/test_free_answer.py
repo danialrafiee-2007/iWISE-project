@@ -16,8 +16,8 @@ PAGE = "Title: Eiffel Tower\n\nMarkdown Content:\n" + "The Eiffel Tower was comp
 class Net:
     """Answers each address with what the test set; counts what was asked."""
 
-    def __init__(self, reply="The Eiffel Tower was completed in 1889. It is 330 metres tall.\nSOURCES: https://example.org/eiffel https://dead.example/x", busy=None):
-        self.reply, self.busy, self.calls = reply, busy, []
+    def __init__(self, reply="The Eiffel Tower was completed in 1889. It is 330 metres tall.\nSOURCES: https://example.org/eiffel https://dead.example/x", busy=None, full=None):
+        self.reply, self.busy, self.full, self.calls = reply, busy, full, []
 
     def __call__(self, url, data=None, headers=None, timeout=None):
         self.calls.append(url)
@@ -25,6 +25,9 @@ class Net:
             if self.busy:
                 waited, self.busy = self.busy, None
                 return 402, json.dumps({"error": {"code": "FREE_LIMIT", "message": f"Free limit reached. Retry after {waited}s"}})
+            if self.full:
+                self.full -= 1
+                return 503, json.dumps({"status": 503, "success": False, "error": {"code": "SERVICE_UNAVAILABLE", "message": "The Classic API is at its limit right now. Retry after 10s, or get full access to every model"}})
             return 200, json.dumps({"choices": [{"message": {"content": self.reply}}]})
         if url == free.READER + "https://example.org/eiffel":
             return 200, PAGE
@@ -79,6 +82,16 @@ def test_a_wait_the_free_service_asks_for_is_waited_once(tmp_path):
     a = free.answer_free("When?", Engine(), events.append, root=tmp_path, fetch=Net(busy=12), sleep=waited.append)
     assert a.status == "checked" and len(waited) == 13
     assert any(e.get("stage") == "waiting" and e["seconds"] == 13 for e in events)
+
+
+def test_a_service_full_for_a_moment_is_waited_for_and_asked_again(tmp_path):
+    """D-250: Pollinations' 503 "at its limit right now. Retry after 10s" is a wait, not a failure; asked again once."""
+    waited, events = [], []
+    a = free.answer_free("When?", Engine(), events.append, root=tmp_path, fetch=Net(full=1), sleep=waited.append)
+    assert a.status == "checked" and len(waited) == 11
+    assert any(e.get("stage") == "waiting" and e["seconds"] == 11 for e in events)
+    with pytest.raises(NotAvailable, match="still busy"):  # full again after the wait: said so, not waited a second time
+        free.answer_free("When?", Engine(), root=tmp_path, fetch=Net(full=2), sleep=lambda s: None)
 
 
 def test_a_long_wait_is_not_waited(tmp_path):

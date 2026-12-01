@@ -219,9 +219,11 @@ def generate(question: str, name: str, model: str, key: str | None, fetch=_reque
     headers = {"Authorization": f"Bearer {key}"} if key else {}
     payload = {"model": model, "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": question}], "temperature": 0.7}
     status, text = fetch(spec["url"], payload, headers)
-    if status in (402, 429):
+    # A limit reached (402, 429), or the service full for a moment (503: Pollinations' "The Classic API is at its limit
+    # right now. Retry after 10s", D-250): the wait it asks for, or a minute, or ten seconds for a 503 that names none.
+    if status in (402, 429, 503):
         wait = _WAIT.search(text)
-        raise Busy(int(wait.group(1)) + 1 if wait else 46)
+        raise Busy(int(wait.group(1)) + 1 if wait else 11 if status == 503 else 46)
     if status != 200:
         raise ValueError(f"{name} answered {status}: {text[:200]}")
     try:
