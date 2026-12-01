@@ -311,19 +311,19 @@ def test_a_node_opens_the_code_window_and_the_page_behind_it_is_locked():
 
 
 def test_the_site_tour_walks_the_site_its_brain_and_every_page():
-    """D-209, D-211: one button in the rail starts the tour; its 26 steps go from the site as a whole to the home page,
-    Model performance, the brain (Architecture: its three graphs and six stages), Team, About and Contact, in that order,
-    each step with its words in seven languages."""
+    """D-209, D-211, D-240: one button in the rail starts the tour; its 27 steps go from the site as a whole to the home
+    page, Model performance, the brain (Architecture: its four graphs, the trained models among them, and six stages),
+    Team, About and Contact, in that order, each step with its words in seven languages."""
     script = (HTML / "js" / "ui.js").read_text(encoding="utf-8")
     tour = script[script.index("const STEPS = ["):script.index("].map((step, i)")]
     urls = re.findall(r'url: "([^"]+)"', tour)
     pages = ["/", "/models", "/architecture", "/team", "/about", "/contact"]
-    assert len(urls) == 26 and urls == sorted(urls, key=pages.index) and set(urls) == set(pages)
-    assert set(re.findall(r'graph: "([a-z]+)"', tour)) == {"guardian", "answers", "readers"}
+    assert len(urls) == 27 and urls == sorted(urls, key=pages.index) and set(urls) == set(pages)
+    assert re.findall(r'graph: "([a-z]+)"', tour) == ["guardian", "guardian", "answers", "readers", "trained"]
     page = (HTML / "index.html").read_text(encoding="utf-8")
     assert page.count('data-tour="site"') == 1 and 'data-tour="play"' not in page and 'id="tour-menu"' not in page
     strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
-    for i in range(1, 27):
+    for i in range(1, 28):
         for part in ("t", "b"):
             assert strings.count(f'"html.tour.s{i}.{part}"') == 7, (i, part)
 
@@ -402,3 +402,43 @@ def test_the_answer_underlines_the_suspect_words_apart_from_the_claims_colours()
     for key in ("html.r.suspect", "html.r.suspectNote", "html.r.suspectTip"):
         assert strings.count(f'"{key}"') == 7, key
     assert '"html.r.suspect": "کلمه‌های مشکوک"' in strings
+
+
+def test_the_architecture_shows_the_models_the_team_trained():
+    """D-240: the Architecture page follows the trained models. A fourth graph gathers them as web/lineup.py loads them
+    (P1 to P7 but P5, which is not connected, and M1, M2), each module with its real code; in every graph a node a
+    trained model runs is tagged with its name in gold, the Guardian's with P1, P2, P3, P4, P6 and P7 and the readers'
+    with M1 and M2; the stages name M1 and M2 instead of the readers they replaced, and their code buttons open the new
+    models' code; every new word is in seven languages."""
+    data = (HTML / "js" / "arch-data.js").read_text(encoding="utf-8")
+    order = ("guardian", "answers", "readers", "trained", "meta")
+    cuts = [data.index(f"\n  {name}: {{") for name in order] + [len(data)]
+    assert cuts == sorted(cuts)
+    graphs = {name: data[cuts[i]:cuts[i + 1]] for i, name in enumerate(order)}
+    tags = {name: set(re.findall(r'model: "([A-Z]\d)"', block)) for name, block in graphs.items()}
+    assert tags["trained"] == {"P1", "P2", "P3", "P4", "P6", "P7", "M1", "M2"}
+    assert tags["guardian"] == {"P1", "P2", "P3", "P4", "P6", "P7"} and tags["readers"] == {"M1", "M2"} and tags["answers"] == {"M2"}
+    assert 'src: "web/lineup.py:parts"' in graphs["trained"] and "P5" not in re.sub(r"//.*", "", graphs["trained"])
+    for src in ("signals.py:p3", "signals.py:p4", "models.py:p3_risk", "models.py:p4_tokens", "shortanswer.py:risk", "errortype.py:kinds",
+                "persian.py:rows", "detector.py:Detector", "media/speech.py:transcribe", "media/vision.py:describe"):
+        assert f'src: "{src}"' in data, src
+    script = (HTML / "js" / "arch-graph.js").read_text(encoding="utf-8")
+    for part in ('trained: ["html.ag.t.trained", "html.ag.s.trained"]', "function tags(", '"ag-tag"', "ag-dot trained", '"html.ag.trained"'):
+        assert part in script, part
+    css = (HTML / "css" / "style.css").read_text(encoding="utf-8")
+    for part in (".ag-node.trained {", ".ag-tag {", ".ag-dot.trained {", ".arch-chip.trained {"):
+        assert part in css, part
+    page = (HTML / "index.html").read_text(encoding="utf-8")
+    arch = page[page.index('data-page="architecture"'):page.index('data-page="team" hidden')]
+    assert 'data-graph="trained"' in arch and 'data-i18n="html.arch.trained"' in arch and "Whisper Small" not in arch
+    for chip in ("M1 · Whisper large-v3-turbo", "M2 · Qwen3-VL-2B", "P1 · ModernBERT", "P2 · mDeBERTa", "P3 · DeBERTa-v3",
+                 "P4 · ModernBERT 4096", "P6 · mDeBERTa", "P7 · ModernBERT"):
+        assert f'<li class="arch-chip local trained">{chip}' in arch, chip
+    for src in ("signals.py:p3", "signals.py:p4", "errortype.py:kinds", "shortanswer.py:risk", "pipeline.py:analyze_persian"):
+        assert f'class="arch-fn" data-src="{src}"' in arch, src
+    strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
+    for key in ("html.ag.tab.trained", "html.ag.t.trained", "html.ag.s.trained", "html.ag.trained", "html.arch.trained"):
+        assert strings.count(f'"{key}"') == 7, key
+    assert '"html.ag.tab.trained": "مدل‌های آموزش‌دیده"' in strings
+    shown = [line for line in strings.splitlines() if line.lstrip().startswith(('"html.ag.', '"html.arch.', '"html.tour.'))]
+    assert not [line for line in shown if "Whisper Small" in line]

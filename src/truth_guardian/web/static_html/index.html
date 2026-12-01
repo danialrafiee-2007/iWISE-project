@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#051813">
   <title>Truth Guardian (HTML)</title>
   <link rel="preload" href="/fonts/fraunces-500.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/style.css?v=89">
-  <link rel="stylesheet" href="/css/intro.css?v=89">
+  <link rel="stylesheet" href="/css/style.css?v=90">
+  <link rel="stylesheet" href="/css/intro.css?v=90">
 </head>
 <body class="intro-on">
   <!-- The site, in plain HTML5, CSS3 and JavaScript; it talks to the app's API (/api/...). Started by
@@ -363,12 +363,14 @@
             <div>
               <h1 class="banner-title" id="arch-title"><span class="title-glow" aria-hidden="true"></span><span class="title-text" data-i18n="html.arch">Architecture</span></h1>
               <p class="banner-text" data-i18n="html.arch.lead"></p>
-              <ul class="arch-legend"><li class="arch-chip local" data-i18n="html.arch.local">local · offline</li><li class="arch-chip online" data-i18n="html.arch.online">online · free</li></ul>
+              <ul class="arch-legend"><li class="arch-chip local" data-i18n="html.arch.local">local · offline</li><li class="arch-chip online" data-i18n="html.arch.online">online · free</li><li class="arch-chip trained" data-i18n="html.arch.trained">trained by the team</li></ul>
             </div>
           </section>
           <!-- The code, node by node (D-206): a live map of each part's modules and functions, after the AI Engine section of
                the owner's earlier project. A node opens what it does, its inputs and outputs and its real code; a
-               double-click on the background opens the graph that explains this graph (js/arch-graph.js). -->
+               double-click on the background opens the graph that explains this graph (js/arch-graph.js). The fourth
+               graph (D-240) gathers the models the team trained on Kaggle, P1 to P7, M1 and M2, each tagged in gold
+               wherever it runs. -->
           <section class="card section ag-section" aria-labelledby="ag-heading">
             <h2 class="section-title" id="ag-heading" data-i18n="html.ag.heading">The code, node by node</h2>
             <p class="section-text" data-i18n="html.ag.lead"></p>
@@ -376,11 +378,13 @@
               <button type="button" class="chip" data-graph="guardian" aria-pressed="true" data-i18n="html.ag.tab.guardian">The Guardian</button>
               <button type="button" class="chip" data-graph="answers" aria-pressed="false" data-i18n="html.ag.tab.answers">Answers and online</button>
               <button type="button" class="chip" data-graph="readers" aria-pressed="false" data-i18n="html.ag.tab.readers">Sound and image readers</button>
+              <button type="button" class="chip" data-graph="trained" aria-pressed="false" data-i18n="html.ag.tab.trained">The trained models</button>
             </div>
             <div class="ag-stack" id="arch-graphs"></div>
           </section>
           <!-- The six stages as a catalog under the graph (D-207): each names its models and, as in the earlier project's
-               catalog, its main functions, each opening its real code (js/arch-graph.js). -->
+               catalog, its main functions, each opening its real code (js/arch-graph.js). A model the team trained has a
+               gold chip (D-240). -->
           <h2 class="section-title arch-flow-title" data-i18n="html.ag.catalog">What each stage runs</h2>
           <ol class="arch-flow">
             <li>
@@ -391,8 +395,8 @@
                   <h2 class="arch-title" data-i18n="html.arch.s1.t"></h2>
                 </div>
                 <p class="arch-text" data-i18n="html.arch.s1.d"></p>
-                <ul class="arch-chips"><li class="arch-chip local">Whisper Small</li><li class="arch-chip local">Tesseract 5.5 OCR</li><li class="arch-chip local">Qwen3-VL-2B</li></ul>
-                <div class="arch-fns"><span class="arch-fns-h" data-i18n="html.ag.code">Code</span><button type="button" class="arch-fn" data-src="media/speech.py:transcribe">transcribe()</button><button type="button" class="arch-fn" data-src="media/ocr.py:read_text">read_text()</button><button type="button" class="arch-fn" data-src="media/vision.py:describe">describe()</button></div>
+                <ul class="arch-chips"><li class="arch-chip local trained">M1 · Whisper large-v3-turbo</li><li class="arch-chip local">Tesseract 5.5 OCR</li><li class="arch-chip local trained">M2 · Qwen3-VL-2B</li></ul>
+                <div class="arch-fns"><span class="arch-fns-h" data-i18n="html.ag.code">Code</span><button type="button" class="arch-fn" data-src="media/speech.py:transcribe">transcribe()</button><button type="button" class="arch-fn" data-src="media/ocr.py:read_text">read_text()</button><button type="button" class="arch-fn" data-src="media/vision.py:describe">describe()</button><button type="button" class="arch-fn" data-src="media/vision.py:first_sentences">first_sentences()</button></div>
               </article>
             </li>
             <li>
@@ -415,7 +419,7 @@
                   <h2 class="arch-title" data-i18n="html.arch.s3.t"></h2>
                 </div>
                 <p class="arch-text" data-i18n="html.arch.s3.d"></p>
-                <ul class="arch-chips"><li class="arch-chip local">Qwen3-VL-2B · llama.cpp</li><li class="arch-chip online">Groq gpt-oss-120b</li><li class="arch-chip online">OpenRouter Nemotron</li><li class="arch-chip online">Pollinations</li></ul>
+                <ul class="arch-chips"><li class="arch-chip local trained">M2 · Qwen3-VL-2B · llama.cpp</li><li class="arch-chip online">Groq gpt-oss-120b</li><li class="arch-chip online">OpenRouter Nemotron</li><li class="arch-chip online">Pollinations</li></ul>
                 <div class="arch-fns"><span class="arch-fns-h" data-i18n="html.ag.code">Code</span><button type="button" class="arch-fn" data-src="rag/generators.py:LocalGenerator">LocalGenerator</button><button type="button" class="arch-fn" data-src="rag/free.py:generate">generate()</button><button type="button" class="arch-fn" data-src="rag/free.py:answer_free">answer_free()</button></div>
               </article>
             </li>
@@ -427,8 +431,8 @@
                   <h2 class="arch-title" data-i18n="html.arch.s4.t"></h2>
                 </div>
                 <p class="arch-text" data-i18n="html.arch.s4.d"></p>
-                <ul class="arch-chips"><li class="arch-chip local">DeBERTa-v3 NLI</li><li class="arch-chip local">HHEM</li><li class="arch-chip local">Fusion model</li><li class="arch-chip local">Word-level detector</li><li class="arch-chip local">mDeBERTa</li></ul>
-                <div class="arch-fns"><span class="arch-fns-h" data-i18n="html.ag.code">Code</span><button type="button" class="arch-fn" data-src="pipeline.py:analyze">analyze()</button><button type="button" class="arch-fn" data-src="signals.py:hhem">hhem()</button><button type="button" class="arch-fn" data-src="symbolic.py:check_sample">check_sample()</button><button type="button" class="arch-fn" data-src="fusion.py:EnsembleModel">EnsembleModel</button></div>
+                <ul class="arch-chips"><li class="arch-chip local">DeBERTa-v3 NLI</li><li class="arch-chip local">HHEM</li><li class="arch-chip local trained">P3 · DeBERTa-v3</li><li class="arch-chip local trained">P4 · ModernBERT 4096</li><li class="arch-chip local trained">Fusion model</li><li class="arch-chip local trained">P1 · ModernBERT</li><li class="arch-chip local trained">P7 · ModernBERT</li><li class="arch-chip local trained">P6 · mDeBERTa</li><li class="arch-chip local trained">P2 · mDeBERTa</li><li class="arch-chip local">mDeBERTa NLI</li></ul>
+                <div class="arch-fns"><span class="arch-fns-h" data-i18n="html.ag.code">Code</span><button type="button" class="arch-fn" data-src="pipeline.py:analyze">analyze()</button><button type="button" class="arch-fn" data-src="signals.py:hhem">hhem()</button><button type="button" class="arch-fn" data-src="signals.py:p3">p3()</button><button type="button" class="arch-fn" data-src="signals.py:p4">p4()</button><button type="button" class="arch-fn" data-src="symbolic.py:check_sample">check_sample()</button><button type="button" class="arch-fn" data-src="fusion.py:EnsembleModel">EnsembleModel</button><button type="button" class="arch-fn" data-src="signals.py:detector">detector()</button><button type="button" class="arch-fn" data-src="errortype.py:kinds">kinds()</button><button type="button" class="arch-fn" data-src="shortanswer.py:risk">risk()</button><button type="button" class="arch-fn" data-src="pipeline.py:analyze_persian">analyze_persian()</button></div>
               </article>
             </li>
             <li>
@@ -451,8 +455,8 @@
                   <h2 class="arch-title" data-i18n="html.arch.s6.t"></h2>
                 </div>
                 <p class="arch-text" data-i18n="html.arch.s6.d"></p>
-                <ul class="arch-chips"><li class="arch-chip score">RAGTruth AUROC 0.856</li><li class="arch-chip score">HaluEval QA 0.933</li></ul>
-                <div class="arch-fns"><span class="arch-fns-h" data-i18n="html.ag.code">Code</span><button type="button" class="arch-fn" data-src="report.py:build_report">build_report()</button><button type="button" class="arch-fn" data-src="rag/free.py:stances">stances()</button><button type="button" class="arch-fn" data-src="heal.py:heal">heal()</button></div>
+                <ul class="arch-chips"><li class="arch-chip score">RAGTruth AUROC 0.856</li><li class="arch-chip score">HaluEval QA 0.933</li><li class="arch-chip score">RAGTruth dev 0.906 · P3 + P4</li></ul>
+                <div class="arch-fns"><span class="arch-fns-h" data-i18n="html.ag.code">Code</span><button type="button" class="arch-fn" data-src="report.py:build_report">build_report()</button><button type="button" class="arch-fn" data-src="errortype.py:label">label()</button><button type="button" class="arch-fn" data-src="rag/free.py:stances">stances()</button><button type="button" class="arch-fn" data-src="heal.py:heal">heal()</button></div>
               </article>
             </li>
           </ol>
@@ -669,23 +673,23 @@
       </main>
     </div>
   </div>
-  <script src="/js/i18n.js?v=89"></script>
-  <script src="/js/ui.js?v=89"></script>
-  <script src="/js/activity.js?v=89"></script>
-  <script src="/js/intro.js?v=89"></script>
-  <script src="/js/pages.js?v=89"></script>
-  <script src="/js/arch-data.js?v=89"></script>
-  <script src="/js/arch-src.js?v=89"></script>
-  <script src="/js/arch-graph.js?v=89"></script>
-  <script src="/js/contact.js?v=89"></script>
-  <script src="/js/claimmap.js?v=89"></script>
-  <script src="/js/report.js?v=89"></script>
-  <script src="/js/models.js?v=89"></script>
-  <script src="/js/deck.js?v=89"></script>
-  <script src="/js/check.js?v=89"></script>
-  <script src="/js/agent.js?v=89"></script>
-  <script src="/js/fool.js?v=89"></script>
-  <script src="/js/chat.js?v=89"></script>
-  <script src="/js/app.js?v=89"></script>
+  <script src="/js/i18n.js?v=90"></script>
+  <script src="/js/ui.js?v=90"></script>
+  <script src="/js/activity.js?v=90"></script>
+  <script src="/js/intro.js?v=90"></script>
+  <script src="/js/pages.js?v=90"></script>
+  <script src="/js/arch-data.js?v=90"></script>
+  <script src="/js/arch-src.js?v=90"></script>
+  <script src="/js/arch-graph.js?v=90"></script>
+  <script src="/js/contact.js?v=90"></script>
+  <script src="/js/claimmap.js?v=90"></script>
+  <script src="/js/report.js?v=90"></script>
+  <script src="/js/models.js?v=90"></script>
+  <script src="/js/deck.js?v=90"></script>
+  <script src="/js/check.js?v=90"></script>
+  <script src="/js/agent.js?v=90"></script>
+  <script src="/js/fool.js?v=90"></script>
+  <script src="/js/chat.js?v=90"></script>
+  <script src="/js/app.js?v=90"></script>
 </body>
 </html>
