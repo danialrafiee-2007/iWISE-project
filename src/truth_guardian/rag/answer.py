@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field
 from truth_guardian import multicheck
 from truth_guardian.dates import calendar
 from truth_guardian.heal import Healing
-from truth_guardian.language import detect
+from truth_guardian.language import detect, readable_with, same_language, write_in
 from truth_guardian.pipeline import make_sample
 from truth_guardian.rag.generators import Generator, OnText
 from truth_guardian.rag.library import LEARNED, MINE, PROJECT, Found, Hit, Library
@@ -54,12 +54,23 @@ SYSTEM = (
     f"with exactly {NO_ANSWER} and nothing else. Answer in the language of the question, in at most five sentences, each a "
     "whole sentence that names what it is about, never a bare word or number."
 )
-# Only where a script tells the language: function words alone took short French questions for Spanish (D-166).
-WRITE_IN = {"ar": "Arabic", "fa": "Persian", "ru": "Russian", "zh": "Chinese"}
+# The question's language named, any of the seven told surely (language.write_in, D-256); once only where a script told
+# it (Arabic, Persian, Russian, Chinese), as function words alone took short French questions for Spanish (D-166).
+WRITE_IN_NOTE = "The question is in {name}: write the whole answer in {name}."
 STANDALONE = (
     "Rewrite the person's last question so that it can be understood without the conversation, naming what it refers to. "
     "Keep its language. Reply with the question only."
 )
+# A rewritten question longer than twice the question and this much is an answer, not a question: asked in Persian after
+# an English answer, the local model answered instead of rewriting, and that answer was searched for (D-256).
+REWRITE_ROOM = 80
+_QUESTION_MARKS = ("?", "؟", "？")
+WRONG_LANGUAGE_NOTE = (
+    "the local model first answered in another language than the question's, following the conversation, so it was "
+    "asked again with the documents alone"
+)
+STILL_WRONG_NOTE = "the local model answered in another language than the question's, so its answer is not shown"
+READABLE_NOTE = "{n} passage(s) in a language the check does not read beside the answer's were left out of the check"
 NOT_IN_DOCUMENTS = {
     "en": "The documents do not say.", "fa": "این موضوع در اسناد نیامده است.", "ar": "لا تذكر الوثائق ذلك.", "es": "Los documentos no lo dicen.",
     "fr": "Les documents ne le disent pas.", "ru": "В документах об этом не сказано.", "zh": "文档中没有提到这一点。",
@@ -156,12 +167,38 @@ def _standalone(question: str, history: list[dict], generator: Generator) -> tup
     if not history:
         return question, 0.0
     said = "\n".join(f"{turn['role']}: {turn['content']}" for turn in _recent(history))
+    room = 2 * len(question) + REWRITE_ROOM
+    so_far: list[str] = []
+
+    def watch(text: str) -> None:
+        # Past the room it is an answer, not a question: stopped there, so the model spends no more time on it.
+        so_far.append(text)
+        if sum(map(len, so_far)) > room:
+            raise _TooLong
+
     try:
-        rewritten = generator.write(STANDALONE, [{"role": "user", "content": f"{said}\nuser: {question}"}])
+        rewritten = generator.write(STANDALONE, [{"role": "user", "content": f"{said}\nuser: {question}"}], watch)
+    except _TooLong:
+        return question, 0.0
     except ValueError:
         return question, 0.0
     first = rewritten.text.strip().splitlines()[0].strip() if rewritten.text.strip() else ""
-    return first or question, rewritten.cost_usd
+    return (first if first and _rewrites(question, first) else question), rewritten.cost_usd
+
+
+class _TooLong(Exception):
+    """The rewriting went past what a question can be."""
+
+
+def _rewrites(question: str, rewritten: str) -> bool:
+    """A rewriting of the question, not an answer to it: no longer than a question can be, asking where the question
+    asked, and in the question's language (D-256)."""
+    asks = any(mark in question for mark in _QUESTION_MARKS)
+    return (
+        len(rewritten) <= 2 * len(question) + REWRITE_ROOM
+        and (not asks or any(mark in rewritten for mark in _QUESTION_MARKS))
+        and same_language(question, rewritten)
+    )
 
 
 class _HoldBack:
@@ -297,12 +334,26 @@ def answer(
     pictures = _pictures(found, library) if found.enough else {}
     turns = _recent(history, HISTORY_TURNS_WITH_PICTURES if pictures else HISTORY_TURNS)
     messages = [*turns, {"role": "user", "content": _prompt(question, hits, list(pictures))}]
-    system = f"{SYSTEM} The question is in {WRITE_IN[code]}: write the whole answer in {WRITE_IN[code]}." if code in WRITE_IN and detect(question).code == code else SYSTEM
+    name = write_in(question)
+    system = f"{SYSTEM} {WRITE_IN_NOTE.format(name=name)}" if name else SYSTEM
     written = generator.write(system, messages, _HoldBack(tell), images=list(pictures.values()))
+    again = []
+    nothing = lambda w: not w.text or NO_ANSWER in w.text or w.refused or _no_answer_in(w.text, question)
+    if not nothing(written) and not same_language(question, _MARK.sub("", written.text)):
+        # The answer is in the question's language, or not shown (D-256): the conversation in another language pulled the
+        # model into it (asked in Persian after an English answer, it wrote that English answer again), so it is asked
+        # once more with the documents alone, the language named at the question too.
+        spent += written.cost_usd
+        last = f"{_prompt(question, hits, list(pictures))}\n\n{WRITE_IN_NOTE.format(name=name)}" if name else _prompt(question, hits, list(pictures))
+        written = generator.write(system, [{"role": "user", "content": last}], _HoldBack(tell), images=list(pictures.values()))
+        again = [WRONG_LANGUAGE_NOTE]
     base = dict(searched_for=searched_for, generator=generator.name, similarity=found.similarity, cost_usd=round(spent + written.cost_usd, 4), looked_at=list(pictures))
-    if not written.text or NO_ANSWER in written.text or written.refused or _no_answer_in(written.text, question):
+    if nothing(written):
         return done(status="not_in_documents", text=fixed, **base)
+    if not same_language(question, _MARK.sub("", written.text)):
+        return done(status="not_in_documents", text=fixed, notes=[STILL_WRONG_NOTE], **base)
     text, citations, notes = _tidy_citations(written.text, hits)
+    notes = [*again, *notes]
     read = [hit for hit in hits if hit.role != "description"]
     if not read or any(c.role == "description" for c in citations):
         # The description is the model's own opinion and is not checked against; what the answer says the image reads is
@@ -336,7 +387,10 @@ KEPT_NOTE = (
 def _kept(question: str, library):
     from truth_guardian.rag import learned  # here, as rag/learned.py reads rag/memory.py, which reads the library
 
-    return learned.again(library, question)
+    kept = learned.again(library, question)
+    # A kept answer in another language than the question's is not given again (D-256): one learned before this change
+    # answered a Persian question in Pashto. The question then takes the usual way, and online its answer is in Persian.
+    return kept if kept is None or same_language(question, kept[1]) else None
 
 
 KEPT_SAME_NOTE = (
@@ -427,7 +481,19 @@ def check_written(
     except NotChecked as refused:
         if refused.reason != "language":
             return dict(status="unchecked", text=text, citations=citations, notes=[*notes, str(refused)])
-        return dict(status="light", text=text, citations=citations or _closest(None, hits, text), light=light_check(text, read), notes=notes)
+        light = lambda: dict(status="light", text=text, citations=citations or _closest(None, hits, text), light=light_check(text, read), notes=notes)
+        # Passages in a language the check does not read beside the answer's are left out of it, and the answer is
+        # checked in full against the rest (D-256): one Persian passage among English ones gave an English answer only
+        # the light check, which found three of its four sentences close to passages about other things.
+        readable = [hit for hit, ok in zip(read, readable_with(refused.route.answer, [detect(hit.text).code for hit in read])) if ok]
+        if not readable or len(readable) == len(read):
+            return light()
+        try:
+            sample = make_sample(text, [hit.text for hit in readable], sample.question, sample_id=sample.id, origins=[hit.document for hit in readable])
+            report = engine.analyze(sample, cancelled=cancelled)
+        except NotChecked:
+            return light()
+        notes = [*notes, READABLE_NOTE.format(n=len(read) - len(readable))]
     cited = citations or _closest(report, hits, text)
     if report.verdict == "grounded" or not may_heal:
         return dict(status="checked", text=text, citations=cited, report=report, notes=notes)

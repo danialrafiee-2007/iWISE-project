@@ -47,9 +47,9 @@ from types import SimpleNamespace
 
 from typing import NamedTuple
 
-from truth_guardian.language import detect
+from truth_guardian.language import detect, same_language, write_in
 from truth_guardian.pipeline import make_sample
-from truth_guardian.rag.answer import Answer, Citation, light_check
+from truth_guardian.rag.answer import WRITE_IN_NOTE, Answer, Citation, light_check
 from truth_guardian.rag import selfname
 from truth_guardian.rag.generators import NotAvailable
 from truth_guardian.rag.memory import CONVERSATION, sources_from
@@ -350,7 +350,10 @@ def generate(question: str, service: Service, fetch=_request, timeout: float = T
     other failure."""
     spec = PROVIDERS[service.name]
     headers = {"Authorization": f"Bearer {service.key}"} if service.key else {}
-    system = f"{SYSTEM} {introduce(service)}" + (f"\n\n{earlier}" if earlier else "")
+    # The question's language named, any of the seven told surely (D-256): the conversation in another language pulls an
+    # answer into it.
+    name = write_in(question)
+    system = f"{SYSTEM} {introduce(service)}" + (f" {WRITE_IN_NOTE.format(name=name)}" if name else "") + (f"\n\n{earlier}" if earlier else "")
     messages = [{"role": "system", "content": system}, *(history or []), {"role": "user", "content": question}]
     payload = {"model": service.model, "messages": messages, "temperature": 0.7}
     if service.name == "groq" and "gpt-oss" in service.model:
@@ -905,6 +908,17 @@ def answer_free(
     generator = f"{GENERATOR}:{name}/{model}"
     _proceed(cancelled)
     text, urls = split_reply(reply)
+    if text and history and not same_language(question, text):
+        # An answer in another language than the question's is asked for once more without the latest turns, which pulled
+        # it into theirs (D-256); kept only when that one is in the question's language.
+        stage("online", provider=name, model=model)
+        try:
+            again = generate(question, service, fetch, TIMEOUT, None, earlier)
+        except (Busy, BadKey, OSError, ValueError):
+            again = ""
+        if again and same_language(question, split_reply(again)[0]):
+            reply = again
+            text, urls = split_reply(reply)
     if not text:
         return done(status="unchecked", text="", generator=generator, notes=["the free model wrote no answer"])
     if no_answer(text):  # the Guardian looks again on this computer (rag/recall.py, D-252)
