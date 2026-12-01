@@ -24,10 +24,10 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from truth_guardian.guardian import AgentGuardian, Policy
-from truth_guardian.language import detect
+from truth_guardian.language import detect, write_in
 from truth_guardian.multicheck import _DIGITS
 from truth_guardian.pipeline import make_sample
-from truth_guardian.rag.answer import NO_ANSWER, NOT_IN_DOCUMENTS, OPINION_NOTE, WRITE_IN, Answer, _tidy_citations, _where, answer, check_written
+from truth_guardian.rag.answer import NO_ANSWER, NOT_IN_DOCUMENTS, OPINION_NOTE, Answer, _tidy_citations, _where, answer, check_written
 from truth_guardian.rag.generators import Generator
 from truth_guardian.rag.library import LEARNED, MINE, PROJECT, Hit, Library
 from truth_guardian.schema import AgentStep
@@ -187,7 +187,9 @@ def run_agent(
     spent, corrections, idle, last_thought, seen_calls, refused = 0.0, 0, 0, "", set(), set()
     code =(detect(task).code or language or "en").replace("_", "-").split("-")[0].lower()
     fixed = NOT_IN_DOCUMENTS.get(code, NOT_IN_DOCUMENTS["en"])
-    system = f"{SYSTEM} The task is in {WRITE_IN[code]}: write the final answer in {WRITE_IN[code]}." if code in WRITE_IN and detect(task).code == code else SYSTEM
+    # Any of the seven languages told surely is named, as in the chat (language.write_in, D-256).
+    name = write_in(task)
+    system = f"{SYSTEM} The task is in {name}: write the final answer in {name}." if name else SYSTEM
 
     def done(**fields) -> AgentRun:
         return AgentRun(question=task, searched_for=task, generator=generator.name, cost_usd=round(spent, 4), seconds=round(time.perf_counter() - started, 2), steps=views, corrections=corrections, **fields)

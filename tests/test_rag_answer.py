@@ -139,8 +139,9 @@ def test_a_flagged_answer_nothing_can_heal_is_shown_with_its_verdict(shelf):
 
 
 def test_a_language_no_check_reads_gets_the_light_check_and_says_so(shelf):
+    shelf.add("frank-fa.txt", "آنه فرانک در فوریه‌ی 1945 در برگن-بلزن از تیفوس درگذشت.".encode())
     persian = "آنه فرانک در سال 1945 درگذشت [1]."
-    found = answer(QUESTION, shelf, Checker(refuses=not_checked("language")), Script(persian))
+    found = answer("آنه فرانک در چه سالی در برگن-بلزن درگذشت؟", shelf, Checker(refuses=not_checked("language")), Script(persian))
     assert found.status == "light" and found.report is None and found.text == persian
     assert [c.status for c in found.light] == ["close"] or found.light[0].reasons
 
@@ -185,15 +186,97 @@ def test_the_prompt_ends_with_the_question_since_a_last_instruction_cost_the_cit
     assert "After each fact, cite its document" in writer.asked[0][0]
 
 
-def test_the_model_is_told_the_language_only_where_the_script_tells_it(shelf):
+def test_the_model_is_told_the_language_wherever_the_question_tells_it_surely(shelf):
+    """Any of the seven languages (D-256): by its script, or a Latin one with enough words, as short French questions
+    were once taken for Spanish (D-166)."""
     persian = "این موزه در چه سالی افتتاح شد و چند کتاب دارد و کجا قرار دارد؟"
-    writer = Script(RIGHT)
+    writer = Script("این موزه در سال ۱۹۶۰ افتتاح شد [1].")
     answer(persian, shelf, Checker(), writer)
     assert writer.asked[0][0].endswith("write the whole answer in Persian.") and writer.asked[0][1][-1]["content"].endswith(f"Question: {persian}")
-    for question in (QUESTION, "¿Qué comprueba este documento sobre Anne Frank y el año de su muerte?", "1945"):
+    spanish = "¿Qué comprueba este documento sobre Anne Frank y el año de su muerte?"
+    for question, reply, name in ((QUESTION, RIGHT, "English"), (spanish, "Anne Frank murió en febrero de 1945 según el documento [1].", "Spanish")):
+        writer = Script(reply)
+        answer(question, shelf, Checker(), writer)
+        assert writer.asked[0][0].endswith(f"write the whole answer in {name}.")
+    for question in ("Où est-elle morte ?", "1945"):
         writer = Script(RIGHT)
         answer(question, shelf, Checker(), writer)
         assert "write the whole answer" not in writer.asked[0][0]
+
+
+def test_an_answer_in_another_language_is_asked_again_with_the_documents_alone(shelf):
+    """The owner's trial (D-256): asked in Persian after an English answer, the local model wrote that English answer
+    again. It is asked once more without the conversation, the language named at the question too."""
+    shelf.add("frank-fa.txt", "آنه فرانک در فوریه‌ی 1945 در برگن-بلزن از تیفوس درگذشت.".encode())
+    question = "آنه فرانک در چه سالی در برگن-بلزن درگذشت؟"
+    persian = "آنه فرانک در فوریه‌ی ۱۹۴۵ درگذشت [1]."
+    history = [{"role": "user", "content": QUESTION}, {"role": "assistant", "content": RIGHT}]
+    writer = Script(question, RIGHT, persian)
+    found = answer(question, shelf, Checker(), writer, history=history)
+    assert found.status == "checked" and found.text == persian and found.notes[0].startswith("the local model first answered in another language")
+    system, messages = writer.asked[2]
+    assert messages == [{"role": "user", "content": messages[0]["content"]}] and messages[0]["content"].endswith("write the whole answer in Persian.")
+    assert found.cost_usd == 0.75  # the rewriting, the first answer and the second
+
+
+def test_an_answer_still_in_another_language_is_not_shown(shelf):
+    shelf.add("frank-fa.txt", "آنه فرانک در فوریه‌ی 1945 در برگن-بلزن از تیفوس درگذشت.".encode())
+    guardian = Checker()
+    found = answer("آنه فرانک در چه سالی در برگن-بلزن درگذشت؟", shelf, guardian, Script(RIGHT, RIGHT))
+    assert found.status == "not_in_documents" and found.text == NOT_IN_DOCUMENTS["fa"] and guardian.samples == []
+    assert found.notes == ["the local model answered in another language than the question's, so its answer is not shown"]
+
+
+@pytest.mark.parametrize("rewritten", [
+    # An answer, not a question: too long, or no question where one was asked, or in another language.
+    "Anne Frank died of typhus at Bergen-Belsen in February 1945, a few weeks before the camp was liberated by British "
+    "troops; her sister Margot died there days before her, and her father Otto survived the war and published her diary.",
+    "Anne Frank died in February 1945.",
+    "آنه فرانک کی درگذشت؟",
+])
+def test_a_rewriting_that_is_no_question_of_the_same_language_is_not_searched_for(shelf, rewritten):
+    history = [{"role": "user", "content": "Who was Anne Frank?"}, {"role": "assistant", "content": "A diarist [1]."}]
+    found = answer("And when did she die?", shelf, Checker(), Script(rewritten, RIGHT), history=history)
+    assert found.searched_for == "And when did she die?"
+
+
+def test_a_rewriting_that_runs_long_is_stopped_where_it_can_no_longer_be_a_question(shelf):
+    """The owner's trial: the rewriting was an answer, 19.5 s of the local model, and it was searched for (D-256)."""
+    history = [{"role": "user", "content": "Who was Anne Frank?"}, {"role": "assistant", "content": "A diarist [1]."}]
+    heard = []
+
+    class Long(Script):
+        def write(self, system, messages, on_text=None, images=(), schema=None) -> Written:
+            if len(self.asked) == 0 and on_text:
+                self.asked.append((system, messages))
+                for _ in range(100):
+                    heard.append("word ")
+                    on_text("word ")
+                raise AssertionError("not stopped")
+            return super().write(system, messages, on_text, images, schema)
+
+    found = answer("And when did she die?", shelf, Checker(), Long(RIGHT), history=history)
+    assert found.searched_for == "And when did she die?"
+    assert len("".join(heard)) <= 2 * len("And when did she die?") + 80 + 5
+
+
+def test_passages_in_a_language_the_check_cannot_read_beside_the_answer_are_left_out_of_it(shelf):
+    """One Persian passage among English ones gave an English answer only the light check (D-256): the answer is
+    checked in full against the English ones."""
+    shelf.add("frank-fa.txt", "Anne Frank آنه فرانک در فوریه‌ی 1945 در برگن-بلزن از تیفوس درگذشت و دفترچه‌ی خاطراتش ماند.".encode())
+
+    class Mixed(Checker):
+        def analyze(self, sample, cancelled=None):
+            self.samples.append(sample)
+            if any("آنه" in d.text for d in sample.documents):
+                raise NotChecked(NS(answer="en", check=None), "language")
+            return self.first
+
+    guardian = Mixed()
+    found = answer(QUESTION, shelf, guardian, Script(RIGHT))
+    assert len(guardian.samples) == 2 and not any("آنه" in d.text for d in guardian.samples[1].documents)
+    assert found.status == "checked" and found.report.verdict == "grounded"
+    assert found.notes[-1] == "1 passage(s) in a language the check does not read beside the answer's were left out of the check"
 
 
 @pytest.mark.parametrize(

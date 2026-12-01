@@ -194,6 +194,17 @@
   const FOUND_BY = (c) => (c.found_by ? `<span class="rp-small">${esc(tr(`html.free.by.${c.found_by}`))}</span>` : "");
   const isFree = (a) => String(a.generator || "").startsWith("free-online");
   const freeModel = (a) => String(a.generator || "").split(":").slice(1).join(":");
+  // Who answered, in the report's language (D-256): the project's local model and what it learned by name, a free model
+  // by its own name.
+  const BY = { local: "html.full.by.local", learned: "html.full.by.learned" };
+  const byName = (g) => (BY[g] ? tr(BY[g]) : g);
+  // The light check's heading says why it is light: a Persian answer with no Persian source, an answer in a language the
+  // full check reads over sources in one it does not read beside it (D-256), or a language no check reads.
+  const CHECKED = ["en", "ar", "zh", "fr", "ru", "es"];
+  const lightTitle = (a) => {
+    const said = window.TG?.language?.(a.text);
+    return said === "fa" ? "html.full.lightFa" : CHECKED.includes(said) ? "html.full.lightOther" : "html.full.light";
+  };
 
   // The sources: for an online answer each carries what the check found it says (supports, contradicts, unrelated,
   // could not be opened) and who brought it (the model or the Guardian); the documents' passages as before.
@@ -227,6 +238,11 @@
     // The very same question answered online before: its kept answer given again, checked once more (D-254).
     [/^answered offline: this very question was answered online before by (\S+) and found grounded/, (m) => tr("html.learn.n.again", { m: m[1] })],
     [/^answered offline: this very question was answered online on (\S+) by (\S+) and checked then by the same models/, (m) => tr("html.learn.n.same", { d: m[1], m: m[2] })],
+    // The answer in the question's language (D-256), and the documents' notes that came in English.
+    [/^the local model first answered in another language than the question's/, () => tr("html.lang.n.again")],
+    [/^the local model answered in another language than the question's/, () => tr("html.lang.n.still")],
+    [/^(\d+) passage\(s\) in a language the check does not read beside the answer's/, (m) => tr("html.lang.n.readable", { n: count(m[1]) })],
+    [/^the model cited a document it was not given/, () => tr("html.full.n.cited")],
   ];
   function noteText(note) {
     for (const [pattern, say] of NOTES) {
@@ -427,13 +443,13 @@
     fullBody.innerHTML = `${head}
       ${tagsHTML(a)}
       ${verdictLine(a)}
-      ${a.generator ? `<p class="mono rp-small">${esc(tr("html.full.meta", { g: a.generator, s: Number(a.seconds || 0).toFixed(1) }))}</p>` : ""}
+      ${a.generator ? `<p class="mono rp-small">${esc(tr("html.full.meta", { g: byName(a.generator), s: Number(a.seconds || 0).toFixed(1) }))}</p>` : ""}
       ${trailHTML(a)}
       ${identityHTML(a)}
       ${seenHTML(a)}
       ${secondHTML(a)}
       <div id="chat-full-report"></div>
-      ${a.light?.length ? `<div class="rp-card"><h4>${esc(tr(window.TG?.language?.(a.text) === "fa" ? "html.full.lightFa" : "html.full.light"))}</h4>${lightHTML(a)}</div>` : ""}
+      ${a.light?.length ? `<div class="rp-card"><h4>${esc(tr(lightTitle(a)))}</h4>${lightHTML(a)}</div>` : ""}
       ${a.citations.length ? `<div class="rp-card full-sources">${sourcesHTML(a, true)}</div>` : ""}
       ${(a.notes || []).length ? `<div class="rp-card"><h4>${esc(tr("html.full.notes"))}</h4>${a.notes.map(noteHTML).join("")}</div>` : ""}`;
     const body = fullBody.querySelector("#chat-full-report");

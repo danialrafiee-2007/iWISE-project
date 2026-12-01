@@ -51,14 +51,18 @@ MORE_WORDS = {
     "ukr": "і в не на що з як це та до у за від але так він вона був для або хто де коли який яка які скільки чому його їх "
            "було також після",
     "bul": "и в не на да е се за от че с са по като това той тя беше със кой къде кога какво колко защо ще",
+    # Pashto's own words, none of them Persian's (D-256).
+    "pus": "د په کې ده دی چې یې لپاره سره دا دې پر وي شوي ته",
 }
 ORDINAL = re.compile(r"\d+[-‑–]\w+")  # "99-й", "19-го": a number's ending, not a word of its own
 WORDS = {code: set(f"{FUNCTION_WORDS.get(code, '')} {MORE_WORDS.get(code, '')}".split()) for code in {*FUNCTION_WORDS, *MORE_WORDS}}
 # Letters one language of a shared script writes and its neighbours here do not. Typed Persian uses its own forms of
 # yeh and kaf (ی ک), typed Arabic the Arabic ones (ي ك) and the closed taa (ة), which Persian keeps only in loanwords.
-OWN = {**OWN_LETTERS, "fas": OWN_LETTERS["fas"] + "یک", "ara": "يكة", "rus": "ыэё", "ukr": "іїєґ",
+# Pashto writes letters Persian, Arabic and Urdu never do: a Pashto answer to a Persian question, learned online on the
+# owner's computer, was told as no language at all (D-256).
+OWN = {**OWN_LETTERS, "fas": OWN_LETTERS["fas"] + "یک", "ara": "يكة", "pus": "ټډړږښځڅڼۍې", "rus": "ыэё", "ukr": "іїєґ",
        "spa": "ñ¿¡", "por": "ãõ", "fra": "œ", "deu": "ß", "tur": "ğış"}
-SHARED = {**SHARED_SCRIPTS, "Arabic": ["ara", "fas", "urd"], "Cyrillic": ["rus", "ukr", "bul"]}
+SHARED = {**SHARED_SCRIPTS, "Arabic": ["ara", "fas", "urd", "pus"], "Cyrillic": ["rus", "ukr", "bul"]}
 
 Check = Literal["english", "multilingual", "persian"]
 
@@ -137,6 +141,45 @@ def _sure(text: str) -> str | None:
     if found.script in SHARED and len(WORD.findall(text)) < SURE_WORDS:
         return None
     return found.code
+
+
+# The seven languages of the site, by name, for a model told which one to write in (D-256).
+NAMES = {"en": "English", "ar": "Arabic", "zh": "Chinese", "fr": "French", "ru": "Russian", "es": "Spanish", "fa": "Persian"}
+
+
+def told(text: str) -> str | None:
+    """A question's language when it is sure: its script alone, or Arabic and Cyrillic told by their letters and words,
+    Latin only with SURE_WORDS words, since function words alone took short French questions for Spanish (D-166)."""
+    found = detect(text)
+    if found.script == "Latin" and len(WORD.findall(text)) < SURE_WORDS:
+        return None
+    return found.code
+
+
+def write_in(question: str) -> str | None:
+    """The name of the language to tell a model to answer in: the question's, when it is sure and one of the site's (D-256)."""
+    return NAMES.get(told(question) or "")
+
+
+def same_language(question: str, answer: str) -> bool:
+    """False only when the answer is surely in another language than the question (D-256): written in another script
+    (with MIN_WORDS words, so a bare name or number is no language), or both told surely and differently. Asked in
+    Persian after an English answer, the local model wrote that English answer again."""
+    asked, said = detect(question), detect(answer)
+    if asked.script and said.script and asked.script != said.script and len(WORD.findall(answer)) >= MIN_WORDS:
+        return False
+    question_is, answer_is = told(question), told(answer)
+    return question_is is None or answer_is is None or question_is == answer_is
+
+
+def readable_with(answer: str | None, sources: list[str | None]) -> list[bool]:
+    """Which sources a check reads together with an answer in this language, as route() decides (D-256): English and
+    the multilingual languages with each other, Persian with Persian alone; a source too short to tell goes with any."""
+    if answer in CHECKED:
+        return [code is None or code in CHECKED for code in sources]
+    if answer == PERSIAN:
+        return [code is None or code == PERSIAN for code in sources]
+    return [False for _ in sources]
 
 
 def route(answer: str, sources: list[str], question: str | None = None, hint: str | None = None) -> Route:

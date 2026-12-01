@@ -23,6 +23,7 @@ import re
 import time
 from pathlib import Path
 
+from truth_guardian.language import same_language
 from truth_guardian.rag.library import LEARNED
 from truth_guardian.rag.memory import CONVERSATION
 from truth_guardian.text import split_sentences
@@ -79,6 +80,10 @@ def record_of(answer) -> dict | None:
     if getattr(answer, "identity", None) is not None and answer.identity.claims:
         return None
     if "contradicts" in [c.stance for c in answer.citations]:
+        return None
+    # An answer in another language than the question's is not kept to be given again (D-256): asked in Persian whether
+    # the Earth is flat, the online model answered in Pashto, and that answer was learned on the owner's computer.
+    if not same_language(answer.question, answer.text):
         return None
     # What the person said earlier in the conversation is theirs, not a public source: an answer resting on it ("your name
     # is Majid") is not learned, to be given to anyone who asks later (D-252).
