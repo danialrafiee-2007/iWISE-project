@@ -1,7 +1,21 @@
-// The opening's way in: the first click, scroll (wheel), touch or key opens the site. Only one of them counts; the
-// opening stops listening at once, so the same gesture never reaches the site underneath.
-// As in the reference: the shield flies to the top left, a pale disc lights under it, and the site opens from that
-// spot as a growing circle. The timings match intro.css and style.css.
+// The opening (D-239). Circuit traces start on all four edges of the screen and grow toward the middle on a grid
+// whose step is the gap between traces: each goes straight on or turns 45 degrees, whichever leads best toward the
+// guard, never onto a cell another trace holds, across another's diagonal, or through the name and the hint, so no two
+// traces cross. A spark of lightning, green or now and then red, rides each growing head. The long traces all reach the
+// middle at the same moment (JOIN) and sink under it, as into a dark hole there; the others end on the way in a pad,
+// a dot or a ring. From JOIN the lightning weaves the guard as a basket is woven: on every outline two strands of
+// lightning run in opposite directions, each swinging from one side of the line to the other, so they cross again and
+// again (round the ring's outer and inner edges, round each of the eight tabs, down both sides of the shield plate and
+// round the logo); short bolts are drawn across the plate from side to side, top to bottom, as the weft, and others
+// leap between the parts; each part takes shape as its strands close round it (a canvas over the guard, .intro-forge;
+// the parts' timings are in intro.css). Afterwards current keeps crawling along the traces as lightning
+// on a wire: a white-hot head with a long trail of crackling arcs that stray a little from the wire and change every
+// frame, now and then a short fork; a pad flashes as its spark arrives, and a trace under the guard carries its spark
+// into it. The sparks are painted on a canvas (.intro-circuits-lit), only those running at that moment.
+//
+// The way in: the first click, scroll (wheel), touch or key opens the site. Only one of them counts; the opening stops
+// listening at once, so the same gesture never reaches the site underneath. The logo leaves the middle of the guard for
+// the rail's shield at the top left, a pale disc lights under it, and the site opens from that spot as a growing circle.
 
 (() => {
   const intro = document.getElementById("intro");
@@ -12,10 +26,563 @@
 
   const KEYS = new Set(["Enter", " ", "Spacebar", "ArrowDown", "PageDown", "Escape"]);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const DOCK = 44; // without the rail: the centre of the spot the shield flies to, from the top left
+  const DOCK = 44; // without the rail: the centre of the spot the logo flies to, from the top left
   const DOCK_SIZE = 34; // and its height there
-  const OPENED = 1900; // the shield's flight (0.7 s), then the circle from 0.65 s for 1.1 s, in ms
+  const OPENED = 1900; // the logo's flight (0.7 s), then the circle from 0.65 s for 1.1 s, in ms
+  const GROW_SPEED = 520; // px per second a trace grows, its spark at its head
+  const JOIN = 2300; // ms: the long traces reach the guard together, and the lightning starts building it (intro.css)
+  const DIRS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]]; // the eight ways, 45 degrees apart
+  const CURRENT_SPEED = 300; // px per second a spark crawls along its trace, slowly enough to follow by eye
+  const TAIL = 170; // px of crackling trail behind a spark's head
+  const FLASH = 420; // ms a pad shines after its spark arrives
+  const SAMPLE = 5; // px between the points of a crackling arc
+  const CRACKLE = 2.6; // px the arc strays from the wire at most, near the head
+  // Lightning in the logo's green, and now and then in red: each spark takes one at random.
+  const PALETTES = {
+    green: { glow: "125, 255, 190", core: "236, 255, 245", arc: "160, 255, 210", head: "246, 255, 250" },
+    red: { glow: "255, 84, 98", core: "255, 236, 236", arc: "255, 150, 158", head: "255, 246, 246" },
+  };
+  const RED = 0.35; // the share of red sparks
+  const palette = () => (Math.random() < RED ? PALETTES.red : PALETTES.green);
+  // One clock for the lightning and the CSS animations: the time since the opening's animations began, read from the
+  // name's light (it starts with no delay and never ends), so a slow first frame cannot put the bolts out of step with
+  // the parts they build; null until the animations have begun.
+  const clock = () => {
+    const a = intro.querySelector(".intro-name-glow")?.getAnimations()[0];
+    return a && a.currentTime !== null ? Number(a.currentTime) : null;
+  };
   let gone = false;
+  let board = []; // the traces of this screen, for the current: points, lengths along them, pad
+  let frame = 0;
+
+  // A small seeded generator, so the board looks the same on every start at the same size.
+  function seeded(seed) {
+    let s = seed >>> 0;
+    return () => {
+      s = (s + 0x6d2b79f5) >>> 0;
+      let t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function shuffle(list, random) {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  }
+
+  // The traces of this screen. centre: the guard's middle; sink: how near it a trace goes under the guard; keepOut:
+  // the boxes no trace may enter (the name, the hint).
+  function layout(random, width, height, step, centre, sink, keepOut) {
+    const cols = Math.floor(width / step) + 2;
+    const rows = Math.floor(height / step) + 2;
+    const ox = (width - (cols - 1) * step) / 2;
+    const oy = (height - (rows - 1) * step) / 2;
+    const used = new Set();
+    const crossed = new Set();
+    const key = (c, r) => c * 8192 + r;
+    const xy = (c, r) => [ox + c * step, oy + r * step];
+    const blocked = (c, r) => {
+      const [x, y] = xy(c, r);
+      return keepOut.some(([l, t, rr, b]) => x > l && x < rr && y > t && y < b);
+    };
+    const starts = [];
+    for (let c = 0; c < cols; c++) starts.push([c, 0, 2], [c, rows - 1, 6]);
+    for (let r = 1; r < rows - 1; r++) starts.push([0, r, 0], [cols - 1, r, 4]);
+    const traces = [];
+    for (const [c0, r0, d0] of shuffle(starts, random)) {
+      if (random() > 0.8 || used.has(key(c0, r0)) || blocked(c0, r0)) continue;
+      let c = c0;
+      let r = r0;
+      let dir = d0;
+      let straight = 3;
+      let sunk = false;
+      const cells = [[c, r]];
+      used.add(key(c, r));
+      const [sx, sy] = xy(c, r);
+      const reach = Math.hypot(centre[0] - sx, centre[1] - sy) / step;
+      const limit = random() < 0.6 ? Infinity : Math.max(4, Math.round(reach * (0.2 + 0.65 * random())));
+      while (cells.length < limit) {
+        const [x, y] = xy(c, r);
+        const dist = Math.hypot(centre[0] - x, centre[1] - y) || 1;
+        const tx = (centre[0] - x) / dist;
+        const ty = (centre[1] - y) / dist;
+        let best = null;
+        let bestScore = -Infinity;
+        for (const turn of [0, -1, 1]) {
+          const d = (dir + turn + 8) % 8;
+          const [dc, dr] = DIRS[d];
+          const nc = c + dc;
+          const nr = r + dr;
+          if (nc < 0 || nr < 0 || nc >= cols || nr >= rows || used.has(key(nc, nr)) || blocked(nc, nr)) continue;
+          if (dc && dr && crossed.has(key(Math.min(c, nc), Math.min(r, nr)))) continue;
+          const toward = (dc * tx + dr * ty) / (dc && dr ? Math.SQRT2 : 1);
+          if (toward < 0.35) continue;
+          // toward the guard, a little chance, long straight runs as on a board, no zigzag
+          const score = toward + random() * 0.3 + (turn === 0 ? 0.12 : straight < 2 ? -0.35 : 0);
+          if (score > bestScore) {
+            bestScore = score;
+            best = [d, nc, nr, dc && dr];
+          }
+        }
+        if (!best) break;
+        const [d, nc, nr, diagonal] = best;
+        if (diagonal) crossed.add(key(Math.min(c, nc), Math.min(r, nr)));
+        straight = d === dir ? straight + 1 : 0;
+        dir = d;
+        c = nc;
+        r = nr;
+        used.add(key(c, r));
+        cells.push([c, r]);
+        const [px, py] = xy(c, r);
+        if (Math.hypot(centre[0] - px, centre[1] - py) < sink) {
+          sunk = true;
+          break;
+        }
+      }
+      if (cells.length < 3) continue;
+      // Corners only: a point where the direction changes, and the two ends; the first starts just off the screen.
+      const points = cells.filter((cell, i) => {
+        if (i === 0 || i === cells.length - 1) return true;
+        const before = [cell[0] - cells[i - 1][0], cell[1] - cells[i - 1][1]];
+        const after = [cells[i + 1][0] - cell[0], cells[i + 1][1] - cell[1]];
+        return before[0] !== after[0] || before[1] !== after[1];
+      }).map(([cc, rr]) => xy(cc, rr));
+      const [dc0, dr0] = DIRS[d0];
+      points[0] = [points[0][0] - dc0 * 8, points[0][1] - dr0 * 8];
+      traces.push({ points, sunk });
+    }
+    return traces;
+  }
+
+  function drawCircuits(settled) {
+    const svg = intro.querySelector(".intro-circuits");
+    const guard = intro.querySelector(".intro-guard");
+    const brand = intro.querySelector(".intro-brand");
+    if (!svg || !guard || !brand) return;
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    const g = guard.getBoundingClientRect();
+    const b = brand.getBoundingClientRect();
+    const hint = intro.querySelector(".intro-hint")?.getBoundingClientRect();
+    const centre = [g.left + g.width / 2, g.top + g.height / 2];
+    const sink = g.width * 0.34; // well inside the ring (its radius is 0.42 of the guard's width)
+    const keepOut = [[b.left - 14, b.top - 8, b.right + 14, b.bottom + 10]];
+    if (hint && hint.width) keepOut.push([hint.left - 10, hint.top - 8, hint.right + 10, hint.bottom + 8]);
+    const step = width < 560 ? 11 : 13; // the gap between traces: a dense board
+    const random = seeded(20261201 + Math.round(width / 50) * 7 + Math.round(height / 50));
+    const traces = [];
+    const pads = [];
+    const now = settled ? clock() ?? 0 : 0; // on the opening's clock (above)
+    board = [];
+    for (const t of layout(random, width, height, step, centre, sink, keepOut)) {
+      const along = [0];
+      for (let i = 1; i < t.points.length; i++) {
+        along.push(along[i - 1] + Math.hypot(t.points[i][0] - t.points[i - 1][0], t.points[i][1] - t.points[i - 1][1]));
+      }
+      const px = along[along.length - 1];
+      const d = t.points.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
+      // The long traces end together at JOIN; the others somewhat before it.
+      let grow = Math.min(JOIN, (px / GROW_SPEED) * 1000);
+      const delay = t.sunk ? JOIN - grow : random() * Math.max(0, JOIN * 0.85 - grow);
+      traces.push(`<path class="trace" pathLength="1" style="--t:${(grow / 1000).toFixed(2)}s;--d:${(delay / 1000).toFixed(2)}s" d="${d}"/>`);
+      const [ex, ey] = t.points[t.points.length - 1];
+      if (!t.sunk) {
+        const kind = random() < 0.58 ? "dot" : "ring";
+        pads.push(`<circle class="pad ${kind}" r="${kind === "dot" ? 2.9 : 3.3}" cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" style="--d:${((delay + grow) / 1000 - 0.04).toFixed(2)}s"/>`);
+      }
+      if (settled) grow = 0;
+      const growStart = settled ? -Infinity : delay;
+      board.push({
+        points: t.points, along, px, pad: t.sunk ? null : [ex, ey], rest: random, pal: palette(),
+        growStart, grow, run: Math.max(240, (px / CURRENT_SPEED) * 1000),
+        next: (settled ? now + 300 : delay + grow + 900) + random() * 3000,
+      });
+    }
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    svg.classList.toggle("settled", Boolean(settled));
+    svg.innerHTML = traces.join("") + pads.join("");
+    if (reduced) {
+      board = [];
+      return;
+    }
+    startCurrent(width, height);
+    if (!settled) forge();
+  }
+
+  // The point at distance s along a trace.
+  function pointAt(t, s) {
+    const { points, along } = t;
+    let i = 1;
+    while (i < along.length - 1 && along[i] < s) i++;
+    const span = along[i] - along[i - 1] || 1;
+    const k = Math.min(1, Math.max(0, (s - along[i - 1]) / span));
+    return [points[i - 1][0] + (points[i][0] - points[i - 1][0]) * k, points[i - 1][1] + (points[i][1] - points[i - 1][1]) * k];
+  }
+
+  // The stretch of a trace from distance a to b, corners included.
+  function stretch(ctx, t, a, b) {
+    const [x0, y0] = pointAt(t, a);
+    ctx.moveTo(x0, y0);
+    for (let i = 1; i < t.along.length - 1; i++) {
+      if (t.along[i] > a && t.along[i] < b) ctx.lineTo(t.points[i][0], t.points[i][1]);
+    }
+    const [x1, y1] = pointAt(t, b);
+    ctx.lineTo(x1, y1);
+  }
+
+  // Points every SAMPLE px from a to b, each with the wire's normal there and how near the head it is (0 to 1).
+  function samples(t, a, b) {
+    const out = [];
+    const n = Math.max(2, Math.ceil((b - a) / SAMPLE));
+    for (let i = 0; i <= n; i++) {
+      const s = a + ((b - a) * i) / n;
+      const [x, y] = pointAt(t, s);
+      const [x0, y0] = pointAt(t, Math.max(0, s - 1.5));
+      const [x1, y1] = pointAt(t, Math.min(t.px, s + 1.5));
+      const len = Math.hypot(x1 - x0, y1 - y0) || 1;
+      out.push([x, y, -(y1 - y0) / len, (x1 - x0) / len, i / n]);
+    }
+    return out;
+  }
+
+  // A crackling arc along the wire: it strays a little to either side, more near the head, and changes every frame,
+  // as electricity crawling on the surface of a wire.
+  function arc(ctx, pts, stray) {
+    ctx.beginPath();
+    pts.forEach(([x, y, nx, ny, near], i) => {
+      const off = i === 0 || i === pts.length - 1 ? 0 : (Math.random() * 2 - 1) * stray * (0.25 + 0.75 * near);
+      if (i) ctx.lineTo(x + nx * off, y + ny * off);
+      else ctx.moveTo(x + nx * off, y + ny * off);
+    });
+  }
+
+  // A short branch of lightning jumping off the wire near the head.
+  function fork(ctx, pts, light, pal) {
+    const from = pts[Math.floor(pts.length * (0.6 + Math.random() * 0.35))];
+    if (!from) return;
+    const [x, y, nx, ny] = from;
+    const side = Math.random() < 0.5 ? -1 : 1;
+    let px = x;
+    let py = y;
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    for (let k = 0; k < 3; k++) {
+      const reach = 4 + Math.random() * 5;
+      px += nx * side * reach + (Math.random() * 2 - 1) * 3;
+      py += ny * side * reach + (Math.random() * 2 - 1) * 3;
+      ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = `rgba(${pal.glow}, ${(0.6 * light).toFixed(3)})`;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  // One spark at distance front along a trace: the wire lit behind it over trail px, two crackling arcs on the wire's
+  // surface, now and then a fork, and the white-hot head while it is still on the trace.
+  function spark(ctx, t, front, trail, light, pal) {
+    if (front - trail < t.px) {
+      const head = Math.min(front, t.px);
+      const tail = Math.max(0, front - trail);
+      const [hx, hy] = pointAt(t, head);
+      const [tx, ty] = pointAt(t, tail);
+      const fading = (alpha, rgb) => {
+        const grad = ctx.createLinearGradient(tx, ty, hx, hy);
+        grad.addColorStop(0, `rgba(${rgb}, 0)`);
+        grad.addColorStop(0.65, `rgba(${rgb}, ${(alpha * 0.45 * light).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(${rgb}, ${(alpha * light).toFixed(3)})`);
+        return grad;
+      };
+      // the wire itself lit where the current passes: a wide soft bloom and a narrower glow, fading toward the back
+      ctx.beginPath();
+      stretch(ctx, t, tail, head);
+      ctx.strokeStyle = fading(0.16, pal.glow);
+      ctx.lineWidth = 9;
+      ctx.stroke();
+      ctx.strokeStyle = fading(0.42, pal.glow);
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      // two crackling arcs on the wire's surface, redrawn every frame
+      const pts = samples(t, tail, head);
+      arc(ctx, pts, CRACKLE);
+      ctx.strokeStyle = fading(0.9, pal.core);
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+      arc(ctx, pts, CRACKLE * 0.7);
+      ctx.strokeStyle = fading(0.6, pal.arc);
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+      if (Math.random() < 0.3) fork(ctx, pts, light, pal);
+      if (front < t.px) {
+        // the head: a white-hot point in a flickering halo
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(${pal.glow}, ${(0.34 * light).toFixed(3)})`;
+        ctx.arc(hx, hy, 6 + Math.random() * 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(${pal.head}, ${light.toFixed(3)})`;
+        ctx.arc(hx, hy, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  function startCurrent(width, height) {
+    const canvas = intro.querySelector(".intro-circuits-lit");
+    if (!canvas || !canvas.getContext) return;
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    cancelAnimationFrame(frame);
+    const paint = () => {
+      if (gone) return;
+      const now = clock();
+      if (now === null) {
+        frame = requestAnimationFrame(paint);
+        return;
+      }
+      ctx.clearRect(0, 0, width, height);
+      for (const t of board) {
+        const growing = now - t.growStart;
+        if (growing >= 0 && growing <= t.grow + FLASH) {
+          const light = 0.75 + Math.random() * 0.25;
+          if (growing <= t.grow) spark(ctx, t, (t.px * growing) / t.grow, TAIL * 0.55, light, t.pal);
+          else if (t.pad) flashPad(ctx, t.pad, 1 - (growing - t.grow) / FLASH, light, t.pal);
+          continue;
+        }
+        const since = now - t.next;
+        if (since < 0) continue;
+        if (since > t.run + FLASH) {
+          t.next = now + 900 + t.rest() * 3200; // rest before the next spark, in a colour of its own
+          t.pal = palette();
+          continue;
+        }
+        const front = (since / t.run) * (t.px + TAIL);
+        const light = 0.72 + Math.random() * 0.28; // the whole spark flickers
+        spark(ctx, t, front, TAIL, light, t.pal);
+        if (t.pad && since >= t.run * (t.px / (t.px + TAIL))) {
+          flashPad(ctx, t.pad, Math.max(0, 1 - (since - t.run * (t.px / (t.px + TAIL))) / FLASH), light, t.pal);
+        }
+      }
+      frame = requestAnimationFrame(paint);
+    };
+    frame = requestAnimationFrame(paint);
+  }
+
+  // A pad as its spark arrives: it flashes, throws a few sparks, then dims (k from 1 to 0).
+  function flashPad(ctx, pad, k, light, pal) {
+    const [px, py] = pad;
+    ctx.beginPath();
+    ctx.fillStyle = `rgba(${pal.glow}, ${(0.5 * k * light).toFixed(3)})`;
+    ctx.arc(px, py, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.fillStyle = `rgba(${pal.head}, ${(0.95 * k).toFixed(3)})`;
+    ctx.arc(px, py, 3.3, 0, Math.PI * 2);
+    ctx.fill();
+    if (k > 0.55) {
+      ctx.beginPath();
+      for (let r = 0; r < 4; r++) {
+        const angle = Math.random() * Math.PI * 2;
+        const reach = 6 + Math.random() * 6;
+        ctx.moveTo(px + Math.cos(angle) * 4, py + Math.sin(angle) * 4);
+        ctx.lineTo(px + Math.cos(angle) * reach, py + Math.sin(angle) * reach);
+      }
+      ctx.strokeStyle = `rgba(${pal.core}, ${(0.8 * k).toFixed(3)})`;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+
+  // ---- The guard built by lightning (JOIN onward), on a canvas over the guard, in the guard's own drawing (viewBox 240) ----
+
+  const RING = Array.from({ length: 49 }, (_, i) => {
+    const a = -Math.PI / 2 + (i / 48) * Math.PI * 2;
+    return [120 + 101 * Math.cos(a), 120 + 101 * Math.sin(a)];
+  });
+  const TAB = [[95, 18], [100, 13], [140, 13], [145, 18], [145, 30], [140, 35], [100, 35], [95, 30], [95, 18]];
+  const PLATE = [[120, 40], [182, 55], [188, 58], [190, 65], [190, 114], [187, 140], [178, 163], [163, 183], [143, 201],
+    [120, 213], [97, 201], [77, 183], [62, 163], [53, 140], [50, 114], [50, 65], [52, 58], [58, 55], [120, 40]];
+  // the logo's outline (its own drawing, viewBox "3 1.5 19 21.5"), placed as .intro-logo-box: 40% of the guard, centred
+  const LOGO = [[12, 3], [19, 6], [19, 11], [18.2, 14.3], [16, 17.6], [12, 21], [8, 17.6], [5.8, 14.3], [5, 11], [5, 6], [12, 3]]
+    .map(([x, y]) => [((x - 3) / 19) * 96 + 72, ((y - 1.5) / 21.5) * 108.6 + 65.7]);
+  const turned = ([x, y], degrees) => {
+    const a = (degrees * Math.PI) / 180;
+    return [120 + (x - 120) * Math.cos(a) - (y - 120) * Math.sin(a), 120 + (x - 120) * Math.sin(a) + (y - 120) * Math.cos(a)];
+  };
+  const outline = (points) => {
+    const along = [0];
+    for (let i = 1; i < points.length; i++) along.push(along[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
+    return { points, along, px: along[along.length - 1] };
+  };
+  // A strand woven along an outline: it swings amp units to either side of the line, a full swing every wave units;
+  // two strands in opposite phase cross at every half swing, as the strands of a basket.
+  function strand(points, amp, wave, phase) {
+    const base = outline(points);
+    const n = Math.max(2, Math.ceil(base.px / 4));
+    const out = [];
+    for (let i = 0; i <= n; i++) {
+      const at = (base.px * i) / n;
+      const [x, y] = pointAt(base, at);
+      const [x0, y0] = pointAt(base, Math.max(0, at - 1));
+      const [x1, y1] = pointAt(base, Math.min(base.px, at + 1));
+      const len = Math.hypot(x1 - x0, y1 - y0) || 1;
+      const off = amp * Math.sin((2 * Math.PI * at) / wave + phase) * Math.min(1, i / 3, (n - i) / 3); // the ends on the line
+      out.push([x - ((y1 - y0) / len) * off, y + ((x1 - x0) / len) * off]);
+    }
+    return out;
+  }
+  const circle = (r) => Array.from({ length: 97 }, (_, i) => {
+    const a = -Math.PI / 2 + (i / 48) * Math.PI * 2; // two turns, so a half turn can start anywhere
+    return [120 + r * Math.cos(a), 120 + r * Math.sin(a)];
+  });
+  const scaled = (points, k, [cx, cy]) => points.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k]);
+
+  // when each part's strands run (ms from the start), matching intro.css: ring 2.3, tabs 2.8, plate 3.2, logo 3.75
+  function bolts() {
+    const list = [];
+    const add = (points, start, dur) => list.push({ ...outline(points), start, dur, pal: palette() });
+    const pair = (points, amp, wave, start, dur) => {
+      add(strand(points, amp, wave, 0), start, dur); // one way...
+      add(strand(points, amp, wave, Math.PI).reverse(), start + 60, dur); // ...and the other, crossing it
+    };
+    const outer = circle(101);
+    const inner = circle(80);
+    for (let q = 0; q < 4; q++) {
+      pair(outer.slice(q * 12, q * 12 + 25), 7, 26, JOIN, 720); // round the ring from four sides, half a turn each
+      if (q % 2 === 0) pair(inner.slice(q * 12, q * 12 + 25), 5, 22, JOIN + 260, 640); // and round its inner edge
+    }
+    for (let i = 0; i < 8; i++) {
+      const tab = TAB.map((p) => turned(p, i * 45));
+      add(tab, JOIN + 500 + i * 75, 340); // round each tab, both ways
+      add([...tab].reverse(), JOIN + 530 + i * 75, 340);
+    }
+    const right = PLATE.slice(0, 10);
+    const left = PLATE.slice(9).reverse();
+    pair(right, 5, 30, JOIN + 900, 620); // down both sides of the plate, woven, meeting at the point
+    pair(left, 5, 30, JOIN + 900, 620);
+    add(scaled(right, 0.87, [120, 125]), JOIN + 1000, 560); // and down the face's lit line
+    add(scaled(left, 0.87, [120, 125]), JOIN + 1000, 560);
+    pair(LOGO.slice(0, 6), 2.6, 14, JOIN + 1450, 520); // round the logo, woven
+    pair(LOGO.slice(5).reverse(), 2.6, 14, JOIN + 1450, 520);
+    return list;
+  }
+  // The weft: bolts drawn across the plate from side to side, top to bottom, while its strands come down.
+  function wefts() {
+    const list = [];
+    for (let k = 0; k < 10; k++) {
+      const y = 62 + k * 14;
+      const side = (points) => {
+        const o = outline(points);
+        let best = points[0];
+        for (let i = 0; i <= 40; i++) {
+          const p = pointAt(o, (o.px * i) / 40);
+          if (Math.abs(p[1] - y) < Math.abs(best[1] - y)) best = p;
+        }
+        return best;
+      };
+      const ends = [side(PLATE.slice(9)), side(PLATE.slice(0, 10))];
+      list.push({ ends: k % 2 ? ends.reverse() : ends, start: JOIN + 950 + k * 55, dur: 240, pal: palette() });
+    }
+    return list;
+  }
+  // a short bolt leaping between two points, jagged, a new shape every frame
+  function leap(ctx, [x0, y0], [x1, y1], pal, alpha) {
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    const steps = 6;
+    for (let k = 1; k < steps; k++) {
+      ctx.lineTo(x0 + ((x1 - x0) * k) / steps + (Math.random() * 2 - 1) * 7, y0 + ((y1 - y0) * k) / steps + (Math.random() * 2 - 1) * 7);
+    }
+    ctx.lineTo(x1, y1);
+    ctx.strokeStyle = `rgba(${pal.glow}, ${(alpha * 0.45).toFixed(3)})`;
+    ctx.lineWidth = 3.2;
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(${pal.core}, ${alpha.toFixed(3)})`;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+  }
+  const onPart = (part) => part.points[Math.floor(Math.random() * part.points.length)];
+
+  function forge() {
+    const canvas = intro.querySelector(".intro-forge");
+    const guard = intro.querySelector(".intro-guard");
+    if (!canvas || !canvas.getContext || !guard) return;
+    const size = guard.offsetWidth;
+    const margin = size * 0.15; // the canvas reaches past the guard on every side (intro.css: inset -15%)
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round((size + 2 * margin) * ratio);
+    canvas.height = canvas.width;
+    const ctx = canvas.getContext("2d");
+    const scale = size / 240;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    const list = bolts();
+    const weft = wefts();
+    const parts = [outline(RING), outline(PLATE), outline(LOGO)];
+    const end = JOIN + 2300;
+    const paint = () => {
+      const now = clock();
+      if (now === null && !gone) {
+        requestAnimationFrame(paint);
+        return;
+      }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (gone || now > end) return; // done: the guard stands on its own
+      ctx.setTransform(ratio * scale, 0, 0, ratio * scale, ratio * margin, ratio * margin);
+      for (const b of list) {
+        const p = (now - b.start) / b.dur;
+        if (p < 0 || p > 1.6) continue;
+        const light = 0.75 + Math.random() * 0.25;
+        // the stretch the bolt has crossed stays lit a moment, welded, then fades as the part takes its place
+        const welded = Math.min(1, p) * b.px;
+        const fade = p <= 1 ? 1 : 1 - (p - 1) / 0.6; // the woven strands linger a moment
+        ctx.beginPath();
+        stretch(ctx, b, 0, welded);
+        ctx.strokeStyle = `rgba(${b.pal.glow}, ${(0.5 * fade * light).toFixed(3)})`;
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+        if (p <= 1) spark(ctx, b, welded, 60, light, b.pal);
+      }
+      // the weft across the plate, each thread drawn from one side to the other
+      for (const w of weft) {
+        const p = (now - w.start) / w.dur;
+        if (p < 0 || p > 1) continue;
+        const [[x0, y0], [x1, y1]] = w.ends;
+        const reach = Math.min(1, p * 1.6);
+        leap(ctx, [x0, y0], [x0 + (x1 - x0) * reach, y0 + (y1 - y0) * reach], w.pal, 0.85 * (1 - Math.max(0, p - 0.6) / 0.4));
+      }
+      // while the guard takes shape, short bolts leap between its parts, tangling them together
+      if (now > JOIN && now < JOIN + 1900) {
+        for (let n = 0; n < 4; n++) {
+          if (Math.random() < 0.55) {
+            const from = parts[Math.floor(Math.random() * 2)];
+            const to = parts[1 + Math.floor(Math.random() * 2)];
+            leap(ctx, onPart(from), onPart(to), palette(), 0.55 + Math.random() * 0.4);
+          }
+        }
+      }
+      requestAnimationFrame(paint);
+    };
+    requestAnimationFrame(paint);
+  }
+
+  drawCircuits(false);
+  let resizing = 0;
+  window.addEventListener("resize", () => {
+    if (gone) return;
+    clearTimeout(resizing);
+    resizing = setTimeout(() => drawCircuits(true), 150);
+  });
 
   function enter(event) {
     if (gone) return;
@@ -24,8 +591,9 @@
     gone = true;
     stop();
 
-    // Where the shield stands now, and where and how small it lands: on the rail's own shield, so when the opening
-    // fades the rail's shield is already there in its place. Without the rail, the top left corner.
+    // Where the logo stands now, and where and how small it lands: on the rail's own shield, so when the opening
+    // fades the rail's shield is already there in its place. Without the rail, the top left corner. Its size is taken
+    // without the growing (offsetHeight), since leaving shows it at full size at once.
     const box = logo.getBoundingClientRect();
     const target = document.querySelector(".rail-logo svg");
     const spot = target ? target.getBoundingClientRect() : null;
@@ -36,13 +604,16 @@
     root.style.setProperty("--dock-y", `${dockY}px`);
     logo.style.setProperty("--fly-x", `${dockX - (box.left + box.width / 2)}px`);
     logo.style.setProperty("--fly-y", `${dockY - (box.top + box.height / 2)}px`);
-    logo.style.setProperty("--fly-s", `${size / box.height}`);
+    logo.style.setProperty("--fly-s", `${size / (logo.offsetHeight || box.height)}`);
 
     body.classList.add("entering");
     document.dispatchEvent(new Event("tg:entering")); // the page's layers come in behind the circle (pages.js)
     const finish = () => {
       body.classList.remove("intro-on", "entering");
       body.classList.add("entered");
+      cancelAnimationFrame(frame); // nothing keeps running behind the site
+      board = [];
+      intro.querySelector(".intro-circuits")?.replaceChildren();
     };
     if (reduced) finish();
     else setTimeout(finish, OPENED);

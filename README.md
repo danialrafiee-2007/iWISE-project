@@ -128,7 +128,11 @@ uv run --offline python -m truth_guardian.web
 ```
 
 The site is plain HTML5, CSS3 and JavaScript in `src/truth_guardian/web/static_html`: no framework, no build step, no
-CDN or online font, nothing that needs Node. It is one page whose parts change softly, with a rail on the left: **Home**
+CDN or online font, nothing that needs Node. It opens on a board coming to life (D-239): circuit traces in the logo's
+green grow from all four edges toward the middle with a spark of lightning, green or red, at each head and sink into
+a dark hole there; then lightning weaves a round metal guard as a basket is woven, two strands crossing on every
+outline of its ring, its eight lit tabs, its shield plate and the logo until each closes, the name rises beneath, and
+current keeps crawling along the traces; a click sends the logo to the top of the page and the site opens there. It is one page whose parts change softly, with a rail on the left: **Home**
 (a chat that answers from the person's files and the project's documents and checks every answer before it is shown,
 with three lamps for the local models, the free online models and the Guardian), **Model performance** (check an
 answer, reliability with the calibration diagram, check an agent, fool the Guardian), **Architecture** (the engine's
