@@ -315,6 +315,9 @@
     full.addEventListener("click", (e) => { if (e.target === full) closeFull(); });
     full.addEventListener("cancel", (e) => { e.preventDefault(); closeFull(); });
   }
+  // The button opens the report of the last question asked, always (D-250): while its answer is still being checked it
+  // says so, and when no answer came (the free service did not answer) it says that, with the service's own words;
+  // never an earlier question's report.
   function drawFull() {
     if (!fullBody || !last) return;
     // In the question's language, or the page's when it could not be told (then it follows the page's changes).
@@ -323,10 +326,19 @@
     inLang(code, () => drawFullIn(code));
   }
   function drawFullIn(code) {
-    const a = last.answer;
-    fullBody.innerHTML = `
+    const head = `
       <h2 class="section-title report-dialog-title" id="chat-full-title">${esc(tr("html.full.title"))}</h2>
-      <p class="section-note"><strong>${esc(tr("html.full.question"))}${code === "zh" ? "：" : ":"}</strong> <span dir="auto">${esc(last.question)}</span></p>
+      <p class="section-note"><strong>${esc(tr("html.full.question"))}${code === "zh" ? "：" : ":"}</strong> <span dir="auto">${esc(last.question)}</span></p>`;
+    if (!last.answer) {
+      fullBody.innerHTML = `${head}
+        <div class="rp-card">${last.error
+          ? `<h4>${esc(tr("html.full.failed"))}</h4><p class="msg-off" dir="auto">${esc(last.error)}</p>
+             ${last.detail ? `<p class="rp-small">${esc(tr("html.full.detail"))}</p><p class="rp-small mono" lang="en" dir="ltr">${esc(last.detail)}</p>` : ""}`
+          : `<p class="thinking" dir="auto">${esc(tr("html.full.pending"))}</p>`}</div>`;
+      return;
+    }
+    const a = { citations: [], notes: [], ...last.answer };
+    fullBody.innerHTML = `${head}
       ${isFree(a) ? `<p class="online-tag">${esc(tr("html.free.tag", { m: freeModel(a) }))}</p>` : ""}
       <p class="mono rp-small">${esc(tr("html.full.meta", { g: a.generator || "", s: Number(a.seconds || 0).toFixed(1) }))}</p>
       ${seenHTML(a)}
@@ -337,12 +349,13 @@
       ${(a.notes || []).length ? `<div class="rp-card"><h4>${esc(tr("html.full.notes"))}</h4>${a.notes.map(noteHTML).join("")}</div>` : ""}`;
     const body = fullBody.querySelector("#chat-full-report");
     if (a.report && window.TGReport) window.TGReport.render(body, a, { lang: code });
-    else body.innerHTML = `<p class="msg-text" dir="auto">${esc(a.text)}</p>`;
+    else if (a.text) body.innerHTML = `<p class="msg-text" dir="auto">${esc(a.text)}</p>`;
+    else body.remove(); // no answer written: the notes say why
   }
-  function remember(question, a, code) {
-    if (!a.text || a.status === "not_in_documents") return;
-    last = { question, answer: a, lang: code };
-    checkBtn.disabled = false;
+  // last: { question, lang } while its answer is checked, then with its answer, or with the error that came instead.
+  function remember(entry) {
+    last = entry;
+    if (checkBtn) checkBtn.disabled = false;
     if (full?.open) drawFull();
   }
   checkBtn?.addEventListener("click", () => {
@@ -377,6 +390,7 @@
     const box = bubble("assistant");
     if (code) box.lang = code;
     box.innerHTML = `<p class="thinking" dir="auto">${esc(ans("html.chat.thinking"))}</p>`;
+    remember({ question, lang: code }); // the button now opens this question's report, not the one before
     try {
       let written = "";
       const result = await stream("/api/ask", { question, history: history.slice(-8), language: lang() }, (event) => {
@@ -421,15 +435,19 @@
       // An online answer the Guardian verified is kept in the backend, to be answered offline next time (D-222); the page
       // no longer lists what was kept (D-238), only the activity log says so.
       if (kept) window.TGLog?.log("chat", "learned online", kept.question);
-      remember(question, a, told);
+      remember({ question, answer: a, lang: told });
       window.TGLog?.log("chat", "answer", [a.generator, a.status, a.report?.verdict, a.report ? `risk ${(+a.report.risk).toFixed(2)}` : ""].filter(Boolean).join(" · "));
       history.push({ role: "user", content: question.slice(0, 5000) }, { role: "assistant", content: String(a.text).slice(0, 5000) });
       fileList.innerHTML = "";
       fileList.hidden = true;
     } catch (err) {
-      // A free service that asks for a longer wait than the server waits says so in the question's language.
+      // A free service that is busy past the server's wait, or did not answer, says so in the question's language; the
+      // full report keeps the service's own words (D-250).
       const busy = /free service .* (is|still) busy/.test(err.message);
-      box.innerHTML = `<p class="msg-off" dir="auto">${esc(busy ? ans("html.free.busy") : ans("html.chat.error", { error: err.message }))}</p>`;
+      const down = /free service .* did not answer/.test(err.message);
+      const shown = busy ? ans("html.free.busy") : down ? ans("html.free.down") : ans("html.chat.error", { error: err.message });
+      box.innerHTML = `<p class="msg-off" dir="auto">${esc(shown)}</p>`;
+      remember({ question, lang: code, error: shown, detail: busy || down ? err.message : "" });
       window.TGLog?.log("chat", "failed", err.message, "error");
     } finally {
       busy = false;
