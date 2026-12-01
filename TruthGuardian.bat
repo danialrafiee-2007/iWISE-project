@@ -6,7 +6,7 @@ rem   TruthGuardian.bat check   show what is present and what is missing
 rem   TruthGuardian.bat test    run the test suite
 rem   TruthGuardian.bat smoke   end-to-end check of the web app against the real models
 rem   TruthGuardian.bat help    this help
-rem Options: --port N (default 8765), --no-browser
+rem Options: --port N (default 8765), --no-browser. The page opens full screen (F11 leaves it) and in English.
 rem
 rem Everything the app needs is kept inside this folder (uv, Python, the package cache and the language models in
 rem runtime\), so after one setup the whole folder can be copied to another Windows computer and run offline there.
@@ -93,7 +93,7 @@ set "CODE="
 for /f %%c in ('curl.exe -s -m 2 -o nul -w "%%{http_code}" http://127.0.0.1:%PORT%/api/health 2^>nul') do set "CODE=%%c"
 if "%CODE%"=="200" (
   echo   %OK%Already running%R% on http://127.0.0.1:%PORT%
-  if not defined BROWSER start "" "http://127.0.0.1:%PORT%"
+  if not defined BROWSER uv run --offline --quiet python -m truth_guardian.web --open --port %PORT%
   goto done
 )
 netstat -ano -p tcp | findstr /r /c:":%PORT% .*LISTENING" >nul
