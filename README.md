@@ -116,7 +116,8 @@ HF_HUB_OFFLINE=1 uv run --offline python scripts/export_onnx.py
 
 ## Web app
 
-`TruthGuardian.bat` starts it on http://127.0.0.1:8765 and opens the browser. Its window first lists every model the
+`TruthGuardian.bat` starts it on http://127.0.0.1:8765 and opens the page full screen, in English (D-238; F11 leaves
+full screen). Its window first lists every model the
 app runs (`TruthGuardian.bat check` prints the same list), then loads each one with its version and the seconds it took
 (D-236): the Guardian's models, the English, Persian and other-language checks, in about 40 seconds on the project's
 CPU, then the readers of sound and images. Together they reserve about 16 GB of memory (13.6 GB the app, 2.2 GB the
@@ -136,7 +137,8 @@ judges through the site and its brain, and the activity log (bottom corner) show
 live, with the project's history, downloadable as CSV or JSON. The first site, in React with bought visual layers, was
 removed for the final project (D-214); its strings live on in `src/truth_guardian/web/i18n`.
 
-The interface speaks English, Arabic, Chinese, French, Russian, Spanish and Persian (the globe in the rail); Persian and
+The interface speaks English, Arabic, Chinese, French, Russian, Spanish and Persian (the globe in the rail; every start
+opens in English, D-238); Persian and
 Arabic pages read right to left. English answers over English sources go to the English engine; Arabic, Chinese, French,
 Russian and Spanish (also across languages) go to a separate, experimental multilingual check (multilingual E5 and
 mDeBERTa NLI, D-137, D-138), which on its dev set ranks answers at 0.77 to 0.85 AUROC by language but sees fewer kinds of
@@ -214,9 +216,9 @@ it by itself, and its "Truth Guardian check" button shows the last answer's full
 supports it and none that contradicts it, is kept in the library's own collection, `learned`: the question, the answer
 and the supporting sources' own words. The next time the question, or one close to it, is asked, the library finds it
 there, so the local model answers offline from those words, and the Guardian checks that answer again before it is
-shown. Nothing is trained: the models stay as measured on the locked test sets, and only the library grows. The chat's
-"What it learned online" window lists what is kept, shows each in full, removes any of it and switches the keeping off
-(`GET /api/learned`, `POST /api/learned/settings`, `DELETE /api/learned/{id}`). A person's questions stay on their
+shown. Nothing is trained: the models stay as measured on the locked test sets, and only the library grows. The keeping
+runs in the background and the page no longer shows it (D-238); the API still lists what is kept, removes any of it and
+switches the keeping off (`GET /api/learned`, `POST /api/learned/settings`, `DELETE /api/learned/{id}`). A person's questions stay on their
 computer: the ready-made package carries only the project's own examples, `data/web/learned_seed.json`, which
 `scripts/build_learned_seed.py` made by asking the running app twelve questions of general knowledge online and writing
 the six answers the Guardian kept, unchanged.

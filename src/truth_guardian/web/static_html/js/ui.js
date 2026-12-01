@@ -13,24 +13,16 @@
     { code: "es", name: "Español", dir: "ltr" },
     { code: "fa", name: "Persian", dir: "rtl" },
   ];
-  const STORAGE = "tg-lang";
   const root = document.documentElement;
   const find = (code) => LANGUAGES.find((l) => l.code === String(code || "").toLowerCase().split("-")[0]);
 
-  // As the previous site: ?lang=, then the last choice on this browser, then the browser's own language, then English.
+  // Every start opens in English (D-238): only a link's ?lang= chooses another language; the globe changes it for this
+  // visit, and the choice is not kept for the next start.
   function detect() {
     try {
       const fromUrl = find(new URLSearchParams(location.search).get("lang"));
       if (fromUrl) return fromUrl.code;
     } catch { /* no URL */ }
-    try {
-      const saved = find(localStorage.getItem(STORAGE));
-      if (saved) return saved.code;
-    } catch { /* storage unavailable */ }
-    for (const code of navigator.languages || [navigator.language]) {
-      const match = find(code);
-      if (match) return match.code;
-    }
     return "en";
   }
 
@@ -77,7 +69,6 @@
     if (!find(code) || code === lang) return;
     lang = code;
     window.TGLog?.log("language", "changed", code);
-    try { localStorage.setItem(STORAGE, code); } catch { /* storage unavailable */ }
     apply();
   }
 
