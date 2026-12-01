@@ -431,9 +431,8 @@ def test_the_architecture_shows_the_models_the_team_trained():
     page = (HTML / "index.html").read_text(encoding="utf-8")
     arch = page[page.index('data-page="architecture"'):page.index('data-page="team" hidden')]
     assert 'data-graph="trained"' in arch and 'data-i18n="html.arch.trained"' in arch and "Whisper Small" not in arch
-    for chip in ("M1 · Whisper large-v3-turbo", "M2 · Qwen3-VL-2B", "P1 · ModernBERT", "P2 · mDeBERTa", "P3 · DeBERTa-v3",
-                 "P4 · ModernBERT 4096", "P6 · mDeBERTa", "P7 · ModernBERT"):
-        assert f'<li class="arch-chip local trained">{chip}' in arch, chip
+    # Since D-242 each trained model is a small gold card of its stage, tagged with its name.
+    assert set(re.findall(r'<span class="arch-tag">([A-Z]\d)</span>', arch)) == {"P1", "P2", "P3", "P4", "P6", "P7", "M1", "M2"}
     for src in ("signals.py:p3", "signals.py:p4", "errortype.py:kinds", "shortanswer.py:risk", "pipeline.py:analyze_persian"):
         assert f'class="arch-fn" data-src="{src}"' in arch, src
     strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
@@ -442,3 +441,32 @@ def test_the_architecture_shows_the_models_the_team_trained():
     assert '"html.ag.tab.trained": "مدل‌های آموزش‌دیده"' in strings
     shown = [line for line in strings.splitlines() if line.lstrip().startswith(('"html.ag.', '"html.arch.', '"html.tour.'))]
     assert not [line for line in shown if "Whisper Small" in line]
+
+
+def test_the_code_window_scrolls_alone_its_code_coloured_and_the_stages_are_small_cards():
+    """D-242: while the code window is open the wheel moves only the window, over its code too and over the dimmed page
+    around it, and the page behind stays locked until the X, Escape or a click outside closes it; the code is coloured
+    as code editors colour it (VS Code's Dark+), Python or JavaScript, its lines numbered; each of the six stages is a row
+    of small cards, one per model or part, each saying how it works in seven languages and opening its code."""
+    script = (HTML / "js" / "arch-graph.js").read_text(encoding="utf-8")
+    for part in ('dialog.addEventListener("wheel"', "{ passive: false }", "body.scrollTop += e.deltaY * unit", "function tokens(",
+                 "function colorize(", 'q("code").innerHTML = colorize(codeOf(n), langOf(n.src))', "if (e.target === dialog) closeCode();"):
+        assert part in script, part
+    css = (HTML / "css" / "style.css").read_text(encoding="utf-8")
+    assert "html:has(dialog[open]) { overflow: hidden;" in css and ".code-dialog .ag-code { overscroll-behavior: auto;" in css
+    for token, colour in (("kw", "#569cd6"), ("ctrl", "#c586c0"), ("str", "#ce9178"), ("com", "#6a9955"), ("num", "#b5cea8"),
+                          ("fn", "#dcdcaa"), ("cls", "#4ec9b0"), ("var", "#9cdcfe")):
+        assert re.search(rf"\.tok-{token}\b[^{{]*\{{ color: {colour};", css), token
+    assert ".code-line::before { counter-increment: line;" in css and ".arch-parts {" in css and ".arch-part {" in css
+    page = (HTML / "index.html").read_text(encoding="utf-8")
+    arch = page[page.index('data-page="architecture"'):page.index('data-page="team" hidden')]
+    assert arch.count('<ul class="arch-parts">') == 6 and arch.count('class="card arch-step"') == 6
+    parts = re.findall(r'<li class="arch-part (local|online|trained)">(.*?)</li>', arch, re.S)
+    assert len(parts) >= 25 and {kind for kind, _ in parts} == {"local", "online", "trained"}
+    strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
+    for _, body in parts:
+        keys = re.findall(r'data-i18n="([^"]+)"', body)
+        assert keys and 'class="arch-fn" data-src=' in body, body
+        for key in keys:
+            assert strings.count(f'"{key}"') == 7, key
+    assert strings.count('"html.ag.x_colors"') == 7 and '"html.arch.n.heal": "خوداصلاحی"' in strings

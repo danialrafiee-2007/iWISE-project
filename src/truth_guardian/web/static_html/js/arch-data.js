@@ -177,6 +177,7 @@ window.TG_ARCH = {
       { id: "x_data", type: "hub", title: "data", w: 0.7, in: ["js/arch-data.js", "js/arch-src.js"], out: ["nodes, links, code"] },
       { id: "x_links", type: "leaf", group: "x_data", title: "buildLinks()", w: 0.5, src: "js/arch-graph.js:buildLinks", in: ["nodes", "flow"], out: ["links"] },
       { id: "x_code", type: "leaf", group: "x_data", title: "codeOf()", w: 0.5, src: "js/arch-graph.js:codeOf", in: ["node"], out: ["real code"] },
+      { id: "x_colors", type: "leaf", group: "x_data", title: "colorize()", w: 0.45, src: "js/arch-graph.js:colorize", in: ["code", "language"], out: ["coloured, numbered lines"] },
       { id: "x_sim", type: "hub", title: "physics", w: 0.85, in: ["nodes", "links"], out: ["positions"] },
       { id: "x_tick", type: "leaf", group: "x_sim", title: "tick()", w: 0.85, src: "js/arch-graph.js:tick", in: ["positions"], out: ["new positions"] },
       { id: "x_rest", type: "leaf", group: "x_sim", title: "restLen()", w: 0.5, src: "js/arch-graph.js:restLen", in: ["two nodes"], out: ["length"] },
