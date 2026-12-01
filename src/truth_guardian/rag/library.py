@@ -152,6 +152,7 @@ def _default_encode(texts: list[str], kind: str) -> np.ndarray:
 class Library:
     def __init__(self, path: Path, encode: Encode | None = None, read: Read = read_file):
         self.encode, self.read = encode or _default_encode, read
+        self.folder = path.parent  # where what is kept beside the library goes too (rag/learned.py's answers, D-255)
         path.parent.mkdir(parents=True, exist_ok=True)
         self._db = sqlite3.connect(path, check_same_thread=False)
         self._db.execute("PRAGMA foreign_keys = ON")

@@ -279,6 +279,11 @@ def answer(
         emit({"type": "text", "text": text})
 
     stage("search")
+    # The very same question answered online before and kept (rag/learned.py, D-255): that answer with its own report
+    # while the same models run, else checked again against the sources kept with it; no rewriting and no model.
+    kept = _kept(question, library) if LEARNED in collections else None
+    if kept is not None:
+        return _answer_kept(question, kept, library, engine, stage, cancelled, done)
     searched_for, spent = _standalone(question, history, generator)
     found = library.search(searched_for, collections, PASSAGES, margin) if margin else library.search(searched_for, collections, PASSAGES)
     code = (detect(question).code or language or "en").replace("_", "-").split("-")[0].lower()
@@ -320,6 +325,59 @@ def answer(
     if heard:
         checked["second"] = _second("recording", heard[0][0], "\n".join(text for _, text in heard), checked["text"], question, engine, "", cancelled)
     return done(**checked, **base)
+
+
+KEPT_NOTE = (
+    "answered offline: this very question was answered online before by {g} and found grounded, so that answer is "
+    "shown again, checked once more against the sources kept with it"
+)
+
+
+def _kept(question: str, library):
+    from truth_guardian.rag import learned  # here, as rag/learned.py reads rag/memory.py, which reads the library
+
+    return learned.again(library, question)
+
+
+KEPT_SAME_NOTE = (
+    "answered offline: this very question was answered online on {d} by {g} and checked then by the same models of Truth "
+    "Guardian, so that answer and its report are shown as they were"
+)
+
+
+def _versions(engine) -> set[str]:
+    """The versions of the models the engine runs now (its info: the fusion model's, the other languages', Persian's)."""
+    try:
+        info = engine.info()
+    except AttributeError:
+        return set()
+    return {str(value) for key, value in info.items() if key.endswith("version") and value}
+
+
+def _answer_kept(question: str, kept, library, engine, stage, cancelled, done) -> Answer:
+    """The kept answer for this very question. Its whole answer and the Guardian's report, kept when it was learned, are
+    shown as they were while the models that made the report still run (D-255): the same answer against the same sources
+    gets the same report, at once. Otherwise the kept answer is checked again against the sources and the evidence kept
+    with it (learned.again); never healed, since a kept answer that no longer passes is better asked online again,
+    which the page does with an untrusted answer. Checked against those alone the Moon's distance came out hallucinated
+    (risk 0.56 to 0.94, every claim still supported), the whole answer's risk reading fewer and shorter sources."""
+    from truth_guardian.rag import learned
+
+    shown = learned.kept_answer(library, question, _versions(engine))
+    if shown is not None:
+        before = Answer.model_validate(shown["answer"])
+        citations = [c.model_copy(update={"collection": LEARNED}) for c in before.citations]
+        notes = [KEPT_SAME_NOTE.format(d=shown.get("date", ""), g=before.generator or "a free model"), *before.notes]
+        fields = before.model_dump(exclude={"question", "seconds", "searched_for", "generator", "citations", "notes", "trail"})
+        return done(**fields, searched_for=question, generator="learned", citations=citations, notes=notes,
+                    trail=[Step(place="documents", outcome="found", detail="learned")])
+    entry, text, model, sources = kept
+    hits = [Hit(-n, entry.id, entry.name, LEARNED, None, source, 1.0, 1.0) for n, source in enumerate(sources, 1)]
+    citations = [_citation(n, hit) for n, hit in enumerate(hits, 1)]
+    stage("check")
+    sample = make_sample(text, sources, question, sample_id="rag", origins=[entry.name] * len(sources))
+    checked = check_written(sample, citations, [KEPT_NOTE.format(g=model or "a free model")], hits, hits, engine, stage, cancelled, may_heal=False)
+    return done(**checked, searched_for=question, generator="learned", similarity=1.0)
 
 
 def _no_answer_in(text: str, question: str) -> bool:

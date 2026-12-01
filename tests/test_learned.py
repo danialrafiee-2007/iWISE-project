@@ -125,3 +125,93 @@ def test_the_api_keeps_a_verified_online_answer_lists_switches_and_forgets(clien
     assert client.delete(f"/api/learned/{kept}").json()["removed"] == kept
     assert client.get("/api/learned").json()["items"] == []
     assert client.delete("/api/learned/999").status_code == 404
+
+
+def test_the_very_same_question_gets_its_kept_answer_checked_again_with_no_model(shelf, tmp_path):
+    """D-255: asked a second time, the local model had rewritten the kept answer, the check found it hallucinated and the
+    question went online again (56 s for nothing). Now the kept answer is given, checked against its kept sources only."""
+    from truth_guardian.rag.answer import answer
+    from truth_guardian.rag.library import LEARNED
+
+    from test_rag_answer import Checker
+
+    learned.keep(shelf, learned.record_of(online()), tmp_path)
+    entry, text, model, sources = learned.again(shelf, "  " + QUESTION.upper().rstrip("?") + " ?")  # case, spaces and marks aside
+    assert text == TEXT and model == "free:groq/model" and sources and all("330 metres" in s for s in sources)
+    assert learned.again(shelf, "When was the Eiffel Tower painted?") is None
+
+    class NoModel:
+        name = "local"
+
+        def available(self):
+            return True
+
+        def write(self, *args, **kwargs):
+            raise AssertionError("the kept answer needs no model, nor the question rewritten")
+
+    checker = Checker()
+    found = answer(QUESTION, shelf, checker, NoModel(), history=[{"role": "user", "content": "Something asked before."}])
+    assert (found.status, found.text, found.generator) == ("checked", TEXT, "learned")
+    assert found.citations and all(c.collection == LEARNED for c in found.citations)
+    assert all(TEXT not in d.text for d in checker.samples[0].documents)  # checked against the sources, never against itself
+    assert found.notes[0].startswith("answered offline: this very question was answered online before by free:groq/model")
+
+
+def test_the_page_says_a_kept_answer_was_given_again_in_seven_languages():
+    html = ROOT / "src" / "truth_guardian" / "web" / "static_html" / "js"
+    assert 'tr("html.learn.n.again", { m: m[1] })' in (html / "chat.js").read_text(encoding="utf-8")
+    assert (html / "i18n.js").read_text(encoding="utf-8").count('"html.learn.n.again":') == 7
+
+
+def test_a_kept_answer_is_shown_with_its_own_report_while_the_same_models_run(shelf, tmp_path):
+    """D-255: against its kept sources alone the kept answer's whole risk rose (0.21 to 0.56) though every claim stayed
+    supported; the very same question now gets the answer and the report it was learned with, at once, and is checked
+    again only once the models are other ones."""
+    from truth_guardian.rag.answer import Answer, Citation, answer
+    from truth_guardian.rag.library import LEARNED
+    from truth_guardian.report import ClaimReport, Evidence, Report
+
+    claim = ClaimReport(start=0, end=10, text="completed in 1889", status="supported", risk=0.1, explanation="x", action="keep", evidence=Evidence(document_id="source1", text=SOURCE))
+    report = Report(id="free", verdict="grounded", risk=0.12, response_threshold=0.4, sentence_threshold=0.3, claims=[claim], model_version="fusion-1")
+    online_answer = Answer(status="checked", question=QUESTION, searched_for=QUESTION, text=TEXT, generator="free-online:groq/openai/gpt-oss-120b", report=report,
+                           citations=[Citation(n=1, document="Wikipedia (en): Eiffel Tower", collection="web", page=None, text=SOURCE, place="https://en.wikipedia.org/wiki/Eiffel_Tower", stance="supports", found_by="guardian")])
+    record = learned.record_of(online_answer)
+    assert record["evidence"] == [SOURCE] and record["kept"]["report"]["model_version"] == "fusion-1"
+    learned.keep(shelf, record, tmp_path)
+    assert "kept" not in record and len(list((tmp_path / learned.ANSWERS).glob("*.json"))) == 1
+
+    class Same:
+        def __init__(self, version):
+            self.version, self.samples = version, []
+
+        def info(self):
+            return {"state": "ready", "model_version": self.version}
+
+        def analyze(self, sample, cancelled=None):
+            self.samples.append(sample)
+            return report
+
+    class NoModel:
+        name = "local"
+
+        def available(self):
+            return True
+
+        def write(self, *a, **k):
+            raise AssertionError("no model")
+
+    same = Same("fusion-1")
+    found = answer(QUESTION.lower(), shelf, same, NoModel())
+    assert same.samples == [] and found.report.risk == 0.12 and found.text == TEXT and found.generator == "learned"
+    assert found.citations[0].collection == LEARNED and found.citations[0].stance == "supports"
+    assert found.notes[0].startswith("answered offline: this very question was answered online on ") and "by free-online:groq/openai/gpt-oss-120b" in found.notes[0]
+    assert [(s.place, s.outcome) for s in found.trail] == [("documents", "found")]
+    other = Same("fusion-2")  # other models: checked again, against the kept sources and evidence
+    found = answer(QUESTION, shelf, other, NoModel())
+    assert len(other.samples) == 1 and SOURCE in [d.text for d in other.samples[0].documents]
+    entry = shelf.documents(LEARNED)[0]
+    assert learned.forget(shelf, tmp_path, entry.id) and list((tmp_path / learned.ANSWERS).glob("*.json")) == []
+    html = ROOT / "src" / "truth_guardian" / "web" / "static_html" / "js"
+    assert (html / "i18n.js").read_text(encoding="utf-8").count('"html.learn.n.same":') == 7
+    assert 'tr("html.learn.n.same", { d: m[1], m: m[2] })' in (html / "chat.js").read_text(encoding="utf-8")
+    assert '"data/web/library/answers"' in (ROOT / "scripts" / "build_portable.py").read_text(encoding="utf-8")

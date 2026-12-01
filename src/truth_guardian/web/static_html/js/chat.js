@@ -224,6 +224,9 @@
     [/^the online model did not answer, so Truth Guardian looked again/, () => tr("html.mem.n.lookedOffline")],
     [/^no answer was found in the documents, in what Truth Guardian learned online/, () => tr("html.mem.n.nothing")],
     [/^the online model replied: ([\s\S]*)$/, (m) => tr("html.mem.n.replied", { t: m[1] })],
+    // The very same question answered online before: its kept answer given again, checked once more (D-254).
+    [/^answered offline: this very question was answered online before by (\S+) and found grounded/, (m) => tr("html.learn.n.again", { m: m[1] })],
+    [/^answered offline: this very question was answered online on (\S+) by (\S+) and checked then by the same models/, (m) => tr("html.learn.n.same", { d: m[1], m: m[2] })],
   ];
   function noteText(note) {
     for (const [pattern, say] of NOTES) {
