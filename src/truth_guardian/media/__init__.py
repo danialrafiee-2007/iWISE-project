@@ -5,9 +5,10 @@ the language and script it found and how sure it is, in one contract (contract.p
 evidence later. Nothing here reaches the network: the models sit in runtime/multimodal (TG_MEDIA_MODELS overrides the
 folder) and the one program they need, llama.cpp's server for the image model, in runtime/tools (TG_LLAMA_SERVER).
 
-  speech.py        Whisper Small (faster-whisper, CTranslate2 int8): speech to text with word times, per-segment language
+  speech.py        M1, Whisper large-v3-turbo trained by the team (faster-whisper, CTranslate2 int8): speech to text with
+                   word times, per-segment language
   ocr.py           Tesseract 5 (tesserocr) with tessdata_fast: text in images, script first, then likely languages
-  vision.py        Qwen3-VL-2B (GGUF) through llama-server: what an image shows, never proof on its own
+  vision.py        M2, Qwen3-VL-2B trained by the team (GGUF) through llama-server: what an image shows, never proof on its own
   multilingual.py  multilingual E5 (retrieval) and mDeBERTa NLI, not yet part of the fusion model
   status.py        what is installed, what has run, what has been evaluated, kept apart
 """

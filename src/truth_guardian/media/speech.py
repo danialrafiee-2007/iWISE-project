@@ -1,5 +1,6 @@
 """Speech to text with Whisper (faster-whisper on CTranslate2, int8 on the CPU), from local files only: M1, Whisper
-large-v3-turbo trained for Truth Guardian on FLEURS (models/m1, D-234), or Whisper Small when M1's files are not there.
+large-v3-turbo trained for Truth Guardian on FLEURS (models/m1, D-234). Whisper Small, the reader before it, was removed
+(D-237); without M1's files sound is not read.
 
 The language is not assumed: with no hint, Whisper detects it for the whole file and again for every segment long enough
 to judge (LANGUAGE_SECONDS), so a recording that switches language is reported as such. Silence is cut by the voice
@@ -13,15 +14,14 @@ import time
 from pathlib import Path
 from typing import BinaryIO
 
-from truth_guardian.media import ROOT, models_dir
+from truth_guardian.media import ROOT
 from truth_guardian.media.contract import LOW_LANGUAGE, LOW_TEXT, Place, Reading, Segment
 
-MODEL = "whisper-small-ct2"
 # M1 (D-234): Whisper large-v3-turbo with its decoder trained on FLEURS on a Kaggle GPU, converted to CTranslate2 int8
 # (training/m1-speech/m1_to_ct2.py). On this project's CPU (4 threads, the app's settings, 25 FLEURS test recordings in
 # each of seven languages) its word error rate is the lowest in every language: mean 0.092 against 0.221 for Whisper
 # Small and 0.145 for Whisper Small trained the same way; Persian 0.560 to 0.131, Arabic 0.317 to 0.164. It reads a
-# minute of speech in about 2.6 minutes (Whisper Small: 0.9). Used when its folder is complete; otherwise Whisper Small.
+# minute of speech in about 2.6 minutes (Whisper Small: 0.9). Whisper Small is no longer kept (D-237).
 TRAINED = ROOT / "models" / "m1" / "whisper-turbo-tg-ct2"
 
 
@@ -30,8 +30,7 @@ def trained() -> bool:
 
 
 def model_path() -> Path:
-    """M1 when present, otherwise Whisper Small from runtime/multimodal."""
-    return TRAINED if trained() else models_dir() / MODEL
+    return TRAINED
 SAMPLE_RATE = 16_000
 LANGUAGE_SECONDS = 2.0
 NO_SPEECH = 0.6
@@ -42,7 +41,7 @@ _lock = threading.Lock()
 
 
 def model():
-    """The Whisper model, loaded once (M1 about 0.8 GB, Whisper Small 0.25 GB); unload() frees it."""
+    """M1, loaded once (about 0.8 GB); unload() frees it."""
     global _model
     with _lock:
         if _model is None:
@@ -59,14 +58,13 @@ def unload() -> None:
 
 
 def files_present() -> bool:
-    return (model_path() / "model.bin").is_file()
+    return trained()
 
 
 def reader_name() -> str:
     import faster_whisper
 
-    name = "Whisper large-v3-turbo trained for Truth Guardian (M1)" if trained() else "Whisper Small"
-    return f"faster-whisper {faster_whisper.__version__}, {name} (CTranslate2 int8)"
+    return f"faster-whisper {faster_whisper.__version__}, Whisper large-v3-turbo trained for Truth Guardian (M1) (CTranslate2 int8)"
 
 
 def decode(source: str | Path | BinaryIO):

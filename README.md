@@ -240,11 +240,11 @@ into text segments that say where they came from (a box in the image, a time ran
 script, and how sure the reader is; an unknown or uncertain language, silence or a weak reading goes to review instead
 of being guessed.
 
-| Input | Reader | Model (the team's trained one in `models/m1`, `models/m2` when present; otherwise in `runtime/multimodal`, checked against `MODEL_MANIFEST.json`) |
+| Input | Reader | Model (the team's trained ones in `models/m1` and `models/m2`; Tesseract's in `runtime/multimodal`, checked against `MODEL_MANIFEST.json`) |
 |---|---|---|
-| Sound | `speech.py` | M1: Whisper large-v3-turbo trained by the team on FLEURS (D-234), else Whisper Small; through faster-whisper (CTranslate2 int8), language per segment |
+| Sound | `speech.py` | M1: Whisper large-v3-turbo trained by the team on FLEURS (D-234; Whisper Small removed, D-237); through faster-whisper (CTranslate2 int8), language per segment |
 | Text in images | `ocr.py` | Tesseract 5.5 (inside the `tesserocr` package) with tessdata_fast: the script first, then a few likely languages |
-| What an image shows | `vision.py` | M2: Qwen3-VL-2B trained by the team (D-234), else the base model; GGUF through llama.cpp's `llama-server` in `runtime/tools`, an opinion, never proof |
+| What an image shows | `vision.py` | M2: Qwen3-VL-2B trained by the team (D-234; the base model removed, D-237); GGUF through llama.cpp's `llama-server` in `runtime/tools`, an opinion, never proof |
 | Other languages' text | `multilingual.py` | multilingual E5 (retrieval) and mDeBERTa NLI, read by the multilingual check (D-138) |
 
 Their Python packages come with the default `media` dependency group (`uv sync`), not with the Docker image; setup
