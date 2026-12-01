@@ -228,7 +228,7 @@
   };
 
   // The light check (a language no full check reads): each sentence close to the sources or doubtful, and why.
-  const REASON = { "a number is not in the documents": "html.full.r.number", "a day or month is not in the documents": "html.full.r.day", "no passage is close to this sentence": "html.full.r.far" };
+  const REASON = { "a number is not in the documents": "html.full.r.number", "a day or month is not in the documents": "html.full.r.day", "no passage is close to this sentence": "html.full.r.far", "it names another model as itself": "html.full.r.self" };
   // An answer about an image (D-199): what it says the image reads, checked against the separate OCR reader; a
   // green, red or grey line for the verdict, the share that could be checked, each sentence, and what was read.
   const SEEN_TONE = { grounded: "supports", hallucinated: "contradicts", disputed: "disputed", unverifiable: "unjudged" };
@@ -259,6 +259,22 @@
       <p class="rp-small">${esc(tr(`html.second.said.${second.kind}`))} <span class="seen-read" dir="auto">${esc(second.text)}</span></p>
       ${second.read ? `<p class="rp-small">${esc(tr("html.second.read"))} <span class="seen-read" dir="auto">${esc(second.read)}</span></p>` : ""}
       <p class="rp-small">${esc(tr("html.second.caution"))}</p>
+    </div>`;
+  }
+
+  // What an online answer says of the model that wrote it (D-251): Truth Guardian knows which model it asked, so each
+  // sentence in which the answer names itself is right when it names that model (its maker, the service) and wrong when
+  // it names another, such as "My name is ChatGPT" from gpt-oss-120b on Groq.
+  function identityHTML(a) {
+    const id = a.identity;
+    if (!id?.claims?.length) return "";
+    const wrong = id.claims.some((c) => c.status === "wrong");
+    const by = id.maker ? tr("html.id.by", { m: id.model, k: id.maker, s: id.service }) : tr("html.id.byNone", { m: id.model, s: id.service });
+    return `<div class="rp-card seen-card">
+      <h4>${esc(tr("html.id.title"))}</h4>
+      <p class="seen-verdict ${wrong ? "contradicts" : "supports"}" dir="auto">${esc(tr(wrong ? "html.id.someWrong" : "html.id.allRight"))}</p>
+      <p class="rp-small" dir="auto">${esc(by)}</p>
+      <ul class="light-list">${id.claims.map((c) => `<li class="${c.status === "wrong" ? "doubtful" : ""}"><span class="stance ${c.status === "wrong" ? "contradicts" : "supports"}">${esc(tr(`html.id.${c.status}`))}</span><span dir="auto">${esc(c.text)}</span>${c.status === "wrong" ? `<span class="rp-small" dir="auto">${esc(tr("html.id.why", { x: c.wrong.join(", "), m: id.model }))}</span>` : ""}</li>`).join("")}</ul>
     </div>`;
   }
 
@@ -341,6 +357,7 @@
     fullBody.innerHTML = `${head}
       ${isFree(a) ? `<p class="online-tag">${esc(tr("html.free.tag", { m: freeModel(a) }))}</p>` : ""}
       <p class="mono rp-small">${esc(tr("html.full.meta", { g: a.generator || "", s: Number(a.seconds || 0).toFixed(1) }))}</p>
+      ${identityHTML(a)}
       ${seenHTML(a)}
       ${secondHTML(a)}
       <div id="chat-full-report"></div>

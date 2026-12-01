@@ -27,6 +27,7 @@ from truth_guardian.pipeline import make_sample
 from truth_guardian.rag.generators import Generator, OnText
 from truth_guardian.rag.library import LEARNED, MINE, PROJECT, Found, Hit, Library
 from truth_guardian.rag.seen import SeenCheck, check_seen
+from truth_guardian.rag.selfname import Identity
 from truth_guardian.rag.words import terms
 from truth_guardian.report import Report
 from truth_guardian.schema import Sample
@@ -110,6 +111,7 @@ class Answer(BaseModel):
     notes: list[str] = Field(default_factory=list)
     seen: SeenCheck | None = Field(default=None, description="An answer resting on an image model's description: what it says the image reads, checked against the OCR reader (rag/seen.py)")
     second: Any = Field(default=None, description="A second online model's opinion on the image or recording, and each sentence agreed or disputed by it (rag/second.py)")
+    identity: Identity | None = Field(default=None, description="An online answer: the model that wrote it, and each sentence in which it speaks of itself, right or wrong (rag/selfname.py)")
 
 
 def _where(hit: Hit) -> str:

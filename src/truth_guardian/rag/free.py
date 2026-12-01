@@ -14,13 +14,17 @@ online. Then:
 The verdict is the local engine's, not another model's opinion. A grounded verdict means the answer agrees with what was
 found; a source that is wrong itself is not caught, and Wikipedia does not hold everything, which the notes say.
 
-Free services, tried in this order: Groq and OpenRouter when their keys are set (free.local.env, which git and Docker
-ignore; free.example.env shows the lines; the owner fills it in, never the code), else Pollinations, which needs no key
-and allows one answer every 45 seconds from one address: a wait it asks for is waited once and told. Sources: the
+Free services, tried in this order (D-251, fastest first as measured on 2026-12-01): Groq, NVIDIA, Cloudflare Workers AI,
+Mistral and OpenRouter when their keys are set (free.local.env, which git and Docker ignore; free.example.env shows the
+lines; the owner fills it in, never the code), each with up to ten keys (GROQ_API_KEY, GROQ_API_KEY_2 ... _10) taken in
+turn, so their limits are shared, and the next one tried at once when one is at its limit; then Pollinations, which
+needs no key and allows one answer every 45 seconds from one address: a wait it asks for is waited once and told. Each
+model is told its own name, maker and service, so asked who it is it says so (rag/selfname.py checks what it says). Sources: the
 Wikipedia API (no key) and Jina Reader (r.jina.ai, no key). Sent: the question to the model; search words and page
 addresses to Wikipedia and Jina. Nothing found on a page is acted on: page text is only read and checked.
 """
 
+import itertools
 import json
 import os
 import re
@@ -34,9 +38,12 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 
+from typing import NamedTuple
+
 from truth_guardian.language import detect
 from truth_guardian.pipeline import make_sample
 from truth_guardian.rag.answer import Answer, Citation, light_check
+from truth_guardian.rag import selfname
 from truth_guardian.rag.generators import NotAvailable
 from truth_guardian.rag.words import terms
 from truth_guardian.report import Report
@@ -44,16 +51,55 @@ from truth_guardian.web.engine import NotChecked, _proceed
 
 ROOT = Path(__file__).resolve().parents[3]
 SETTINGS_FILE = "free.local.env"
-KEYS = ("GROQ_API_KEY", "GROQ_MODEL", "OPENROUTER_API_KEY", "OPENROUTER_MODEL", "TG_FREE_PROVIDER", "TAVILY_API_KEY")
+# Each service's key and up to nine more of it (GROQ_API_KEY_2 ... GROQ_API_KEY_10, D-251); Cloudflare's tokens each with
+# the account of the same number.
+MORE_KEYS = 10
+NUMBERED = ("GROQ_API_KEY", "NVIDIA_API_KEY", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "MISTRAL_API_KEY", "OPENROUTER_API_KEY", "TAVILY_API_KEY")
+KEYS = (
+    *[f"{name}{'' if i == 1 else f'_{i}'}" for name in NUMBERED for i in range(1, MORE_KEYS + 1)],
+    "GROQ_MODEL", "NVIDIA_MODEL", "CLOUDFLARE_MODEL", "MISTRAL_MODEL", "OPENROUTER_MODEL", "TG_FREE_PROVIDER",
+)
 # Wikimedia asks every program to name itself and a way to reach its makers (its User-Agent policy).
 AGENT = "TruthGuardian/1.0 (iWISE 2026 hallucination research; https://github.com/danialrafiee-2007/iWISE-project)"
-# The free services, each OpenAI-compatible. key: the setting that holds its key (None: it needs none).
+# The free services, each OpenAI-compatible. key: the setting that holds its key (None: it needs none); account: the
+# setting its address needs (Cloudflare's account); service: its name, as the model is told and the report shows it.
+# Measured with one short question on 2026-12-01: Groq 0.5 s, NVIDIA's Nemotron 3.5 Lightning 1.9 s; Cloudflare's
+# accounts had spent their day's free allowance and Mistral's keys asked for a subscription (both tried after the others).
 PROVIDERS = {
-    "groq": {"url": "https://api.groq.com/openai/v1/chat/completions", "key": "GROQ_API_KEY", "model": "GROQ_MODEL", "default": "openai/gpt-oss-120b"},
-    "openrouter": {"url": "https://openrouter.ai/api/v1/chat/completions", "key": "OPENROUTER_API_KEY", "model": "OPENROUTER_MODEL", "default": "nvidia/nemotron-3.5-lightning:free"},
-    "pollinations": {"url": "https://text.pollinations.ai/openai", "key": None, "model": None, "default": "openai-fast"},
+    "groq": {"url": "https://api.groq.com/openai/v1/chat/completions", "key": "GROQ_API_KEY", "model": "GROQ_MODEL", "default": "openai/gpt-oss-120b", "service": "Groq"},
+    "nvidia": {"url": "https://integrate.api.nvidia.com/v1/chat/completions", "key": "NVIDIA_API_KEY", "model": "NVIDIA_MODEL", "default": "nvidia/nemotron-3.5-lightning-30b-a3b", "service": "NVIDIA"},
+    "cloudflare": {"url": "https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1/chat/completions", "key": "CLOUDFLARE_API_TOKEN", "account": "CLOUDFLARE_ACCOUNT_ID", "model": "CLOUDFLARE_MODEL", "default": "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "service": "Cloudflare Workers AI"},
+    "mistral": {"url": "https://api.mistral.ai/v1/chat/completions", "key": "MISTRAL_API_KEY", "model": "MISTRAL_MODEL", "default": "mistral-small-latest", "service": "Mistral AI"},
+    "openrouter": {"url": "https://openrouter.ai/api/v1/chat/completions", "key": "OPENROUTER_API_KEY", "model": "OPENROUTER_MODEL", "default": "nvidia/nemotron-3.5-lightning:free", "service": "OpenRouter"},
+    "pollinations": {"url": "https://text.pollinations.ai/openai", "key": None, "model": None, "default": "openai-fast", "service": "Pollinations"},
 }
-ORDER = ("groq", "openrouter", "pollinations")
+ORDER = ("groq", "nvidia", "cloudflare", "mistral", "openrouter", "pollinations")
+# A model's name and maker, as it is told to give them when asked who it is (D-251). Another model: the last part of its
+# name, and the maker its first part names.
+WHO = {
+    "openai/gpt-oss-120b": ("gpt-oss-120b", "OpenAI"),
+    "openai/gpt-oss-20b": ("gpt-oss-20b", "OpenAI"),
+    "nvidia/nemotron-3.5-lightning-30b-a3b": ("Nemotron 3.5 Lightning", "NVIDIA"),
+    "nvidia/nemotron-3.5-lightning:free": ("Nemotron 3.5 Lightning", "NVIDIA"),
+    "@cf/meta/llama-3.3-70b-instruct-fp8-fast": ("Llama 3.3 70B Instruct", "Meta"),
+    "mistral-small-latest": ("Mistral Small", "Mistral AI"),
+    "openai-fast": ("GPT-6 Luna", "OpenAI"),  # Pollinations' own description of the model (its /models list)
+}
+MAKERS = {"openai": "OpenAI", "meta": "Meta", "meta-llama": "Meta", "nvidia": "NVIDIA", "google": "Google", "mistralai": "Mistral AI",
+          "qwen": "Alibaba", "deepseek-ai": "DeepSeek", "z-ai": "Zhipu AI", "moonshotai": "Moonshot AI", "minimaxai": "MiniMax"}
+
+
+class Service(NamedTuple):
+    """One free model to ask: the service, its model, one of its keys, and the account its address needs."""
+
+    name: str
+    model: str
+    key: str | None
+    account: str | None = None
+
+
+class BadKey(ValueError):
+    """The service refused the key (401, 403): the next key may be accepted."""
 WIKI = "https://{lang}.wikipedia.org/w/api.php"
 READER = "https://r.jina.ai/"
 # Tavily: a web search made for checking answers; without a key it runs in its free "keyless" mode (rate-limited), with
@@ -125,6 +171,7 @@ PASSAGE_CHARS = 3_000
 PARAGRAPHS = 6
 LONGEST_WAIT = 60  # seconds: a longer wait asked for by a free service is not waited
 TIMEOUT = 25  # the free model's answer
+FIRST_TIMEOUT = 15  # a service with others after it: a slow one hands the question on sooner (D-251)
 PAGE_TIMEOUT = 8  # one page or one Wikipedia call: a slow or dead page never holds the answer up
 GENERATOR = "free-online"
 SYSTEM = (
@@ -166,23 +213,60 @@ def settings(root: Path = ROOT) -> dict[str, str]:
     return values
 
 
-def providers(values: dict[str, str]) -> list[tuple[str, str, str | None]]:
-    """The services that may answer, in the order they are tried: the one named in TG_FREE_PROVIDER alone, else every
-    one in ORDER whose key is set, ending with Pollinations, which needs none. Each: its name, its model, its key."""
+_turn = itertools.count()  # which of a service's keys goes first: the next one each time, so their limits are shared
+
+
+def numbered(values: dict[str, str], name: str) -> list[str]:
+    """A setting and its numbered others (NAME, NAME_2 ... NAME_10), those that are set."""
+    return [values[n] for n in [name, *[f"{name}_{i}" for i in range(2, MORE_KEYS + 1)]] if values.get(n)]
+
+
+def providers(values: dict[str, str]) -> list[Service]:
+    """The models that may answer, in the order they are asked: those of the service named in TG_FREE_PROVIDER alone,
+    else every service in ORDER with a key set, one entry per key (the first key turning each time), ending with
+    Pollinations, which needs none."""
     wanted = values.get("TG_FREE_PROVIDER", "").strip().lower()
-    found = []
+    turn = next(_turn)
+    found: list[Service] = []
     for name in [wanted] if wanted in PROVIDERS else list(ORDER):
         spec = PROVIDERS[name]
-        key = values.get(spec["key"]) if spec["key"] else None
-        if spec["key"] and not key:
+        model = (values.get(spec["model"]) if spec["model"] else None) or spec["default"]
+        if not spec["key"]:
+            found.append(Service(name, model, None))
             continue
-        found.append((name, (values.get(spec["model"]) if spec["model"] else None) or spec["default"], key))
-    return found or [("pollinations", PROVIDERS["pollinations"]["default"], None)]
+        if "account" in spec:  # each token with the account of the same number, or the first account
+            suffixes = ["", *[f"_{i}" for i in range(2, MORE_KEYS + 1)]]
+            keys = [(values.get(f"{spec['key']}{x}"), values.get(f"{spec['account']}{x}") or values.get(spec["account"])) for x in suffixes]
+            keys = [(key, account) for key, account in keys if key and account]
+        else:
+            keys = [(key, None) for key in numbered(values, spec["key"])]
+        if keys:
+            first = turn % len(keys)
+            found += [Service(name, model, key, account) for key, account in keys[first:] + keys[:first]]
+    return found or [Service("pollinations", PROVIDERS["pollinations"]["default"], None)]
 
 
-def provider(values: dict[str, str]) -> tuple[str, str, str | None]:
-    """The service tried first."""
+def provider(values: dict[str, str]) -> Service:
+    """The model asked first."""
     return providers(values)[0]
+
+
+def who(service: Service) -> tuple[str, str | None, str]:
+    """The model's name, its maker (None when not known) and the service it is reached through."""
+    if service.model in WHO:
+        name, maker = WHO[service.model]
+    else:
+        parts = service.model.lstrip("@").split("/")
+        name, maker = parts[-1], MAKERS.get(parts[-2].lower()) if len(parts) > 1 else None
+    return name, maker, PROVIDERS[service.name]["service"]
+
+
+def introduce(service: Service) -> str:
+    """What the model is told of itself, so that asked who it is it gives its own name (D-251)."""
+    name, maker, via = who(service)
+    made = f" by {maker}" if maker else ""
+    return (f"You are {name}{made}, answering through {via} for Truth Guardian. If you are asked who or what you are, or your "
+            f"name, say that you are {name}{made}, reached through {via}; never call yourself ChatGPT or any other model or product.")
 
 
 def ascii_url(url: str) -> str:
@@ -213,25 +297,31 @@ def _request(url: str, data: dict | None = None, headers: dict | None = None, ti
         return 0, f"{type(e).__name__}: {e}"
 
 
-def generate(question: str, name: str, model: str, key: str | None, fetch=_request) -> str:
-    """The free model's reply as it wrote it. Busy when it asks to wait; ValueError on any other failure."""
-    spec = PROVIDERS[name]
-    headers = {"Authorization": f"Bearer {key}"} if key else {}
-    payload = {"model": model, "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": question}], "temperature": 0.7}
-    status, text = fetch(spec["url"], payload, headers)
+def generate(question: str, service: Service, fetch=_request, timeout: float = TIMEOUT) -> str:
+    """The free model's reply as it wrote it. Busy when it asks to wait; BadKey when it refuses the key; ValueError on any
+    other failure."""
+    spec = PROVIDERS[service.name]
+    headers = {"Authorization": f"Bearer {service.key}"} if service.key else {}
+    system = f"{SYSTEM} {introduce(service)}"
+    payload = {"model": service.model, "messages": [{"role": "system", "content": system}, {"role": "user", "content": question}], "temperature": 0.7}
+    if service.name == "groq" and "gpt-oss" in service.model:
+        payload["reasoning_effort"] = "low"  # its thinking kept short, so the answer comes sooner (D-251)
+    status, text = fetch(spec["url"].format(account=service.account or ""), payload, headers, timeout)
     # A limit reached (402, 429), or the service full for a moment (503: Pollinations' "The Classic API is at its limit
     # right now. Retry after 10s", D-250): the wait it asks for, or a minute, or ten seconds for a 503 that names none.
     if status in (402, 429, 503):
         wait = _WAIT.search(text)
         raise Busy(int(wait.group(1)) + 1 if wait else 11 if status == 503 else 46)
+    if status in (401, 403):
+        raise BadKey(f"{service.name} refused the key ({status})")
     if status != 200:
-        raise ValueError(f"{name} answered {status}: {text[:200]}")
+        raise ValueError(f"{service.name} answered {status}: {text[:200]}")
     try:
         reply = json.loads(text)["choices"][0]["message"]["content"]
     except (ValueError, KeyError, IndexError, TypeError) as e:
-        raise ValueError(f"{name} sent an answer that could not be read") from e
+        raise ValueError(f"{service.name} sent an answer that could not be read") from e
     if not isinstance(reply, str) or not reply.strip():
-        raise ValueError(f"{name} wrote no answer")
+        raise ValueError(f"{service.name} wrote no answer")
     return reply
 
 
@@ -417,6 +507,28 @@ def tavily(question: str, words: set[str], key: str | None = None, fetch=_reques
         if result.get("url") and float(result.get("score") or 0) >= MIN_SCORE and len(words & set(terms(content))) >= shared:
             found.append((str(result.get("title") or result["url"]), str(result["url"]), content[:PASSAGE_CHARS]))
     return found
+
+
+def tavily_any(question: str, words: set[str], keys: list[str], fetch=_request, sites: tuple[str, ...] = (), results: int = TAVILY_RESULTS, shared: int = 2) -> list[tuple[str, str, str]]:
+    """Tavily with each key in turn (D-251): the next one when one is refused, out of searches or asked too often; with
+    none, its keyless mode."""
+    if not keys:
+        return tavily(question, words, None, fetch, sites, results, shared)
+    first = next(_turn) % len(keys)
+    for key in keys[first:] + keys[:first]:
+        refused = []
+        seen = lambda url, data=None, headers=None, timeout=None: _noted(fetch(url, data, headers, timeout), refused)
+        found = tavily(question, words, key, seen, sites, results, shared)
+        if not refused:
+            return found
+    return []
+
+
+def _noted(answered: tuple[int, str], refused: list) -> tuple[int, str]:
+    """A Tavily answer, noting a key it refused, ran out of searches on or asked to slow down (401, 429, 432, 433)."""
+    if answered[0] in (401, 429, 432, 433):
+        refused.append(answered[0])
+    return answered
 
 
 def _when(value: dict) -> str | None:
@@ -660,16 +772,20 @@ def answer_free(
     emit = emit or (lambda event: None)
     stage = lambda name, **more: emit({"type": "stage", "stage": name, "t": round(time.perf_counter() - started, 2), **more})
     done = lambda **fields: Answer(question=question, searched_for=question, seconds=round(time.perf_counter() - started, 2), **fields)
-    # Each free service in turn: a busy or failing one hands the question to the next at once; only the last one is
-    # waited for, when it asks for a short wait.
+    # Each free model in turn: a busy one, or one that refuses its key, hands the question to the next key at once; a
+    # service that fails otherwise (down, too slow) is passed over with all its keys. Only the last is waited for, when
+    # it asks for a short wait.
     chain = providers(settings(root))
-    reply, failures = None, []
-    for at, (name, model, key) in enumerate(chain):
+    reply, failures, passed = None, [], set()
+    for at, service in enumerate(chain):
+        name, model = service.name, service.model
+        if name in passed:
+            continue
         last = at == len(chain) - 1
         stage("online", provider=name, model=model)
         try:
             try:
-                reply = generate(question, name, model, key, fetch)
+                reply = generate(question, service, fetch, TIMEOUT if last else FIRST_TIMEOUT)
             except Busy as busy:
                 if not last:
                     raise
@@ -680,7 +796,7 @@ def answer_free(
                     _proceed(cancelled)
                     sleep(1)
                 stage("online", provider=name, model=model)
-                reply = generate(question, name, model, key, fetch)
+                reply = generate(question, service, fetch)
             break
         except NotAvailable:
             raise
@@ -688,15 +804,35 @@ def answer_free(
             if last:
                 raise NotAvailable(f"the free service {name} is still busy; try again in {busy.seconds} s") from busy
             failures.append(f"{name}: busy")
+        except BadKey as e:
+            if last:
+                raise NotAvailable(f"the free service {name} did not answer: {e}") from e
+            failures.append(str(e))
         except (OSError, ValueError) as e:
             if last:
                 raise NotAvailable(f"the free service {name} did not answer: {str(e)[:200]}") from e
             failures.append(f"{name}: {str(e)[:80]}")
+            passed.add(name)
+    else:
+        raise NotAvailable("no free service answered: " + "; ".join(failures))
     generator = f"{GENERATOR}:{name}/{model}"
     _proceed(cancelled)
     text, urls = split_reply(reply)
     if not text:
         return done(status="unchecked", text="", generator=generator, notes=["the free model wrote no answer"])
+    # What the answer says of the model that wrote it, against the model that did (rag/selfname.py, D-251).
+    me = who(service)
+    identity = selfname.check(text, *me, also=("GPT",) if name == "pollinations" else ())
+
+    def finish(listed: list[dict], labels: list[str], **fields) -> Answer:
+        """The answer with what it says of itself; when it speaks of itself, the model that answered is a source too
+        (Truth Guardian's own record of the model it asked), supporting or contradicting what it says."""
+        if identity.claims:
+            wrong = any(c.status == "wrong" for c in identity.claims)
+            listed = [*listed, {"title": "Truth Guardian: the model that answered", "url": "", "found_by": "guardian",
+                                "text": f"Truth Guardian asked this question of {identity.written_by}; that model wrote the answer."}]
+            labels = [*labels, "contradicts" if wrong else "supports"]
+        return done(generator=generator, identity=identity, citations=_citations(listed, labels), **fields)
     emit({"type": "text", "text": text})
 
     stage("sources")
@@ -706,14 +842,14 @@ def answer_free(
     # Every page the model named, every Wikipedia search and the web search are read at once, not one after another;
     # then Wikidata's facts for the articles found.
     persian = "fa" in {code, (detect(question).code or "").split("-")[0].lower()}
-    tavily_key = settings(root).get("TAVILY_API_KEY")
+    tavily_keys = numbered(settings(root), "TAVILY_API_KEY")
     with ThreadPoolExecutor(max_workers=len(urls) + len(langs) + 4) as pool:
         pages = [pool.submit(read_page, url, words, fetch) for url in urls]
         searches = [pool.submit(wikipedia, question, words, lang, fetch) for lang in langs]
         # For a Persian question the general search is a second voice beside the Persian sites, so it must share more.
-        web = pool.submit(tavily, question, words, tavily_key, fetch, (), TAVILY_RESULTS, 3 if persian else 2)
+        web = pool.submit(tavily_any, question, words, tavily_keys, fetch, (), TAVILY_RESULTS, 3 if persian else 2)
         # A Persian question also searches the reliable Persian sites, where Persian facts are best found.
-        fa_web = pool.submit(tavily, question, words, tavily_key, fetch, FA_SITES, FA_RESULTS) if persian else None
+        fa_web = pool.submit(tavily_any, question, words, tavily_keys, fetch, FA_SITES, FA_RESULTS) if persian else None
         # A country's figure from the World Bank, a research question's works from OpenAlex: only when asked of their kind.
         figures = pool.submit(world_bank, question, fetch)
         works = pool.submit(scholarly, question, words, fetch)
@@ -777,7 +913,7 @@ def answer_free(
         notes.append("the model named no page for its answer")
     before = lambda s, judged: first.get(s["state"]) or ("unrelated" if not s["text"].strip() else judged)
     if not opened:
-        return done(status="unchecked", text=text, generator=generator, citations=_citations(sources, [before(s, "unrelated") for s in sources]), notes=[*notes, "no source was found to check it against"])
+        return finish(sources, [before(s, "unrelated") for s in sources], status="unchecked", text=text, notes=[*notes, "no source was found to check it against"])
 
     stage("check")
     sample = make_sample(text, [s["text"] for s in opened], question, sample_id="free", origins=[s["title"] for s in opened])
@@ -787,7 +923,7 @@ def answer_free(
         status = "checked"
     except NotChecked as refused:
         if refused.reason != "language":
-            return done(status="unchecked", text=text, generator=generator, citations=_citations(sources, [before(s, "unjudged") for s in sources]), notes=[*notes, str(refused)])
+            return finish(sources, [before(s, "unjudged") for s in sources], status="unchecked", text=text, notes=[*notes, str(refused)])
         light = light_check(text, [SimpleNamespace(text=s["text"]) for s in opened])
         status = "light"
     texts = [s["text"] for s in opened]
@@ -796,7 +932,9 @@ def answer_free(
         judged = judge_each(text, question, texts, judged, engine, cancelled, report)
     labels = iter(judged)
     found = [next(labels) if s in opened else before(s, "unrelated") for s in sources]
-    return done(status=status, text=text, generator=generator, report=report, light=light, citations=_citations(sources, found), notes=notes)
+    # The sentences the answer says of itself are judged by what Truth Guardian knows of the model it asked (D-251).
+    report = selfname.mark(report, identity) if report is not None else None
+    return finish(sources, found, status=status, text=text, report=report, light=selfname.mark_light(light, identity), notes=notes)
 
 
 def _citations(sources: list[dict], labels: list[str]) -> list[Citation]:
