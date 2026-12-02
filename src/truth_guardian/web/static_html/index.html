@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#051813">
   <title>Truth Guardian (HTML)</title>
   <link rel="preload" href="/fonts/fraunces-500.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/style.css?v=106">
-  <link rel="stylesheet" href="/css/intro.css?v=106">
+  <link rel="stylesheet" href="/css/style.css?v=113">
+  <link rel="stylesheet" href="/css/intro.css?v=113">
 </head>
 <body class="intro-on">
   <!-- The site, in plain HTML5, CSS3 and JavaScript; it talks to the app's API (/api/...). Started by
@@ -372,11 +372,19 @@
         <!-- Architecture (D-203): how the models and the Guardian work together, from reading a file to the verdict, in six
              stages; each names its models, marked local (offline, on this computer) or online (free, used when connected). -->
         <div class="page" data-page="architecture" hidden>
-          <section class="banner" aria-labelledby="arch-title">
+          <!-- As the home page's banner (D-258): the title, the description in its framed box, and the three kinds of part
+               one under the other at its right, so the banner is slimmer and the map below fits the screen. -->
+          <section class="banner arch-banner" aria-labelledby="arch-title">
             <div>
               <h1 class="banner-title" id="arch-title"><span class="title-glow" aria-hidden="true"></span><span class="title-text" data-i18n="html.arch">Architecture</span></h1>
-              <p class="banner-text" data-i18n="html.arch.lead"></p>
-              <ul class="arch-legend"><li class="arch-chip local" data-i18n="html.arch.local">local · offline</li><li class="arch-chip online" data-i18n="html.arch.online">online · free</li><li class="arch-chip trained" data-i18n="html.arch.trained">trained by the team</li></ul>
+              <p class="banner-text banner-lead" data-i18n="html.arch.lead"></p>
+            </div>
+            <div class="banner-side">
+              <ul class="status-stack arch-keys">
+                <li class="status-chip arch-key local"><span class="arch-key-dot" aria-hidden="true"></span><span data-i18n="html.arch.local">local · offline</span></li>
+                <li class="status-chip arch-key online"><span class="arch-key-dot" aria-hidden="true"></span><span data-i18n="html.arch.online">online · free</span></li>
+                <li class="status-chip arch-key trained"><span class="arch-key-dot" aria-hidden="true"></span><span data-i18n="html.arch.trained">trained by the team</span></li>
+              </ul>
             </div>
           </section>
           <!-- The code, node by node (D-206, D-257): one upright map, after the AI Engine section of the owner's earlier
@@ -821,25 +829,25 @@
       </main>
     </div>
   </div>
-  <script src="/js/i18n.js?v=106"></script>
-  <script src="/js/ui.js?v=106"></script>
-  <script src="/js/sound.js?v=106"></script>
-  <script src="/js/activity.js?v=106"></script>
-  <script src="/js/intro.js?v=106"></script>
-  <script src="/js/pages.js?v=106"></script>
-  <script src="/js/arch-data.js?v=106"></script>
-  <script src="/js/arch-src.js?v=106"></script>
-  <script src="/js/arch-graph.js?v=106"></script>
-  <script src="/js/contact.js?v=106"></script>
-  <script src="/js/claimmap.js?v=106"></script>
-  <script src="/js/report.js?v=106"></script>
-  <script src="/js/models.js?v=106"></script>
-  <script src="/js/progress.js?v=106"></script>
-  <script src="/js/deck.js?v=106"></script>
-  <script src="/js/check.js?v=106"></script>
-  <script src="/js/agent.js?v=106"></script>
-  <script src="/js/fool.js?v=106"></script>
-  <script src="/js/chat.js?v=106"></script>
-  <script src="/js/app.js?v=106"></script>
+  <script src="/js/i18n.js?v=113"></script>
+  <script src="/js/ui.js?v=113"></script>
+  <script src="/js/sound.js?v=113"></script>
+  <script src="/js/activity.js?v=113"></script>
+  <script src="/js/intro.js?v=113"></script>
+  <script src="/js/pages.js?v=113"></script>
+  <script src="/js/arch-data.js?v=113"></script>
+  <script src="/js/arch-src.js?v=113"></script>
+  <script src="/js/arch-graph.js?v=113"></script>
+  <script src="/js/contact.js?v=113"></script>
+  <script src="/js/claimmap.js?v=113"></script>
+  <script src="/js/report.js?v=113"></script>
+  <script src="/js/models.js?v=113"></script>
+  <script src="/js/progress.js?v=113"></script>
+  <script src="/js/deck.js?v=113"></script>
+  <script src="/js/check.js?v=113"></script>
+  <script src="/js/agent.js?v=113"></script>
+  <script src="/js/fool.js?v=113"></script>
+  <script src="/js/chat.js?v=113"></script>
+  <script src="/js/app.js?v=113"></script>
 </body>
 </html>

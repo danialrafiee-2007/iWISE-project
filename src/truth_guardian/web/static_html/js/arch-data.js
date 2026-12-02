@@ -186,12 +186,12 @@ window.TG_ARCH = {
       { id: "x_paint", type: "leaf", group: "x_draw", title: "paint()", w: 0.7, src: "js/arch-graph.js:paint", in: ["positions"], out: ["SVG scene"] },
       { id: "x_tags", type: "leaf", group: "x_draw", title: "tags()", w: 0.4, src: "js/arch-graph.js:tags", in: ["nodes with a model"], out: ["gold tags (P1 to P7, M1, M2)"] },
       { id: "x_classes", type: "leaf", group: "x_draw", title: "applyClasses()", w: 0.4, src: "js/arch-graph.js:applyClasses", in: ["hovered or chosen node"], out: ["lit and dimmed nodes"] },
-      { id: "x_act", type: "hub", title: "interaction", w: 0.7, in: ["pointer", "keyboard"], out: ["tooltip, code window, zoom"] },
+      { id: "x_act", type: "hub", title: "interaction", w: 0.7, in: ["pointer", "keyboard"], out: ["side panel, code window, zoom"] },
       { id: "x_select", type: "leaf", group: "x_act", title: "select()", w: 0.6, src: "js/arch-graph.js:select", in: ["click"], out: ["code window"] },
-      { id: "x_hover", type: "leaf", group: "x_act", title: "hover()", w: 0.4, src: "js/arch-graph.js:hover", in: ["pointer"], out: ["tooltip"] },
+      { id: "x_hover", type: "leaf", group: "x_act", title: "hover()", w: 0.4, src: "js/arch-graph.js:hover", in: ["pointer"], out: ["side panel"] },
       { id: "x_drag", type: "leaf", group: "x_act", title: "zoomTo()", w: 0.6, src: "js/arch-graph.js:zoomTo", in: ["a part clicked"], out: ["the part, open"] },
       { id: "x_zoom", type: "hub", title: "zoom and meta", w: 0.6, in: ["back", "corner button"], out: ["the whole map, this part"] },
-      { id: "x_wheel", type: "leaf", group: "x_zoom", title: "back()", w: 0.5, src: "js/arch-graph.js:back", in: ["back, Escape, the centre"], out: ["the whole map"] },
+      { id: "x_wheel", type: "leaf", group: "x_zoom", title: "back()", w: 0.5, src: "js/arch-graph.js:back", in: ["the arrow, Escape"], out: ["the whole map"] },
       { id: "x_meta", type: "leaf", group: "x_zoom", title: "openMeta()", w: 0.5, src: "js/arch-graph.js:openMeta", in: ["corner button"], out: ["this part"] },
     ],
     flow: [
@@ -205,16 +205,17 @@ window.TG_ARCH = {
 // them, each made of the nodes above by their ids. They are named by what the Guardian does, not by the models that do
 // it, so the parts stay when the team's models become one Truth Guardian model: then only the gold tags change.
 // `angle` places a part on the upright oval around the Guardian (0 at the right, 90 at the bottom); `skills` names a
-// module of the Detection part by the capability it gives (html.ag.skill.<id>). The last part, `meta`, is the map
-// explaining itself, opened from its corner button.
+// module of the Detection part by the capability it gives (html.ag.skill.<id>); `src`, `in` and `out` are the code that
+// runs a part, opened from its centre (D-259). The last part, `meta`, is the map explaining itself, opened from its
+// corner button.
 window.TG_ARCH_PARTS = [
-  { key: "input", angle: -120, modules: ["m0", "g_lang", "m_sp", "m_ocr", "m_vis"] },
-  { key: "evidence", angle: -60, modules: ["g_ret", "a_lib", "a_chunks", "m_ml"] },
-  { key: "detect", angle: 0, skills: true, modules: ["t_p1", "t_p4", "t_p3", "t_p2", "t_p6", "t_p7", "g_sym", "g_multi", "g_trace", "t0"] },
-  { key: "verdict", angle: 60, modules: ["g_fus", "g_pipe", "g_rep", "g_exp", "g_heal"] },
-  { key: "online", angle: 120, modules: ["a_free", "a_src", "a_lab", "a_sec", "a_seen"] },
-  { key: "answers", angle: 180, modules: ["a0", "a_gen", "a_check", "a_agent"] },
-  { key: "meta", hidden: true, modules: ["x0", "x_data", "x_sim", "x_draw", "x_act", "x_zoom"] },
+  { key: "input", angle: -120, src: "language.py:route", in: ["answer", "sources", "question"], out: ["Route"], modules: ["m0", "g_lang", "m_sp", "m_ocr", "m_vis"] },
+  { key: "evidence", angle: -60, src: "retrieval.py:retrieve", in: ["BM25 ranks", "embedding ranks"], out: ["evidence indices"], modules: ["g_ret", "a_lib", "a_chunks", "m_ml"] },
+  { key: "detect", angle: 0, skills: true, src: "signals.py", in: ["sentences", "evidence"], out: ["per-sentence signals"], modules: ["t_p1", "t_p4", "t_p3", "t_p2", "t_p6", "t_p7", "g_sym", "g_multi", "g_trace", "t0"] },
+  { key: "verdict", angle: 60, src: "pipeline.py:analyze", in: ["Sample", "models"], out: ["Report"], modules: ["g_fus", "g_pipe", "g_rep", "g_exp", "g_heal"] },
+  { key: "online", angle: 120, src: "rag/free.py:answer_free", in: ["question", "language"], out: ["Answer", "sources"], modules: ["a_free", "a_src", "a_lab", "a_sec", "a_seen"] },
+  { key: "answers", angle: 180, src: "rag/answer.py:answer", in: ["question", "history"], out: ["Answer"], modules: ["a0", "a_gen", "a_check", "a_agent"] },
+  { key: "meta", hidden: true, src: "js/arch-graph.js:makeGraph", in: ["parts", "nodes", "flow"], out: ["the map"], modules: ["x0", "x_data", "x_sim", "x_draw", "x_act", "x_zoom"] },
 ];
 // The way an answer goes between the parts, drawn as the flow on the map.
 window.TG_ARCH_FLOW = [["answers", "input"], ["online", "input"], ["input", "evidence"], ["evidence", "detect"], ["detect", "verdict"]];
