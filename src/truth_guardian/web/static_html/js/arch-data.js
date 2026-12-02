@@ -170,29 +170,29 @@ window.TG_ARCH = {
     ],
   },
 
-  // The graph that explains this graph: js/arch-graph.js, opened by a double-click on a graph's background.
+  // The map that explains this map: js/arch-graph.js, opened by its corner button (D-257).
   meta: {
     nodes: [
-      { id: "x0", type: "root", title: "makeGraph()", w: 1, src: "js/arch-graph.js:makeGraph", in: ["nodes", "flow"], out: ["an interactive graph"] },
+      { id: "x0", type: "root", title: "makeGraph()", w: 1, src: "js/arch-graph.js:makeGraph", in: ["parts", "nodes", "flow"], out: ["the map"] },
       { id: "x_data", type: "hub", title: "data", w: 0.7, in: ["js/arch-data.js", "js/arch-src.js"], out: ["nodes, links, code"] },
       { id: "x_links", type: "leaf", group: "x_data", title: "buildLinks()", w: 0.5, src: "js/arch-graph.js:buildLinks", in: ["nodes", "flow"], out: ["links"] },
       { id: "x_code", type: "leaf", group: "x_data", title: "codeOf()", w: 0.5, src: "js/arch-graph.js:codeOf", in: ["node"], out: ["real code"] },
       { id: "x_colors", type: "leaf", group: "x_data", title: "colorize()", w: 0.45, src: "js/arch-graph.js:colorize", in: ["code", "language"], out: ["coloured, numbered lines"] },
-      { id: "x_sim", type: "hub", title: "physics", w: 0.85, in: ["nodes", "links"], out: ["positions"] },
-      { id: "x_tick", type: "leaf", group: "x_sim", title: "tick()", w: 0.85, src: "js/arch-graph.js:tick", in: ["positions"], out: ["new positions"] },
-      { id: "x_rest", type: "leaf", group: "x_sim", title: "restLen()", w: 0.5, src: "js/arch-graph.js:restLen", in: ["two nodes"], out: ["length"] },
+      { id: "x_sim", type: "hub", title: "layout", w: 0.85, in: ["parts", "modules"], out: ["positions"] },
+      { id: "x_tick", type: "leaf", group: "x_sim", title: "layout()", w: 0.85, src: "js/arch-graph.js:layout", in: ["the scene shown"], out: ["positions"] },
+      { id: "x_rest", type: "leaf", group: "x_sim", title: "ring()", w: 0.5, src: "js/arch-graph.js:ring", in: ["count", "oval"], out: ["places on the oval"] },
       { id: "x_rad", type: "leaf", group: "x_sim", title: "radius()", w: 0.3, src: "js/arch-graph.js:radius", in: ["node"], out: ["size"] },
       { id: "x_draw", type: "hub", title: "drawing", w: 0.75, in: ["positions", "zoom"], out: ["SVG"] },
-      { id: "x_paint", type: "leaf", group: "x_draw", title: "paint()", w: 0.7, src: "js/arch-graph.js:paint", in: ["positions"], out: ["SVG frame"] },
+      { id: "x_paint", type: "leaf", group: "x_draw", title: "paint()", w: 0.7, src: "js/arch-graph.js:paint", in: ["positions"], out: ["SVG scene"] },
       { id: "x_tags", type: "leaf", group: "x_draw", title: "tags()", w: 0.4, src: "js/arch-graph.js:tags", in: ["nodes with a model"], out: ["gold tags (P1 to P7, M1, M2)"] },
       { id: "x_classes", type: "leaf", group: "x_draw", title: "applyClasses()", w: 0.4, src: "js/arch-graph.js:applyClasses", in: ["hovered or chosen node"], out: ["lit and dimmed nodes"] },
-      { id: "x_act", type: "hub", title: "interaction", w: 0.7, in: ["pointer", "keyboard"], out: ["tooltip, panel, drag"] },
-      { id: "x_select", type: "leaf", group: "x_act", title: "select()", w: 0.6, src: "js/arch-graph.js:select", in: ["click"], out: ["side panel"] },
+      { id: "x_act", type: "hub", title: "interaction", w: 0.7, in: ["pointer", "keyboard"], out: ["tooltip, code window, zoom"] },
+      { id: "x_select", type: "leaf", group: "x_act", title: "select()", w: 0.6, src: "js/arch-graph.js:select", in: ["click"], out: ["code window"] },
       { id: "x_hover", type: "leaf", group: "x_act", title: "hover()", w: 0.4, src: "js/arch-graph.js:hover", in: ["pointer"], out: ["tooltip"] },
-      { id: "x_drag", type: "leaf", group: "x_act", title: "startDrag()", w: 0.4, src: "js/arch-graph.js:startDrag", in: ["pointer drag"], out: ["moved node"] },
-      { id: "x_zoom", type: "hub", title: "zoom and meta", w: 0.6, in: ["wheel", "double-click"], out: ["scale, this graph"] },
-      { id: "x_wheel", type: "leaf", group: "x_zoom", title: "onWheel()", w: 0.5, src: "js/arch-graph.js:onWheel", in: ["wheel"], out: ["zoom toward the pointer"] },
-      { id: "x_meta", type: "leaf", group: "x_zoom", title: "openMeta()", w: 0.5, src: "js/arch-graph.js:openMeta", in: ["double-click"], out: ["this graph"] },
+      { id: "x_drag", type: "leaf", group: "x_act", title: "zoomTo()", w: 0.6, src: "js/arch-graph.js:zoomTo", in: ["a part clicked"], out: ["the part, open"] },
+      { id: "x_zoom", type: "hub", title: "zoom and meta", w: 0.6, in: ["back", "corner button"], out: ["the whole map, this part"] },
+      { id: "x_wheel", type: "leaf", group: "x_zoom", title: "back()", w: 0.5, src: "js/arch-graph.js:back", in: ["back, Escape, the centre"], out: ["the whole map"] },
+      { id: "x_meta", type: "leaf", group: "x_zoom", title: "openMeta()", w: 0.5, src: "js/arch-graph.js:openMeta", in: ["corner button"], out: ["this part"] },
     ],
     flow: [
       ["x0", "x_data"], ["x0", "x_sim"], ["x0", "x_draw"], ["x0", "x_act"], ["x0", "x_zoom"],
@@ -200,3 +200,21 @@ window.TG_ARCH = {
     ],
   },
 };
+
+// The map's parts (D-257): the Guardian in the centre and six parts around it, in the order an answer passes through
+// them, each made of the nodes above by their ids. They are named by what the Guardian does, not by the models that do
+// it, so the parts stay when the team's models become one Truth Guardian model: then only the gold tags change.
+// `angle` places a part on the upright oval around the Guardian (0 at the right, 90 at the bottom); `skills` names a
+// module of the Detection part by the capability it gives (html.ag.skill.<id>). The last part, `meta`, is the map
+// explaining itself, opened from its corner button.
+window.TG_ARCH_PARTS = [
+  { key: "input", angle: -120, modules: ["m0", "g_lang", "m_sp", "m_ocr", "m_vis"] },
+  { key: "evidence", angle: -60, modules: ["g_ret", "a_lib", "a_chunks", "m_ml"] },
+  { key: "detect", angle: 0, skills: true, modules: ["t_p1", "t_p4", "t_p3", "t_p2", "t_p6", "t_p7", "g_sym", "g_multi", "g_trace", "t0"] },
+  { key: "verdict", angle: 60, modules: ["g_fus", "g_pipe", "g_rep", "g_exp", "g_heal"] },
+  { key: "online", angle: 120, modules: ["a_free", "a_src", "a_lab", "a_sec", "a_seen"] },
+  { key: "answers", angle: 180, modules: ["a0", "a_gen", "a_check", "a_agent"] },
+  { key: "meta", hidden: true, modules: ["x0", "x_data", "x_sim", "x_draw", "x_act", "x_zoom"] },
+];
+// The way an answer goes between the parts, drawn as the flow on the map.
+window.TG_ARCH_FLOW = [["answers", "input"], ["online", "input"], ["input", "evidence"], ["evidence", "detect"], ["detect", "verdict"]];
