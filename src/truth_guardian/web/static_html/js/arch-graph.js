@@ -198,21 +198,21 @@
       <radialGradient id="ag-core-glow"><stop offset="0" stop-color="#39d98a" stop-opacity="0.42"/><stop offset="0.6" stop-color="#39d98a" stop-opacity="0.08"/><stop offset="1" stop-color="#39d98a" stop-opacity="0"/></radialGradient>
       <marker id="ag-arrow-map" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ag-arrow flow"/></marker>
     </defs>`;
-    const scene = sv("g");
+    let scene = sv("g");
     svg.appendChild(scene);
     const head = el("div", "ag-title");
     const backBtn = el("button", "ag-back");
     backBtn.type = "button";
     const metaBtn = el("button", "ag-meta");
     metaBtn.type = "button";
-    const caption = el("p", "ag-caption");
-    caption.dir = "auto";
-    caption.setAttribute("aria-live", "polite");
-    const tip = el("div", "ag-tip");
-    tip.hidden = true;
     const legend = el("div", "ag-legend");
-    box.append(svg, head, backBtn, metaBtn, caption, tip, legend);
+    box.append(svg, head, backBtn, metaBtn, legend);
     mount.appendChild(box);
+    // What the pointer is on is told in a soft panel beside the map, on its circle's side (D-259): the page's free
+    // space left and right of the map's card holds it, so nothing is written over the map.
+    const side = el("aside", "ag-side");
+    side.setAttribute("aria-live", "polite");
+    document.body.appendChild(side);
 
     let part = null, W = 0, H = 0, cx = 0, cy = 0, spots = [], links = [], hovered = null, selected = null, frame = 0, busy = false, started = false;
     const at = () => Object.fromEntries(spots.map((s) => [s.id, s]));
@@ -221,8 +221,11 @@
       W = box.clientWidth || 540;
       H = box.clientHeight || 860;
       cx = W / 2;
-      cy = H * (part ? 0.46 : 0.43);
+      cy = H * (part ? 0.47 : W < 420 ? 0.43 : 0.45);
       svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      // A narrow map (a short screen) keeps each part's name and count, and smaller words under it.
+      box.classList.toggle("ag-small", W < 420);
+      box.classList.toggle("ag-in-part", !!part);
     }
     // Circles keep their size on a large map and shrink with a narrow one.
     const fit = () => Math.max(0.72, Math.min(1, W / 540));
@@ -238,22 +241,35 @@
     }
     // The scene shown: the whole map (the Guardian and its parts, the flow between them) or one part (its centre, its
     // modules around it and each module's functions beyond it, away from the centre).
+    // The band the circles may take: under the title, over the legend at the bottom (as tall as they are in the page's
+    // language), with room for the gold tags above a circle and the names under it.
+    function band(above, below) {
+      const top = head.offsetTop + head.offsetHeight + above;
+      const bottom = legend.offsetTop - below;
+      return { mid: (top + bottom) / 2, half: Math.max(40, (bottom - top) / 2) };
+    }
     function layout() {
       spots = [];
       links = [];
       if (!part) {
+        const r = radius({ kind: "part" });
+        const { mid, half } = band(r + 26, r + (W < 420 ? 40 : 66));
+        cy = mid;
         spots.push({ id: "core", kind: "core", node: NODES.g0, x: cx, y: cy });
         for (const p of PARTS.filter((q) => !q.hidden)) {
           const a = (p.angle * Math.PI) / 180;
-          spots.push({ id: `part:${p.key}`, kind: "part", part: p, x: cx + Math.cos(a) * W * 0.33, y: cy + Math.sin(a) * H * 0.29, a });
+          spots.push({ id: `part:${p.key}`, kind: "part", part: p, x: cx + Math.cos(a) * W * 0.33, y: cy + Math.sin(a) * (half / 0.87), a });
           links.push({ from: `part:${p.key}`, to: "core", kind: "spoke" });
         }
         for (const [s, t] of FLOW) links.push({ from: `part:${s}`, to: `part:${t}`, kind: "flow" });
         return;
       }
+      const reach = radius({ kind: "module" }) + 58 * fit();
+      const { mid, half } = band(reach + 14, reach + 22);
+      cy = mid;
       spots.push({ id: "center", kind: "center", part, x: cx, y: cy });
       const modules = modulesOf(part);
-      const places = ring(modules.length, W * 0.3, H * 0.29);
+      const places = ring(modules.length, W * 0.3, half);
       modules.forEach((m, i) => {
         const place = places[i];
         spots.push({ id: m.id, kind: "module", node: m, x: place.x, y: place.y, a: place.a });
@@ -293,8 +309,10 @@
         g.append(label("ag-part-num", [String(modulesOf(s.part).length)], 0, r * 0.62));
         const [name, more] = lines(tr(`html.ag.part.${s.part.key}.t`), 18);
         const below = r + 18;
-        g.append(label("ag-part-name", [name], 0, below), label("ag-part-note", lines(more || "", 26), 0, below + 15, "middle", 13));
-        const rows = (more ? lines(more, 26).length : 0) + 1;
+        const small = W < 420; // a narrow map: the name and the count only
+        g.append(label("ag-part-name", [name], 0, below));
+        if (!small) g.append(label("ag-part-note", lines(more || "", 26), 0, below + 15, "middle", 13));
+        const rows = (more && !small ? lines(more, 26).length : 0) + 1;
         g.append(label("ag-part-count", [tr("html.ag.count", { m: modulesOf(s.part).length, f: functionsOf(s.part) })], 0, below + 4 + rows * 14));
         if (models.length) g.append(label("ag-tag", [models.join(" · ")], 0, -r - 9));
       } else if (s.kind === "module") {
@@ -304,11 +322,12 @@
         // Its name under it, or over it in the lower half where its functions go down; the capability first in the
         // Detection part, its file under it; kept inside the map.
         const skill = part?.skills ? tr(`html.ag.skill.${m.id}`) : "";
-        const rows = skill ? 2 : 1;
+        const file = skill && W >= 480; // a narrow map names the capability only; the file is in the side panel
+        const rows = file ? 2 : 1;
         const ly = Math.sin(s.a) < 0.25 ? r + 14 : -(r + 8) - (rows - 1) * 13;
         const half = Math.max((skill || m.title).length * 3.2, skill ? m.title.length * 2.9 : 0);
         const lx = Math.max(half + 6, Math.min(W - half - 6, s.x)) - s.x;
-        g.append(label("ag-mod-name", [skill || m.title], lx, ly), ...(skill ? [label("ag-mod-file", [m.title], lx, ly + 13)] : []));
+        g.append(label("ag-mod-name", [skill || m.title], lx, ly), ...(file ? [label("ag-mod-file", [m.title], lx, ly + 13)] : []));
       } else {
         const l = s.node;
         g.setAttribute("class", `ag-spot ag-leaf${l.model ? " trained" : ""}`);
@@ -413,55 +432,101 @@
         p.classList.toggle("dim", !!focus && !on);
       });
     }
-    // The line under the map says what the pointer is on: a part's line, or what a module or function does.
-    const lineOf = (s) => (!s ? tr(part ? `html.ag.part.${part.key}.s` : "html.ag.map.s")
-      : s.kind === "part" || s.kind === "center" ? tr(`html.ag.part.${s.part.key}.s`) : tr(`html.ag.${s.node.id}`));
     const roleOf = (n) => tr(n.type === "root" ? "html.ag.core" : n.type === "hub" ? "html.ag.module" : "html.ag.function");
+    // The panel's words for what the pointer is on: what it is, its name, its file, what it does, and what a click does.
+    function sideHTML(s) {
+      const row = (cls, text, dir = "auto") => (text ? `<p class="${cls}" dir="${dir}">${esc(text)}</p>` : "");
+      if (s.kind === "part" || s.kind === "center") {
+        const p = s.part, models = modelsOf(p);
+        return row("ag-side-role", tr("html.ag.count", { m: modulesOf(p).length, f: functionsOf(p) }))
+          + `<h4 class="ag-side-title" dir="auto">${esc(tr(`html.ag.part.${p.key}.t`))}</h4>`
+          + (s.kind === "center" ? row("ag-side-file", fileOf(p.src), "ltr") : "")
+          + row("ag-side-text", tr(`html.ag.part.${p.key}.s`))
+          + (models.length ? row("ag-side-gold", `${models.join(" · ")} · ${tr("html.ag.trained")}`) : "")
+          + row("ag-side-hint", tr(s.kind === "part" ? "html.ag.side.open" : "html.ag.side.code"));
+      }
+      const n = s.node;
+      const skill = s.kind === "module" && part?.skills ? tr(`html.ag.skill.${n.id}`) : "";
+      const io = n.in || n.out
+        ? `<p class="ag-side-io" dir="ltr"><b class="in">${esc(tr("html.ag.in"))}</b> ${esc((n.in || ["—"]).join(", "))}<br><b class="out">${esc(tr("html.ag.out"))}</b> ${esc((n.out || ["—"]).join(", "))}</p>`
+        : "";
+      return row("ag-side-role", roleOf(n) + (n.model ? ` · ${n.model}` : ""))
+        + `<h4 class="ag-side-title" dir="auto">${esc(s.kind === "core" ? "Truth Guardian" : skill || n.title)}</h4>`
+        + row("ag-side-file", n.src ? `${skill ? `${n.title} · ` : ""}${fileOf(n.src)}` : n.title, "ltr")
+        + row("ag-side-text", tr(`html.ag.${n.id}`)) + io
+        + (n.model ? row("ag-side-gold", `${n.model} · ${tr("html.ag.trained")}`) : "")
+        + row("ag-side-hint", tr("html.ag.side.code"));
+    }
+    // Opens softly beside the map's card, on the side of the circle (the centre's on the right), level with it; where
+    // the page has no room on either side, over the map's foot. It fades when the pointer leaves; the next circle
+    // takes it over.
+    let fading = 0;
+    function tell(s) {
+      clearTimeout(fading);
+      if (!s || busy) { fading = setTimeout(() => side.classList.remove("on"), s ? 0 : 90); return; }
+      side.innerHTML = sideHTML(s);
+      side.dir = window.TG?.dir ? window.TG.dir(window.TG.lang) : "auto";
+      const card = (box.closest(".ag-section") || box).getBoundingClientRect(), map = box.getBoundingClientRect();
+      const width = 290, gap = 18;
+      const room = { left: card.left - gap, right: window.innerWidth - card.right - gap };
+      const other = { left: "right", right: "left" };
+      let place = s.x < cx - 2 ? "left" : "right";
+      if (room[place] < width + 8) place = room[other[place]] >= width + 8 ? other[place] : "inside";
+      side.style.width = `${place === "inside" ? map.width - 24 : width}px`;
+      const h = side.offsetHeight;
+      const y = map.top + (s.y / H) * map.height;
+      const top = place === "inside" ? map.bottom - h - 40 : Math.max(map.top, Math.min(map.bottom - h, y - h / 2));
+      side.style.left = `${Math.round(place === "left" ? card.left - gap - width : place === "right" ? card.right + gap : map.left + 12)}px`;
+      side.style.top = `${Math.round(top)}px`;
+      side.dataset.side = place;
+      side.classList.add("on");
+    }
+    window.addEventListener("scroll", () => tell(null), { passive: true });
     function hover(s) {
       hovered = s;
-      caption.textContent = lineOf(s);
-      if (s && (s.kind === "module" || s.kind === "leaf" || s.kind === "core")) {
-        const n = s.node;
-        tip.innerHTML = `${esc(n.title)}<small>${esc(roleOf(n) + (n.model ? ` · ${n.model}` : ""))}</small>`;
-        tip.style.left = `${(s.x / W) * 100}%`;
-        tip.style.top = `${((s.y - radius(s)) / H) * 100}%`;
-        tip.hidden = false;
-      } else tip.hidden = true;
+      tell(s);
       applyClasses();
     }
-    // A part comes forward; the centre of a part goes back to the whole map; a module, a function or the Guardian
-    // opens its code in the window over the page, and stays lit until the window closes.
+    // A part comes forward; a part's centre opens the code that runs that part (D-259); a module, a function or the
+    // Guardian opens its code in the window over the page, and stays lit until the window closes.
     function select(s) {
       if (busy) return;
+      tell(null);
       if (s.kind === "part") return zoomTo(s.part);
-      if (s.kind === "center") return back();
-      const n = s.node;
+      const n = s.kind === "center"
+        ? { id: "", type: "root", title: tr(`html.ag.part.${s.part.key}.t`), src: s.part.src, in: s.part.in, out: s.part.out, desc: tr(`html.ag.part.${s.part.key}.s`) }
+        : s.node;
       selected = s;
       applyClasses();
       showNode(n, () => { selected = null; applyClasses(); });
     }
+    // A part comes forward slowly (D-259): the map grows toward its circle and fades while the part grows out of that
+    // circle to fill the map; back, the part shrinks into its circle as the map comes back around it.
+    const ZOOM_IN = 950, ZOOM_OUT = 800, CLOSE = 2.8;
+    // The scene's point (ox, oy) drawn at (x, y), the scene z times its size.
+    function move(g, x, y, ox, oy, z, opacity) {
+      g.setAttribute("transform", `translate(${(x - ox * z).toFixed(1)},${(y - oy * z).toFixed(1)}) scale(${z.toFixed(4)})`);
+      g.setAttribute("opacity", Math.max(0, Math.min(1, opacity)).toFixed(3));
+    }
     function zoomTo(p) {
       if (busy || part === p) return;
-      if (part) { part = p; return render(); }
-      const spot = spots.find((s) => s.part === p);
       window.TGLog?.log("architecture", "part opened", p.key);
       hover(null);
-      if (reduced || !spot) { part = p; return render(); }
+      const from = !part && spots.find((s) => s.part === p);
+      if (reduced || !from) { part = p; return render(); }
       busy = true;
-      const k = 2.6;
-      tween(420, (e) => {
-        const z = 1 + (k - 1) * e;
-        scene.setAttribute("transform", `translate(${((cx - spot.x * k) * e).toFixed(1)},${((cy - spot.y * k) * e).toFixed(1)}) scale(${z.toFixed(3)})`);
-        scene.setAttribute("opacity", (1 - e).toFixed(2));
-      }, () => {
-        part = p;
-        render();
-        tween(340, (e) => {
-          const z = 0.82 + 0.18 * e;
-          scene.setAttribute("transform", `translate(${(cx * (1 - z)).toFixed(1)},${(cy * (1 - z)).toFixed(1)}) scale(${z.toFixed(3)})`);
-          scene.setAttribute("opacity", e.toFixed(2));
-        }, () => { scene.removeAttribute("transform"); scene.removeAttribute("opacity"); busy = false; });
-      });
+      const old = scene;
+      old.style.pointerEvents = "none";
+      scene = sv("g");
+      svg.appendChild(scene);
+      part = p;
+      render();
+      const small = radius({ kind: "part" }) / Math.max(120, Math.min(W, H) * 0.42);
+      tween(ZOOM_IN, (e) => {
+        const x = from.x + (cx - from.x) * e, y = from.y + (cy - from.y) * e;
+        move(old, x, y, from.x, from.y, 1 + (CLOSE - 1) * e, 1 - e * 1.35);
+        move(scene, x, y, cx, cy, small + (1 - small) * e, e * 1.6);
+      }, () => { old.remove(); scene.removeAttribute("transform"); scene.removeAttribute("opacity"); busy = false; });
     }
     function back() {
       if (busy || !part) return;
@@ -469,21 +534,19 @@
       hover(null);
       if (reduced) { part = null; return render(); }
       busy = true;
-      tween(240, (e) => {
-        const z = 1 - 0.18 * e;
-        scene.setAttribute("transform", `translate(${(cx * (1 - z)).toFixed(1)},${(cy * (1 - z)).toFixed(1)}) scale(${z.toFixed(3)})`);
-        scene.setAttribute("opacity", (1 - e).toFixed(2));
-      }, () => {
-        part = null;
-        render();
-        const spot = spots.find((s) => s.part === was) || { x: cx, y: cy };
-        const k = 2.6;
-        tween(400, (e) => {
-          const f = 1 - e, z = 1 + (k - 1) * f;
-          scene.setAttribute("transform", `translate(${((cx - spot.x * k) * f).toFixed(1)},${((cy - spot.y * k) * f).toFixed(1)}) scale(${z.toFixed(3)})`);
-          scene.setAttribute("opacity", e.toFixed(2));
-        }, () => { scene.removeAttribute("transform"); scene.removeAttribute("opacity"); busy = false; });
-      });
+      const old = scene, partX = cx, partY = cy;
+      old.style.pointerEvents = "none";
+      scene = sv("g");
+      svg.insertBefore(scene, old);
+      part = null;
+      render();
+      const to = spots.find((s) => s.part === was) || { x: cx, y: cy };
+      const small = radius({ kind: "part" }) / Math.max(120, Math.min(W, H) * 0.42);
+      tween(ZOOM_OUT, (e) => {
+        const f = 1 - e;
+        move(old, partX + (to.x - partX) * e, partY + (to.y - partY) * e, partX, partY, 1 - (1 - small) * e, 1 - e * 1.5);
+        move(scene, to.x + (cx - to.x) * f, to.y + (cy - to.y) * f, to.x, to.y, 1 + (CLOSE - 1) * f, e * 1.4);
+      }, () => { old.remove(); scene.removeAttribute("transform"); scene.removeAttribute("opacity"); busy = false; });
     }
     function openMeta() {
       const meta = PARTS.find((p) => p.key === "meta");
@@ -493,15 +556,20 @@
     metaBtn.addEventListener("click", openMeta);
     box.addEventListener("keydown", (e) => { if (e.key === "Escape" && part && !document.getElementById("code-dialog")?.open) { e.preventDefault(); back(); } });
 
-    // The words of the map in the page's language: its title, the line under it, the buttons and the legend.
+    // The words of the map in the page's language: its title, the buttons and the legend.
     function words() {
       const title = part ? `html.ag.part.${part.key}.t` : "html.ag.map.t";
       head.innerHTML = `<b dir="auto">${esc(tr(title))}</b>`;
-      caption.textContent = lineOf(hovered);
+      // Back to the whole map: an arrow before a part's title (D-259), its name on hover.
       backBtn.hidden = !part;
-      backBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>${esc(tr("html.ag.back"))}</span>`;
+      backBtn.title = tr("html.ag.back");
+      backBtn.setAttribute("aria-label", tr("html.ag.back"));
+      backBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+      // The map's own map: a small round button in the corner, its name on hover, so the title keeps its line.
       metaBtn.hidden = !!part;
-      metaBtn.textContent = tr("html.ag.metaBtn");
+      metaBtn.title = tr("html.ag.metaBtn");
+      metaBtn.setAttribute("aria-label", tr("html.ag.metaBtn"));
+      metaBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4"/></svg>';
       const trained = `<span><i class="ag-dot trained"></i>${esc(tr("html.ag.trained"))}</span>`;
       legend.innerHTML = part
         ? `<span><i class="ag-dot hub"></i>${esc(tr("html.ag.module"))}</span><span><i class="ag-dot leaf"></i>${esc(tr("html.ag.function"))}</span>${trained}<span class="ag-hint">${esc(tr("html.ag.hintPart"))}</span>`
@@ -510,23 +578,35 @@
     }
     function render() {
       measure();
+      words(); // first: the band the circles take is what the title and the legend leave
       layout();
       paint();
-      words();
+    }
+    // As tall as the screen leaves under the banner, so the whole map shows when the page opens (D-258); its width
+    // follows, upright. A narrow screen keeps the stylesheet's height and scrolls.
+    function fitHeight() {
+      if (window.innerWidth <= 900) { box.style.height = ""; return; }
+      const top = box.getBoundingClientRect().top + window.scrollY;
+      box.style.height = `${Math.round(Math.max(460, Math.min(980, window.innerHeight - top - 30)))}px`;
     }
     function start() {
+      if (!box.isConnected || page?.hidden) return;
+      fitHeight();
       if (!box.clientWidth) return; // not laid out yet: the size observer starts it
       started = true;
       render();
     }
     new ResizeObserver(() => { if (box.clientWidth && !busy) start(); }).observe(box);
-    return { start, words: () => started && render(), show: (key) => { const p = PARTS.find((q) => q.key === key); if (p) zoomTo(p); else back(); }, box };
+    let sizing = 0;
+    window.addEventListener("resize", () => { cancelAnimationFrame(sizing); sizing = requestAnimationFrame(() => { if (!busy) start(); }); });
+    return { start, words: () => started && start(), show: (key) => { const p = PARTS.find((q) => q.key === key); if (p) zoomTo(p); else back(); }, box };
   }
 
   // The map starts when its page is first shown (its size is known only then); the tour opens its parts.
   let map = null;
   const page = stack.closest(".page");
   const begin = () => {
+    if (page?.hidden) document.querySelectorAll(".ag-side.on").forEach((panel) => panel.classList.remove("on"));
     if (!page || page.hidden) return;
     requestAnimationFrame(() => { if (!map) map = makeGraph(stack); map.start(); });
   };
@@ -556,7 +636,7 @@
     const q = (s) => dialog.querySelector(s);
     q(".code-dialog-title").textContent = n.title;
     q(".code-dialog-role").textContent = roleName(n) + (n.model ? ` · ${n.model} · ${tr("html.ag.trained")}` : "");
-    q(".code-dialog-desc").textContent = tr(`html.ag.${n.id}`);
+    q(".code-dialog-desc").textContent = n.desc || tr(`html.ag.${n.id}`);
     q(".code-io-h.in").textContent = tr("html.ag.in");
     q(".code-io-h.out").textContent = tr("html.ag.out");
     q("[data-in]").innerHTML = (n.in || ["—"]).map((x) => `<li>${esc(x)}</li>`).join("");
