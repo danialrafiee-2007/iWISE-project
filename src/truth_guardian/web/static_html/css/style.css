@@ -2277,6 +2277,60 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 .pg-target { stroke: #d6a836; stroke-dasharray: 3 3; }
 @media (prefers-reduced-motion: reduce) { .pg-pulse, .pg-live.flash { animation: none; } }
 
+/* ---- D-257: the map of the code, upright as on a phone's screen: the Guardian's shield in the centre, its six parts
+   around it, each coming forward with its modules and functions; the map's words are in the map (its title, and the
+   line under it of what the pointer is on). The site's colours: emerald, the shield's greens, peach, gold. ---- */
+.ag-graph.ag-map { height: min(90vh, 980px); width: auto; aspect-ratio: 10 / 16; max-width: 100%; justify-self: center; margin-inline: auto; }
+.ag-map .ag-svg { cursor: default; }
+.ag-map .ag-title { inset: 16px 150px auto 18px; }
+.ag-map .ag-title b { font-size: 1.06rem; line-height: 1.3; }
+.ag-back, .ag-meta {
+  position: absolute; top: 14px; right: 14px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+  border-radius: 999px; border: 1px solid rgb(201 255 224 / 0.3); background: rgb(255 255 255 / 0.06); color: #e6fff1;
+  font-size: 0.74rem; font-weight: 600; line-height: 1.2; cursor: pointer; transition: background 160ms;
+}
+.ag-back:hover, .ag-meta:hover, .ag-back:focus-visible, .ag-meta:focus-visible { background: rgb(201 255 224 / 0.16); }
+.ag-back[hidden], .ag-meta[hidden] { display: none; }
+.ag-back svg { width: 14px; height: 14px; }
+.ag-caption {
+  position: absolute; left: 7%; right: 7%; bottom: 72px; margin: 0; min-height: 3.2em; text-align: center; font-size: 0.84rem;
+  line-height: 1.6; color: #f3c9a3; text-shadow: 0 0 14px rgb(232 160 96 / 0.35); pointer-events: none;
+}
+.ag-map .ag-legend { justify-content: center; }
+.ag-map .ag-tip { max-width: 240px; white-space: normal; text-align: center; }
+.ag-spot { cursor: pointer; outline: none; transition: opacity 160ms; }
+.ag-spot text { pointer-events: none; }
+.ag-spot.dim { opacity: 0.24; }
+.ag-spot.hot .ag-node, .ag-spot:focus-visible .ag-node { filter: drop-shadow(0 0 9px rgb(57 255 136 / 0.85)); }
+.ag-spot.ag-leaf.hot .ag-node, .ag-spot.ag-leaf:focus-visible .ag-node { filter: drop-shadow(0 0 8px rgb(232 160 96 / 0.95)); }
+.ag-map .ag-edge { fill: none; }
+.ag-edge.spoke { stroke: rgb(201 255 224 / 0.24); stroke-width: 1.2; }
+.ag-edge.flow { stroke: rgb(243 178 122 / 0.55); stroke-width: 1.4; stroke-dasharray: 4 5; }
+.ag-edge.leaf { stroke: rgb(243 178 122 / 0.32); stroke-width: 1; }
+.ag-arrow.flow { fill: #f3b27a; }
+.ag-run { fill: #9dffc4; }
+.ag-run.flow { fill: #f3b27a; }
+.ag-node.core { fill: #0b2723; stroke: #39d98a; stroke-width: 2; }
+.ag-core-halo { fill: url(#ag-core-glow); animation: ag-breathe 5s ease-in-out infinite; }
+.ag-core-ring { fill: none; stroke: #9dffc4; stroke-width: 2.4; filter: drop-shadow(0 0 8px rgb(57 217 138 / 0.8)); }
+.ag-core-dash { fill: none; stroke: rgb(201 255 224 / 0.45); stroke-width: 1.4; stroke-dasharray: 3 9; transform-box: fill-box; transform-origin: center; animation: ag-turn 40s linear infinite; }
+.ag-core-name { font-family: "Fraunces TG", Georgia, serif; font-size: 15px; font-weight: 500; fill: #f1f7f3; }
+.ag-core-sub { font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; fill: #9fc3b4; }
+.ag-node.part { fill: rgb(11 39 35 / 0.94); stroke: #2fb36a; stroke-width: 2; filter: drop-shadow(0 0 10px rgb(47 179 106 / 0.45)); }
+.ag-node.part.center { stroke-width: 2.6; }
+.ag-spot.trained .ag-node.part { stroke: #ffd27a; }
+.ag-part-icon { fill: none; stroke: #c9ffe0; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transform-box: view-box; }
+.ag-part-num { font-size: 13px; font-weight: 700; fill: #f1f7f3; }
+.ag-part-name { font-size: 12.5px; font-weight: 700; fill: #f1f7f3; }
+.ag-part-note { font-size: 10.5px; fill: #c9e2d7; }
+.ag-part-count { font-size: 9.5px; fill: #9fc3b4; }
+.ag-mod-name { font-size: 11px; font-weight: 600; fill: #e6fff1; paint-order: stroke; stroke: #0b2723; stroke-width: 3px; stroke-linejoin: round; }
+.ag-mod-file { font-family: ui-monospace, Consolas, monospace; font-size: 9.5px; fill: #9fc3b4; paint-order: stroke; stroke: #0b2723; stroke-width: 3px; }
+.ag-leaf-name { font-family: ui-monospace, Consolas, monospace; font-size: 9.5px; fill: #f3c9a3; paint-order: stroke; stroke: #0b2723; stroke-width: 3px; stroke-linejoin: round; }
+@keyframes ag-turn { to { transform: rotate(360deg); } }
+@keyframes ag-breathe { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .ag-core-halo, .ag-core-dash { animation: none; } }
+
 /* ---- Check an agent: the Guardian's path down the steps (js/agent.js, D-220) ----
    A rail on the inline start with a shield on each step the Guardian has checked (green: passed, amber: a warning,
    red: it stopped the run), a dot on the steps not reached, the rail walked in green, cut by a red bar under a stop,

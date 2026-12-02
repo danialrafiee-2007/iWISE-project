@@ -281,11 +281,11 @@
     { url: "/models", tab: "tab-reliability", target: "#panel-reliability .calib-figure", seconds: 10 },
     { url: "/models", tab: "tab-agent", target: "#panel-agent", seconds: 10 },
     { url: "/models", tab: "tab-fool", target: "#panel-fool" },
-    { url: "/architecture", graph: "guardian", target: ".ag-graph", seconds: 11 },
-    { url: "/architecture", graph: "guardian", target: ".ag-graph", seconds: 14 },
+    { url: "/architecture", graph: "map", target: ".ag-graph", seconds: 11 },
+    { url: "/architecture", graph: "map", target: ".ag-graph", seconds: 14 },
     { url: "/architecture", graph: "answers", target: ".ag-graph", seconds: 12 },
-    { url: "/architecture", graph: "readers", target: ".ag-graph", seconds: 11 },
-    { url: "/architecture", graph: "trained", target: ".ag-graph", seconds: 13 },
+    { url: "/architecture", graph: "input", target: ".ag-graph", seconds: 11 },
+    { url: "/architecture", graph: "detect", target: ".ag-graph", seconds: 13 },
     { url: "/architecture", target: ".arch-flow > li:nth-child(1)" },
     { url: "/architecture", target: ".arch-flow > li:nth-child(2)" },
     { url: "/architecture", target: ".arch-flow > li:nth-child(3)" },
@@ -360,9 +360,8 @@
     }
     if (!current()) return;
     if (step.tab && document.getElementById(step.tab)?.getAttribute("aria-selected") !== "true") window.TG?.openTab?.(step.tab);
-    // A step on the brain's map shows its part's graph (the Guardian, answers and online, the readers).
-    const graphButton = step.graph && document.querySelector(`.ag-tabs [data-graph="${step.graph}"]`);
-    if (graphButton && graphButton.getAttribute("aria-pressed") !== "true") graphButton.click();
+    // A step on the brain's map shows the whole map or opens one of its parts (D-257: answers, input, detection).
+    if (step.graph) window.TGArchMap?.show(step.graph === "map" ? null : step.graph);
     place();
   }
 

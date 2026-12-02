@@ -323,7 +323,7 @@ def test_the_site_tour_walks_the_site_its_brain_and_every_page():
     urls = re.findall(r'url: "([^"]+)"', tour)
     pages = ["/", "/models", "/architecture", "/team", "/about", "/contact"]
     assert len(urls) == 27 and urls == sorted(urls, key=pages.index) and set(urls) == set(pages)
-    assert re.findall(r'graph: "([a-z]+)"', tour) == ["guardian", "guardian", "answers", "readers", "trained"]
+    assert re.findall(r'graph: "([a-z]+)"', tour) == ["map", "map", "answers", "input", "detect"]  # D-257: the map's parts
     page = (HTML / "index.html").read_text(encoding="utf-8")
     assert page.count('data-tour="site"') == 1 and 'data-tour="play"' not in page and 'id="tour-menu"' not in page
     strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
@@ -433,14 +433,14 @@ def test_the_architecture_shows_the_models_the_team_trained():
                 "persian.py:rows", "detector.py:Detector", "media/speech.py:transcribe", "media/vision.py:describe"):
         assert f'src: "{src}"' in data, src
     script = (HTML / "js" / "arch-graph.js").read_text(encoding="utf-8")
-    for part in ('trained: ["html.ag.t.trained", "html.ag.s.trained"]', "function tags(", '"ag-tag"', "ag-dot trained", '"html.ag.trained"'):
+    for part in ("modelsOf(", "function tags(", '"ag-tag"', "ag-dot trained", '"html.ag.trained"'):
         assert part in script, part
     css = (HTML / "css" / "style.css").read_text(encoding="utf-8")
     for part in (".ag-node.trained {", ".ag-tag {", ".ag-dot.trained {", ".arch-chip.trained {"):
         assert part in css, part
     page = (HTML / "index.html").read_text(encoding="utf-8")
     arch = page[page.index('data-page="architecture"'):page.index('data-page="team" hidden')]
-    assert 'data-graph="trained"' in arch and 'data-i18n="html.arch.trained"' in arch and "Whisper Small" not in arch
+    assert 'id="arch-graphs"' in arch and 'data-i18n="html.arch.trained"' in arch and "Whisper Small" not in arch
     # Since D-242 each trained model is a small gold card of its stage, tagged with its name.
     assert set(re.findall(r'<span class="arch-tag">([A-Z]\d)</span>', arch)) == {"P1", "P2", "P3", "P4", "P6", "P7", "M1", "M2"}
     for src in ("signals.py:p3", "signals.py:p4", "errortype.py:kinds", "shortanswer.py:risk", "pipeline.py:analyze_persian"):
@@ -497,3 +497,33 @@ def test_a_main_part_rings_a_bright_beep_and_an_opened_part_a_soft_low_note():
     soft = re.search(r"open: \(\) => ring\(([\d.]+),", script)
     assert main and soft and float(main.group(1)) > 1000 > 300 > float(soft.group(1))
     assert not list(HTML.rglob("*.mp3")) and not list(HTML.rglob("*.wav")) and not list(HTML.rglob("*.ogg"))
+
+
+def test_the_map_has_the_guardian_in_the_centre_and_six_parts_named_by_what_they_do():
+    """D-257: one upright map instead of four graphs and their buttons: the Guardian's shield in the centre, six parts
+    around it named by what the Guardian does (so they stay when the team's models become one model), each made of
+    nodes the code map has, opening forward to its modules and functions; the map's words are in seven languages and
+    no line of text or button stands above it."""
+    data = (HTML / "js" / "arch-data.js").read_text(encoding="utf-8")
+    parts = data[data.index("window.TG_ARCH_PARTS = ["):data.index("window.TG_ARCH_FLOW")]
+    keys = re.findall(r'key: "([a-z]+)"', parts)
+    assert keys == ["input", "evidence", "detect", "verdict", "online", "answers", "meta"]
+    ids = set(re.findall(r'id: "([^"]+)"', data))
+    for modules in re.findall(r"modules: \[([^\]]+)\]", parts):
+        for module in re.findall(r'"([^"]+)"', modules):
+            assert module in ids, module
+    strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
+    for key in keys:
+        for end in ("t", "s"):
+            assert strings.count(f'"html.ag.part.{key}.{end}"') == 7, (key, end)
+    detect = re.search(r'key: "detect".*?modules: \[([^\]]+)\]', parts).group(1)
+    for module in re.findall(r'"([^"]+)"', detect):
+        assert strings.count(f'"html.ag.skill.{module}"') == 7, module
+    for key in ("html.ag.map.t", "html.ag.map.s", "html.ag.back", "html.ag.metaBtn", "html.ag.hintMap", "html.ag.hintPart", "html.ag.count"):
+        assert strings.count(f'"{key}"') == 7, key
+    script = (HTML / "js" / "arch-graph.js").read_text(encoding="utf-8")
+    for part in ("function shield(", "function zoomTo(", "function back(", "function openMeta(", "window.TGArchMap", "showNode(n,"):
+        assert part in script, part
+    page = (HTML / "index.html").read_text(encoding="utf-8")
+    section = page[page.index('class="card section ag-section"'):page.index('id="arch-graphs"')]
+    assert "ag-tabs" not in section and "html.ag.lead" not in section
