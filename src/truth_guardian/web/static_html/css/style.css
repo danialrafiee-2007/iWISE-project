@@ -2349,7 +2349,7 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 }
 .card.section.ag-section { justify-self: center; width: fit-content; max-width: 100%; padding: 12px 14px 14px; gap: 8px; }
 .card.section.ag-section > .section-title { margin: 0 4px; font-size: 1.15rem; }
-.ag-graph.ag-map { aspect-ratio: 7 / 10; }
+.ag-graph.ag-map { aspect-ratio: 9 / 10; }
 .ag-map .ag-title { inset: 16px 60px auto 18px; }
 .ag-map .ag-title b { font-size: 1rem; }
 .ag-meta { width: 32px; height: 32px; padding: 0; justify-content: center; }
@@ -2386,6 +2386,19 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 .ag-back { left: 14px; right: auto; width: 32px; height: 32px; padding: 0; justify-content: center; }
 .ag-back svg { width: 16px; height: 16px; }
 .ag-map.ag-in-part .ag-title { inset-inline-start: 56px; inset-inline-end: 18px; }
+
+/* ---- D-260: the map a little wider (4 by 5, still upright), and the electricity on its lines painted on a canvas over
+   the map, under its title and legend (js/arch-graph.js), as on the opening screen. ---- */
+.ag-lit { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* ---- D-261: the map wider still (9 by 10) and taller, its heading only for screen readers; each part's emblem and the
+   Guardian's shield turn softly round their upright axis, as a coin turns, when the pointer comes onto them or they
+   are clicked (js/arch-graph.js), easing in and out. ---- */
+.card.section.ag-section { padding: 10px 12px 12px; }
+.ag-emblem { transform-box: fill-box; transform-origin: center; }
+.ag-emblem.spin { animation: ag-coin 1.3s linear; }
+@keyframes ag-coin { 0% { transform: scaleX(1.000); } 5% { transform: scaleX(0.999); } 10% { transform: scaleX(0.988); } 15% { transform: scaleX(0.942); } 20% { transform: scaleX(0.825); } 25% { transform: scaleX(0.606); } 30% { transform: scaleX(0.272); } 35% { transform: scaleX(-0.144); } 40% { transform: scaleX(-0.565); } 45% { transform: scaleX(-0.882); } 50% { transform: scaleX(-1.000); } 55% { transform: scaleX(-0.882); } 60% { transform: scaleX(-0.565); } 65% { transform: scaleX(-0.144); } 70% { transform: scaleX(0.272); } 75% { transform: scaleX(0.606); } 80% { transform: scaleX(0.825); } 85% { transform: scaleX(0.942); } 90% { transform: scaleX(0.988); } 95% { transform: scaleX(0.999); } 100% { transform: scaleX(1.000); } }
+@media (prefers-reduced-motion: reduce) { .ag-emblem.spin { animation: none; } }
 
 /* ---- Check an agent: the Guardian's path down the steps (js/agent.js, D-220) ----
    A rail on the inline start with a shield on each step the Guardian has checked (green: passed, amber: a warning,

@@ -146,6 +146,35 @@
       <path d="M8.5 12l2.5 2.5 4.5-5" fill="none" stroke="#f3fff8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
     </g>`;
   }
+  // Each part's own emblem (D-261), of the shield's family: a cut gem in the part's colour lit from the top left, with
+  // a darker edge under it, a fine inner facet and a highlight, and the part's sign in white with its shadow, as the
+  // shield carries its tick. light, mid and dark colour the face; edge and deep the gem's side.
+  const EMBLEMS = {
+    input: ["#b4fff0", "#2ec4b0", "#0b5a52", "#126b62", "#053330"],
+    evidence: ["#ffe9b0", "#e2a63c", "#7a4e0c", "#8a5a12", "#3d2605"],
+    detect: ["#d4ffe6", "#4fe39a", "#11643a", "#145c37", "#06301b"],
+    verdict: ["#ffd9bf", "#e6986d", "#7a3a16", "#8a4a22", "#3d1a08"],
+    online: ["#d6e8ff", "#5b9cf0", "#173c78", "#1f4a8a", "#0a1f42"],
+    answers: ["#e8dcff", "#9a7ae6", "#3d2a7a", "#4a3590", "#1c1240"],
+    meta: ["#f1f7f3", "#a9c4ba", "#2f4d45", "#3a5a52", "#142621"],
+  };
+  const EMBLEM_DEFS = Object.entries(EMBLEMS).map(([key, [light, mid, dark, edge, deep]]) =>
+    `<linearGradient id="ag-em-${key}-face" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="${light}"/><stop offset="0.45" stop-color="${mid}"/><stop offset="1" stop-color="${dark}"/></linearGradient>`
+    + `<linearGradient id="ag-em-${key}-edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${edge}"/><stop offset="1" stop-color="${deep}"/></linearGradient>`).join("");
+  const GEM = "M12 1.6L21 6.8V17.2L12 22.4L3 17.2V6.8Z";
+  function emblem(key, size) {
+    const sign = ICONS[key] || "";
+    return `<g transform="translate(${-size / 2},${-size / 2}) scale(${size / 24})">
+      <path d="${GEM}" fill="url(#ag-em-${key}-edge)" transform="translate(0.8 1)"/>
+      <path d="${GEM}" fill="url(#ag-em-${key}-face)" stroke="#ffffff" stroke-opacity="0.55" stroke-width="0.6" stroke-linejoin="round"/>
+      <path d="M12 3.5L19.3 7.7V16.3L12 20.5L4.7 16.3V7.7Z" fill="none" stroke="#ffffff" stroke-opacity="0.16" stroke-width="0.5" stroke-linejoin="round"/>
+      <path d="M4.6 7.3L12 3.1" stroke="#ffffff" stroke-opacity="0.75" stroke-width="0.9" stroke-linecap="round"/>
+      <g transform="translate(6 6) scale(0.5)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="${sign}" stroke="#04201a" stroke-opacity="0.5" stroke-width="3.6" transform="translate(0.6 0.9)"/>
+        <path d="${sign}" stroke="#f6fffa" stroke-width="2.6"/>
+      </g>
+    </g>`;
+  }
   // A name in at most two lines: the part before a colon, then the rest; else cut at the words.
   function lines(text, max) {
     const said = String(text);
@@ -197,6 +226,7 @@
       <linearGradient id="ag-shield-edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#145c37"/><stop offset="1" stop-color="#06301b"/></linearGradient>
       <radialGradient id="ag-core-glow"><stop offset="0" stop-color="#39d98a" stop-opacity="0.42"/><stop offset="0.6" stop-color="#39d98a" stop-opacity="0.08"/><stop offset="1" stop-color="#39d98a" stop-opacity="0"/></radialGradient>
       <marker id="ag-arrow-map" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ag-arrow flow"/></marker>
+      ${EMBLEM_DEFS}
     </defs>`;
     let scene = sv("g");
     svg.appendChild(scene);
@@ -206,7 +236,9 @@
     const metaBtn = el("button", "ag-meta");
     metaBtn.type = "button";
     const legend = el("div", "ag-legend");
-    box.append(svg, head, backBtn, metaBtn, legend);
+    const lit = el("canvas", "ag-lit"); // the electricity on the lines (D-260)
+    lit.setAttribute("aria-hidden", "true");
+    box.append(svg, lit, head, backBtn, metaBtn, legend);
     mount.appendChild(box);
     // What the pointer is on is told in a soft panel beside the map, on its circle's side (D-259): the page's free
     // space left and right of the map's card holds it, so nothing is written over the map.
@@ -214,7 +246,7 @@
     side.setAttribute("aria-live", "polite");
     document.body.appendChild(side);
 
-    let part = null, W = 0, H = 0, cx = 0, cy = 0, spots = [], links = [], hovered = null, selected = null, frame = 0, busy = false, started = false;
+    let part = null, W = 0, H = 0, cx = 0, cy = 0, spots = [], links = [], hovered = null, selected = null, busy = false, started = false;
     const at = () => Object.fromEntries(spots.map((s) => [s.id, s]));
 
     function measure() {
@@ -223,6 +255,12 @@
       cx = W / 2;
       cy = H * (part ? 0.47 : W < 420 ? 0.43 : 0.45);
       svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      const ratio = Math.min(2, window.devicePixelRatio || 1);
+      if (lit.width !== Math.round(W * ratio) || lit.height !== Math.round(H * ratio)) {
+        lit.width = Math.round(W * ratio);
+        lit.height = Math.round(H * ratio);
+      }
+      lit.getContext("2d")?.setTransform(ratio, 0, 0, ratio, 0, 0);
       // A narrow map (a short screen) keeps each part's name and count, and smaller words under it.
       box.classList.toggle("ag-small", W < 420);
       box.classList.toggle("ag-in-part", !!part);
@@ -297,16 +335,14 @@
       g.setAttribute("transform", `translate(${s.x.toFixed(1)},${s.y.toFixed(1)})`);
       g.setAttribute("tabindex", "0");
       g.dataset.id = s.id;
-      const icon = (key, size) => `<path class="ag-part-icon" d="${ICONS[key] || ""}" transform="translate(${-size / 2},${-size / 2}) scale(${size / 24})"/>`;
       if (s.kind === "core") {
         g.setAttribute("class", "ag-spot ag-core");
-        g.innerHTML = `<circle class="ag-core-halo" r="${r * 2.2}"/><circle class="ag-core-dash" r="${r + 14}"/><circle class="ag-core-ring" r="${r + 4}"/><circle class="ag-node core" r="${r}"/>${shield(r * 1.12)}`;
+        g.innerHTML = `<circle class="ag-core-halo" r="${r * 2.2}"/><circle class="ag-core-dash" r="${r + 14}"/><circle class="ag-core-ring" r="${r + 4}"/><circle class="ag-node core" r="${r}"/><g class="ag-emblem">${shield(r * 1.12)}</g>`;
         g.append(label("ag-core-name", ["Truth Guardian"], 0, r + 36), label("ag-core-sub", ["Engine.check()"], 0, r + 52));
       } else if (s.kind === "part" || s.kind === "center") {
         const models = modelsOf(s.part);
         g.setAttribute("class", `ag-spot ag-part${models.length ? " trained" : ""}${s.kind === "center" ? " centre" : ""}`);
-        g.innerHTML = `<circle class="ag-node part${s.kind === "center" ? " center" : ""}" r="${r}"/>${icon(s.part.key, r * 0.62)}`;
-        g.append(label("ag-part-num", [String(modulesOf(s.part).length)], 0, r * 0.62));
+        g.innerHTML = `<circle class="ag-node part${s.kind === "center" ? " center" : ""}" r="${r}"/><g class="ag-emblem">${emblem(s.part.key, r * 1.2)}</g>`;
         const [name, more] = lines(tr(`html.ag.part.${s.part.key}.t`), 18);
         const below = r + 18;
         const small = W < 420; // a narrow map: the name and the count only
@@ -342,6 +378,11 @@
         g.append(label("ag-leaf-name", [l.title], lx, ly, anchor));
       }
       g.addEventListener("mouseenter", () => hover(s));
+      if (s.kind === "core" || s.kind === "part" || s.kind === "center") {
+        g.addEventListener("mouseenter", () => spin(g));
+        g.addEventListener("click", () => spin(g));
+        g.addEventListener("focus", () => spin(g));
+      }
       g.addEventListener("mouseleave", () => hover(null));
       g.addEventListener("focus", () => hover(s));
       g.addEventListener("blur", () => hover(null));
@@ -360,13 +401,12 @@
         layer.appendChild(t);
       }
     }
-    // The scene drawn: its lines, its circles with their names, the gold tags, and the flow running along the lines.
+    // The scene drawn: its lines, its circles with their names, the gold tags, and the electricity along the lines.
     function paint() {
-      cancelAnimationFrame(frame);
       scene.textContent = "";
       const spot = at();
-      const edgeLayer = sv("g"), dotLayer = sv("g"), nodeLayer = sv("g"), tagLayer = sv("g");
-      scene.append(edgeLayer, dotLayer, nodeLayer, tagLayer);
+      const edgeLayer = sv("g"), nodeLayer = sv("g"), tagLayer = sv("g");
+      scene.append(edgeLayer, nodeLayer, tagLayer);
       const paths = [];
       for (const l of links) {
         const a = spot[l.from], b = spot[l.to];
@@ -383,39 +423,192 @@
       for (const s of spots) nodeLayer.appendChild(drawSpot(s));
       tags(tagLayer);
       applyClasses();
-      run(paths.filter((p) => !p.classList.contains("leaf")), dotLayer);
+      waiting = paths.filter((p) => !p.classList.contains("leaf"));
+      if (!busy) run(waiting); // while a part comes forward, its lines get their current when it has arrived
     }
-    // Small lights running along the lines toward the Guardian, and along the flow from part to part; none when the
-    // person asked for less motion, and they stop while the page is hidden.
-    function run(paths, layer) {
-      if (reduced) return;
-      const dots = [];
-      for (const p of paths) {
-        const flow = p.classList.contains("flow");
-        const length = p.getTotalLength();
-        for (let i = 0; i < (flow ? 2 : 1); i++) {
-          const c = sv("circle");
-          c.setAttribute("class", `ag-run${flow ? " flow" : ""}`);
-          c.setAttribute("r", flow ? 2.6 : 1.8);
-          layer.appendChild(c);
-          dots.push({ c, p, length, t: i / 2 + Math.random() * 0.3, speed: (flow ? 0.2 : 0.14) * (200 / Math.max(120, length)) });
-        }
+    // ---- Electricity on the lines (D-260), as on the opening screen (js/intro.js) but finer: now and then a spark crawls
+    // along a line, toward the Guardian and from part to part, a white-gold head with a short crackling trail that
+    // strays a little from the line and changes every frame, now and then a small fork, a flash where it reaches the
+    // circle, and a few embers; golden, sometimes a hotter orange-red. Painted on a canvas over the map, only the
+    // sparks running at that moment; none when the person asked for less motion, none while the map zooms, and while
+    // the pointer is on a circle only the lines joined to it carry current. ----
+    const SPEED = 130; // px per second a spark crawls, slowly enough to follow by eye
+    const TAIL = 64; // px of crackling trail behind its head
+    const FLASH = 380; // ms a circle shines after its spark arrives
+    const CRACKLE = 1.7; // px the arc strays from the line at most, near the head
+    const PALETTES = {
+      gold: { glow: "255, 158, 48", core: "255, 238, 205", arc: "255, 198, 112", head: "255, 251, 238" },
+      ember: { glow: "255, 96, 36", core: "255, 218, 176", arc: "255, 146, 70", head: "255, 240, 214" },
+    };
+    const palette = () => (Math.random() < 0.35 ? PALETTES.ember : PALETTES.gold);
+    let wires = [], embers = [], current = 0, lastTick = 0, waiting = [];
+    // A line as the canvas reads it: points every 3 px along the drawn path, and the distance along it to each.
+    function wireOf(path) {
+      const length = path.getTotalLength();
+      const n = Math.max(2, Math.ceil(length / 3));
+      const points = [], along = [];
+      for (let i = 0; i <= n; i++) {
+        const pt = path.getPointAtLength((length * i) / n);
+        points.push([pt.x, pt.y]);
+        along.push((length * i) / n);
       }
-      let last = performance.now();
+      const now = performance.now();
+      return { points, along, px: length, s: path.dataset.s, t: path.dataset.t, run: ((length + TAIL) / SPEED) * 1000,
+        next: now + 300 + Math.random() * 2600, pal: palette() };
+    }
+    function pointAt(w, d) {
+      const { points, along } = w;
+      let i = 1;
+      while (i < along.length - 1 && along[i] < d) i++;
+      const span = along[i] - along[i - 1] || 1, k = Math.min(1, Math.max(0, (d - along[i - 1]) / span));
+      return [points[i - 1][0] + (points[i][0] - points[i - 1][0]) * k, points[i - 1][1] + (points[i][1] - points[i - 1][1]) * k];
+    }
+    // Points every 4 px from a to b, each with the line's normal there and how near the head it is (0 to 1).
+    function samplesOf(w, a, b) {
+      const out = [], n = Math.max(2, Math.ceil((b - a) / 4));
+      for (let i = 0; i <= n; i++) {
+        const d = a + ((b - a) * i) / n;
+        const [x, y] = pointAt(w, d), [x0, y0] = pointAt(w, Math.max(0, d - 1.5)), [x1, y1] = pointAt(w, Math.min(w.px, d + 1.5));
+        const len = Math.hypot(x1 - x0, y1 - y0) || 1;
+        out.push([x, y, -(y1 - y0) / len, (x1 - x0) / len, i / n]);
+      }
+      return out;
+    }
+    function trace(ctx, pts, stray) {
+      ctx.beginPath();
+      pts.forEach(([x, y, nx, ny, near], i) => {
+        const off = i === 0 || i === pts.length - 1 ? 0 : (Math.random() * 2 - 1) * stray * (0.25 + 0.75 * near);
+        if (i) ctx.lineTo(x + nx * off, y + ny * off);
+        else ctx.moveTo(x + nx * off, y + ny * off);
+      });
+    }
+    function glowAt(ctx, x, y, radius, light, pal) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      const glow = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      glow.addColorStop(0, `rgba(${pal.head}, ${(0.95 * light).toFixed(3)})`);
+      glow.addColorStop(0.18, `rgba(${pal.arc}, ${(0.7 * light).toFixed(3)})`);
+      glow.addColorStop(0.45, `rgba(${pal.glow}, ${(0.28 * light).toFixed(3)})`);
+      glow.addColorStop(1, `rgba(${pal.glow}, 0)`);
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    function throwEmbers(x, y, count) {
+      for (let i = 0; i < count && embers.length < 160; i++) {
+        const a = Math.random() * Math.PI * 2, v = 0.015 + Math.random() * 0.05;
+        embers.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.008, life: 0, max: 300 + Math.random() * 420, size: 0.4 + Math.random() * 0.9, heat: Math.random() });
+      }
+    }
+    // One spark at distance front along a line: the line lit behind it, two crackling arcs, now and then a fork, the head.
+    function sparkOn(ctx, w, front, light) {
+      if (front - TAIL >= w.px) return;
+      const head = Math.min(front, w.px), tail = Math.max(0, front - TAIL);
+      const [hx, hy] = pointAt(w, head), [tx, ty] = pointAt(w, tail);
+      const fading = (alpha, rgb) => {
+        const grad = ctx.createLinearGradient(tx, ty, hx, hy);
+        grad.addColorStop(0, `rgba(${rgb}, 0)`);
+        grad.addColorStop(0.65, `rgba(${rgb}, ${(alpha * 0.45 * light).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(${rgb}, ${(alpha * light).toFixed(3)})`);
+        return grad;
+      };
+      const pts = samplesOf(w, tail, head);
+      trace(ctx, pts, 0);
+      ctx.strokeStyle = fading(0.14, w.pal.glow);
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.strokeStyle = fading(0.38, w.pal.glow);
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      trace(ctx, pts, CRACKLE);
+      ctx.strokeStyle = fading(0.9, w.pal.core);
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+      trace(ctx, pts, CRACKLE * 0.7);
+      ctx.strokeStyle = fading(0.6, w.pal.arc);
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
+      if (Math.random() < 0.22 && pts.length > 4) {
+        // a small fork jumping off the line near the head
+        const [x, y, nx, ny] = pts[Math.floor(pts.length * (0.6 + Math.random() * 0.35))];
+        const side = Math.random() < 0.5 ? -1 : 1;
+        let px = x, py = y;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        for (let k = 0; k < 3; k++) {
+          px += nx * side * (2.5 + Math.random() * 3) + (Math.random() * 2 - 1) * 2;
+          py += ny * side * (2.5 + Math.random() * 3) + (Math.random() * 2 - 1) * 2;
+          ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = `rgba(${w.pal.glow}, ${(0.6 * light).toFixed(3)})`;
+        ctx.lineWidth = 0.7;
+        ctx.stroke();
+      }
+      if (front < w.px) {
+        glowAt(ctx, hx, hy, 8 + Math.random() * 4, light, w.pal);
+        if (Math.random() < 0.5) throwEmbers(hx, hy, 1);
+      }
+    }
+    function arrive(ctx, w, k, light) {
+      // the circle it reaches flashes, throws a few embers, then dims (k from 1 to 0)
+      const [x, y] = pointAt(w, w.px);
+      if (k > 0.92) throwEmbers(x, y, 2);
+      glowAt(ctx, x, y, 6 + 6 * k, light * k, w.pal);
+    }
+    function glowEmbers(ctx, dt) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      for (let i = embers.length - 1; i >= 0; i--) {
+        const e = embers[i];
+        e.life += dt;
+        if (e.life > e.max) { embers.splice(i, 1); continue; }
+        e.x += e.vx * dt;
+        e.y += e.vy * dt;
+        e.vx *= 0.985;
+        e.vy = e.vy * 0.985 + 0.0001 * dt;
+        const k = 1 - e.life / e.max;
+        ctx.fillStyle = `rgba(255, ${Math.round(96 + 130 * e.heat * k)}, ${Math.round(28 + 70 * e.heat * k)}, ${(0.85 * k).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.size * (0.6 + 0.4 * k), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    function run(paths) {
+      cancelAnimationFrame(current);
+      embers = [];
+      wires = reduced ? [] : paths.map(wireOf);
+      const ctx = lit.getContext("2d");
+      if (!ctx) return;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.clearRect(0, 0, W, H);
+      if (!wires.length) return;
+      lastTick = performance.now();
       const step = (now) => {
         if (!box.isConnected || page?.hidden) return;
-        const dt = Math.min(0.05, (now - last) / 1000);
-        last = now;
-        for (const d of dots) {
-          d.t = (d.t + dt * d.speed) % 1;
-          const pt = d.p.getPointAtLength(d.t * d.length);
-          d.c.setAttribute("cx", pt.x.toFixed(1));
-          d.c.setAttribute("cy", pt.y.toFixed(1));
-          d.c.setAttribute("opacity", Math.sin(d.t * Math.PI).toFixed(2));
+        const dt = Math.min(50, now - lastTick);
+        lastTick = now;
+        ctx.clearRect(0, 0, W, H);
+        if (!busy) {
+          const focus = hovered || selected;
+          for (const w of wires) {
+            const since = now - w.next;
+            if (since < 0) continue;
+            if (since > w.run + FLASH) { w.next = now + 900 + Math.random() * 3400; w.pal = palette(); continue; }
+            if (focus && w.s !== focus.id && w.t !== focus.id) continue;
+            const front = (since / w.run) * (w.px + TAIL), light = 0.72 + Math.random() * 0.28;
+            sparkOn(ctx, w, front, light);
+            const reached = w.run * (w.px / (w.px + TAIL));
+            if (since >= reached) arrive(ctx, w, Math.max(0, 1 - (since - reached) / FLASH), light);
+          }
+          glowEmbers(ctx, dt);
         }
-        frame = requestAnimationFrame(step);
+        current = requestAnimationFrame(step);
       };
-      frame = requestAnimationFrame(step);
+      current = requestAnimationFrame(step);
     }
     // The circle the pointer is on and those joined to it stay lit, the rest dim.
     function applyClasses() {
@@ -502,7 +695,24 @@
     }
     // A part comes forward slowly (D-259): the map grows toward its circle and fades while the part grows out of that
     // circle to fill the map; back, the part shrinks into its circle as the map comes back around it.
-    const ZOOM_IN = 950, ZOOM_OUT = 800, CLOSE = 2.8;
+    const ZOOM_IN = 1300, ZOOM_OUT = 1050, CLOSE = 2.8;
+    // An emblem turns softly round its own upright axis, as a coin turns, when the pointer comes onto it or it is
+    // clicked (D-261); once at a time.
+    function spin(g) {
+      const e = g.querySelector(".ag-emblem");
+      if (!e || reduced || e.classList.contains("spin")) return;
+      e.classList.add("spin");
+      e.addEventListener("animationend", () => e.classList.remove("spin"), { once: true });
+    }
+    // The corner button's middle, where the map explaining itself grows from and goes back into.
+    const corner = () => ({ x: metaBtn.offsetLeft + metaBtn.offsetWidth / 2, y: metaBtn.offsetTop + metaBtn.offsetHeight / 2 });
+    function settle(old) {
+      old.remove();
+      scene.removeAttribute("transform");
+      scene.removeAttribute("opacity");
+      busy = false;
+      run(waiting);
+    }
     // The scene's point (ox, oy) drawn at (x, y), the scene z times its size.
     function move(g, x, y, ox, oy, z, opacity) {
       g.setAttribute("transform", `translate(${(x - ox * z).toFixed(1)},${(y - oy * z).toFixed(1)}) scale(${z.toFixed(4)})`);
@@ -512,8 +722,9 @@
       if (busy || part === p) return;
       window.TGLog?.log("architecture", "part opened", p.key);
       hover(null);
-      const from = !part && spots.find((s) => s.part === p);
+      const from = !part && (spots.find((s) => s.part === p) || (p.hidden && !metaBtn.hidden ? corner() : null));
       if (reduced || !from) { part = p; return render(); }
+      const close = p.hidden ? 1.5 : CLOSE; // toward the corner the map only grows a little as it fades
       busy = true;
       const old = scene;
       old.style.pointerEvents = "none";
@@ -524,9 +735,9 @@
       const small = radius({ kind: "part" }) / Math.max(120, Math.min(W, H) * 0.42);
       tween(ZOOM_IN, (e) => {
         const x = from.x + (cx - from.x) * e, y = from.y + (cy - from.y) * e;
-        move(old, x, y, from.x, from.y, 1 + (CLOSE - 1) * e, 1 - e * 1.35);
+        move(old, x, y, from.x, from.y, 1 + (close - 1) * e, 1 - e * 1.35);
         move(scene, x, y, cx, cy, small + (1 - small) * e, e * 1.6);
-      }, () => { old.remove(); scene.removeAttribute("transform"); scene.removeAttribute("opacity"); busy = false; });
+      }, () => settle(old));
     }
     function back() {
       if (busy || !part) return;
@@ -540,13 +751,14 @@
       svg.insertBefore(scene, old);
       part = null;
       render();
-      const to = spots.find((s) => s.part === was) || { x: cx, y: cy };
+      const to = spots.find((s) => s.part === was) || (was.hidden ? corner() : { x: cx, y: cy });
+      const close = was.hidden ? 1.5 : CLOSE;
       const small = radius({ kind: "part" }) / Math.max(120, Math.min(W, H) * 0.42);
       tween(ZOOM_OUT, (e) => {
         const f = 1 - e;
         move(old, partX + (to.x - partX) * e, partY + (to.y - partY) * e, partX, partY, 1 - (1 - small) * e, 1 - e * 1.5);
-        move(scene, to.x + (cx - to.x) * f, to.y + (cy - to.y) * f, to.x, to.y, 1 + (CLOSE - 1) * f, e * 1.4);
-      }, () => { old.remove(); scene.removeAttribute("transform"); scene.removeAttribute("opacity"); busy = false; });
+        move(scene, to.x + (cx - to.x) * f, to.y + (cy - to.y) * f, to.x, to.y, 1 + (close - 1) * f, e * 1.4);
+      }, () => settle(old));
     }
     function openMeta() {
       const meta = PARTS.find((p) => p.key === "meta");
@@ -587,7 +799,7 @@
     function fitHeight() {
       if (window.innerWidth <= 900) { box.style.height = ""; return; }
       const top = box.getBoundingClientRect().top + window.scrollY;
-      box.style.height = `${Math.round(Math.max(460, Math.min(980, window.innerHeight - top - 30)))}px`;
+      box.style.height = `${Math.round(Math.max(460, Math.min(980, window.innerHeight - top - 24)))}px`;
     }
     function start() {
       if (!box.isConnected || page?.hidden) return;
