@@ -536,6 +536,23 @@
     }
     glowEmbers(ctx, dt, embers);
   }
+  // ---- Scrolling stays smooth (D-271): while the page scrolls, the current holds its last frame and the map's slow
+  // turn, its breath and the rings of light pause (the page's class ag-scrolling); a map or a list out of sight draws
+  // nothing and its turns pause (its class ag-unseen). ----
+  let scrolling = 0;
+  window.addEventListener("scroll", () => {
+    if (!scrolling) document.documentElement.classList.add("ag-scrolling");
+    clearTimeout(scrolling);
+    scrolling = setTimeout(() => { scrolling = 0; document.documentElement.classList.remove("ag-scrolling"); }, 160);
+  }, { passive: true });
+  function watchSight(el, on) {
+    if (!el || !("IntersectionObserver" in window)) return on(true);
+    new IntersectionObserver((entries) => {
+      const seen = entries[entries.length - 1].isIntersecting;
+      el.classList.toggle("ag-unseen", !seen);
+      on(seen);
+    }).observe(el);
+  }
   // Under the pointer, the lines of what it is on get their current soon.
   function hurry(wires, on) {
     const now = performance.now();
@@ -796,7 +813,8 @@
     // ---- Electricity on the lines (D-260): the current above (D-270), painted on a canvas over the map, only the sparks
     // running at that moment; none when the person asked for less motion, none while the map zooms, and while the
     // pointer is on a circle only the lines joined to it carry current. ----
-    let wires = [], embers = [], current = 0, lastTick = 0, waiting = [];
+    let wires = [], embers = [], current = 0, lastTick = 0, waiting = [], inSight = true;
+    watchSight(box, (seen) => { inSight = seen; });
     function run(paths) {
       cancelAnimationFrame(current);
       embers = [];
@@ -810,6 +828,8 @@
       lastTick = performance.now();
       const step = (now) => {
         if (!box.isConnected || page?.hidden) return;
+        current = requestAnimationFrame(step);
+        if (scrolling || !inSight) { lastTick = now; return; } // the page scrolls, or the map is out of sight: the last frame holds
         const dt = Math.min(50, now - lastTick);
         lastTick = now;
         ctx.clearRect(0, 0, W, H);
@@ -817,7 +837,6 @@
           const focus = hovered || selected;
           currentFrame(ctx, wires, embers, now, dt, (w) => (!focus ? false : w.s === focus.id || w.t === focus.id ? true : null));
         }
-        current = requestAnimationFrame(step);
       };
       current = requestAnimationFrame(step);
     }
@@ -1193,7 +1212,8 @@
   // ---- The list's current is the map's (D-270, above), in the part's colour; the canvas covers only the part of the
   // list on the screen and draws nothing while the list is out of sight. At the pointer, or while a box's code is
   // open, only its row's lines (or all its part's) carry current, a little sooner and half again as fast. ----
-  let chainFrame = 0, chainEmbers = [], excited = null, picked = null;
+  let chainFrame = 0, chainEmbers = [], excited = null, picked = null, chainInSight = false;
+  watchSight(chainBox, (seen) => { chainInSight = seen; });
   const matches = (sel, w) => !!sel && sel.key === w.key && (!sel.id || sel.id === w.id);
   const chainOn = (w) => (!excited && !picked ? false : matches(excited, w) || matches(picked, w) ? true : null);
   function runChain() {
@@ -1208,6 +1228,7 @@
     const step = (now) => {
       if (!chainBox.isConnected || page?.hidden) return;
       chainFrame = requestAnimationFrame(step);
+      if (scrolling || !chainInSight) { last = now; return; } // the page scrolls, or the list is out of sight: the last frame holds
       const dt = Math.min(50, now - last);
       last = now;
       const base = chainBox.getBoundingClientRect();
