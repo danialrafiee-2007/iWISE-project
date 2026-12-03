@@ -2349,7 +2349,7 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 }
 .card.section.ag-section { justify-self: center; width: fit-content; max-width: 100%; padding: 12px 14px 14px; gap: 8px; }
 .card.section.ag-section > .section-title { margin: 0 4px; font-size: 1.15rem; }
-.ag-graph.ag-map { aspect-ratio: 9 / 10; }
+.ag-graph.ag-map { aspect-ratio: 7 / 6; } /* D-262: wider, for P5 and the parts added */
 .ag-map .ag-title { inset: 16px 60px auto 18px; }
 .ag-map .ag-title b { font-size: 1rem; }
 .ag-meta { width: 32px; height: 32px; padding: 0; justify-content: center; }
@@ -2399,6 +2399,17 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 .ag-emblem.spin { animation: ag-coin 1.3s linear; }
 @keyframes ag-coin { 0% { transform: scaleX(1.000); } 5% { transform: scaleX(0.999); } 10% { transform: scaleX(0.988); } 15% { transform: scaleX(0.942); } 20% { transform: scaleX(0.825); } 25% { transform: scaleX(0.606); } 30% { transform: scaleX(0.272); } 35% { transform: scaleX(-0.144); } 40% { transform: scaleX(-0.565); } 45% { transform: scaleX(-0.882); } 50% { transform: scaleX(-1.000); } 55% { transform: scaleX(-0.882); } 60% { transform: scaleX(-0.565); } 65% { transform: scaleX(-0.144); } 70% { transform: scaleX(0.272); } 75% { transform: scaleX(0.606); } 80% { transform: scaleX(0.825); } 85% { transform: scaleX(0.942); } 90% { transform: scaleX(0.988); } 95% { transform: scaleX(0.999); } 100% { transform: scaleX(1.000); } }
 @media (prefers-reduced-motion: reduce) { .ag-emblem.spin { animation: none; } }
+
+/* ---- D-263: every circle carries its sign by what it does (js/arch-graph.js): a module's in white on a green lit from
+   the top left, a function's in dark brown on a peach lit the same way; a function has no name beside it, the side
+   panel says it. ---- */
+.ag-map .ag-node.hub { fill: url(#ag-node-module); }
+.ag-map .ag-node.leaf { fill: url(#ag-node-leaf); }
+.ag-sign { pointer-events: none; }
+.ag-sign.module .ag-sign-line { stroke: #f6fffa; stroke-width: 2.2; }
+.ag-sign.module .ag-sign-shade { stroke: #04201a; stroke-opacity: 0.45; stroke-width: 3; }
+.ag-sign.leaf .ag-sign-line { stroke: #3a1a06; stroke-width: 2.6; }
+.ag-sign.leaf .ag-sign-shade { stroke: #fff3e6; stroke-opacity: 0.5; stroke-width: 2.6; }
 
 /* ---- Check an agent: the Guardian's path down the steps (js/agent.js, D-220) ----
    A rail on the inline start with a shield on each step the Guardian has checked (green: passed, amber: a warning,
