@@ -488,7 +488,7 @@ def test_the_code_window_scrolls_alone_its_code_coloured_and_the_stages_are_smal
     of small cards, one per model or part, each saying how it works in seven languages and opening its code."""
     script = (HTML / "js" / "arch-graph.js").read_text(encoding="utf-8")
     for part in ('dialog.addEventListener("wheel"', "{ passive: false }", "body.scrollTop += e.deltaY * unit", "function tokens(",
-                 "function colorize(", 'q("code").innerHTML = colorize(codeOf(n), langOf(n.src))', "if (e.target === dialog) closeCode();"):
+                 "function colorize(", 'q("code").innerHTML = colorize(', ": codeOf(n), langOf(src));", "if (e.target === dialog) closeCode();"):
         assert part in script, part
     css = (HTML / "css" / "style.css").read_text(encoding="utf-8")
     assert "html:has(dialog[open]) { overflow: hidden;" in css and ".code-dialog .ag-code { overscroll-behavior: auto;" in css

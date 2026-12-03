@@ -2469,6 +2469,15 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 .ch-tip b { font: 700 0.82rem ui-monospace, Consolas, monospace; color: #f1f7f3; }
 .ch-tip small { font: 0.7rem ui-monospace, Consolas, monospace; color: #9fc3b4; }
 .ch-tip p { margin: 0; }
+/* D-270: on the map a module's ring says what it is, as the list's boxes do: gold trained by the team, blue a free
+   online service, grey a model used as it is, mint the team's own code; its panel says it in words too. */
+.ag-map .ag-spot:not(.hot) .ag-node.hub.kind-online { stroke: #8cbeff; stroke-width: 2.6; }
+.ag-map .ag-spot:not(.hot) .ag-node.hub.kind-used { stroke: #a9b7b0; stroke-width: 2.4; }
+.ag-dot.hub.kind-online { box-shadow: 0 0 0 2px #8cbeff; }
+.ag-dot.hub.kind-used { box-shadow: 0 0 0 2px #a9b7b0; }
+.ag-side-kind { margin: 0; font-size: 0.74rem; font-weight: 700; color: #9dffc4; }
+.ag-side-kind.kind-online { color: #8cbeff; }
+.ag-side-kind.kind-used { color: #c9d2cc; }
 /* D-266: what a model was built from and its score, in the map's panel and in the code window. */
 .ag-side-made { margin: 0; font-size: 0.74rem; font-weight: 600; line-height: 1.45; color: #ffd9a8; }
 .code-dialog-made { margin: 0; font-size: 0.82rem; font-weight: 600; color: #8a5a0c; }
