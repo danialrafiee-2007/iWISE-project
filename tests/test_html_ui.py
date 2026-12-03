@@ -225,17 +225,18 @@ def test_the_banner_has_a_second_lamp_for_the_online_models_and_the_new_descript
 
 
 def test_the_architecture_page_and_the_rails_online_lamp():
-    """D-203: a rail button opens the Architecture page, six stages each naming its models, local or online; the online
-    lamp also stands in the rail under the local models' one; the home page fits the screen."""
+    """D-203: a rail button opens the Architecture page, which names its models, local or online (since D-265 in what
+    runs in each part, under the map); the online lamp also stands in the rail under the local models' one; the home
+    page fits the screen."""
     page = (HTML / "index.html").read_text(encoding="utf-8")
     assert 'href="/architecture" data-page="architecture"' in page and 'class="page" data-page="architecture"' in page
-    assert page.count('class="card arch-step"') == 6
+    assert page.count('id="arch-chain"') == 1
     assert page.index('id="rail-lamp"') < page.index('id="rail-online-lamp"')
     assert '"/architecture": "architecture"' in (HTML / "js" / "pages.js").read_text(encoding="utf-8")
     assert "rail-online-lamp" in (HTML / "js" / "app.js").read_text(encoding="utf-8")
     strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
-    for n in range(1, 7):
-        assert strings.count(f'"html.arch.s{n}.d"') == 7
+    for key in ("html.ag.catalog", "html.ag.ch.hint", "html.ag.ch.part", "html.ag.ch.runs", "html.ag.ch.gives", "html.ag.ch.map"):
+        assert strings.count(f'"{key}"') == 7, key
     css = (HTML / "css" / "style.css").read_text(encoding="utf-8")
     assert 'grid-template-rows: auto minmax(0, 1fr)' in css and "text-align: justify" in css
 
@@ -289,17 +290,40 @@ def test_the_architecture_graph_shows_the_real_code_in_seven_languages():
     assert 'id="arch-graphs"' in page and order == sorted(order)
 
 
-def test_the_code_map_comes_first_and_every_stage_button_opens_real_code():
-    """D-207: on the Architecture page the code map comes right after the banner and the six stages follow it as a
-    catalog; every function button of a stage names code the page carries."""
+def test_the_code_map_comes_first_and_every_row_of_what_runs_opens_real_code():
+    """D-207, D-265: on the Architecture page the code map comes right after the banner and what runs in each part
+    follows it, as the Guardian's report draws its chain: the map's six parts, every module each holds on the map and
+    the models used as they are inside them; every row names a node of the map, and its code (or its functions') is
+    code the page carries."""
     page = (HTML / "index.html").read_text(encoding="utf-8")
     arch = page[page.index('data-page="architecture"'):page.index('data-page="team" hidden')]
-    assert arch.index('id="arch-graphs"') < arch.index('class="arch-flow"') < arch.index('id="code-dialog"')
-    buttons = re.findall(r'class="arch-fn" data-src="([^"]+)"', arch)
-    assert len(buttons) >= 18
+    assert arch.index('id="arch-graphs"') < arch.index('id="arch-chain"') < arch.index('id="code-dialog"')
+    assert 'class="arch-flow"' not in arch and 'class="arch-fn"' not in arch
+    data = (HTML / "js" / "arch-data.js").read_text(encoding="utf-8")
+    graph = data[:data.index("window.TG_ARCH_CHAIN")]
+    nodes = {}
+    for line in graph.splitlines():
+        found = re.search(r'\{ id: "([^"]+)"', line)
+        if found and found.group(1) not in nodes:
+            code = re.search(r'src: "([^"]+)"', line)
+            nodes[found.group(1)] = code.group(1) if code else ""
+    groups = dict(re.findall(r'\{ id: "([^"]+)", type: "leaf", group: "([^"]+)"', graph))
+    chain = data[data.index("window.TG_ARCH_CHAIN"):]
+    rows = re.findall(r'\{ node: "([^"]+)"', chain)
+    assert len(rows) == len(set(rows)) >= 45
     shown = (HTML / "js" / "arch-src.js").read_text(encoding="utf-8")
-    for key in buttons:
-        assert f'"{key}":' in shown, key
+    for row in rows:
+        assert row in nodes, row
+        codes = [nodes[row]] if nodes[row] else [nodes[leaf] for leaf, group in groups.items() if group == row and nodes[leaf]]
+        assert codes and all(f'"{code}":' in shown for code in codes), row
+    parts = re.findall(r'\{ key: "(\w+)".*?modules: \[([^\]]+)\]', data[data.index("window.TG_ARCH_PARTS"):data.index("window.TG_ARCH_FLOW")])
+    assert len(parts) == 7
+    for key, modules in parts:
+        if key == "meta":
+            continue
+        block = chain[chain.index(f"  {key}: ["):]
+        block = block[:block.index("  ],")]
+        assert set(re.findall(r'"([^"]+)"', modules)) <= set(re.findall(r'\{ node: "([^"]+)"', block)), key
 
 
 def test_a_node_opens_the_code_window_and_the_page_behind_it_is_locked():
@@ -436,15 +460,17 @@ def test_the_architecture_shows_the_models_the_team_trained():
     for part in ("modelsOf(", "function tags(", '"ag-tag"', "ag-dot trained", '"html.ag.trained"'):
         assert part in script, part
     css = (HTML / "css" / "style.css").read_text(encoding="utf-8")
-    for part in (".ag-node.trained {", ".ag-tag {", ".ag-dot.trained {", ".arch-chip.trained {"):
+    for part in (".ag-node.trained {", ".ag-tag {", ".ag-dot.trained {", ".ch-item.kind-trained {"):
         assert part in css, part
     page = (HTML / "index.html").read_text(encoding="utf-8")
     arch = page[page.index('data-page="architecture"'):page.index('data-page="team" hidden')]
     assert 'id="arch-graphs"' in arch and 'data-i18n="html.arch.trained"' in arch and "Whisper Small" not in arch
-    # Since D-242 each trained model is a small gold card of its stage, tagged with its name.
-    assert set(re.findall(r'<span class="arch-tag">([A-Z]\d)</span>', arch)) == {"P1", "P2", "P3", "P4", "P6", "P7", "M1", "M2"}
-    for src in ("signals.py:p3", "signals.py:p4", "errortype.py:kinds", "shortanswer.py:risk", "pipeline.py:analyze_persian"):
-        assert f'class="arch-fn" data-src="{src}"' in arch, src
+    # Since D-265 each trained model is a gold row of what runs in its part, tagged with its name; P5 too (D-266: the
+    # owner keeps it gold, the team's trained P5 is to be connected).
+    chain = data[data.index("window.TG_ARCH_CHAIN"):]
+    tagged = dict(re.findall(r'tag: "([A-Z]\d)", kind: "(\w+)"', chain))
+    assert set(tagged) == {"P1", "P2", "P3", "P4", "P5", "P6", "P7", "M1", "M2"}
+    assert set(tagged.values()) == {"trained"}
     strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
     for key in ("html.ag.tab.trained", "html.ag.t.trained", "html.ag.s.trained", "html.ag.trained", "html.arch.trained"):
         assert strings.count(f'"{key}"') == 7, key
@@ -467,19 +493,17 @@ def test_the_code_window_scrolls_alone_its_code_coloured_and_the_stages_are_smal
     for token, colour in (("kw", "#569cd6"), ("ctrl", "#c586c0"), ("str", "#ce9178"), ("com", "#6a9955"), ("num", "#b5cea8"),
                           ("fn", "#dcdcaa"), ("cls", "#4ec9b0"), ("var", "#9cdcfe")):
         assert re.search(rf"\.tok-{token}\b[^{{]*\{{ color: {colour};", css), token
-    assert ".code-line::before { counter-increment: line;" in css and ".arch-parts {" in css and ".arch-part {" in css
-    page = (HTML / "index.html").read_text(encoding="utf-8")
-    arch = page[page.index('data-page="architecture"'):page.index('data-page="team" hidden')]
-    assert arch.count('<ul class="arch-parts">') == 6 and arch.count('class="card arch-step"') == 6
-    parts = re.findall(r'<li class="arch-part (local|online|trained)">(.*?)</li>', arch, re.S)
-    assert len(parts) >= 25 and {kind for kind, _ in parts} == {"local", "online", "trained"}
+    assert ".code-line::before { counter-increment: line;" in css and ".ch-group {" in css and ".ch-item {" in css
+    # Since D-265 what runs in each part replaces the stages' cards: each row is trained, online, used as it is or the
+    # team's code, and the words its code window opens with are in seven languages.
+    data = (HTML / "js" / "arch-data.js").read_text(encoding="utf-8")
+    chain = data[data.index("window.TG_ARCH_CHAIN"):]
+    assert set(re.findall(r'kind: "(\w+)"', chain)) == {"trained", "online", "used"}
     strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
-    for _, body in parts:
-        keys = re.findall(r'data-i18n="([^"]+)"', body)
-        assert keys and 'class="arch-fn" data-src=' in body, body
-        for key in keys:
-            assert strings.count(f'"{key}"') == 7, key
-    assert strings.count('"html.ag.x_colors"') == 7 and '"html.arch.n.heal": "خوداصلاحی"' in strings
+    for key in set(re.findall(r'"(html\.arch\.p\.\w+)"', chain)) | {"html.ag.ch.used", "html.ag.ch.code"}:
+        assert strings.count(f'"{key}"') == 7, key
+    assert strings.count('"html.ag.x_colors"') == 7 and '"html.ag.ch.code": "کد خود تیم"' in strings
+    assert '"html.arch.s1.t"' not in strings and '"html.arch.p.online"' not in strings
 
 
 def test_a_main_part_rings_a_bright_beep_and_an_opened_part_a_soft_low_note():
@@ -490,7 +514,7 @@ def test_a_main_part_rings_a_bright_beep_and_an_opened_part_a_soft_low_note():
     assert page.index('src="/js/ui.js') < page.index('src="/js/sound.js') < page.index('src="/js/activity.js')
     script = (HTML / "js" / "sound.js").read_text(encoding="utf-8")
     for part in ("window.AudioContext", "createOscillator", "exponentialRampToValueAtTime", 'document.addEventListener("click"',
-                 "if (!e.isTrusted) return;", ".rail-btn:not(.rail-lamp)", '[role="tab"]', ".ag-node", ".arch-fn", ".person-card",
+                 "if (!e.isTrusted) return;", ".rail-btn:not(.rail-lamp)", '[role="tab"]', ".ag-node", ".ch-item", ".person-card",
                  ".log-fab"):
         assert part in script, part
     main = re.search(r"main: \(\) => ring\(([\d.]+),", script)

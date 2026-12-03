@@ -681,27 +681,6 @@ a.pop-item { text-decoration: none; }
   .page[data-page="home"] .chat .section-note { margin-top: 4px; }
 }
 
-/* ---- Architecture (D-203): six stages in a grid of cards, each with its models as chips, local or online ---- */
-.arch-flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
-.arch-flow > li { display: grid; }
-.arch-step { display: grid; align-content: start; gap: 10px; padding: 18px 20px; }
-.arch-head { display: flex; align-items: center; gap: 10px; }
-.arch-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 11px; background: linear-gradient(135deg, #14403a, #0b2723); color: #9dffc4; box-shadow: var(--lift), inset 0 1px 0 rgb(255 255 255 / 0.12); }
-.arch-icon svg { width: 19px; height: 19px; }
-.arch-num { font-family: "Fraunces TG", Georgia, serif; font-size: 0.85rem; color: var(--ink-soft); }
-.arch-title { margin: 0; font-family: "Fraunces TG", Georgia, "Times New Roman", serif; font-weight: 500; font-size: 1.12rem; color: var(--ink); }
-.arch-text { margin: 0; color: var(--ink); font-size: 0.9rem; line-height: 1.65; text-align: justify; text-justify: inter-word; }
-.arch-chips, .arch-legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.arch-legend { margin-top: 12px; }
-.arch-chip { padding: 3px 10px; border-radius: 999px; font-size: 0.76rem; line-height: 1.5; direction: ltr; unicode-bidi: isolate; border: 1px solid transparent; }
-.arch-chip.local { background: rgb(47 179 106 / 0.12); border-color: rgb(47 179 106 / 0.35); color: #0f5a34; }
-.arch-chip.online { background: rgb(64 132 214 / 0.11); border-color: rgb(64 132 214 / 0.35); color: #1d4f8a; }
-.arch-chip.score { background: rgb(232 160 96 / 0.16); border-color: rgb(232 160 96 / 0.45); color: #7a3f12; }
-.arch-legend .arch-chip { direction: inherit; }
-.arch-legend .arch-chip.local { background: rgb(157 255 196 / 0.12); color: #c9ffe0; border-color: rgb(157 255 196 / 0.35); }
-.arch-legend .arch-chip.online { background: rgb(140 190 255 / 0.12); color: #cfe4ff; border-color: rgb(140 190 255 / 0.35); }
-@media (max-width: 1100px) { .arch-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 720px) { .arch-flow { grid-template-columns: 1fr; } }
 
 /* Right-to-left pages: the persian and arabic text in the system's own fonts. */
 :root[dir="rtl"] .banner-text,
@@ -1961,18 +1940,11 @@ button.person-card { text-align: center; padding: 0 16px 18px; }
 .ag-tip { background: #fffdf8; color: var(--ink); border: 1px solid #e4ddca; }
 .ag-tip small { color: #2f7a62; }
 /* D-240: a model the team trained on Kaggle (P1 to P7, M1, M2) has a gold ring and its name in gold beside it, in the
-   graphs, and a gold chip in the stages and the banner's legend. */
+   graphs, and a gold dot in the banner's legend. */
 .ag-node.trained { stroke: #ffd27a; stroke-width: 2.6; }
 .ag-tag { font-size: 10px; font-weight: 700; letter-spacing: 0.02em; fill: #ffd27a; paint-order: stroke; stroke: #0b2723; stroke-width: 3px; stroke-linejoin: round; pointer-events: none; transition: opacity 160ms; }
 .ag-tag.dim { opacity: 0.22; }
 .ag-dot.trained { background: #2fb36a; box-shadow: 0 0 0 2px #ffd27a; }
-.arch-chip.trained { background: rgb(214 168 54 / 0.15); border-color: rgb(190 140 30 / 0.5); color: #6b4c05; }
-.arch-legend .arch-chip.trained { background: rgb(255 210 122 / 0.12); color: #ffe3a8; border-color: rgb(255 210 122 / 0.4); }
-.arch-flow-title { margin: 6px 4px 0; }
-.arch-fns { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 8px; border-top: 1px dashed #e4ddca; }
-.arch-fns-h { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); margin-inline-end: 2px; }
-.arch-fn { padding: 3px 10px; border-radius: 8px; border: 1px solid #14403a; background: #14403a; color: #c9ffe0; font: 0.74rem ui-monospace, Consolas, monospace; direction: ltr; cursor: pointer; transition: background 160ms, transform 160ms; }
-.arch-fn:hover, .arch-fn:focus-visible { background: #1f5a4f; transform: translateY(-1px); }
 .code-dialog { width: min(980px, calc(100vw - 32px)); background: linear-gradient(135deg, #eef5f0 0%, #f7f3e9 55%, #efe6d3 100%); }
 .code-dialog-body { display: grid; gap: 8px; max-height: calc(100dvh - 34px); padding: 26px 28px; }
 .code-dialog-title { margin: 0; padding-inline-end: 48px; font: 500 1.2rem "Fraunces TG", Georgia, serif; color: var(--ink); text-align: left; }
@@ -2014,26 +1986,6 @@ dialog[open] { overscroll-behavior: contain; }
 .tok-var { color: #9cdcfe; }
 .tok-re { color: #d16969; }
 
-.arch-flow { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.arch-step { grid-template-columns: minmax(200px, 260px) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 20px; row-gap: 8px; align-items: start; padding: 16px 18px; }
-.arch-step > :not(.arch-parts) { grid-column: 1; }
-.arch-step .arch-text { font-size: 0.84rem; line-height: 1.6; }
-.arch-parts { grid-column: 2; grid-row: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
-.arch-part { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 12px; border: 1px solid #e4ddca; border-inline-start: 3px solid #2fb36a; border-radius: 12px; background: rgb(255 253 248 / 0.78); }
-.arch-part.online { border-inline-start-color: #4084d6; }
-.arch-part.trained { border-inline-start-color: #d6a836; background: linear-gradient(180deg, rgb(255 246 222 / 0.75), rgb(255 253 248 / 0.8)); }
-.arch-part-head { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 6px; }
-.arch-part-name { font-size: 0.82rem; font-weight: 650; line-height: 1.35; color: var(--ink); }
-.arch-part-name.model { direction: ltr; unicode-bidi: isolate; }
-.arch-tag { padding: 1px 6px; border-radius: 6px; background: #14403a; color: #ffd27a; font: 700 0.66rem ui-monospace, Consolas, monospace; letter-spacing: 0.03em; direction: ltr; }
-.arch-part-head .arch-chip { margin-inline-start: auto; padding: 1px 7px; font-size: 0.64rem; }
-.arch-part-text { flex: 1; margin: 0; font-size: 0.77rem; line-height: 1.55; color: #3a4a43; }
-.arch-part .arch-fns { gap: 4px; padding-top: 6px; }
-.arch-part .arch-fn { padding: 2px 7px; border-radius: 6px; font-size: 0.68rem; }
-@media (max-width: 1000px) {
-  .arch-step { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
-  .arch-parts { grid-column: 1; grid-row: auto; }
-}
 
 
 /* ---- The site tour (D-209): the page dims around the part a step explains, which stays lit inside a soft frame; the
@@ -2410,6 +2362,112 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 .ag-sign.module .ag-sign-shade { stroke: #04201a; stroke-opacity: 0.45; stroke-width: 3; }
 .ag-sign.leaf .ag-sign-line { stroke: #3a1a06; stroke-width: 2.6; }
 .ag-sign.leaf .ag-sign-shade { stroke: #fff3e6; stroke-opacity: 0.5; stroke-width: 2.6; }
+
+/* ---- D-264: each part in its colour, as the banner's key tells them (js/arch-graph.js toneOf): Online blue, a part with
+   a model the team trained gold, the rest green. A part's ring is of it, and the light that rises from under a circle at
+   the pointer: on the whole map each part's own, inside a part every circle's (its centre, modules and functions) the
+   part's. ---- */
+.ag-map { --tone-ring: #2fb36a; --tone-hot: #9dffc4; --tone-glow: rgb(57 255 136 / 0.85); --tone-rest: rgb(47 179 106 / 0.45); }
+.ag-map .tone-gold { --tone-ring: #ffd27a; --tone-hot: #ffe2a6; --tone-glow: rgb(255 196 110 / 0.95); --tone-rest: rgb(255 196 110 / 0.42); }
+.ag-map .tone-blue { --tone-ring: #8cbeff; --tone-hot: #c2dcff; --tone-glow: rgb(120 178 255 / 0.95); --tone-rest: rgb(120 178 255 / 0.45); }
+.ag-map .ag-spot .ag-node.part { stroke: var(--tone-ring); filter: drop-shadow(0 0 10px var(--tone-rest)); }
+.ag-map .ag-spot.hot .ag-node, .ag-map .ag-spot:focus-visible .ag-node { stroke: var(--tone-hot); filter: drop-shadow(0 0 9px var(--tone-glow)); }
+.ag-map .ag-spot.hot .ag-node.part, .ag-map .ag-spot:focus-visible .ag-node.part { stroke: var(--tone-ring); filter: drop-shadow(0 0 16px var(--tone-glow)); }
+.ag-halo, .ag-ripple { pointer-events: none; transform-box: fill-box; transform-origin: center; opacity: 0; }
+.ag-halo { fill: url(#ag-halo-green); transform: scale(0.5); transition: opacity 420ms ease-out, transform 520ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.ag-map .tone-gold .ag-halo { fill: url(#ag-halo-gold); }
+.ag-map .tone-blue .ag-halo { fill: url(#ag-halo-blue); }
+.ag-ripple { fill: none; stroke: var(--tone-hot); stroke-width: 1.6; filter: drop-shadow(0 0 4px var(--tone-glow)); }
+.ag-spot.hot .ag-halo, .ag-spot:focus-visible .ag-halo { opacity: 1; transform: scale(1); }
+.ag-spot.hot .ag-ripple, .ag-spot:focus-visible .ag-ripple { animation: ag-ripple 1.9s ease-out 0.15s infinite; }
+@keyframes ag-ripple { 0% { opacity: 0.85; transform: scale(1); } 100% { opacity: 0; transform: scale(1.9); } }
+@media (prefers-reduced-motion: reduce) { .ag-halo { transition: none; } .ag-spot.hot .ag-ripple, .ag-spot:focus-visible .ag-ripple { animation: none; } }
+
+/* ---- D-265, D-266: what runs in each part, under the map, as the Guardian's report draws its chain (js/arch-graph.js):
+   each part in its colour (gold, green, blue, as on the map), what runs in it (gold: trained by the team on Kaggle;
+   blue: a free online service; grey: a model used as it is; light: the team's own code), its functions as the map's
+   peach circles, and what it takes and gives with a model's score. The links run under the boxes and carry the
+   current (a canvas, .ch-lit); at the pointer a row or a part lights up in its part's colour, and light rises from the
+   box in rings, as on the map. A narrow screen stacks the boxes and leaves the links and the current out. ---- */
+.arch-chain-title { margin: 6px 4px 0; }
+.arch-chain { position: relative; display: grid; gap: 12px; padding: 18px 22px 20px; }
+.ch-hint { margin: 0; font-size: 0.86rem; line-height: 1.5; color: var(--ink-soft); }
+.ch-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.78rem; color: var(--ink); }
+.ch-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.ch-key { width: 16px; height: 11px; border-radius: 4px; border: 1.6px solid; }
+.ch-key.fn { width: 12px; height: 12px; border-radius: 50%; border-color: #fff3e6; background: radial-gradient(circle at 35% 30%, #ffe0bf, #e8a060 55%, #a95a26); }
+.ch-head, .ch-group { display: grid; grid-template-columns: 190px 60px minmax(220px, 300px) 26px 164px 26px minmax(0, 1fr); align-items: center; }
+.ch-head { padding-top: 4px; font-size: 0.78rem; font-weight: 600; color: var(--ink-soft); }
+.ch-head span:nth-child(2) { grid-column: 3; }
+.ch-head span:nth-child(3) { grid-column: 5; }
+.ch-head span:nth-child(4) { grid-column: 7; }
+.ch-group { position: relative; z-index: 1; row-gap: 5px; padding: 12px 0; border-top: 1px dashed #e4ddca; }
+.ch-group.tone-gold { --ch-tone: #c8901a; --ch-face: #f6ead6; --ch-glow: rgb(236 160 40 / 0.55); }
+.ch-group.tone-green { --ch-tone: #2f7a52; --ch-face: #e4efe7; --ch-glow: rgb(40 190 110 / 0.5); }
+.ch-group.tone-blue { --ch-tone: #3f78c0; --ch-face: #e3edf9; --ch-glow: rgb(70 140 240 / 0.55); }
+.ch-part { grid-column: 1; position: relative; display: grid; border-radius: 12px; border: 1.6px solid var(--ch-tone); background: var(--ch-face); transition: box-shadow 200ms; }
+.ch-part-open { display: grid; justify-items: center; gap: 6px; padding: 12px 12px 14px; border: 0; border-radius: inherit; background: none; font: inherit; color: #1f2a24; cursor: pointer; text-align: center; }
+.ch-part-open b { font-size: 0.84rem; line-height: 1.35; }
+.ch-emblem { width: 34px; height: 34px; }
+.ch-map { position: absolute; top: 6px; inset-inline-end: 6px; z-index: 1; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 1px solid var(--ch-tone); background: #fffdf8; color: var(--ch-tone); cursor: pointer; }
+.ch-map svg { width: 15px; height: 15px; }
+.ch-map:hover, .ch-map:focus-visible { background: var(--ch-tone); color: #fffdf8; }
+.ch-item { grid-column: 3; position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-width: 0; padding: 5px 11px; border-radius: 9px; border: 1.6px solid var(--ch-edge); background: var(--ch-bg); font: inherit; color: #1f2a24; text-align: start; cursor: pointer; transition: box-shadow 200ms, background 200ms, border-color 200ms; }
+.ch-item.kind-trained { --ch-edge: #c8901a; --ch-bg: #fbf3e3; }
+.ch-item.kind-online { --ch-edge: #3f78c0; --ch-bg: #eef4fc; }
+.ch-item.kind-used { --ch-edge: #8a948e; --ch-bg: #f1f2ef; }
+.ch-item.kind-code { --ch-edge: #c9d2cc; --ch-bg: #fbfcfa; }
+.ch-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 0.8rem; line-height: 1.3; }
+.ch-name b { font-weight: 650; overflow-wrap: anywhere; }
+.ch-tag { flex: none; padding: 1px 6px; border-radius: 6px; background: #14403a; color: #ffd27a; font: 700 0.66rem ui-monospace, Consolas, monospace; }
+.ch-file { margin-inline-start: auto; font: 0.68rem ui-monospace, Consolas, monospace; color: #6b766f; }
+.ch-fns { grid-column: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-height: 26px; }
+.ch-fn { position: relative; display: grid; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; transition: transform 200ms, filter 200ms; }
+.ch-fn svg { width: 26px; height: 26px; overflow: visible; }
+.ch-fn .ag-node.leaf { fill: url(#ag-node-leaf); stroke: #fff3e6; stroke-width: 1.5; }
+.ch-out { grid-column: 7; position: relative; justify-self: start; display: grid; gap: 1px; min-width: 0; max-width: 100%; padding: 4px 10px; border-radius: 9px; border: 1px solid #e4ddca; background: #fffdf8; font-size: 0.76rem; line-height: 1.45; color: #3c4a42; transition: background 200ms, border-color 200ms, box-shadow 200ms; }
+.ch-io { overflow-wrap: anywhere; }
+.ch-to { margin: 0 6px; color: #c8901a; font-weight: 700; }
+.ch-gives { color: #1f2a24; font-weight: 600; }
+.ch-made { font-weight: 600; color: #6b766f; }
+.ch-out.kind-trained .ch-made { color: #8a5a0c; }
+.ch-out.kind-online .ch-made { color: #1d4f8a; }
+.ch-key.kind-trained { border-color: #c8901a; background: #fbf3e3; }
+.ch-key.kind-online { border-color: #3f78c0; background: #eef4fc; }
+.ch-key.kind-used { border-color: #8a948e; background: #f1f2ef; }
+.ch-key.kind-code { border-color: #c9d2cc; background: #fbfcfa; }
+/* At the pointer, or while its code is open: the part's colour, its glow, and light rising from the box in rings. */
+.ch-item:hover, .ch-item:focus-visible, .ch-item.on { border-color: var(--ch-tone); background: var(--ch-face); box-shadow: 0 0 0 1.4px var(--ch-tone), 0 0 18px 3px var(--ch-glow); outline: none; }
+.ch-part.on, .ch-part:hover, .ch-part:focus-within { box-shadow: 0 0 0 1.4px var(--ch-tone), 0 0 22px 5px var(--ch-glow); }
+.ch-out.on { border-color: var(--ch-tone); background: var(--ch-face); box-shadow: 0 0 12px 1px var(--ch-glow); }
+.ch-fns.on .ch-fn { filter: drop-shadow(0 0 4px var(--ch-glow)); }
+.ch-fn:hover, .ch-fn:focus-visible, .ch-fn.lit { transform: scale(1.18); filter: drop-shadow(0 0 7px var(--ch-glow)); outline: none; }
+.ch-item::after, .ch-part::after, .ch-fn::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; border: 2px solid var(--ch-tone); opacity: 0; pointer-events: none; }
+.ch-item.on::after, .ch-item:hover::after, .ch-part.on::after, .ch-part:hover::after, .ch-fn.lit::after, .ch-fn:hover::after { animation: ch-ripple 1.7s ease-out infinite; }
+@keyframes ch-ripple { from { inset: -2px; opacity: 0.75; } to { inset: -16px; opacity: 0; } }
+.ch-lines, .ch-lit { position: absolute; z-index: 0; pointer-events: none; }
+.ch-lines { inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ch-lit { top: 0; left: 0; width: 100%; height: 0; }
+.ch-link { fill: none; stroke: #c9d0cb; stroke-width: 1.2; transition: stroke 200ms; }
+.ch-link.on { stroke-width: 2.4; stroke-dasharray: 5 4; }
+.ch-link.on.tone-gold { stroke: #c8901a; }
+.ch-link.on.tone-green { stroke: #2f7a52; }
+.ch-link.on.tone-blue { stroke: #3f78c0; }
+.ch-tip { position: absolute; z-index: 3; display: grid; gap: 3px; width: 290px; padding: 10px 12px; border-radius: 12px; border: 1px solid #e4ddca; background: #fffdf8; box-shadow: 0 10px 28px rgb(20 40 30 / 0.16); font-size: 0.76rem; line-height: 1.45; color: #3c4a42; pointer-events: none; }
+.ch-tip[hidden] { display: none; }
+.ch-tip b { font: 700 0.8rem ui-monospace, Consolas, monospace; color: #1f2a24; }
+.ch-tip small { font: 0.68rem ui-monospace, Consolas, monospace; color: #6b766f; }
+.ch-tip p { margin: 0; }
+/* D-266: what a model was built from and its score, in the map's panel and in the code window. */
+.ag-side-made { margin: 0; font-size: 0.74rem; font-weight: 600; line-height: 1.45; color: #ffd9a8; }
+.code-dialog-made { margin: 0; font-size: 0.82rem; font-weight: 600; color: #8a5a0c; }
+@media (prefers-reduced-motion: reduce) { .ch-item::after, .ch-part::after, .ch-fn::after { animation: none !important; } }
+@media (max-width: 900px) {
+  .ch-head, .ch-lines, .ch-lit { display: none; }
+  .ch-group { grid-template-columns: minmax(0, 1fr); }
+  .ch-group > * { grid-column: 1 !important; grid-row: auto !important; }
+  .ch-out { margin-bottom: 4px; }
+}
 
 /* ---- Check an agent: the Guardian's path down the steps (js/agent.js, D-220) ----
    A rail on the inline start with a shield on each step the Guardian has checked (green: passed, amber: a warning,

@@ -12,7 +12,7 @@
   const MAIN = ".rail-btn:not(.rail-lamp), .rail-logo";
   const OPEN = [
     '[role="tab"]', "[aria-haspopup]", "[aria-expanded]", '[role^="menuitem"]', "summary",
-    ".ag-tabs [data-graph]", ".ag-node", ".arch-fn", ".person-card", ".person-feature", ".log-fab", ".check-btn",
+    ".ag-tabs [data-graph]", ".ag-node", ".ch-item", ".ch-part-open", ".ch-map", ".person-card", ".person-feature", ".log-fab", ".check-btn",
     ".claim-map [data-claim]", ".ex-go",
   ].join(", ");
 

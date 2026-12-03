@@ -31,6 +31,7 @@
   // The real code of a node, as the build script read it from the source files; a module without a file of its own
   // says to open its functions.
   function codeOf(n) {
+    if (n.code) return n.code; // a row of what runs (D-265) with no file of its own: its functions' code, one after another
     const src = window.TG_SRC || {};
     if (n.src && src[n.src]) return src[n.src];
     return tr("html.ag.noCode");
@@ -125,6 +126,14 @@
   const modulesOf = (part) => part.modules.map((id) => NODES[id]).filter(Boolean);
   const modelsOf = (part) => [...new Set(modulesOf(part).flatMap((m) => [m.model, ...leavesOf(m.id).map((l) => l.model)]).filter(Boolean))].sort();
   const functionsOf = (part) => modulesOf(part).reduce((sum, m) => sum + leavesOf(m.id).length, 0);
+  // What a model was built from and its score on data it never saw (D-266), as what runs in each part says it
+  // (TG_ARCH_CHAIN's made): the map's panel and the code window show it beside the model's name too.
+  const MADE = Object.fromEntries(Object.values(window.TG_ARCH_CHAIN || {}).flat().filter((row) => row.made).map((row) => [row.node, row.made]));
+  // Each part's colour, as the banner's key tells them (D-264): Online blue, a part with a model the team trained gold,
+  // the rest green. Its ring, the light under its circles at the pointer, and inside it every circle's, are of it.
+  const toneOf = (part) => (part.key === "online" ? "blue" : modelsOf(part).length ? "gold" : "green");
+  // The light that rises from under a circle at the pointer: a soft glow and a ring going out from its edge.
+  const glowOf = (r) => `<circle class="ag-halo" r="${(r * 2.1).toFixed(1)}"/><circle class="ag-ripple" r="${r.toFixed(1)}"/>`;
   // Each part's sign, drawn in its circle (24 by 24, stroked).
   const ICONS = {
     input: "M12 4a3 3 0 013 3v4a3 3 0 01-6 0V7a3 3 0 013-3zM6 11a6 6 0 0012 0M12 17v3",
@@ -277,7 +286,7 @@
     t_p2win: "windows", t_p6: "short", t_p6app: "checklist", t_p6risk: "gauge", t_p6on: "ruler",
     t_p7: "tag", t_p7kinds: "tag", t_p7suit: "checklist", t_p7label: "tag",
     d_p5: "robot", d_judge: "scales", d_stale: "clock", g_sig: "sliders", g_hhem: "shield", g_detsig: "marker",
-    g_p3: "equals", g_p4: "document", d_nli: "split", d_rules: "ruler", d_calc: "calculator", d_values: "hash",
+    g_p3: "equals", g_p4: "document", d_nli: "split", d_nlim: "split", d_nlirows: "rows", d_hhemm: "shield", d_hhemsc: "gauge", d_rules: "ruler", d_calc: "calculator", d_values: "hash",
     d_polar: "plusminus", d_shift: "swap", d_flip: "flip", d_agree: "handshake", d_cite: "quote", d_omit: "checklist",
     d_conf: "bolt", g_sym: "letters", g_check: "checklist", g_unm: "alert", g_multi: "globe", g_msig: "sliders",
     g_mnli: "split", g_trace: "steps", g_tr: "steps", g_live: "shield", t0: "list",
@@ -356,6 +365,7 @@
       ${EMBLEM_DEFS}
       <radialGradient id="ag-node-module" cx="0.35" cy="0.3" r="0.75"><stop offset="0" stop-color="#8af5be"/><stop offset="0.55" stop-color="#2fb36a"/><stop offset="1" stop-color="#156b43"/></radialGradient>
       <radialGradient id="ag-node-leaf" cx="0.35" cy="0.3" r="0.75"><stop offset="0" stop-color="#ffe0bf"/><stop offset="0.55" stop-color="#e8a060"/><stop offset="1" stop-color="#a95a26"/></radialGradient>
+      ${[["green", "#39d98a"], ["gold", "#ffc46e"], ["blue", "#78b2ff"]].map(([tone, c]) => `<radialGradient id="ag-halo-${tone}"><stop offset="0.4" stop-color="${c}" stop-opacity="0.62"/><stop offset="0.68" stop-color="${c}" stop-opacity="0.2"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join("")}
     </defs>`;
     let scene = sv("g");
     svg.appendChild(scene);
@@ -436,7 +446,9 @@
       cy = mid;
       spots.push({ id: "center", kind: "center", part, x: cx, y: cy });
       const modules = modulesOf(part);
-      const places = ring(modules.length, W * (modules.length > 9 ? 0.36 : 0.3), half); // a crowded part spreads wider (D-262)
+      // A crowded part spreads wider (D-262) and turns half a step (D-266), so no name stands alone at the top or the
+      // bottom with its neighbours' names closing in on it.
+      const places = ring(modules.length, W * (modules.length > 9 ? 0.36 : 0.3), half, modules.length > 12 ? -90 + 180 / modules.length : -90);
       modules.forEach((m, i) => {
         const place = places[i];
         spots.push({ id: m.id, kind: "module", node: m, x: place.x, y: place.y, a: place.a });
@@ -470,8 +482,8 @@
         g.append(label("ag-core-name", ["Truth Guardian"], 0, r + 36), label("ag-core-sub", ["Engine.check()"], 0, r + 52));
       } else if (s.kind === "part" || s.kind === "center") {
         const models = modelsOf(s.part);
-        g.setAttribute("class", `ag-spot ag-part${models.length ? " trained" : ""}${s.kind === "center" ? " centre" : ""}`);
-        g.innerHTML = `<circle class="ag-node part${s.kind === "center" ? " center" : ""}" r="${r}"/><g class="ag-emblem">${emblem(s.part.key, r * 1.2)}</g>`;
+        g.setAttribute("class", `ag-spot ag-part tone-${toneOf(s.part)}${models.length ? " trained" : ""}${s.kind === "center" ? " centre" : ""}`);
+        g.innerHTML = `${glowOf(r)}<circle class="ag-node part${s.kind === "center" ? " center" : ""}" r="${r}"/><g class="ag-emblem">${emblem(s.part.key, r * 1.2)}</g>`;
         const [name, more] = lines(tr(`html.ag.part.${s.part.key}.t`), 18);
         const below = r + 18;
         const small = W < 420; // a narrow map: the name and the count only
@@ -483,7 +495,7 @@
       } else if (s.kind === "module") {
         const m = s.node;
         g.setAttribute("class", `ag-spot ag-module${m.model ? " trained" : ""}`);
-        g.innerHTML = `<circle class="ag-node hub${m.model ? " trained" : ""}" r="${r}"/>${sign(m.id, "module", r * 1.05)}`;
+        g.innerHTML = `${glowOf(r)}<circle class="ag-node hub${m.model ? " trained" : ""}" r="${r}"/>${sign(m.id, "module", r * 1.05)}`;
         // Its name toward the centre, along the line from the centre to it (D-263), so the names follow the oval and
         // its functions keep the outer side: under it at the top, over it at the bottom, beside it on the sides. The
         // capability first in the Detection part, its file under it when the map is wide and the part not crowded;
@@ -501,7 +513,7 @@
         const l = s.node;
         g.setAttribute("class", `ag-spot ag-leaf${l.model ? " trained" : ""}`);
         // Its sign only: its name, what it does and its file are in the side panel (D-263).
-        g.innerHTML = `<circle class="ag-node leaf${l.model ? " trained" : ""}" r="${r}"/>${sign(l.id, "leaf", r * 1.25)}`;
+        g.innerHTML = `${glowOf(r)}<circle class="ag-node leaf${l.model ? " trained" : ""}" r="${r}"/>${sign(l.id, "leaf", r * 1.25)}`;
       }
       g.addEventListener("mouseenter", () => hover(s));
       if (s.kind === "core" || s.kind === "part" || s.kind === "center") {
@@ -563,6 +575,8 @@
     // The scene drawn: its lines, its circles with their names, the gold tags, and the electricity along the lines.
     function paint() {
       scene.textContent = "";
+      // Inside a part every circle's light is the part's colour (D-264); on the whole map each part has its own.
+      scene.setAttribute("class", part ? `ag-scene tone-${toneOf(part)}` : "ag-scene");
       const spot = at();
       const edgeLayer = sv("g"), nodeLayer = sv("g"), tagLayer = sv("g");
       scene.append(edgeLayer, nodeLayer, tagLayer);
@@ -815,6 +829,7 @@
         + row("ag-side-file", n.src ? `${skill ? `${n.title} · ` : ""}${fileOf(n.src)}` : n.title, "ltr")
         + row("ag-side-text", tr(`html.ag.${n.id}`)) + io
         + (n.model ? row("ag-side-gold", `${n.model} · ${tr("html.ag.trained")}`) : "")
+        + row("ag-side-made", MADE[n.id] || "", "ltr")
         + row("ag-side-hint", tr("html.ag.side.code"));
     }
     // Opens softly beside the map's card, on the side of the circle (the centre's on the right), level with it; where
@@ -987,7 +1002,12 @@
   const begin = () => {
     if (page?.hidden) document.querySelectorAll(".ag-side.on").forEach((panel) => panel.classList.remove("on"));
     if (!page || page.hidden) return;
-    requestAnimationFrame(() => { if (!map) map = makeGraph(stack); map.start(); });
+    requestAnimationFrame(() => {
+      if (!map) map = makeGraph(stack);
+      map.start();
+      if (!chainBox?.firstChild) drawChain(); // what runs in each part, once the map's emblems are on the page (D-265)
+      else chainLines();
+    });
   };
   if (page) new MutationObserver(begin).observe(page, { attributes: true, attributeFilter: ["hidden"] });
   begin();
@@ -998,8 +1018,6 @@
   // role, what it does, its inputs and outputs and its whole code. While it is open the page behind it is locked (see
   // style.css): the wheel and the scroll bar move only what is in the window. ----
   const dialog = document.getElementById("code-dialog");
-  const nodeBySrc = {};
-  for (const graph of Object.values(DATA)) for (const n of graph.nodes) if (n.src && !nodeBySrc[n.src]) nodeBySrc[n.src] = n;
   let onClosed = null;
   function closeCode() {
     if (!dialog?.open || dialog.classList.contains("closing")) return;
@@ -1015,6 +1033,15 @@
     const q = (s) => dialog.querySelector(s);
     q(".code-dialog-title").textContent = n.title;
     q(".code-dialog-role").textContent = roleName(n) + (n.model ? ` · ${n.model} · ${tr("html.ag.trained")}` : "");
+    let made = q(".code-dialog-made");
+    if (!made) {
+      made = document.createElement("p");
+      made.className = "code-dialog-made";
+      made.dir = "ltr";
+      q(".code-dialog-role").after(made);
+    }
+    made.textContent = MADE[n.id] || "";
+    made.hidden = !made.textContent;
     q(".code-dialog-desc").textContent = n.desc || tr(`html.ag.${n.id}`);
     q(".code-io-h.in").textContent = tr("html.ag.in");
     q(".code-io-h.out").textContent = tr("html.ag.out");
@@ -1031,14 +1058,6 @@
     q(".code-dialog-body").scrollTop = 0;
     q(".ag-code").scrollTop = 0;
   }
-  function openCode(key) {
-    const known = nodeBySrc[key];
-    if (known) return showNode(known);
-    const name = key.split(":")[1];
-    showNode({ id: "", type: "leaf", title: /^[A-Z]/.test(name) ? name : `${name}()`, src: key });
-    dialog.querySelector(".code-dialog-desc").hidden = true;
-    dialog.querySelector(".code-dialog-io").hidden = true;
-  }
   if (dialog) {
     dialog.querySelector(".dialog-x").addEventListener("click", closeCode);
     dialog.addEventListener("click", (e) => { if (e.target === dialog) closeCode(); });
@@ -1054,5 +1073,291 @@
       body.scrollTop += e.deltaY * unit;
     }, { passive: false });
   }
-  document.querySelectorAll(".arch-fn[data-src]").forEach((b) => b.addEventListener("click", () => openCode(b.dataset.src)));
+
+  // ---- What runs in each part (D-265, D-266), under the map as the Guardian's report draws its chain of claims,
+  // evidence and sources (js/arch-data.js, TG_ARCH_CHAIN): each part of the map in its colour; every module it holds
+  // (gold when the team trained its model on Kaggle, blue a free online service, grey a model used as it is, light the
+  // team's own code); the module's functions as the map draws them (peach circles with their signs, their words at the
+  // pointer); and what the module takes and gives, with what a model was built from and its score. Electricity runs
+  // along each row, from its part through the module and its functions to what it gives, in the part's colour; under
+  // the pointer, or while a box's code is open, the row (or the whole part) is excited: its current runs faster and
+  // denser, and light in the part's colour rises from the box, as on the map. A click opens the code; a part's map sign
+  // opens it on the map. ----
+  const chainBox = document.getElementById("arch-chain");
+  const CHAIN = window.TG_ARCH_CHAIN || {};
+  const MAP_SIGN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="3.6" r="1.6"/><circle cx="20" cy="15.5" r="1.6"/><circle cx="4" cy="15.5" r="1.6"/><path d="M12 5.2v3.6M18.6 14.6l-3.7-1.4M5.4 14.6l3.7-1.4"/></svg>';
+  const chainParts = () => PARTS.filter((p) => !p.hidden && CHAIN[p.key])
+    .map((p) => ({ part: p, rows: CHAIN[p.key].filter((row) => NODES[row.node]) }));
+  const rowName = (row) => row.name || NODES[row.node].title;
+  const ioOf = (n) => `<span class="ch-in">${esc((n.in || ["—"]).join(", "))}</span><span class="ch-to" aria-hidden="true">→</span><span class="ch-gives">${esc((n.out || ["—"]).join(", "))}</span>`;
+  function chainRow(row, i) {
+    const n = NODES[row.node], kind = row.kind || "code", at = `grid-row: ${i + 1}`;
+    const tag = row.tag ? `<span class="ch-tag">${esc(row.tag)}</span>` : "";
+    const fns = leavesOf(n.id).map((l) => `<button type="button" class="ch-fn" data-fn="${l.id}" aria-label="${esc(l.title)}">`
+      + `<svg viewBox="-13 -13 26 26" aria-hidden="true"><circle class="ag-node leaf" r="11"/>${sign(l.id, "leaf", 13.75)}</svg></button>`).join("");
+    return `<button type="button" class="ch-item kind-${kind}" data-id="${row.node}" style="${at}">`
+      + `<span class="ch-name" dir="ltr">${tag}<b>${esc(rowName(row))}</b></span><small class="ch-file" dir="ltr">${esc((n.src || "").split(":")[0])}</small></button>`
+      + `<div class="ch-fns" data-id="${row.node}" style="${at}">${fns}</div>`
+      + `<div class="ch-out kind-${kind}" data-id="${row.node}" dir="ltr" style="${at}"><span class="ch-io">${ioOf(n)}</span>`
+      + (row.made ? `<span class="ch-made">${esc(row.made)}</span>` : "") + "</div>";
+  }
+  function drawChain() {
+    if (!chainBox) return;
+    const legend = [["trained", tr("html.ag.trained")], ["online", tr("html.arch.online")], ["used", tr("html.ag.ch.used")], ["code", tr("html.ag.ch.code")]]
+      .map(([kind, words]) => `<span><i class="ch-key kind-${kind}"></i>${esc(words)}</span>`).join("")
+      + `<span><i class="ch-key fn"></i>${esc(tr("html.ag.function"))}</span>`;
+    chainBox.innerHTML = `<p class="ch-hint" dir="auto">${esc(tr("html.ag.ch.hint"))}</p><div class="ch-legend">${legend}</div>`
+      + `<div class="ch-head" aria-hidden="true"><span>${esc(tr("html.ag.ch.part"))}</span><span>${esc(tr("html.ag.ch.runs"))}</span><span>${esc(tr("html.ag.ch.fns"))}</span><span>${esc(tr("html.ag.ch.gives"))}</span></div>`
+      + chainParts().map(({ part: p, rows }) => `<div class="ch-group tone-${toneOf(p)}" data-part="${p.key}" data-tone="${toneOf(p)}">`
+        + `<div class="ch-part" style="grid-row: 1 / span ${rows.length}">`
+        + `<button type="button" class="ch-part-open"><svg class="ch-emblem" viewBox="-17 -17 34 34" aria-hidden="true">${emblem(p.key, 30)}</svg>`
+        + `<b dir="auto">${esc(tr(`html.ag.part.${p.key}.t`))}</b></button>`
+        + `<button type="button" class="ch-map" title="${esc(tr("html.ag.ch.map"))}" aria-label="${esc(tr("html.ag.ch.map"))}">${MAP_SIGN}</button></div>`
+        + rows.map((row, i) => chainRow(row, i)).join("") + "</div>").join("")
+      + '<svg class="ch-lines" aria-hidden="true"></svg><canvas class="ch-lit" aria-hidden="true"></canvas><div class="ch-tip" hidden></div>';
+    wireChain();
+    requestAnimationFrame(chainLines);
+  }
+  // The links, drawn under the boxes from where they stand on the page (either way, left to right or right to left): a
+  // part to each of its modules, softly curved, and from a module to its first function, from function to function and
+  // from the last to what it gives, each a short straight stretch between two boxes. Each stretch is a line of current.
+  let chainWires = [];
+  function chainLines() {
+    const svg = chainBox?.querySelector(".ch-lines");
+    chainWires = [];
+    if (!svg || !chainBox.offsetWidth || getComputedStyle(svg).display === "none") return runChain(); // a narrow screen stacks the boxes
+    const base = chainBox.getBoundingClientRect();
+    const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left - base.left, r: r.right - base.left, y: r.top - base.top + r.height / 2 }; };
+    const ends = (a, b) => (a.l < b.l ? [a.r, b.l] : [a.l, b.r]);
+    const line = (key, id, tone, small, d) => `<path class="ch-link tone-${tone}" data-part="${key}" data-id="${id}" data-tone="${tone}" data-small="${small}" d="${d}"/>`;
+    svg.setAttribute("viewBox", `0 0 ${base.width} ${base.height}`);
+    let paths = "";
+    for (const group of chainBox.querySelectorAll(".ch-group")) {
+      const pb = box(group.querySelector(".ch-part")), tone = group.dataset.tone, key = group.dataset.part;
+      for (const item of group.querySelectorAll(".ch-item")) {
+        const id = item.dataset.id, ib = box(item);
+        const [x1, x2] = ends(pb, ib), bend = (x2 - x1) * 0.55;
+        paths += line(key, id, tone, 0, `M${x1.toFixed(1)},${pb.y.toFixed(1)} C${(x1 + bend).toFixed(1)},${pb.y.toFixed(1)} ${(x2 - bend).toFixed(1)},${ib.y.toFixed(1)} ${x2.toFixed(1)},${ib.y.toFixed(1)}`);
+        const stops = [item, ...group.querySelectorAll(`.ch-fns[data-id="${id}"] .ch-fn`), group.querySelector(`.ch-out[data-id="${id}"]`)].map(box);
+        for (let k = 0; k + 1 < stops.length; k++) {
+          const [a, b] = ends(stops[k], stops[k + 1]);
+          if (Math.abs(b - a) >= 2) paths += line(key, id, tone, 1, `M${a.toFixed(1)},${ib.y.toFixed(1)} L${b.toFixed(1)},${ib.y.toFixed(1)}`);
+        }
+      }
+    }
+    svg.innerHTML = paths;
+    const now = performance.now();
+    chainWires = [...svg.querySelectorAll("path")].filter((path) => path.getTotalLength() >= 14).map((path) => {
+      const length = path.getTotalLength(), n = Math.max(2, Math.ceil(length / 3)), points = [], along = [];
+      for (let k = 0; k <= n; k++) {
+        const pt = path.getPointAtLength((length * k) / n);
+        points.push([pt.x, pt.y]);
+        along.push((length * k) / n);
+      }
+      const small = path.dataset.small === "1", ys = points.map((p) => p[1]);
+      return { key: path.dataset.part, id: path.dataset.id, tone: path.dataset.tone, points, along, length, small,
+        tail: small ? 22 : 46, size: small ? 0.6 : 0.85, top: Math.min(...ys), bottom: Math.max(...ys),
+        front: -1, arrived: 0, next: now + (small ? 600 + Math.random() * 5200 : 300 + Math.random() * 2600) };
+    });
+    runChain();
+  }
+  // ---- The current, as on the map (D-260): now and then a spark crawls along a line, from one box to the next, a
+  // bright head with a short crackling trail that keeps to the line, and where it reaches the box it enters it with a
+  // small flash and is gone. Fine and calm, in the part's colour, drawn for the page's light paper (no adding of light,
+  // which only shows on the map's dark panel). At the pointer, or while a box's code is open, its row's lines (or all
+  // its part's) carry current a little more often and a little faster. ----
+  const CH_SPEED = 120, CH_FLASH = 380, CH_CRACKLE = 0.8;
+  const TONE_SPARK = {
+    gold: { glow: "236, 160, 40", arc: "196, 124, 14", core: "255, 242, 210" },
+    green: { glow: "46, 180, 110", arc: "22, 122, 70", core: "228, 250, 236" },
+    blue: { glow: "70, 140, 240", arc: "40, 98, 200", core: "228, 240, 255" },
+  };
+  let chainFrame = 0, excited = null, picked = null;
+  const hotRow = (w) => [excited, picked].some((on) => on && on.key === w.key && (!on.id || on.id === w.id));
+  function chainPoint(w, d) {
+    const { points, along } = w;
+    let i = 1;
+    while (i < along.length - 1 && along[i] < d) i++;
+    const k = Math.min(1, Math.max(0, (d - along[i - 1]) / (along[i] - along[i - 1] || 1)));
+    return [points[i - 1][0] + (points[i][0] - points[i - 1][0]) * k, points[i - 1][1] + (points[i][1] - points[i - 1][1]) * k];
+  }
+  function chainGlow(ctx, x, y, radius, light, pal) {
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    glow.addColorStop(0, `rgba(${pal.core}, ${(0.95 * light).toFixed(3)})`);
+    glow.addColorStop(0.3, `rgba(${pal.glow}, ${(0.55 * light).toFixed(3)})`);
+    glow.addColorStop(1, `rgba(${pal.glow}, 0)`);
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // One spark: its head at most at the line's end, its trail on the line, a little crackle only near the head.
+  function chainSpark(ctx, w, light) {
+    const pal = TONE_SPARK[w.tone] || TONE_SPARK.gold;
+    const head = Math.min(w.front, w.length), from = Math.max(0, w.front - w.tail);
+    if (head > from + 0.5) {
+      const pts = [];
+      for (let k = 0, n = Math.max(2, Math.ceil((head - from) / 4)); k <= n; k++) {
+        const d = from + ((head - from) * k) / n, [x, y] = chainPoint(w, d);
+        const [x1, y1] = chainPoint(w, Math.min(w.length, d + 1.5)), [x0, y0] = chainPoint(w, Math.max(0, d - 1.5));
+        const len = Math.hypot(x1 - x0, y1 - y0) || 1;
+        pts.push([x, y, -(y1 - y0) / len, (x1 - x0) / len, k / n]);
+      }
+      const trace = (stray) => {
+        ctx.beginPath();
+        pts.forEach(([x, y, nx, ny, near], k) => {
+          const off = k === 0 || k === pts.length - 1 ? 0 : (Math.random() * 2 - 1) * stray * near * near;
+          if (k) ctx.lineTo(x + nx * off, y + ny * off); else ctx.moveTo(x + nx * off, y + ny * off);
+        });
+      };
+      const [tx, ty] = chainPoint(w, from), [hx, hy] = chainPoint(w, head);
+      const fade = (rgb, alpha) => {
+        const grad = ctx.createLinearGradient(tx, ty, hx, hy);
+        grad.addColorStop(0, `rgba(${rgb}, 0)`);
+        grad.addColorStop(0.65, `rgba(${rgb}, ${(alpha * 0.45 * light).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(${rgb}, ${(alpha * light).toFixed(3)})`);
+        return grad;
+      };
+      trace(0);
+      ctx.strokeStyle = fade(pal.glow, 0.16);
+      ctx.lineWidth = 4 * w.size;
+      ctx.stroke();
+      ctx.strokeStyle = fade(pal.glow, 0.32);
+      ctx.lineWidth = 1.8 * w.size;
+      ctx.stroke();
+      trace(CH_CRACKLE * w.size);
+      ctx.strokeStyle = fade(pal.arc, 0.85);
+      ctx.lineWidth = Math.max(0.5, 0.9 * w.size);
+      ctx.stroke();
+      trace(CH_CRACKLE * 0.6 * w.size);
+      ctx.strokeStyle = fade(pal.core, 0.9);
+      ctx.lineWidth = Math.max(0.4, 0.5 * w.size);
+      ctx.stroke();
+      if (w.front < w.length) chainGlow(ctx, hx, hy, (5 + Math.random() * 2) * w.size, light, pal);
+    }
+    if (w.arrived) { // the box it reached shines a moment, then dims
+      const k = Math.max(0, 1 - (performance.now() - w.arrived) / CH_FLASH), [x, y] = chainPoint(w, w.length);
+      if (k > 0) chainGlow(ctx, x, y, (4 + 5 * k) * w.size, light * k, pal);
+    }
+  }
+  // The canvas covers only the part of the list on the screen, and draws nothing while the list is out of sight.
+  function runChain() {
+    cancelAnimationFrame(chainFrame);
+    const canvas = chainBox?.querySelector(".ch-lit");
+    const ctx = canvas?.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (reduced || !chainWires.length) return;
+    let last = performance.now();
+    const step = (now) => {
+      if (!chainBox.isConnected || page?.hidden) return;
+      chainFrame = requestAnimationFrame(step);
+      const dt = Math.min(60, now - last) / 1000;
+      last = now;
+      const base = chainBox.getBoundingClientRect();
+      const top = Math.max(0, -base.top), bottom = Math.min(base.height, window.innerHeight - base.top);
+      if (bottom <= top) return;
+      const ratio = Math.min(2, window.devicePixelRatio || 1), w = Math.ceil(base.width), h = Math.ceil(bottom - top);
+      if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
+        canvas.width = Math.round(w * ratio);
+        canvas.height = Math.round(h * ratio);
+      }
+      canvas.style.top = `${top.toFixed(0)}px`;
+      canvas.style.height = `${h}px`;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, -Math.round(top) * ratio);
+      ctx.clearRect(0, Math.round(top), w, h);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      for (const wire of chainWires) {
+        const hot = hotRow(wire);
+        if (wire.front < 0) { // waiting for its next spark
+          if (now < wire.next) continue;
+          wire.front = 0;
+          wire.arrived = 0;
+        }
+        wire.front += dt * (wire.small ? 0.75 : 1) * CH_SPEED * (hot ? 1.5 : 1);
+        if (!wire.arrived && wire.front >= wire.length) wire.arrived = now;
+        if (wire.arrived && wire.front >= wire.length + wire.tail && now - wire.arrived > CH_FLASH) {
+          wire.front = -1; // gone into the box; the next one comes later
+          wire.next = now + (hot ? 400 + Math.random() * 900 : wire.small ? 1400 + Math.random() * 4600 : 900 + Math.random() * 3400);
+          continue;
+        }
+        if (wire.bottom < top - 20 || wire.top > bottom + 20) continue;
+        chainSpark(ctx, wire, hot ? 1 : 0.8);
+      }
+    };
+    chainFrame = requestAnimationFrame(step);
+  }
+  // The pointer on a part excites all its rows; on a module, a function or a result, that row. Its boxes light up in
+  // the part's colour and their current comes soon, a little quicker.
+  function lightChain(on) {
+    excited = on;
+    chainBox.querySelectorAll(".ch-group .on").forEach((e) => e.classList.remove("on"));
+    chainBox.querySelectorAll(".ch-link.on").forEach((e) => e.classList.remove("on"));
+    const now = performance.now();
+    for (const sel of [excited, picked]) {
+      if (!sel) continue;
+      const group = chainBox.querySelector(`.ch-group[data-part="${sel.key}"]`);
+      if (!sel.id) group?.querySelector(".ch-part")?.classList.add("on");
+      group?.querySelectorAll(sel.id ? `[data-id="${sel.id}"]` : ".ch-item, .ch-fns, .ch-out").forEach((e) => e.classList.add("on"));
+      chainBox.querySelectorAll(`.ch-link[data-part="${sel.key}"]${sel.id ? `[data-id="${sel.id}"]` : ""}`).forEach((e) => e.classList.add("on"));
+      for (const w of chainWires) if (w.key === sel.key && (!sel.id || w.id === sel.id) && w.front < 0 && w.next > now + 400) w.next = now + Math.random() * 400;
+    }
+  }
+  // A function's words at the pointer, under its circle: its name, its file, what it does and what it takes and gives.
+  function tellFn(button, l) {
+    const tip = chainBox.querySelector(".ch-tip");
+    if (!tip) return;
+    if (!l) { tip.hidden = true; return; }
+    tip.innerHTML = `<b dir="ltr">${esc(l.title)}</b><small dir="ltr">${esc(l.src ? fileOf(l.src) : "")}</small>`
+      + `<p dir="auto">${esc(tr(`html.ag.${l.id}`))}</p><p class="ch-io" dir="ltr">${ioOf(l)}</p>`;
+    tip.hidden = false;
+    const base = chainBox.getBoundingClientRect(), r = button.getBoundingClientRect();
+    const x = Math.max(8, Math.min(base.width - tip.offsetWidth - 8, r.left - base.left + r.width / 2 - tip.offsetWidth / 2));
+    tip.style.left = `${x.toFixed(0)}px`;
+    tip.style.top = `${(r.bottom - base.top + 8).toFixed(0)}px`;
+  }
+  function wireChain() {
+    const pick = (sel) => { picked = sel; lightChain(excited); };
+    const opened = () => pick(null);
+    const over = (e, sel) => { e.addEventListener("mouseenter", () => lightChain(sel)); e.addEventListener("focus", () => lightChain(sel));
+      e.addEventListener("mouseleave", () => lightChain(null)); e.addEventListener("blur", () => lightChain(null)); };
+    for (const group of chainBox.querySelectorAll(".ch-group")) {
+      const key = group.dataset.part, p = PARTS.find((q) => q.key === key);
+      const open = group.querySelector(".ch-part-open");
+      over(open, { key });
+      open.addEventListener("click", () => {
+        pick({ key });
+        showNode({ id: "", type: "root", title: tr(`html.ag.part.${key}.t`), src: p.src, in: p.in, out: p.out, desc: tr(`html.ag.part.${key}.s`) }, opened);
+      });
+      group.querySelector(".ch-map").addEventListener("click", () => {
+        stack.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+        window.TGArchMap.show(key);
+      });
+      for (const item of group.querySelectorAll(".ch-item")) {
+        const row = CHAIN[key].find((r) => r.node === item.dataset.id), n = NODES[row.node], sel = { key, id: row.node };
+        over(item, sel);
+        over(group.querySelector(`.ch-out[data-id="${row.node}"]`), sel);
+        // A module with no file of its own (the sources' agreement, the online sources...) opens its functions' code.
+        const parts = n.src ? [] : leavesOf(n.id).filter((l) => l.src);
+        const code = parts.length ? parts.map((l) => `# ${fileOf(l.src)}\n${codeOf(l)}`).join("\n\n") : undefined;
+        item.addEventListener("click", () => {
+          pick(sel);
+          showNode({ ...n, title: rowName(row), model: row.kind === "trained" ? row.tag : undefined, src: n.src || parts[0]?.src, code,
+            desc: row.say ? row.say.map((k) => tr(k)).join(" ") : undefined }, opened);
+        });
+        for (const fn of group.querySelectorAll(`.ch-fns[data-id="${row.node}"] .ch-fn`)) {
+          const l = NODES[fn.dataset.fn];
+          fn.addEventListener("mouseenter", () => { lightChain(sel); fn.classList.add("lit"); tellFn(fn, l); });
+          fn.addEventListener("focus", () => { lightChain(sel); fn.classList.add("lit"); tellFn(fn, l); });
+          for (const leave of ["mouseleave", "blur"]) fn.addEventListener(leave, () => { lightChain(null); fn.classList.remove("lit"); tellFn(fn, null); });
+          fn.addEventListener("click", () => { tellFn(fn, null); pick(sel); showNode(l, opened); });
+        }
+      }
+    }
+  }
+  if (chainBox) {
+    new ResizeObserver(() => requestAnimationFrame(chainLines)).observe(chainBox);
+    if (window.TG) window.TG.onLang(drawChain);
+  }
 })();

@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#051813">
   <title>Truth Guardian (HTML)</title>
   <link rel="preload" href="/fonts/fraunces-500.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/style.css?v=121">
-  <link rel="stylesheet" href="/css/intro.css?v=121">
+  <link rel="stylesheet" href="/css/style.css?v=128">
+  <link rel="stylesheet" href="/css/intro.css?v=128">
 </head>
 <body class="intro-on">
   <!-- The site, in plain HTML5, CSS3 and JavaScript; it talks to the app's API (/api/...). Started by
@@ -396,226 +396,12 @@
             <h2 class="sr-only" id="ag-heading" data-i18n="html.ag.heading">The code, node by node</h2>
             <div class="ag-stack" id="arch-graphs"></div>
           </section>
-          <!-- The six stages as a catalog under the graph (D-207): each names its models and, as in the earlier project's
-               catalog, its main functions, each opening its real code (js/arch-graph.js). A model the team trained has a
-               gold chip (D-240). Since D-242 each stage is a row of small cards, one per model or part, each saying
-               how it works (its words in js/i18n.js) and opening its code. -->
-          <h2 class="section-title arch-flow-title" data-i18n="html.ag.catalog">What each stage runs</h2>
-          <ol class="arch-flow">
-            <li>
-              <article class="card arch-step">
-                <div class="arch-head">
-                  <span class="arch-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a3 3 0 013 3v4a3 3 0 01-6 0V7a3 3 0 013-3zM6 11a6 6 0 0012 0M12 17v3"/></svg></span>
-                  <span class="arch-num">1</span>
-                  <h2 class="arch-title" data-i18n="html.arch.s1.t"></h2>
-                </div>
-                <p class="arch-text" data-i18n="html.arch.s1.d"></p>
-                <ul class="arch-parts">
-                  <li class="arch-part trained">
-                    <div class="arch-part-head"><span class="arch-tag">M1</span><b class="arch-part-name model">Whisper large-v3-turbo</b><span class="arch-chip trained" data-i18n="html.arch.trained">trained by the team</span></div>
-                    <p class="arch-part-text" data-i18n="html.ag.t_m1"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="media/speech.py:model">model()</button><button type="button" class="arch-fn" data-src="media/speech.py:transcribe">transcribe()</button><button type="button" class="arch-fn" data-src="media/speech.py:decode">decode()</button></div>
-                  </li>
-                  <li class="arch-part local">
-                    <div class="arch-part-head"><b class="arch-part-name model">Tesseract 5.5 OCR</b><span class="arch-chip local" data-i18n="html.arch.local">local · offline</span></div>
-                    <p class="arch-part-text" data-i18n="html.arch.p.ocr"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="media/ocr.py:read_text">read_text()</button><button type="button" class="arch-fn" data-src="media/ocr.py:sweep">sweep()</button><button type="button" class="arch-fn" data-src="media/ocr.py:best_scale">best_scale()</button></div>
-                  </li>
-                  <li class="arch-part trained">
-                    <div class="arch-part-head"><span class="arch-tag">M2</span><b class="arch-part-name model">Qwen3-VL-2B</b><span class="arch-chip trained" data-i18n="html.arch.trained">trained by the team</span></div>
-                    <p class="arch-part-text" data-i18n="html.ag.t_m2"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="media/vision.py:describe">describe()</button><button type="button" class="arch-fn" data-src="media/vision.py:first_sentences">first_sentences()</button><button type="button" class="arch-fn" data-src="media/vision.py:VisionServer">VisionServer</button></div>
-                  </li>
-                </ul>
-              </article>
-            </li>
-            <li>
-              <article class="card arch-step">
-                <div class="arch-head">
-                  <span class="arch-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 17a6.5 6.5 0 110-13 6.5 6.5 0 010 13zM15.5 15.5L20 20"/></svg></span>
-                  <span class="arch-num">2</span>
-                  <h2 class="arch-title" data-i18n="html.arch.s2.t"></h2>
-                </div>
-                <p class="arch-text" data-i18n="html.arch.s2.d"></p>
-                <ul class="arch-parts">
-                  <li class="arch-part local">
-                    <div class="arch-part-head"><b class="arch-part-name model">BM25 + RRF</b><span class="arch-chip local" data-i18n="html.arch.local">local · offline</span></div>
-                    <p class="arch-part-text" data-i18n="html.arch.p.bm25"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="retrieval.py:retrieve">retrieve()</button><button type="button" class="arch-fn" data-src="retrieval.py:Bm25">Bm25</button><button type="button" class="arch-fn" data-src="signals.py:premises">premises()</button></div>
-                  </li>
-                  <li class="arch-part local">
-                    <div class="arch-part-head"><b class="arch-part-name model">all-MiniLM-L6-v2</b><span class="arch-chip local" data-i18n="html.arch.local">local · offline</span></div>
-                    <p class="arch-part-text" data-i18n="html.arch.p.minilm"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="models.py:encode">encode()</button><button type="button" class="arch-fn" data-src="signals.py:dense">dense()</button></div>
-                  </li>
-                  <li class="arch-part local">
-                    <div class="arch-part-head"><b class="arch-part-name model">multilingual E5 · BM25</b><span class="arch-chip local" data-i18n="html.arch.local">local · offline</span></div>
-                    <p class="arch-part-text" data-i18n="html.arch.p.library"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="rag/library.py:Library">Library</button><button type="button" class="arch-fn" data-src="rag/library.py:fuse">fuse()</button><button type="button" class="arch-fn" data-src="rag/chunks.py:passages">passages()</button></div>
-                  </li>
-                  <li class="arch-part online">
-                    <div class="arch-part-head"><b class="arch-part-name model">Wikipedia · Wikidata · Tavily · World Bank · OpenAlex</b><span class="arch-chip online" data-i18n="html.arch.online">online · free</span></div>
-                    <p class="arch-part-text" data-i18n="html.arch.p.sources"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="rag/free.py:wikipedia">wikipedia()</button><button type="button" class="arch-fn" data-src="rag/free.py:wikidata">wikidata()</button><button type="button" class="arch-fn" data-src="rag/free.py:tavily">tavily()</button><button type="button" class="arch-fn" data-src="rag/free.py:world_bank">world_bank()</button></div>
-                  </li>
-                </ul>
-              </article>
-            </li>
-            <li>
-              <article class="card arch-step">
-                <div class="arch-head">
-                  <span class="arch-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg></span>
-                  <span class="arch-num">3</span>
-                  <h2 class="arch-title" data-i18n="html.arch.s3.t"></h2>
-                </div>
-                <p class="arch-text" data-i18n="html.arch.s3.d"></p>
-                <ul class="arch-parts">
-                  <li class="arch-part trained">
-                    <div class="arch-part-head"><span class="arch-tag">M2</span><b class="arch-part-name model">Qwen3-VL-2B · llama.cpp</b><span class="arch-chip trained" data-i18n="html.arch.trained">trained by the team</span></div>
-                    <p class="arch-part-text" data-i18n="html.arch.p.writer"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="rag/generators.py:LocalGenerator">LocalGenerator</button><button type="button" class="arch-fn" data-src="rag/generators.py:repeat_starts">repeat_starts()</button></div>
-                  </li>
-                  <li class="arch-part online">
-                    <div class="arch-part-head"><b class="arch-part-name model">Groq gpt-oss-120b · OpenRouter Nemotron · Pollinations</b><span class="arch-chip online" data-i18n="html.arch.online">online · free</span></div>
-                    <p class="arch-part-text" data-i18n="html.arch.p.online"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="rag/free.py:generate">generate()</button><button type="button" class="arch-fn" data-src="rag/free.py:answer_free">answer_free()</button></div>
-                  </li>
-                  <li class="arch-part local">
-                    <div class="arch-part-head"><b class="arch-part-name" data-i18n="html.arch.n.written"></b><span class="arch-chip local" data-i18n="html.arch.local">local · offline</span></div>
-                    <p class="arch-part-text" data-i18n="html.arch.p.written"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="rag/answer.py:check_written">check_written()</button><button type="button" class="arch-fn" data-src="rag/answer.py:light_check">light_check()</button></div>
-                  </li>
-                </ul>
-              </article>
-            </li>
-            <li>
-              <article class="card arch-step">
-                <div class="arch-head">
-                  <span class="arch-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5"/></svg></span>
-                  <span class="arch-num">4</span>
-                  <h2 class="arch-title" data-i18n="html.arch.s4.t"></h2>
-                </div>
-                <p class="arch-text" data-i18n="html.arch.s4.d"></p>
-                <ul class="arch-parts">
-                  <li class="arch-part local">
-                    <div class="arch-part-head"><b class="arch-part-name" data-i18n="html.arch.n.symbolic"></b><span class="arch-chip local" data-i18n="html.arch.local">local · offline</span></div>
-                    <p class="arch-part-text" data-i18n="html.arch.p.symbolic"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="symbolic.py:check_sample">check_sample()</button><button type="button" class="arch-fn" data-src="symbolic.py:unmatched_atoms">unmatched_atoms()</button></div>
-                  </li>
-                  <li class="arch-part local">
-                    <div class="arch-part-head"><b class="arch-part-name model">nli-deberta-v3-base</b><span class="arch-chip local" data-i18n="html.arch.local">local · offline</span></div>
-                    <p class="arch-part-text" data-i18n="html.arch.p.nli"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="models.py:nli_probabilities">nli_probabilities()</button><button type="button" class="arch-fn" data-src="signals.py:polarity">polarity()</button></div>
-                  </li>
-                  <li class="arch-part local">
-                    <div class="arch-part-head"><b class="arch-part-name model">HHEM · ONNX</b><span class="arch-chip local" data-i18n="html.arch.local">local · offline</span></div>
-                    <p class="arch-part-text" data-i18n="html.arch.p.hhem"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="signals.py:hhem">hhem()</button><button type="button" class="arch-fn" data-src="models.py:hhem_consistency">hhem_consistency()</button></div>
-                  </li>
-                  <li class="arch-part trained">
-                    <div class="arch-part-head"><span class="arch-tag">P3</span><b class="arch-part-name model">DeBERTa-v3 · consistency</b><span class="arch-chip trained" data-i18n="html.arch.trained">trained by the team</span></div>
-                    <p class="arch-part-text" data-i18n="html.ag.t_p3"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="signals.py:p3">p3()</button><button type="button" class="arch-fn" data-src="models.py:p3_risk">p3_risk()</button></div>
-                  </li>
-                  <li class="arch-part trained">
-                    <div class="arch-part-head"><span class="arch-tag">P4</span><b class="arch-part-name model">ModernBERT · 4096 tokens</b><span class="arch-chip trained" data-i18n="html.arch.trained">trained by the team</span></div>
-                    <p class="arch-part-text" data-i18n="html.ag.t_p4"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="signals.py:p4">p4()</button><button type="button" class="arch-fn" data-src="models.py:p4_tokens">p4_tokens()</button><button type="button" class="arch-fn" data-src="signals.py:p4_words">p4_words()</button></div>
-                  </li>
-                  <li class="arch-part trained">
-                    <div class="arch-part-head"><b class="arch-part-name model">Fusion model</b><span class="arch-chip trained" data-i18n="html.arch.trained">trained by the team</span></div>
-                    <p class="arch-part-text" data-i18n="html.ag.g_fus"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="fusion.py:EnsembleModel">EnsembleModel</button><button type="button" class="arch-fn" data-src="fusion.py:PlattCalibrator">PlattCalibrator</button><button type="button" class="arch-fn" data-src="pipeline.py:analyze">analyze()</button></div>
-                  </li>
-                  <li class="arch-part trained">
-                    <div class="arch-part-head"><span class="arch-tag">P1</span><b class="arch-part-name model">ModernBERT · exact words</b><span class="arch-chip trained" data-i18n="html.arch.trained">trained by the team</span></div>
-                    <p class="arch-part-text" data-i18n="html.ag.t_p1"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="signals.py:detector">detector()</button><button type="button" class="arch-fn" data-src="detector.py:Detector">Detector</button><button type="button" class="arch-fn" data-src="detector.py:suspects">suspects()</button></div>
-                  </li>
-                  <li class="arch-part trained">
-                    <div class="arch-part-head"><span class="arch-tag">P7</span><b class="arch-part-name model">ModernBERT · kind of error</b><span class="arch-chip trained" data-i18n="html.arch.trained">trained by the team</span></div>
-                    <p class="arch-part-text" data-i18n="html.ag.t_p7"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="errortype.py:kinds">kinds()</button><button type="button" class="arch-fn" data-src="errortype.py:label">label()</button></div>
-                  </li>
-                  <li class="arch-part trained">
-                    <div class="arch-part-head"><span class="arch-tag">P6</span><b class="arch-part-name model">mDeBERTa · short answers</b><span class="arch-chip trained" data-i18n="html.arch.trained">trained by the team</span></div>
-                    <p class="arch-part-text" data-i18n="html.ag.t_p6"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="shortanswer.py:applies">applies()</button><button type="button" class="arch-fn" data-src="shortanswer.py:risk">risk()</button><button type="button" class="arch-fn" data-src="shortanswer.py:apply">apply()</button></div>
-                  </li>
-                  <li class="arch-part trained">
-                    <div class="arch-part-head"><span class="arch-tag">P2</span><b class="arch-part-name model">mDeBERTa · Persian</b><span class="arch-chip trained" data-i18n="html.arch.trained">trained by the team</span></div>
-                    <p class="arch-part-text" data-i18n="html.ag.t_p2"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="pipeline.py:analyze_persian">analyze_persian()</button><button type="button" class="arch-fn" data-src="persian.py:rows">rows()</button><button type="button" class="arch-fn" data-src="persian.py:windows">windows()</button></div>
-                  </li>
-                  <li class="arch-part local">
-                    <div class="arch-part-head"><b class="arch-part-name model">E5 + mDeBERTa NLI · ar · zh · fr · ru · es</b><span class="arch-chip local" data-i18n="html.arch.local">local · offline</span></div>
-                    <p class="arch-part-text" data-i18n="html.arch.p.multi"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="multicheck.py:signal">signal()</button><button type="button" class="arch-fn" data-src="multicheck.py:nli">nli()</button><button type="button" class="arch-fn" data-src="media/multilingual.py:judge">judge()</button></div>
-                  </li>
-                </ul>
-              </article>
-            </li>
-            <li>
-              <article class="card arch-step">
-                <div class="arch-head">
-                  <span class="arch-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span>
-                  <span class="arch-num">5</span>
-                  <h2 class="arch-title" data-i18n="html.arch.s5.t"></h2>
-                </div>
-                <p class="arch-text" data-i18n="html.arch.s5.d"></p>
-                <ul class="arch-parts">
-                  <li class="arch-part online">
-                    <div class="arch-part-head"><b class="arch-part-name model">Groq Qwen vision · OpenRouter Nemotron VL</b><span class="arch-chip online" data-i18n="html.arch.online">online · free</span></div>
-                    <p class="arch-part-text" data-i18n="html.arch.p.look"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="rag/second.py:look">look()</button></div>
-                  </li>
-                  <li class="arch-part online">
-                    <div class="arch-part-head"><b class="arch-part-name model">Groq Whisper large-v3</b><span class="arch-chip online" data-i18n="html.arch.online">online · free</span></div>
-                    <p class="arch-part-text" data-i18n="html.arch.p.hear"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="rag/second.py:hear">hear()</button></div>
-                  </li>
-                  <li class="arch-part local">
-                    <div class="arch-part-head"><b class="arch-part-name" data-i18n="html.arch.n.agree"></b><span class="arch-chip local" data-i18n="html.arch.local">local · offline</span></div>
-                    <p class="arch-part-text" data-i18n="html.arch.p.agree"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="rag/second.py:agree">agree()</button></div>
-                  </li>
-                </ul>
-              </article>
-            </li>
-            <li>
-              <article class="card arch-step">
-                <div class="arch-head">
-                  <span class="arch-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-                  <span class="arch-num">6</span>
-                  <h2 class="arch-title" data-i18n="html.arch.s6.t"></h2>
-                </div>
-                <p class="arch-text" data-i18n="html.arch.s6.d"></p>
-                <ul class="arch-chips"><li class="arch-chip score">RAGTruth AUROC 0.856</li><li class="arch-chip score">HaluEval QA 0.933</li><li class="arch-chip score">RAGTruth dev 0.906 · P3 + P4</li></ul>
-                <ul class="arch-parts">
-                  <li class="arch-part local">
-                    <div class="arch-part-head"><b class="arch-part-name" data-i18n="html.arch.n.report"></b><span class="arch-chip local" data-i18n="html.arch.local">local · offline</span></div>
-                    <p class="arch-part-text" data-i18n="html.arch.p.report"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="report.py:build_report">build_report()</button><button type="button" class="arch-fn" data-src="pipeline.py:contributions">contributions()</button></div>
-                  </li>
-                  <li class="arch-part local">
-                    <div class="arch-part-head"><b class="arch-part-name" data-i18n="html.arch.n.conformal"></b><span class="arch-chip local" data-i18n="html.arch.local">local · offline</span></div>
-                    <p class="arch-part-text" data-i18n="html.arch.p.conformal"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="conformal.py:calibrate">calibrate()</button></div>
-                  </li>
-                  <li class="arch-part online">
-                    <div class="arch-part-head"><b class="arch-part-name" data-i18n="html.arch.n.labels"></b><span class="arch-chip online" data-i18n="html.arch.online">online · free</span></div>
-                    <p class="arch-part-text" data-i18n="html.arch.p.labels"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="rag/free.py:stances">stances()</button><button type="button" class="arch-fn" data-src="rag/free.py:judge_each">judge_each()</button></div>
-                  </li>
-                  <li class="arch-part local">
-                    <div class="arch-part-head"><b class="arch-part-name" data-i18n="html.arch.n.heal"></b><span class="arch-chip local" data-i18n="html.arch.local">local · offline</span></div>
-                    <p class="arch-part-text" data-i18n="html.arch.p.heal"></p>
-                    <div class="arch-fns"><button type="button" class="arch-fn" data-src="heal.py:heal">heal()</button><button type="button" class="arch-fn" data-src="heal.py:attributed">attributed()</button></div>
-                  </li>
-                </ul>
-              </article>
-            </li>
-          </ol>
+          <!-- What runs in each part (D-265), under the map as the Guardian's report draws its chain: each of the map's six
+               parts, what runs in it (its modules, and the models used as they are inside them; gold when the team
+               trained it, blue online, grey used as it is) and what each takes and gives, with a model's score. A box
+               opens its real code in the window below; a part's map sign opens it on the map (js/arch-graph.js). -->
+          <h2 class="section-title arch-chain-title" id="arch-chain-title" data-i18n="html.ag.catalog">What runs in each part</h2>
+          <section class="card section arch-chain" id="arch-chain" aria-labelledby="arch-chain-title"></section>
           <dialog class="person-dialog code-dialog" id="code-dialog" aria-labelledby="code-dialog-title">
             <button type="button" class="dialog-x" data-i18n-aria="team.close" aria-label="Close">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
@@ -829,25 +615,25 @@
       </main>
     </div>
   </div>
-  <script src="/js/i18n.js?v=121"></script>
-  <script src="/js/ui.js?v=121"></script>
-  <script src="/js/sound.js?v=121"></script>
-  <script src="/js/activity.js?v=121"></script>
-  <script src="/js/intro.js?v=121"></script>
-  <script src="/js/pages.js?v=121"></script>
-  <script src="/js/arch-data.js?v=121"></script>
-  <script src="/js/arch-src.js?v=121"></script>
-  <script src="/js/arch-graph.js?v=121"></script>
-  <script src="/js/contact.js?v=121"></script>
-  <script src="/js/claimmap.js?v=121"></script>
-  <script src="/js/report.js?v=121"></script>
-  <script src="/js/models.js?v=121"></script>
-  <script src="/js/progress.js?v=121"></script>
-  <script src="/js/deck.js?v=121"></script>
-  <script src="/js/check.js?v=121"></script>
-  <script src="/js/agent.js?v=121"></script>
-  <script src="/js/fool.js?v=121"></script>
-  <script src="/js/chat.js?v=121"></script>
-  <script src="/js/app.js?v=121"></script>
+  <script src="/js/i18n.js?v=128"></script>
+  <script src="/js/ui.js?v=128"></script>
+  <script src="/js/sound.js?v=128"></script>
+  <script src="/js/activity.js?v=128"></script>
+  <script src="/js/intro.js?v=128"></script>
+  <script src="/js/pages.js?v=128"></script>
+  <script src="/js/arch-data.js?v=128"></script>
+  <script src="/js/arch-src.js?v=128"></script>
+  <script src="/js/arch-graph.js?v=128"></script>
+  <script src="/js/contact.js?v=128"></script>
+  <script src="/js/claimmap.js?v=128"></script>
+  <script src="/js/report.js?v=128"></script>
+  <script src="/js/models.js?v=128"></script>
+  <script src="/js/progress.js?v=128"></script>
+  <script src="/js/deck.js?v=128"></script>
+  <script src="/js/check.js?v=128"></script>
+  <script src="/js/agent.js?v=128"></script>
+  <script src="/js/fool.js?v=128"></script>
+  <script src="/js/chat.js?v=128"></script>
+  <script src="/js/app.js?v=128"></script>
 </body>
 </html>
