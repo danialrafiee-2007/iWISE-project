@@ -199,6 +199,59 @@ window.TG_ARCH = {
       ["x_data", "x_sim"], ["x_sim", "x_draw"], ["x_act", "x_draw"], ["x_zoom", "x_draw"], ["x_tick", "x_paint"],
     ],
   },
+
+  // What the map lacked against the project as a whole (D-262), each in the part it belongs to: the Guardian's precise
+  // rules, the sources' agreement, P5 the agent check (gold), the signals of the base models, triage and the report's
+  // help, the site's tests of the Guardian, the chat's memory, last look and learned answers, the self-name check,
+  // OpenAlex, the evidence encoder and the readers of dates and names.
+  added: {
+    nodes: [
+      { id: "i_dates", type: "leaf", group: "g_lang", title: "calendar()", w: 0.4, src: "dates.py:calendar", in: ["text"], out: ["days and months, in the seven languages"] },
+      { id: "i_names", type: "leaf", group: "g_lang", title: "skeleton()", w: 0.4, src: "names.py:skeleton", in: ["name"], out: ["its letters as in any script"] },
+      { id: "e_enc", type: "hub", title: "evidence.py", w: 0.7, src: "evidence.py", in: ["sources"], out: ["source sentences", "their embeddings"] },
+      { id: "e_evid", type: "leaf", group: "e_enc", title: "evidence_for()", w: 0.7, src: "evidence.py:evidence_for", in: ["Sample", "encoder"], out: ["Evidence"] },
+      { id: "e_encode", type: "leaf", group: "e_enc", title: "encode()", w: 0.6, src: "models.py:encode", in: ["sentences"], out: ["MiniLM embeddings"] },
+      { id: "e_premises", type: "leaf", group: "e_enc", title: "premises()", w: 0.5, src: "signals.py:premises", in: ["Sample", "sentences"], out: ["the premise of each sentence"] },
+      { id: "e_words", type: "leaf", group: "a_lib", title: "terms()", w: 0.4, src: "rag/words.py:terms", in: ["text in any language"], out: ["its words for BM25"] },
+      { id: "d_p5", type: "hub", title: "P5 · agentjudge.py", w: 0.75, model: "P5", src: "rag/agentjudge.py", in: ["a whole agent run"], out: ["how likely it went wrong"] },
+      { id: "d_judge", type: "leaf", group: "d_p5", title: "judge()", w: 0.7, src: "rag/agentjudge.py:judge", in: ["agent run"], out: ["RunJudgement"] },
+      { id: "d_stale", type: "leaf", group: "d_p5", title: "stale.check_sample()", w: 0.5, src: "stale.py:check_sample", in: ["agent run"], out: ["values a later tool revised"] },
+      { id: "d_nli", type: "leaf", group: "g_sig", title: "nli_probabilities()", w: 0.6, src: "models.py:nli_probabilities", in: ["(premise, hypothesis) pairs"], out: ["entailment, neutral, contradiction"] },
+      { id: "d_rules", type: "hub", title: "overrides.py", w: 0.8, src: "overrides.py", in: ["fusion scores", "rule findings"], out: ["scores overridden"] },
+      { id: "d_calc", type: "leaf", group: "d_rules", title: "calc.check_sample()", w: 0.7, src: "calc.py:check_sample", in: ["answer", "sources"], out: ["calculations recomputed"] },
+      { id: "d_values", type: "leaf", group: "d_rules", title: "values.check_sample()", w: 0.6, src: "values.py:check_sample", in: ["answer", "sources"], out: ["values on the wrong subject"] },
+      { id: "d_polar", type: "leaf", group: "d_rules", title: "polarity.check_sample()", w: 0.6, src: "polarity.py:check_sample", in: ["answer", "sources"], out: ["sentences saying the opposite"] },
+      { id: "d_shift", type: "leaf", group: "d_rules", title: "shifts.check_sample()", w: 0.6, src: "shifts.py:check_sample", in: ["answer", "sources"], out: ["swapped roles, stronger claims"] },
+      { id: "d_flip", type: "leaf", group: "d_rules", title: "flips.check_sample()", w: 0.6, src: "flips.py:check_sample", in: ["answer", "sources"], out: ["a word turned around"] },
+      { id: "d_agree", type: "hub", title: "sources' agreement", w: 0.7, in: ["answer", "sources"], out: ["citations, omissions, conflicts"] },
+      { id: "d_cite", type: "leaf", group: "d_agree", title: "citations.check_sample()", w: 0.6, src: "citations.py:check_sample", in: ["answer", "cited passages"], out: ["CitationCheck"] },
+      { id: "d_omit", type: "leaf", group: "d_agree", title: "completeness.check()", w: 0.5, src: "completeness.py:check", in: ["answer", "sources"], out: ["key evidence left out"] },
+      { id: "d_conf", type: "leaf", group: "d_agree", title: "find_conflicts()", w: 0.5, src: "conflicts.py:find_conflicts", in: ["sources"], out: ["Conflict[]"] },
+      { id: "v_triage", type: "hub", title: "triage.py", w: 0.7, src: "triage.py", in: ["risks"], out: ["send, ask a person, block"] },
+      { id: "v_policy", type: "leaf", group: "v_triage", title: "Policy", w: 0.6, src: "triage.py:Policy", in: ["risk"], out: ["send, review or block"] },
+      { id: "v_domain", type: "leaf", group: "v_triage", title: "DomainProfile", w: 0.5, src: "adapt.py:DomainProfile", in: ["a few labelled answers"], out: ["the domain's thresholds"] },
+      { id: "v_help", type: "hub", title: "diagnosis · correct · card", w: 0.6, in: ["Report"], out: ["blame, fix, grade"] },
+      { id: "v_diag", type: "leaf", group: "v_help", title: "diagnose()", w: 0.5, src: "diagnosis.py:diagnose", in: ["Sample", "flagged sentences"], out: ["retriever or generator"] },
+      { id: "v_fix", type: "leaf", group: "v_help", title: "suggest()", w: 0.5, src: "correct.py:suggest", in: ["flagged value", "sources"], out: ["Suggestion"] },
+      { id: "v_card", type: "leaf", group: "v_help", title: "build_card()", w: 0.5, src: "card.py:build_card", in: ["Report"], out: ["one grade and its dimensions"] },
+      { id: "v_test", type: "hub", title: "testing the Guardian", w: 0.6, in: ["grounded answers"], out: ["answers made wrong on purpose"] },
+      { id: "v_perturb", type: "leaf", group: "v_test", title: "perturb()", w: 0.6, src: "perturb.py:perturb", in: ["grounded answer", "kind of edit"], out: ["Edit with exact spans"] },
+      { id: "v_liar", type: "leaf", group: "v_test", title: "lie()", w: 0.5, src: "liar.py:lie", in: ["grounded answer"], out: ["one subtle lie"] },
+      { id: "o_self", type: "hub", title: "selfname.py", w: 0.6, src: "rag/selfname.py", in: ["online answer", "the model that wrote it"], out: ["each sentence about itself"] },
+      { id: "o_check", type: "leaf", group: "o_self", title: "check()", w: 0.6, src: "rag/selfname.py:check", in: ["answer", "model", "maker", "service"], out: ["Identity"] },
+      { id: "o_scholar", type: "leaf", group: "a_src", title: "scholarly()", w: 0.4, src: "rag/free.py:scholarly", in: ["question"], out: ["OpenAlex works"] },
+      { id: "r_mem", type: "hub", title: "memory.py", w: 0.7, src: "rag/memory.py", in: ["the conversation"], out: ["turns kept", "what the person said"] },
+      { id: "r_context", type: "leaf", group: "r_mem", title: "context()", w: 0.6, src: "rag/memory.py:context", in: ["Memory", "question"], out: ["Context"] },
+      { id: "r_said", type: "leaf", group: "r_mem", title: "sources_from()", w: 0.5, src: "rag/memory.py:sources_from", in: ["their words", "answer"], out: ["the person's words as sources"] },
+      { id: "r_recall", type: "hub", title: "recall.py", w: 0.7, src: "rag/recall.py", in: ["question", "conversation"], out: ["Answer, or that nothing holds one"] },
+      { id: "r_online", type: "leaf", group: "r_recall", title: "ask_online()", w: 0.7, src: "rag/recall.py:ask_online", in: ["question", "memory", "library"], out: ["Answer with its trail"] },
+      { id: "r_again", type: "leaf", group: "r_recall", title: "look_again()", w: 0.5, src: "rag/recall.py:look_again", in: ["question", "library"], out: ["the local model's answer"] },
+      { id: "r_learn", type: "hub", title: "learned.py", w: 0.7, src: "rag/learned.py", in: ["grounded online answer"], out: ["kept for offline"] },
+      { id: "r_keep", type: "leaf", group: "r_learn", title: "keep()", w: 0.6, src: "rag/learned.py:keep", in: ["record"], out: ["library entry", "kept report"] },
+      { id: "r_againl", type: "leaf", group: "r_learn", title: "again()", w: 0.5, src: "rag/learned.py:again", in: ["question"], out: ["the kept answer"] },
+    ],
+    flow: [],
+  },
 };
 
 // The map's parts (D-257): the Guardian in the centre and six parts around it, in the order an answer passes through
@@ -210,12 +263,14 @@ window.TG_ARCH = {
 // corner button.
 window.TG_ARCH_PARTS = [
   { key: "input", angle: -120, src: "language.py:route", in: ["answer", "sources", "question"], out: ["Route"], modules: ["m0", "g_lang", "m_sp", "m_ocr", "m_vis"] },
-  { key: "evidence", angle: -60, src: "retrieval.py:retrieve", in: ["BM25 ranks", "embedding ranks"], out: ["evidence indices"], modules: ["g_ret", "a_lib", "a_chunks", "m_ml"] },
-  { key: "detect", angle: 0, skills: true, src: "signals.py", in: ["sentences", "evidence"], out: ["per-sentence signals"], modules: ["t_p1", "t_p4", "t_p3", "t_p2", "t_p6", "t_p7", "g_sym", "g_multi", "g_trace", "t0"] },
-  { key: "verdict", angle: 60, src: "pipeline.py:analyze", in: ["Sample", "models"], out: ["Report"], modules: ["g_fus", "g_pipe", "g_rep", "g_exp", "g_heal"] },
-  { key: "online", angle: 120, src: "rag/free.py:answer_free", in: ["question", "language"], out: ["Answer", "sources"], modules: ["a_free", "a_src", "a_lab", "a_sec", "a_seen"] },
-  { key: "answers", angle: 180, src: "rag/answer.py:answer", in: ["question", "history"], out: ["Answer"], modules: ["a0", "a_gen", "a_check", "a_agent"] },
+  { key: "evidence", angle: -60, src: "retrieval.py:retrieve", in: ["BM25 ranks", "embedding ranks"], out: ["evidence indices"], modules: ["g_ret", "a_lib", "a_chunks", "m_ml", "e_enc"] },
+  { key: "detect", angle: 0, skills: true, src: "signals.py", in: ["sentences", "evidence"], out: ["per-sentence signals"], modules: ["t_p1", "t_p4", "t_p3", "t_p2", "t_p6", "t_p7", "d_p5", "g_sig", "d_rules", "d_agree", "g_sym", "g_multi", "g_trace", "t0"] },
+  { key: "verdict", angle: 60, src: "pipeline.py:analyze", in: ["Sample", "models"], out: ["Report"], modules: ["g_fus", "g_pipe", "g_rep", "g_exp", "g_heal", "v_triage", "v_help", "v_test"] },
+  { key: "online", angle: 120, src: "rag/free.py:answer_free", in: ["question", "language"], out: ["Answer", "sources"], modules: ["a_free", "a_src", "a_lab", "a_sec", "a_seen", "o_self"] },
+  { key: "answers", angle: 180, src: "rag/answer.py:answer", in: ["question", "history"], out: ["Answer"], modules: ["a0", "a_gen", "a_check", "a_agent", "r_mem", "r_recall", "r_learn"] },
   { key: "meta", hidden: true, src: "js/arch-graph.js:makeGraph", in: ["parts", "nodes", "flow"], out: ["the map"], modules: ["x0", "x_data", "x_sim", "x_draw", "x_act", "x_zoom"] },
 ];
-// The way an answer goes between the parts, drawn as the flow on the map.
-window.TG_ARCH_FLOW = [["answers", "input"], ["online", "input"], ["input", "evidence"], ["evidence", "detect"], ["detect", "verdict"]];
+// The way an answer goes between the parts, drawn as the flow on the map; and back (D-262): an answer the verdict rejects
+// is asked online, and a healed answer is checked again.
+window.TG_ARCH_FLOW = [["answers", "input"], ["online", "input"], ["input", "evidence"], ["evidence", "detect"], ["detect", "verdict"],
+  ["verdict", "online"], ["verdict", "detect"]];
