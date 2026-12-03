@@ -339,19 +339,21 @@ def test_a_node_opens_the_code_window_and_the_page_behind_it_is_locked():
 
 
 def test_the_site_tour_walks_the_site_its_brain_and_every_page():
-    """D-209, D-211, D-240: one button in the rail starts the tour; its 27 steps go from the site as a whole to the home
-    page, Model performance, the brain (Architecture: its four graphs, the trained models among them, and six stages),
-    Team, About and Contact, in that order, each step with its words in seven languages."""
+    """D-209, D-211, D-240, D-268: one button in the rail starts the tour; its 28 steps go from the site as a whole to the
+    home page, Model performance (its five tabs, Progress among them), the brain (Architecture: the map and three of its
+    parts, then what runs in each of the six parts), Team, About and Contact, in that order, each step with its words in
+    seven languages."""
     script = (HTML / "js" / "ui.js").read_text(encoding="utf-8")
     tour = script[script.index("const STEPS = ["):script.index("].map((step, i)")]
     urls = re.findall(r'url: "([^"]+)"', tour)
     pages = ["/", "/models", "/architecture", "/team", "/about", "/contact"]
-    assert len(urls) == 27 and urls == sorted(urls, key=pages.index) and set(urls) == set(pages)
-    assert re.findall(r'graph: "([a-z]+)"', tour) == ["map", "map", "answers", "input", "detect"]  # D-257: the map's parts
+    assert len(urls) == 28 and urls == sorted(urls, key=pages.index) and set(urls) == set(pages)
+    assert re.findall(r'graph: "([a-z]+)"', tour) == ["map", "map", "input", "detect", "verdict"]  # D-268: the map's parts
+    assert 'tab: "tab-progress"' in tour and tour.count("#arch-chain .ch-group") == 6
     page = (HTML / "index.html").read_text(encoding="utf-8")
     assert page.count('data-tour="site"') == 1 and 'data-tour="play"' not in page and 'id="tour-menu"' not in page
     strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
-    for i in range(1, 28):
+    for i in range(1, 29):
         for part in ("t", "b"):
             assert strings.count(f'"html.tour.s{i}.{part}"') == 7, (i, part)
 

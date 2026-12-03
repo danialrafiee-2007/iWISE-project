@@ -2383,59 +2383,67 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 @keyframes ag-ripple { 0% { opacity: 0.85; transform: scale(1); } 100% { opacity: 0; transform: scale(1.9); } }
 @media (prefers-reduced-motion: reduce) { .ag-halo { transition: none; } .ag-spot.hot .ag-ripple, .ag-spot:focus-visible .ag-ripple { animation: none; } }
 
-/* ---- D-265, D-266: what runs in each part, under the map, as the Guardian's report draws its chain (js/arch-graph.js):
-   each part in its colour (gold, green, blue, as on the map), what runs in it (gold: trained by the team on Kaggle;
-   blue: a free online service; grey: a model used as it is; light: the team's own code), its functions as the map's
-   peach circles, and what it takes and gives with a model's score. The links run under the boxes and carry the
-   current (a canvas, .ch-lit); at the pointer a row or a part lights up in its part's colour, and light rises from the
-   box in rings, as on the map. A narrow screen stacks the boxes and leaves the links and the current out. ---- */
+/* ---- D-265, D-266, D-268: what runs in each part, under the map, as the Guardian's report draws its chain
+   (js/arch-graph.js), on the map's own emerald panel (D-268): each part in its colour (gold, green, blue, as on the map),
+   what runs in it as dark glass ringed by what it is (gold: trained by the team on Kaggle; blue: a free online
+   service; grey: a model used as it is; mint: the team's own code), its functions as the map's peach circles, and what
+   it takes and gives with a model's score, the words light on the dark. The links run under the boxes and carry the
+   map's current (a canvas, .ch-lit); at the pointer a row or a part lights up in its part's colour, and light rises
+   from the box in rings. A narrow screen stacks the boxes and leaves the links and the current out. ---- */
 .arch-chain-title { margin: 6px 4px 0; }
-.arch-chain { position: relative; display: grid; gap: 12px; padding: 18px 22px 20px; }
-.ch-hint { margin: 0; font-size: 0.86rem; line-height: 1.5; color: var(--ink-soft); }
-.ch-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.78rem; color: var(--ink); }
-.ch-legend span { display: inline-flex; align-items: center; gap: 7px; }
-.ch-key { width: 16px; height: 11px; border-radius: 4px; border: 1.6px solid; }
-.ch-key.fn { width: 12px; height: 12px; border-radius: 50%; border-color: #fff3e6; background: radial-gradient(circle at 35% 30%, #ffe0bf, #e8a060 55%, #a95a26); }
+.arch-chain {
+  position: relative; display: grid; gap: 14px; padding: 22px 24px 24px; color: #e6f2ec;
+  border: 6px solid #f3ecdc; outline: 1px solid #e4ddca;
+  background:
+    radial-gradient(60% 40% at 50% 30%, rgb(57 217 138 / 0.12), rgb(57 217 138 / 0) 70%),
+    linear-gradient(135deg, #0b2723 0%, #0f3a31 55%, #0a2421 100%);
+  box-shadow: 0 18px 34px -22px rgb(10 40 30 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+.ch-hint { margin: 0; font-size: 1.02rem; line-height: 1.55; color: #e6f2ec; }
+.ch-legend { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 0.92rem; color: #d7ece2; }
+.ch-legend span { display: inline-flex; align-items: center; gap: 8px; }
+.ch-key { width: 18px; height: 12px; border-radius: 4px; border: 1.8px solid; background: rgb(255 255 255 / 0.06); }
+.ch-key.fn { width: 13px; height: 13px; border-radius: 50%; border-color: #fff3e6; background: radial-gradient(circle at 35% 30%, #ffe0bf, #e8a060 55%, #a95a26); }
 .ch-head, .ch-group { display: grid; grid-template-columns: 190px 60px minmax(220px, 300px) 26px 164px 26px minmax(0, 1fr); align-items: center; }
-.ch-head { padding-top: 4px; font-size: 0.78rem; font-weight: 600; color: var(--ink-soft); }
+.ch-head { padding-top: 4px; font-size: 0.95rem; font-weight: 700; letter-spacing: 0.01em; color: #9dffc4; }
 .ch-head span:nth-child(2) { grid-column: 3; }
 .ch-head span:nth-child(3) { grid-column: 5; }
 .ch-head span:nth-child(4) { grid-column: 7; }
-.ch-group { position: relative; z-index: 1; row-gap: 5px; padding: 12px 0; border-top: 1px dashed #e4ddca; }
-.ch-group.tone-gold { --ch-tone: #c8901a; --ch-face: #f6ead6; --ch-glow: rgb(236 160 40 / 0.55); }
-.ch-group.tone-green { --ch-tone: #2f7a52; --ch-face: #e4efe7; --ch-glow: rgb(40 190 110 / 0.5); }
-.ch-group.tone-blue { --ch-tone: #3f78c0; --ch-face: #e3edf9; --ch-glow: rgb(70 140 240 / 0.55); }
-.ch-part { grid-column: 1; position: relative; display: grid; border-radius: 12px; border: 1.6px solid var(--ch-tone); background: var(--ch-face); transition: box-shadow 200ms; }
-.ch-part-open { display: grid; justify-items: center; gap: 6px; padding: 12px 12px 14px; border: 0; border-radius: inherit; background: none; font: inherit; color: #1f2a24; cursor: pointer; text-align: center; }
-.ch-part-open b { font-size: 0.84rem; line-height: 1.35; }
-.ch-emblem { width: 34px; height: 34px; }
-.ch-map { position: absolute; top: 6px; inset-inline-end: 6px; z-index: 1; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 1px solid var(--ch-tone); background: #fffdf8; color: var(--ch-tone); cursor: pointer; }
+.ch-group { position: relative; z-index: 1; row-gap: 6px; padding: 14px 0; border-top: 1px dashed rgb(201 255 224 / 0.16); }
+.ch-group.tone-gold { --ch-tone: #ffd27a; --ch-face: rgb(255 210 122 / 0.14); --ch-glow: rgb(255 196 110 / 0.55); }
+.ch-group.tone-green { --ch-tone: #39d98a; --ch-face: rgb(57 217 138 / 0.14); --ch-glow: rgb(57 255 136 / 0.45); }
+.ch-group.tone-blue { --ch-tone: #8cbeff; --ch-face: rgb(140 190 255 / 0.16); --ch-glow: rgb(120 178 255 / 0.55); }
+.ch-part { grid-column: 1; position: relative; display: grid; border-radius: 12px; border: 1.8px solid var(--ch-tone); background: rgb(11 39 35 / 0.94); box-shadow: 0 0 12px rgb(0 0 0 / 0.25); transition: box-shadow 200ms; }
+.ch-part-open { display: grid; justify-items: center; gap: 6px; padding: 12px 12px 14px; border: 0; border-radius: inherit; background: none; font: inherit; color: #f1f7f3; cursor: pointer; text-align: center; }
+.ch-part-open b { font-size: 0.88rem; line-height: 1.35; }
+.ch-emblem { width: 36px; height: 36px; }
+.ch-map { position: absolute; top: 6px; inset-inline-end: 6px; z-index: 1; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 1px solid var(--ch-tone); background: rgb(255 255 255 / 0.06); color: var(--ch-tone); cursor: pointer; }
 .ch-map svg { width: 15px; height: 15px; }
-.ch-map:hover, .ch-map:focus-visible { background: var(--ch-tone); color: #fffdf8; }
-.ch-item { grid-column: 3; position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-width: 0; padding: 5px 11px; border-radius: 9px; border: 1.6px solid var(--ch-edge); background: var(--ch-bg); font: inherit; color: #1f2a24; text-align: start; cursor: pointer; transition: box-shadow 200ms, background 200ms, border-color 200ms; }
-.ch-item.kind-trained { --ch-edge: #c8901a; --ch-bg: #fbf3e3; }
-.ch-item.kind-online { --ch-edge: #3f78c0; --ch-bg: #eef4fc; }
-.ch-item.kind-used { --ch-edge: #8a948e; --ch-bg: #f1f2ef; }
-.ch-item.kind-code { --ch-edge: #c9d2cc; --ch-bg: #fbfcfa; }
-.ch-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 0.8rem; line-height: 1.3; }
+.ch-map:hover, .ch-map:focus-visible { background: var(--ch-tone); color: #0b2723; }
+.ch-item { grid-column: 3; position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-width: 0; padding: 6px 11px; border-radius: 9px; border: 1.6px solid var(--ch-edge); background: var(--ch-bg); font: inherit; color: #f1f7f3; text-align: start; cursor: pointer; transition: box-shadow 200ms, background 200ms, border-color 200ms; }
+.ch-item.kind-trained { --ch-edge: #ffd27a; --ch-bg: rgb(255 210 122 / 0.1); }
+.ch-item.kind-online { --ch-edge: #8cbeff; --ch-bg: rgb(140 190 255 / 0.1); }
+.ch-item.kind-used { --ch-edge: #a9b7b0; --ch-bg: rgb(255 255 255 / 0.07); }
+.ch-item.kind-code { --ch-edge: rgb(201 255 224 / 0.38); --ch-bg: rgb(255 255 255 / 0.04); }
+.ch-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 0.84rem; line-height: 1.3; }
 .ch-name b { font-weight: 650; overflow-wrap: anywhere; }
-.ch-tag { flex: none; padding: 1px 6px; border-radius: 6px; background: #14403a; color: #ffd27a; font: 700 0.66rem ui-monospace, Consolas, monospace; }
-.ch-file { margin-inline-start: auto; font: 0.68rem ui-monospace, Consolas, monospace; color: #6b766f; }
+.ch-tag { flex: none; padding: 1px 6px; border-radius: 6px; background: #ffd27a; color: #0b2723; font: 700 0.66rem ui-monospace, Consolas, monospace; }
+.ch-file { margin-inline-start: auto; font: 0.7rem ui-monospace, Consolas, monospace; color: #9fc3b4; }
 .ch-fns { grid-column: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-height: 26px; }
 .ch-fn { position: relative; display: grid; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; transition: transform 200ms, filter 200ms; }
 .ch-fn svg { width: 26px; height: 26px; overflow: visible; }
 .ch-fn .ag-node.leaf { fill: url(#ag-node-leaf); stroke: #fff3e6; stroke-width: 1.5; }
-.ch-out { grid-column: 7; position: relative; justify-self: start; display: grid; gap: 1px; min-width: 0; max-width: 100%; padding: 4px 10px; border-radius: 9px; border: 1px solid #e4ddca; background: #fffdf8; font-size: 0.76rem; line-height: 1.45; color: #3c4a42; transition: background 200ms, border-color 200ms, box-shadow 200ms; }
+.ch-out { grid-column: 7; position: relative; justify-self: start; display: grid; gap: 1px; min-width: 0; max-width: 100%; padding: 5px 11px; border-radius: 9px; border: 1px solid rgb(201 255 224 / 0.2); background: rgb(255 255 255 / 0.05); font-size: 0.8rem; line-height: 1.45; color: #c9e2d7; transition: background 200ms, border-color 200ms, box-shadow 200ms; }
 .ch-io { overflow-wrap: anywhere; }
-.ch-to { margin: 0 6px; color: #c8901a; font-weight: 700; }
-.ch-gives { color: #1f2a24; font-weight: 600; }
-.ch-made { font-weight: 600; color: #6b766f; }
-.ch-out.kind-trained .ch-made { color: #8a5a0c; }
-.ch-out.kind-online .ch-made { color: #1d4f8a; }
-.ch-key.kind-trained { border-color: #c8901a; background: #fbf3e3; }
-.ch-key.kind-online { border-color: #3f78c0; background: #eef4fc; }
-.ch-key.kind-used { border-color: #8a948e; background: #f1f2ef; }
-.ch-key.kind-code { border-color: #c9d2cc; background: #fbfcfa; }
+.ch-to { margin: 0 6px; color: #f3b27a; font-weight: 700; }
+.ch-gives { color: #f1f7f3; font-weight: 650; }
+.ch-made { font-weight: 650; color: #b9cfc5; }
+.ch-out.kind-trained .ch-made { color: #ffd27a; }
+.ch-out.kind-online .ch-made { color: #8cbeff; }
+.ch-key.kind-trained { border-color: #ffd27a; }
+.ch-key.kind-online { border-color: #8cbeff; }
+.ch-key.kind-used { border-color: #a9b7b0; }
+.ch-key.kind-code { border-color: rgb(201 255 224 / 0.45); }
 /* At the pointer, or while its code is open: the part's colour, its glow, and light rising from the box in rings. */
 .ch-item:hover, .ch-item:focus-visible, .ch-item.on { border-color: var(--ch-tone); background: var(--ch-face); box-shadow: 0 0 0 1.4px var(--ch-tone), 0 0 18px 3px var(--ch-glow); outline: none; }
 .ch-part.on, .ch-part:hover, .ch-part:focus-within { box-shadow: 0 0 0 1.4px var(--ch-tone), 0 0 22px 5px var(--ch-glow); }
@@ -2445,18 +2453,21 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 .ch-item::after, .ch-part::after, .ch-fn::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; border: 2px solid var(--ch-tone); opacity: 0; pointer-events: none; }
 .ch-item.on::after, .ch-item:hover::after, .ch-part.on::after, .ch-part:hover::after, .ch-fn.lit::after, .ch-fn:hover::after { animation: ch-ripple 1.7s ease-out infinite; }
 @keyframes ch-ripple { from { inset: -2px; opacity: 0.75; } to { inset: -16px; opacity: 0; } }
+/* D-269: the light boxes' white sheen (.card::after) has no place on a dark panel: on the emerald it showed as a grey
+   haze at the left edge, and as a white band crossing the map and the list at the pointer. */
+.arch-chain::after, .card.section.ag-section::after { display: none; }
 .ch-lines, .ch-lit { position: absolute; z-index: 0; pointer-events: none; }
 .ch-lines { inset: 0; width: 100%; height: 100%; overflow: visible; }
 .ch-lit { top: 0; left: 0; width: 100%; height: 0; }
-.ch-link { fill: none; stroke: #c9d0cb; stroke-width: 1.2; transition: stroke 200ms; }
-.ch-link.on { stroke-width: 2.4; stroke-dasharray: 5 4; }
-.ch-link.on.tone-gold { stroke: #c8901a; }
-.ch-link.on.tone-green { stroke: #2f7a52; }
-.ch-link.on.tone-blue { stroke: #3f78c0; }
-.ch-tip { position: absolute; z-index: 3; display: grid; gap: 3px; width: 290px; padding: 10px 12px; border-radius: 12px; border: 1px solid #e4ddca; background: #fffdf8; box-shadow: 0 10px 28px rgb(20 40 30 / 0.16); font-size: 0.76rem; line-height: 1.45; color: #3c4a42; pointer-events: none; }
+.ch-link { fill: none; stroke: rgb(201 255 224 / 0.24); stroke-width: 1.2; transition: stroke 200ms; }
+.ch-link.on { stroke-width: 2.2; stroke-dasharray: 5 4; }
+.ch-link.on.tone-gold { stroke: #ffd27a; }
+.ch-link.on.tone-green { stroke: #39d98a; }
+.ch-link.on.tone-blue { stroke: #8cbeff; }
+.ch-tip { position: absolute; z-index: 3; display: grid; gap: 3px; width: 290px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgb(157 255 196 / 0.28); background: linear-gradient(160deg, rgb(15 58 49 / 0.98), rgb(8 33 29 / 0.98)); box-shadow: 0 16px 32px -14px rgb(5 25 20 / 0.8); font-size: 0.78rem; line-height: 1.45; color: #e6f2ec; pointer-events: none; }
 .ch-tip[hidden] { display: none; }
-.ch-tip b { font: 700 0.8rem ui-monospace, Consolas, monospace; color: #1f2a24; }
-.ch-tip small { font: 0.68rem ui-monospace, Consolas, monospace; color: #6b766f; }
+.ch-tip b { font: 700 0.82rem ui-monospace, Consolas, monospace; color: #f1f7f3; }
+.ch-tip small { font: 0.7rem ui-monospace, Consolas, monospace; color: #9fc3b4; }
 .ch-tip p { margin: 0; }
 /* D-266: what a model was built from and its score, in the map's panel and in the code window. */
 .ag-side-made { margin: 0; font-size: 0.74rem; font-weight: 600; line-height: 1.45; color: #ffd9a8; }

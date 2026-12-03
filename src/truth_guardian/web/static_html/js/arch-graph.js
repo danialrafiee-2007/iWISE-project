@@ -1163,14 +1163,14 @@
   }
   // ---- The current, as on the map (D-260): now and then a spark crawls along a line, from one box to the next, a
   // bright head with a short crackling trail that keeps to the line, and where it reaches the box it enters it with a
-  // small flash and is gone. Fine and calm, in the part's colour, drawn for the page's light paper (no adding of light,
-  // which only shows on the map's dark panel). At the pointer, or while a box's code is open, its row's lines (or all
-  // its part's) carry current a little more often and a little faster. ----
+  // small flash and is gone. Fine and calm, in the part's colour, light added to the emerald panel as on the map
+  // (D-268). At the pointer, or while a box's code is open, its row's lines (or all its part's) carry current a little
+  // more often and a little faster. ----
   const CH_SPEED = 120, CH_FLASH = 380, CH_CRACKLE = 0.8;
   const TONE_SPARK = {
-    gold: { glow: "236, 160, 40", arc: "196, 124, 14", core: "255, 242, 210" },
-    green: { glow: "46, 180, 110", arc: "22, 122, 70", core: "228, 250, 236" },
-    blue: { glow: "70, 140, 240", arc: "40, 98, 200", core: "228, 240, 255" },
+    gold: { glow: "255, 158, 48", arc: "255, 198, 112", core: "255, 238, 205" },
+    green: { glow: "57, 217, 138", arc: "157, 255, 196", core: "225, 255, 238" },
+    blue: { glow: "90, 160, 255", arc: "160, 205, 255", core: "230, 242, 255" },
   };
   let chainFrame = 0, excited = null, picked = null;
   const hotRow = (w) => [excited, picked].some((on) => on && on.key === w.key && (!on.id || on.id === w.id));
@@ -1268,6 +1268,7 @@
       ctx.clearRect(0, Math.round(top), w, h);
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
+      ctx.globalCompositeOperation = "lighter";
       for (const wire of chainWires) {
         const hot = hotRow(wire);
         if (wire.front < 0) { // waiting for its next spark
