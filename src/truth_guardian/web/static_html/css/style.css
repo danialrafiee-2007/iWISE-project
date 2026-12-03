@@ -2469,6 +2469,15 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 .ch-tip b { font: 700 0.82rem ui-monospace, Consolas, monospace; color: #f1f7f3; }
 .ch-tip small { font: 0.7rem ui-monospace, Consolas, monospace; color: #9fc3b4; }
 .ch-tip p { margin: 0; }
+/* D-271: scrolling the Architecture page stays smooth. The two dark panels need no blur of the page behind them (the
+   light cards' backdrop-filter, redrawn at every step of a scroll over these large boxes); each keeps its layout and
+   paint to itself; and while the page scrolls, or while they are out of sight, the map's slow turn and breath and the
+   rings of light hold still (js/arch-graph.js also holds the current's last frame then). */
+.card.section.ag-section, .arch-chain { backdrop-filter: none; }
+.ag-graph.ag-map, .arch-chain { contain: layout paint; }
+.ag-scrolling .ag-core-halo, .ag-scrolling .ag-core-dash, .ag-scrolling .ag-ripple, .ag-scrolling .ag-emblem,
+.ag-scrolling .ch-item::after, .ag-scrolling .ch-part::after, .ag-scrolling .ch-fn::after,
+.ag-unseen .ag-core-halo, .ag-unseen .ag-core-dash, .ag-unseen .ag-ripple { animation-play-state: paused; }
 /* D-270: on the map a module's ring says what it is, as the list's boxes do: gold trained by the team, blue a free
    online service, grey a model used as it is, mint the team's own code; its panel says it in words too. */
 .ag-map .ag-spot:not(.hot) .ag-node.hub.kind-online { stroke: #8cbeff; stroke-width: 2.6; }
