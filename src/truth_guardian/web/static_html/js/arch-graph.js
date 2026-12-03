@@ -129,6 +129,12 @@
   // What a model was built from and its score on data it never saw (D-266), as what runs in each part says it
   // (TG_ARCH_CHAIN's made): the map's panel and the code window show it beside the model's name too.
   const MADE = Object.fromEntries(Object.values(window.TG_ARCH_CHAIN || {}).flat().filter((row) => row.made).map((row) => [row.node, row.made]));
+  // What a module is and the name it is known by, one for the map and the list (D-270): trained by the team on Kaggle,
+  // a free online service, a model used as it is, or the team's own code; and its model's name where it has one.
+  const ROWS = Object.values(window.TG_ARCH_CHAIN || {}).flat();
+  const KIND = Object.fromEntries(ROWS.map((row) => [row.node, row.kind || "code"]));
+  const NAME = Object.fromEntries(ROWS.filter((row) => row.name).map((row) => [row.node, row.name]));
+  const KIND_WORDS = { online: "html.arch.online", used: "html.ag.ch.used", code: "html.ag.ch.code" };
   // Each part's colour, as the banner's key tells them (D-264): Online blue, a part with a model the team trained gold,
   // the rest green. Its ring, the light under its circles at the pointer, and inside it every circle's, are of it.
   const toneOf = (part) => (part.key === "online" ? "blue" : modelsOf(part).length ? "gold" : "green");
@@ -351,6 +357,191 @@
     requestAnimationFrame(step);
   }
 
+  // ---- The current on the lines (D-260), one for the map and for what runs in each part under it (D-270): now and
+  // then a spark crawls along a line from one circle or box to the next, a bright head with a short crackling trail
+  // that strays a little from the line and changes every frame, now and then a small fork, a flash where it reaches
+  // the circle or box, and a few embers; in the part's colour (gold, sometimes a hotter orange-red; green; blue). A
+  // function's line carries a smaller spark that goes out to it and comes back, turn by turn. Under the pointer only
+  // the lines of what it is on carry current, a little sooner and half again as fast. None with less motion asked for.
+  const SPEED = 130; // px per second a spark crawls, slowly enough to follow by eye
+  const TAIL = 64; // px of crackling trail behind its head
+  const FLASH = 380; // ms a circle or box shines after its spark arrives
+  const CRACKLE = 1.7; // px the arc strays from the line at most, near the head
+  const SPARKS = {
+    gold: [{ glow: "255, 158, 48", core: "255, 238, 205", arc: "255, 198, 112", head: "255, 251, 238" },
+      { glow: "255, 96, 36", core: "255, 218, 176", arc: "255, 146, 70", head: "255, 240, 214" }],
+    green: [{ glow: "57, 217, 138", core: "225, 255, 238", arc: "157, 255, 196", head: "245, 255, 249" },
+      { glow: "40, 255, 160", core: "230, 255, 242", arc: "130, 255, 190", head: "248, 255, 251" }],
+    blue: [{ glow: "90, 160, 255", core: "230, 242, 255", arc: "160, 205, 255", head: "245, 250, 255" },
+      { glow: "70, 200, 255", core: "225, 248, 255", arc: "150, 225, 255", head: "245, 252, 255" }],
+  };
+  const sparkPalette = (tone) => { const set = SPARKS[tone] || SPARKS.gold; return Math.random() < 0.35 ? set[1] : set[0]; };
+  // A line as the canvas reads it: points every 3 px along the drawn path, and the distance along it to each.
+  function wireOf(path, extra) {
+    const length = path.getTotalLength(), n = Math.max(2, Math.ceil(length / 3)), points = [], along = [];
+    for (let i = 0; i <= n; i++) {
+      const pt = path.getPointAtLength((length * i) / n);
+      points.push([pt.x, pt.y]);
+      along.push((length * i) / n);
+    }
+    const small = !!extra.small, ys = points.map((pt) => pt[1]);
+    return { ...extra, small, points, along, out: points, back: [...points].reverse(), px: length, tail: small ? 26 : TAIL,
+      size: small ? 0.6 : 1, speed: small ? 95 : SPEED, top: Math.min(...ys), bottom: Math.max(...ys), front: -1, arrived: 0,
+      pal: sparkPalette(extra.tone), next: performance.now() + (small ? 600 + Math.random() * 5200 : 300 + Math.random() * 2600) };
+  }
+  function pointAt(w, d) {
+    const { points, along } = w;
+    let i = 1;
+    while (i < along.length - 1 && along[i] < d) i++;
+    const span = along[i] - along[i - 1] || 1, k = Math.min(1, Math.max(0, (d - along[i - 1]) / span));
+    return [points[i - 1][0] + (points[i][0] - points[i - 1][0]) * k, points[i - 1][1] + (points[i][1] - points[i - 1][1]) * k];
+  }
+  // Points every 4 px from a to b, each with the line's normal there and how near the head it is (0 to 1).
+  function samplesOf(w, a, b) {
+    const out = [], n = Math.max(2, Math.ceil((b - a) / 4));
+    for (let i = 0; i <= n; i++) {
+      const d = a + ((b - a) * i) / n;
+      const [x, y] = pointAt(w, d), [x0, y0] = pointAt(w, Math.max(0, d - 1.5)), [x1, y1] = pointAt(w, Math.min(w.px, d + 1.5));
+      const len = Math.hypot(x1 - x0, y1 - y0) || 1;
+      out.push([x, y, -(y1 - y0) / len, (x1 - x0) / len, i / n]);
+    }
+    return out;
+  }
+  function trace(ctx, pts, stray) {
+    ctx.beginPath();
+    pts.forEach(([x, y, nx, ny, near], i) => {
+      const off = i === 0 || i === pts.length - 1 ? 0 : (Math.random() * 2 - 1) * stray * (0.25 + 0.75 * near);
+      if (i) ctx.lineTo(x + nx * off, y + ny * off);
+      else ctx.moveTo(x + nx * off, y + ny * off);
+    });
+  }
+  function glowAt(ctx, x, y, radius, light, pal) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    glow.addColorStop(0, `rgba(${pal.head}, ${(0.95 * light).toFixed(3)})`);
+    glow.addColorStop(0.18, `rgba(${pal.arc}, ${(0.7 * light).toFixed(3)})`);
+    glow.addColorStop(0.45, `rgba(${pal.glow}, ${(0.28 * light).toFixed(3)})`);
+    glow.addColorStop(1, `rgba(${pal.glow}, 0)`);
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  function throwEmbers(embers, x, y, count, pal) {
+    for (let i = 0; i < count && embers.length < 160; i++) {
+      const a = Math.random() * Math.PI * 2, v = 0.015 + Math.random() * 0.05;
+      embers.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.008, life: 0, max: 300 + Math.random() * 420, size: 0.4 + Math.random() * 0.9, heat: Math.random(), pal });
+    }
+  }
+  // One spark at distance front along a line: the line lit behind it, two crackling arcs, now and then a fork, the head.
+  function sparkOn(ctx, w, front, light, embers) {
+    if (front - w.tail >= w.px) return;
+    const head = Math.min(front, w.px), tail = Math.max(0, front - w.tail);
+    const [hx, hy] = pointAt(w, head), [tx, ty] = pointAt(w, tail);
+    const fading = (alpha, rgb) => {
+      const grad = ctx.createLinearGradient(tx, ty, hx, hy);
+      grad.addColorStop(0, `rgba(${rgb}, 0)`);
+      grad.addColorStop(0.65, `rgba(${rgb}, ${(alpha * 0.45 * light).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(${rgb}, ${(alpha * light).toFixed(3)})`);
+      return grad;
+    };
+    const pts = samplesOf(w, tail, head);
+    trace(ctx, pts, 0);
+    ctx.strokeStyle = fading(0.14, w.pal.glow);
+    ctx.lineWidth = 5 * w.size;
+    ctx.stroke();
+    ctx.strokeStyle = fading(0.38, w.pal.glow);
+    ctx.lineWidth = 2.2 * w.size;
+    ctx.stroke();
+    trace(ctx, pts, CRACKLE * w.size);
+    ctx.strokeStyle = fading(0.9, w.pal.core);
+    ctx.lineWidth = Math.max(0.6, 0.9 * w.size);
+    ctx.stroke();
+    trace(ctx, pts, CRACKLE * 0.7 * w.size);
+    ctx.strokeStyle = fading(0.6, w.pal.arc);
+    ctx.lineWidth = Math.max(0.45, 0.6 * w.size);
+    ctx.stroke();
+    if (!w.small && Math.random() < 0.22 && pts.length > 4) {
+      // a small fork jumping off the line near the head
+      const [x, y, nx, ny] = pts[Math.floor(pts.length * (0.6 + Math.random() * 0.35))];
+      const side = Math.random() < 0.5 ? -1 : 1;
+      let px = x, py = y;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      for (let k = 0; k < 3; k++) {
+        px += nx * side * (2.5 + Math.random() * 3) + (Math.random() * 2 - 1) * 2;
+        py += ny * side * (2.5 + Math.random() * 3) + (Math.random() * 2 - 1) * 2;
+        ctx.lineTo(px, py);
+      }
+      ctx.strokeStyle = `rgba(${w.pal.glow}, ${(0.6 * light).toFixed(3)})`;
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+    }
+    if (front < w.px) {
+      glowAt(ctx, hx, hy, (8 + Math.random() * 4) * w.size, light, w.pal);
+      if (Math.random() < (w.small ? 0.2 : 0.5)) throwEmbers(embers, hx, hy, 1, w.pal);
+    }
+  }
+  function arrive(ctx, w, k, light, embers) {
+    // the circle or box it reaches flashes, throws a few embers, then dims (k from 1 to 0)
+    const [x, y] = pointAt(w, w.px);
+    if (k > 0.92) throwEmbers(embers, x, y, w.small ? 1 : 2, w.pal);
+    glowAt(ctx, x, y, (6 + 6 * k) * w.size, light * k, w.pal);
+  }
+  function glowEmbers(ctx, dt, embers) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (let i = embers.length - 1; i >= 0; i--) {
+      const e = embers[i];
+      e.life += dt;
+      if (e.life > e.max) { embers.splice(i, 1); continue; }
+      e.x += e.vx * dt;
+      e.y += e.vy * dt;
+      e.vx *= 0.985;
+      e.vy = e.vy * 0.985 + 0.0001 * dt;
+      const k = 1 - e.life / e.max, a = e.pal.glow.split(",").map(Number), b = e.pal.head.split(",").map(Number), t = e.heat * k;
+      ctx.fillStyle = `rgba(${a.map((v, j) => Math.round(v + (b[j] - v) * t * 0.6)).join(", ")}, ${(0.85 * k).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.size * (0.6 + 0.4 * k), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  // One frame for a set of lines: each waits for its turn, crawls, enters what it reaches and rests. on(w): true when
+  // the pointer is on what the line belongs to, null when it is on something else (the line then runs unseen), else
+  // false; seen(w): whether the line is where the canvas is drawn.
+  function currentFrame(ctx, wires, embers, now, dt, on, seen) {
+    for (const w of wires) {
+      const hot = on(w);
+      if (w.front < 0) {
+        if (now < w.next) continue;
+        w.front = 0;
+        w.arrived = 0;
+        w.pal = sparkPalette(w.tone);
+      }
+      w.front += (dt / 1000) * w.speed * (hot ? 1.5 : 1);
+      if (!w.arrived && w.front >= w.px) w.arrived = now;
+      if (w.arrived && w.front >= w.px + w.tail && now - w.arrived > FLASH) {
+        w.front = -1;
+        w.next = now + (hot ? 400 + Math.random() * 900 : w.small ? 1400 + Math.random() * 4600 : 900 + Math.random() * 3400);
+        if (w.small) w.points = w.points === w.out ? w.back : w.out; // there, then back
+        continue;
+      }
+      if (hot === null || (seen && !seen(w))) continue;
+      const light = 0.72 + Math.random() * 0.28;
+      sparkOn(ctx, w, w.front, light, embers);
+      if (w.arrived) arrive(ctx, w, Math.max(0, 1 - (now - w.arrived) / FLASH), light, embers);
+    }
+    glowEmbers(ctx, dt, embers);
+  }
+  // Under the pointer, the lines of what it is on get their current soon.
+  function hurry(wires, on) {
+    const now = performance.now();
+    for (const w of wires) if (on(w) && w.front < 0 && w.next > now + 400) w.next = now + Math.random() * 400;
+  }
+
   function makeGraph(mount) {
     const box = el("div", "ag-graph ag-map");
     box.dir = "ltr";
@@ -494,8 +685,9 @@
         if (models.length) g.append(label("ag-tag", [models.join(" · ")], 0, -r - 9));
       } else if (s.kind === "module") {
         const m = s.node;
-        g.setAttribute("class", `ag-spot ag-module${m.model ? " trained" : ""}`);
-        g.innerHTML = `${glowOf(r)}<circle class="ag-node hub${m.model ? " trained" : ""}" r="${r}"/>${sign(m.id, "module", r * 1.05)}`;
+        const kind = m.model || KIND[m.id] === "trained" ? "trained" : KIND[m.id] || "code";
+        g.setAttribute("class", `ag-spot ag-module kind-${kind}${kind === "trained" ? " trained" : ""}`);
+        g.innerHTML = `${glowOf(r)}<circle class="ag-node hub kind-${kind}${kind === "trained" ? " trained" : ""}" r="${r}"/>${sign(m.id, "module", r * 1.05)}`;
         // Its name toward the centre, along the line from the centre to it (D-263), so the names follow the oval and
         // its functions keep the outer side: under it at the top, over it at the bottom, beside it on the sides. The
         // capability first in the Detection part, its file under it when the map is wide and the part not crowded;
@@ -590,6 +782,7 @@
         if (l.kind === "flow") path.setAttribute("marker-end", "url(#ag-arrow-map)");
         path.dataset.s = l.from;
         path.dataset.t = l.to;
+        path.dataset.tone = part ? toneOf(part) : toneOf((a.part || b.part || PARTS[0])); // a spoke or a flow: its part's
         edgeLayer.appendChild(path);
         paths.push(path);
       }
@@ -600,162 +793,14 @@
       waiting = paths;
       if (!busy) run(waiting); // while a part comes forward, its lines get their current when it has arrived
     }
-    // ---- Electricity on the lines (D-260), as on the opening screen (js/intro.js) but finer: now and then a spark crawls
-    // along a line, toward the Guardian and from part to part, a white-gold head with a short crackling trail that
-    // strays a little from the line and changes every frame, now and then a small fork, a flash where it reaches the
-    // circle, and a few embers; golden, sometimes a hotter orange-red. Painted on a canvas over the map, only the
-    // sparks running at that moment; none when the person asked for less motion, none while the map zooms, and while
-    // the pointer is on a circle only the lines joined to it carry current. ----
-    const SPEED = 130; // px per second a spark crawls, slowly enough to follow by eye
-    const TAIL = 64; // px of crackling trail behind its head
-    const FLASH = 380; // ms a circle shines after its spark arrives
-    const CRACKLE = 1.7; // px the arc strays from the line at most, near the head
-    const PALETTES = {
-      gold: { glow: "255, 158, 48", core: "255, 238, 205", arc: "255, 198, 112", head: "255, 251, 238" },
-      ember: { glow: "255, 96, 36", core: "255, 218, 176", arc: "255, 146, 70", head: "255, 240, 214" },
-    };
-    const palette = () => (Math.random() < 0.35 ? PALETTES.ember : PALETTES.gold);
+    // ---- Electricity on the lines (D-260): the current above (D-270), painted on a canvas over the map, only the sparks
+    // running at that moment; none when the person asked for less motion, none while the map zooms, and while the
+    // pointer is on a circle only the lines joined to it carry current. ----
     let wires = [], embers = [], current = 0, lastTick = 0, waiting = [];
-    // A line as the canvas reads it: points every 3 px along the drawn path, and the distance along it to each. A
-    // function's line (D-263) carries a smaller spark that goes out to the function and comes back, turn by turn.
-    function wireOf(path) {
-      const length = path.getTotalLength();
-      const n = Math.max(2, Math.ceil(length / 3));
-      const points = [], along = [];
-      for (let i = 0; i <= n; i++) {
-        const pt = path.getPointAtLength((length * i) / n);
-        points.push([pt.x, pt.y]);
-        along.push((length * i) / n);
-      }
-      const now = performance.now(), small = path.classList.contains("leaf"), tail = small ? 26 : TAIL;
-      return { points, along, out: points, back: [...points].reverse(), px: length, s: path.dataset.s, t: path.dataset.t,
-        small, tail, size: small ? 0.6 : 1, run: ((length + tail) / (small ? 95 : SPEED)) * 1000,
-        next: now + (small ? 600 + Math.random() * 5200 : 300 + Math.random() * 2600), pal: palette() };
-    }
-    function pointAt(w, d) {
-      const { points, along } = w;
-      let i = 1;
-      while (i < along.length - 1 && along[i] < d) i++;
-      const span = along[i] - along[i - 1] || 1, k = Math.min(1, Math.max(0, (d - along[i - 1]) / span));
-      return [points[i - 1][0] + (points[i][0] - points[i - 1][0]) * k, points[i - 1][1] + (points[i][1] - points[i - 1][1]) * k];
-    }
-    // Points every 4 px from a to b, each with the line's normal there and how near the head it is (0 to 1).
-    function samplesOf(w, a, b) {
-      const out = [], n = Math.max(2, Math.ceil((b - a) / 4));
-      for (let i = 0; i <= n; i++) {
-        const d = a + ((b - a) * i) / n;
-        const [x, y] = pointAt(w, d), [x0, y0] = pointAt(w, Math.max(0, d - 1.5)), [x1, y1] = pointAt(w, Math.min(w.px, d + 1.5));
-        const len = Math.hypot(x1 - x0, y1 - y0) || 1;
-        out.push([x, y, -(y1 - y0) / len, (x1 - x0) / len, i / n]);
-      }
-      return out;
-    }
-    function trace(ctx, pts, stray) {
-      ctx.beginPath();
-      pts.forEach(([x, y, nx, ny, near], i) => {
-        const off = i === 0 || i === pts.length - 1 ? 0 : (Math.random() * 2 - 1) * stray * (0.25 + 0.75 * near);
-        if (i) ctx.lineTo(x + nx * off, y + ny * off);
-        else ctx.moveTo(x + nx * off, y + ny * off);
-      });
-    }
-    function glowAt(ctx, x, y, radius, light, pal) {
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      const glow = ctx.createRadialGradient(x, y, 0, x, y, radius);
-      glow.addColorStop(0, `rgba(${pal.head}, ${(0.95 * light).toFixed(3)})`);
-      glow.addColorStop(0.18, `rgba(${pal.arc}, ${(0.7 * light).toFixed(3)})`);
-      glow.addColorStop(0.45, `rgba(${pal.glow}, ${(0.28 * light).toFixed(3)})`);
-      glow.addColorStop(1, `rgba(${pal.glow}, 0)`);
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(x, y, radius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-    function throwEmbers(x, y, count) {
-      for (let i = 0; i < count && embers.length < 160; i++) {
-        const a = Math.random() * Math.PI * 2, v = 0.015 + Math.random() * 0.05;
-        embers.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.008, life: 0, max: 300 + Math.random() * 420, size: 0.4 + Math.random() * 0.9, heat: Math.random() });
-      }
-    }
-    // One spark at distance front along a line: the line lit behind it, two crackling arcs, now and then a fork, the head.
-    function sparkOn(ctx, w, front, light) {
-      if (front - w.tail >= w.px) return;
-      const head = Math.min(front, w.px), tail = Math.max(0, front - w.tail);
-      const [hx, hy] = pointAt(w, head), [tx, ty] = pointAt(w, tail);
-      const fading = (alpha, rgb) => {
-        const grad = ctx.createLinearGradient(tx, ty, hx, hy);
-        grad.addColorStop(0, `rgba(${rgb}, 0)`);
-        grad.addColorStop(0.65, `rgba(${rgb}, ${(alpha * 0.45 * light).toFixed(3)})`);
-        grad.addColorStop(1, `rgba(${rgb}, ${(alpha * light).toFixed(3)})`);
-        return grad;
-      };
-      const pts = samplesOf(w, tail, head);
-      trace(ctx, pts, 0);
-      ctx.strokeStyle = fading(0.14, w.pal.glow);
-      ctx.lineWidth = 5 * w.size;
-      ctx.stroke();
-      ctx.strokeStyle = fading(0.38, w.pal.glow);
-      ctx.lineWidth = 2.2 * w.size;
-      ctx.stroke();
-      trace(ctx, pts, CRACKLE * w.size);
-      ctx.strokeStyle = fading(0.9, w.pal.core);
-      ctx.lineWidth = Math.max(0.6, 0.9 * w.size);
-      ctx.stroke();
-      trace(ctx, pts, CRACKLE * 0.7 * w.size);
-      ctx.strokeStyle = fading(0.6, w.pal.arc);
-      ctx.lineWidth = Math.max(0.45, 0.6 * w.size);
-      ctx.stroke();
-      if (!w.small && Math.random() < 0.22 && pts.length > 4) {
-        // a small fork jumping off the line near the head
-        const [x, y, nx, ny] = pts[Math.floor(pts.length * (0.6 + Math.random() * 0.35))];
-        const side = Math.random() < 0.5 ? -1 : 1;
-        let px = x, py = y;
-        ctx.beginPath();
-        ctx.moveTo(px, py);
-        for (let k = 0; k < 3; k++) {
-          px += nx * side * (2.5 + Math.random() * 3) + (Math.random() * 2 - 1) * 2;
-          py += ny * side * (2.5 + Math.random() * 3) + (Math.random() * 2 - 1) * 2;
-          ctx.lineTo(px, py);
-        }
-        ctx.strokeStyle = `rgba(${w.pal.glow}, ${(0.6 * light).toFixed(3)})`;
-        ctx.lineWidth = 0.7;
-        ctx.stroke();
-      }
-      if (front < w.px) {
-        glowAt(ctx, hx, hy, (8 + Math.random() * 4) * w.size, light, w.pal);
-        if (Math.random() < (w.small ? 0.2 : 0.5)) throwEmbers(hx, hy, 1);
-      }
-    }
-    function arrive(ctx, w, k, light) {
-      // the circle it reaches flashes, throws a few embers, then dims (k from 1 to 0)
-      const [x, y] = pointAt(w, w.px);
-      if (k > 0.92) throwEmbers(x, y, w.small ? 1 : 2);
-      glowAt(ctx, x, y, (6 + 6 * k) * w.size, light * k, w.pal);
-    }
-    function glowEmbers(ctx, dt) {
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      for (let i = embers.length - 1; i >= 0; i--) {
-        const e = embers[i];
-        e.life += dt;
-        if (e.life > e.max) { embers.splice(i, 1); continue; }
-        e.x += e.vx * dt;
-        e.y += e.vy * dt;
-        e.vx *= 0.985;
-        e.vy = e.vy * 0.985 + 0.0001 * dt;
-        const k = 1 - e.life / e.max;
-        ctx.fillStyle = `rgba(255, ${Math.round(96 + 130 * e.heat * k)}, ${Math.round(28 + 70 * e.heat * k)}, ${(0.85 * k).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(e.x, e.y, e.size * (0.6 + 0.4 * k), 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
     function run(paths) {
       cancelAnimationFrame(current);
       embers = [];
-      wires = reduced ? [] : paths.map(wireOf);
+      wires = reduced ? [] : paths.map((path) => wireOf(path, { small: path.classList.contains("leaf"), tone: path.dataset.tone, s: path.dataset.s, t: path.dataset.t }));
       const ctx = lit.getContext("2d");
       if (!ctx) return;
       ctx.lineCap = "round";
@@ -770,22 +815,7 @@
         ctx.clearRect(0, 0, W, H);
         if (!busy) {
           const focus = hovered || selected;
-          for (const w of wires) {
-            const since = now - w.next;
-            if (since < 0) continue;
-            if (since > w.run + FLASH) {
-              w.next = now + (w.small ? 1400 + Math.random() * 4600 : 900 + Math.random() * 3400);
-              w.pal = palette();
-              if (w.small) w.points = w.points === w.out ? w.back : w.out; // there, then back
-              continue;
-            }
-            if (focus && w.s !== focus.id && w.t !== focus.id) continue;
-            const front = (since / w.run) * (w.px + w.tail), light = 0.72 + Math.random() * 0.28;
-            sparkOn(ctx, w, front, light);
-            const reached = w.run * (w.px / (w.px + w.tail));
-            if (since >= reached) arrive(ctx, w, Math.max(0, 1 - (since - reached) / FLASH), light);
-          }
-          glowEmbers(ctx, dt);
+          currentFrame(ctx, wires, embers, now, dt, (w) => (!focus ? false : w.s === focus.id || w.t === focus.id ? true : null));
         }
         current = requestAnimationFrame(step);
       };
@@ -825,10 +855,11 @@
         ? `<p class="ag-side-io" dir="ltr"><b class="in">${esc(tr("html.ag.in"))}</b> ${esc((n.in || ["—"]).join(", "))}<br><b class="out">${esc(tr("html.ag.out"))}</b> ${esc((n.out || ["—"]).join(", "))}</p>`
         : "";
       return row("ag-side-role", roleOf(n) + (n.model ? ` · ${n.model}` : ""))
-        + `<h4 class="ag-side-title" dir="auto">${esc(s.kind === "core" ? "Truth Guardian" : skill || n.title)}</h4>`
-        + row("ag-side-file", n.src ? `${skill ? `${n.title} · ` : ""}${fileOf(n.src)}` : n.title, "ltr")
+        + `<h4 class="ag-side-title" dir="auto">${esc(s.kind === "core" ? "Truth Guardian" : skill || NAME[n.id] || n.title)}</h4>`
+        + row("ag-side-file", n.src ? `${skill || NAME[n.id] ? `${n.title} · ` : ""}${fileOf(n.src)}` : n.title, "ltr")
         + row("ag-side-text", tr(`html.ag.${n.id}`)) + io
-        + (n.model ? row("ag-side-gold", `${n.model} · ${tr("html.ag.trained")}`) : "")
+        + (n.model || KIND[n.id] === "trained" ? row("ag-side-gold", `${n.model ? `${n.model} · ` : ""}${tr("html.ag.trained")}`) : "")
+        + (s.kind === "module" && KIND_WORDS[KIND[n.id] || "code"] ? row(`ag-side-kind kind-${KIND[n.id] || "code"}`, tr(KIND_WORDS[KIND[n.id] || "code"])) : "")
         + row("ag-side-made", MADE[n.id] || "", "ltr")
         + row("ag-side-hint", tr("html.ag.side.code"));
     }
@@ -861,6 +892,7 @@
       hovered = s;
       tell(s);
       applyClasses();
+      if (s) hurry(wires, (w) => w.s === s.id || w.t === s.id);
     }
     // A part comes forward; a part's centre opens the code that runs that part (D-259); a module, a function or the
     // Guardian opens its code in the window over the page, and stays lit until the window closes.
@@ -966,7 +998,9 @@
       metaBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4"/></svg>';
       const trained = `<span><i class="ag-dot trained"></i>${esc(tr("html.ag.trained"))}</span>`;
       legend.innerHTML = part
-        ? `<span><i class="ag-dot hub"></i>${esc(tr("html.ag.module"))}</span><span><i class="ag-dot leaf"></i>${esc(tr("html.ag.function"))}</span>${trained}<span class="ag-hint">${esc(tr("html.ag.hintPart"))}</span>`
+        ? `<span><i class="ag-dot hub"></i>${esc(tr("html.ag.module"))}</span><span><i class="ag-dot leaf"></i>${esc(tr("html.ag.function"))}</span>${trained}`
+          + `<span><i class="ag-dot hub kind-online"></i>${esc(tr("html.arch.online"))}</span><span><i class="ag-dot hub kind-used"></i>${esc(tr("html.ag.ch.used"))}</span>`
+          + `<span class="ag-hint">${esc(tr("html.ag.hintPart"))}</span>`
         : `${trained}<span class="ag-hint">${esc(tr("html.ag.hintMap"))}</span>`;
       svg.setAttribute("aria-label", tr(title));
     }
@@ -1031,7 +1065,7 @@
   function showNode(n, closed) {
     if (!dialog) return;
     const q = (s) => dialog.querySelector(s);
-    q(".code-dialog-title").textContent = n.title;
+    q(".code-dialog-title").textContent = NAME[n.id] && n.title === NODES[n.id]?.title ? NAME[n.id] : n.title;
     q(".code-dialog-role").textContent = roleName(n) + (n.model ? ` · ${n.model} · ${tr("html.ag.trained")}` : "");
     let made = q(".code-dialog-made");
     if (!made) {
@@ -1050,8 +1084,13 @@
     q(".code-dialog-io").hidden = false;
     q(".code-dialog-desc").hidden = false;
     q(".code-dialog-h").textContent = tr("html.ag.code");
-    q(".ag-file").textContent = n.src ? fileOf(n.src) : "";
-    q("code").innerHTML = colorize(codeOf(n), langOf(n.src));
+    // A module with no file of its own (the sources' agreement, the online sources...) shows its functions' code, one
+    // after another, each under its file's name (D-270), from the map as from the list.
+    const parts = n.src || n.code ? [] : leavesOf(n.id).filter((l) => l.src);
+    const src = n.src || parts[0]?.src;
+    const note = langOf(src) === "js" ? "//" : "#";
+    q(".ag-file").textContent = parts.length ? [...new Set(parts.map((l) => fileOf(l.src)))].join(" · ") : src ? fileOf(src) : "";
+    q("code").innerHTML = colorize(parts.length ? parts.map((l) => `${note} ${fileOf(l.src)}\n${codeOf(l)}`).join("\n\n") : codeOf(n), langOf(src));
     onClosed = closed || null;
     window.TGLog?.log("architecture", "code opened", n.src || n.title);
     if (!dialog.open) dialog.showModal();
@@ -1147,102 +1186,19 @@
     }
     svg.innerHTML = paths;
     const now = performance.now();
-    chainWires = [...svg.querySelectorAll("path")].filter((path) => path.getTotalLength() >= 14).map((path) => {
-      const length = path.getTotalLength(), n = Math.max(2, Math.ceil(length / 3)), points = [], along = [];
-      for (let k = 0; k <= n; k++) {
-        const pt = path.getPointAtLength((length * k) / n);
-        points.push([pt.x, pt.y]);
-        along.push((length * k) / n);
-      }
-      const small = path.dataset.small === "1", ys = points.map((p) => p[1]);
-      return { key: path.dataset.part, id: path.dataset.id, tone: path.dataset.tone, points, along, length, small,
-        tail: small ? 22 : 46, size: small ? 0.6 : 0.85, top: Math.min(...ys), bottom: Math.max(...ys),
-        front: -1, arrived: 0, next: now + (small ? 600 + Math.random() * 5200 : 300 + Math.random() * 2600) };
-    });
+    chainWires = [...svg.querySelectorAll("path")].filter((path) => path.getTotalLength() >= 14)
+      .map((path) => wireOf(path, { small: path.dataset.small === "1", tone: path.dataset.tone, key: path.dataset.part, id: path.dataset.id }));
     runChain();
   }
-  // ---- The current, as on the map (D-260): now and then a spark crawls along a line, from one box to the next, a
-  // bright head with a short crackling trail that keeps to the line, and where it reaches the box it enters it with a
-  // small flash and is gone. Fine and calm, in the part's colour, light added to the emerald panel as on the map
-  // (D-268). At the pointer, or while a box's code is open, its row's lines (or all its part's) carry current a little
-  // more often and a little faster. ----
-  const CH_SPEED = 120, CH_FLASH = 380, CH_CRACKLE = 0.8;
-  const TONE_SPARK = {
-    gold: { glow: "255, 158, 48", arc: "255, 198, 112", core: "255, 238, 205" },
-    green: { glow: "57, 217, 138", arc: "157, 255, 196", core: "225, 255, 238" },
-    blue: { glow: "90, 160, 255", arc: "160, 205, 255", core: "230, 242, 255" },
-  };
-  let chainFrame = 0, excited = null, picked = null;
-  const hotRow = (w) => [excited, picked].some((on) => on && on.key === w.key && (!on.id || on.id === w.id));
-  function chainPoint(w, d) {
-    const { points, along } = w;
-    let i = 1;
-    while (i < along.length - 1 && along[i] < d) i++;
-    const k = Math.min(1, Math.max(0, (d - along[i - 1]) / (along[i] - along[i - 1] || 1)));
-    return [points[i - 1][0] + (points[i][0] - points[i - 1][0]) * k, points[i - 1][1] + (points[i][1] - points[i - 1][1]) * k];
-  }
-  function chainGlow(ctx, x, y, radius, light, pal) {
-    const glow = ctx.createRadialGradient(x, y, 0, x, y, radius);
-    glow.addColorStop(0, `rgba(${pal.core}, ${(0.95 * light).toFixed(3)})`);
-    glow.addColorStop(0.3, `rgba(${pal.glow}, ${(0.55 * light).toFixed(3)})`);
-    glow.addColorStop(1, `rgba(${pal.glow}, 0)`);
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  // One spark: its head at most at the line's end, its trail on the line, a little crackle only near the head.
-  function chainSpark(ctx, w, light) {
-    const pal = TONE_SPARK[w.tone] || TONE_SPARK.gold;
-    const head = Math.min(w.front, w.length), from = Math.max(0, w.front - w.tail);
-    if (head > from + 0.5) {
-      const pts = [];
-      for (let k = 0, n = Math.max(2, Math.ceil((head - from) / 4)); k <= n; k++) {
-        const d = from + ((head - from) * k) / n, [x, y] = chainPoint(w, d);
-        const [x1, y1] = chainPoint(w, Math.min(w.length, d + 1.5)), [x0, y0] = chainPoint(w, Math.max(0, d - 1.5));
-        const len = Math.hypot(x1 - x0, y1 - y0) || 1;
-        pts.push([x, y, -(y1 - y0) / len, (x1 - x0) / len, k / n]);
-      }
-      const trace = (stray) => {
-        ctx.beginPath();
-        pts.forEach(([x, y, nx, ny, near], k) => {
-          const off = k === 0 || k === pts.length - 1 ? 0 : (Math.random() * 2 - 1) * stray * near * near;
-          if (k) ctx.lineTo(x + nx * off, y + ny * off); else ctx.moveTo(x + nx * off, y + ny * off);
-        });
-      };
-      const [tx, ty] = chainPoint(w, from), [hx, hy] = chainPoint(w, head);
-      const fade = (rgb, alpha) => {
-        const grad = ctx.createLinearGradient(tx, ty, hx, hy);
-        grad.addColorStop(0, `rgba(${rgb}, 0)`);
-        grad.addColorStop(0.65, `rgba(${rgb}, ${(alpha * 0.45 * light).toFixed(3)})`);
-        grad.addColorStop(1, `rgba(${rgb}, ${(alpha * light).toFixed(3)})`);
-        return grad;
-      };
-      trace(0);
-      ctx.strokeStyle = fade(pal.glow, 0.16);
-      ctx.lineWidth = 4 * w.size;
-      ctx.stroke();
-      ctx.strokeStyle = fade(pal.glow, 0.32);
-      ctx.lineWidth = 1.8 * w.size;
-      ctx.stroke();
-      trace(CH_CRACKLE * w.size);
-      ctx.strokeStyle = fade(pal.arc, 0.85);
-      ctx.lineWidth = Math.max(0.5, 0.9 * w.size);
-      ctx.stroke();
-      trace(CH_CRACKLE * 0.6 * w.size);
-      ctx.strokeStyle = fade(pal.core, 0.9);
-      ctx.lineWidth = Math.max(0.4, 0.5 * w.size);
-      ctx.stroke();
-      if (w.front < w.length) chainGlow(ctx, hx, hy, (5 + Math.random() * 2) * w.size, light, pal);
-    }
-    if (w.arrived) { // the box it reached shines a moment, then dims
-      const k = Math.max(0, 1 - (performance.now() - w.arrived) / CH_FLASH), [x, y] = chainPoint(w, w.length);
-      if (k > 0) chainGlow(ctx, x, y, (4 + 5 * k) * w.size, light * k, pal);
-    }
-  }
-  // The canvas covers only the part of the list on the screen, and draws nothing while the list is out of sight.
+  // ---- The list's current is the map's (D-270, above), in the part's colour; the canvas covers only the part of the
+  // list on the screen and draws nothing while the list is out of sight. At the pointer, or while a box's code is
+  // open, only its row's lines (or all its part's) carry current, a little sooner and half again as fast. ----
+  let chainFrame = 0, chainEmbers = [], excited = null, picked = null;
+  const matches = (sel, w) => !!sel && sel.key === w.key && (!sel.id || sel.id === w.id);
+  const chainOn = (w) => (!excited && !picked ? false : matches(excited, w) || matches(picked, w) ? true : null);
   function runChain() {
     cancelAnimationFrame(chainFrame);
+    chainEmbers = [];
     const canvas = chainBox?.querySelector(".ch-lit");
     const ctx = canvas?.getContext("2d");
     if (!ctx) return;
@@ -1252,7 +1208,7 @@
     const step = (now) => {
       if (!chainBox.isConnected || page?.hidden) return;
       chainFrame = requestAnimationFrame(step);
-      const dt = Math.min(60, now - last) / 1000;
+      const dt = Math.min(50, now - last);
       last = now;
       const base = chainBox.getBoundingClientRect();
       const top = Math.max(0, -base.top), bottom = Math.min(base.height, window.innerHeight - base.top);
@@ -1268,24 +1224,7 @@
       ctx.clearRect(0, Math.round(top), w, h);
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
-      ctx.globalCompositeOperation = "lighter";
-      for (const wire of chainWires) {
-        const hot = hotRow(wire);
-        if (wire.front < 0) { // waiting for its next spark
-          if (now < wire.next) continue;
-          wire.front = 0;
-          wire.arrived = 0;
-        }
-        wire.front += dt * (wire.small ? 0.75 : 1) * CH_SPEED * (hot ? 1.5 : 1);
-        if (!wire.arrived && wire.front >= wire.length) wire.arrived = now;
-        if (wire.arrived && wire.front >= wire.length + wire.tail && now - wire.arrived > CH_FLASH) {
-          wire.front = -1; // gone into the box; the next one comes later
-          wire.next = now + (hot ? 400 + Math.random() * 900 : wire.small ? 1400 + Math.random() * 4600 : 900 + Math.random() * 3400);
-          continue;
-        }
-        if (wire.bottom < top - 20 || wire.top > bottom + 20) continue;
-        chainSpark(ctx, wire, hot ? 1 : 0.8);
-      }
+      currentFrame(ctx, chainWires, chainEmbers, now, dt, chainOn, (wire) => wire.bottom >= top - 20 && wire.top <= bottom + 20);
     };
     chainFrame = requestAnimationFrame(step);
   }
@@ -1302,7 +1241,7 @@
       if (!sel.id) group?.querySelector(".ch-part")?.classList.add("on");
       group?.querySelectorAll(sel.id ? `[data-id="${sel.id}"]` : ".ch-item, .ch-fns, .ch-out").forEach((e) => e.classList.add("on"));
       chainBox.querySelectorAll(`.ch-link[data-part="${sel.key}"]${sel.id ? `[data-id="${sel.id}"]` : ""}`).forEach((e) => e.classList.add("on"));
-      for (const w of chainWires) if (w.key === sel.key && (!sel.id || w.id === sel.id) && w.front < 0 && w.next > now + 400) w.next = now + Math.random() * 400;
+      hurry(chainWires, (w) => matches(sel, w));
     }
   }
   // A function's words at the pointer, under its circle: its name, its file, what it does and what it takes and gives.
@@ -1339,13 +1278,11 @@
         const row = CHAIN[key].find((r) => r.node === item.dataset.id), n = NODES[row.node], sel = { key, id: row.node };
         over(item, sel);
         over(group.querySelector(`.ch-out[data-id="${row.node}"]`), sel);
-        // A module with no file of its own (the sources' agreement, the online sources...) opens its functions' code.
-        const parts = n.src ? [] : leavesOf(n.id).filter((l) => l.src);
-        const code = parts.length ? parts.map((l) => `# ${fileOf(l.src)}\n${codeOf(l)}`).join("\n\n") : undefined;
+        // The code window as the map opens it (D-270): the module's words, inputs and outputs, and its code (a module
+        // with no file of its own, such as the sources' agreement, its functions' code one after another).
         item.addEventListener("click", () => {
           pick(sel);
-          showNode({ ...n, title: rowName(row), model: row.kind === "trained" ? row.tag : undefined, src: n.src || parts[0]?.src, code,
-            desc: row.say ? row.say.map((k) => tr(k)).join(" ") : undefined }, opened);
+          showNode({ ...n, title: rowName(row) }, opened);
         });
         for (const fn of group.querySelectorAll(`.ch-fns[data-id="${row.node}"] .ch-fn`)) {
           const l = NODES[fn.dataset.fn];
