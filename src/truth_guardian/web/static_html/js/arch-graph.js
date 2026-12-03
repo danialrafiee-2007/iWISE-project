@@ -175,6 +175,133 @@
       </g>
     </g>`;
   }
+  // ---- Every circle's icon by what it does (D-263): a small set of signs, 24 by 24, stroked, as the parts' signs are;
+  // a module's in white on its green, a function's in dark brown on its peach. ----
+  const GLYPHS = {
+    module: "M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5",
+    fn: "M15 4c-3 0-4 2-4 5v9c0 2-1 3-3 3M8 10h7",
+    pulse: "M3 12h4l2-5 4 10 2-5h6",
+    globe: "M12 3a9 9 0 110 18 9 9 0 010-18zM3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18",
+    route: "M6 20V10a4 4 0 014-4h8M15 3l3 3-3 3",
+    calendar: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",
+    person: "M12 11a4 4 0 100-8 4 4 0 000 8zM4 21c1-4 4-6 8-6s7 2 8 6",
+    mic: "M12 4a3 3 0 013 3v4a3 3 0 01-6 0V7a3 3 0 013-3zM6 11a6 6 0 0012 0M12 17v3",
+    wave: "M3 12h2M7 8v8M11 5v14M15 8v8M19 11v2",
+    scan: "M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M7 10h10M7 14h7",
+    eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z",
+    server: "M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01",
+    search: "M11 4a7 7 0 110 14 7 7 0 010-14zM20 20l-4-4",
+    merge: "M6 4v5c0 3 6 3 6 6v5M18 4v5c0 3-6 3-6 6",
+    books: "M4 4h4v16H4zM10 4h4v16h-4zM16 5l4 1-3 14-4-1",
+    text: "M4 6h16M4 10h16M4 14h10M4 18h7",
+    scissors: "M6 9a3 3 0 100-6 3 3 0 000 6zM6 21a3 3 0 100-6 3 3 0 000 6zM8.5 7.5L20 18M8.5 16.5L20 6",
+    dots: "M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01",
+    anchor: "M12 8a2 2 0 100-4 2 2 0 000 4zM12 8v13M5 14a7 7 0 0014 0M9 11h6",
+    link: "M10 14a4 4 0 006 0l3-3a4 4 0 00-6-6l-1 1M14 10a4 4 0 00-6 0l-3 3a4 4 0 006 6l1-1",
+    marker: "M4 20h16M6 15l8-8 3 3-8 8H6v-3z",
+    alert: "M12 3l10 18H2zM12 10v5M12 18h.01",
+    document: "M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7",
+    equals: "M5 9h14M5 15h14",
+    persian: "M14 9a2 2 0 104 0 2 2 0 00-4 0M18 9c0 5-3 8-8 8H4M8 5h.01",
+    rows: "M4 6h16M4 12h16M4 18h16",
+    windows: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+    short: "M5 12h8M17 8v8",
+    gauge: "M4 16a8 8 0 0116 0M12 16l4-5M8 20h8",
+    checklist: "M4 6l2 2 3-3M11 7h9M4 13l2 2 3-3M11 14h9M11 20h9",
+    tag: "M3 12V4h8l10 10-8 8zM7 8h.01",
+    scales: "M12 4v16M5 7h14M5 7l-3 6a3 3 0 006 0zM19 7l-3 6a3 3 0 006 0zM8 20h8",
+    clock: "M12 3a9 9 0 110 18 9 9 0 010-18zM12 7v5l3 2",
+    shield: "M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM9 12l2 2 4-4",
+    sliders: "M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4",
+    split: "M4 12h8M12 12l7-6M12 12l7 6",
+    ruler: "M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2",
+    calculator: "M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01",
+    hash: "M9 4L7 20M17 4l-2 16M4 9h16M3 15h16",
+    plusminus: "M12 4v8M8 8h8M8 18h8",
+    swap: "M7 7h12l-3-3M17 17H5l3 3",
+    flip: "M12 4v16M8 8l-4 4 4 4M16 8l4 4-4 4",
+    quote: "M7 7h4v4c0 3-2 5-4 6M15 7h4v4c0 3-2 5-4 6",
+    bolt: "M13 3L5 14h6l-1 7 8-11h-6l1-7z",
+    handshake: "M3 12l4 4 8-8M11 16l1 1 8-8",
+    letters: "M3 17l3-9 3 9M4 14h4M13 8v9M13 8h3a2 2 0 010 4h-3M13 12h4a2.5 2.5 0 010 5h-4",
+    steps: "M4 19l4-6 4 3 4-8 4 4",
+    list: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
+    flow: "M4 5h5v4H4zM15 15h5v4h-5zM9 7h3a2 2 0 012 2v6a2 2 0 002 2",
+    chart: "M5 20v-8M10 20V5M15 20v-5M19 20H3",
+    report: "M6 3h12v18H6zM9 8h6M9 12h6M9 16h4",
+    bulb: "M9 18h6M10 21h4M12 3a6 6 0 00-3 11v2h6v-2a6 6 0 00-3-11z",
+    heal: "M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z",
+    traffic: "M8 2h8v20H8zM12 6h.01M12 12h.01M12 18h.01",
+    compass: "M12 3a9 9 0 110 18 9 9 0 010-18zM15 9l-2 4-4 2 2-4z",
+    target: "M12 3a9 9 0 110 18 9 9 0 010-18zM12 7a5 5 0 110 10 5 5 0 010-10zM12 11a1 1 0 110 2 1 1 0 010-2z",
+    wrench: "M15 4a4 4 0 00-4 5l-7 7 4 4 7-7a4 4 0 005-4l-2 2-3-1-1-3z",
+    star: "M12 3l2.6 5.6 6 .6-4.5 4 1.3 6L12 16l-5.4 3.2 1.3-6-4.5-4 6-.6z",
+    flask: "M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3M7 15h10",
+    bug: "M8 8a4 4 0 018 0v6a4 4 0 01-8 0zM4 12h4M16 12h4M5 7l3 2M19 7l-3 2M5 18l3-2M19 18l-3-2",
+    mask: "M3 8c3-2 6-2 9 0 3-2 6-2 9 0 0 6-3 9-6 9-2 0-3-2-3-3 0 1-1 3-3 3-3 0-6-3-6-9zM7 11h2M15 11h2",
+    cloud: "M7 18a4 4 0 010-8 6 6 0 0111 2 3 3 0 011 6z",
+    cap: "M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5",
+    wiki: "M3 6l3 12 3-8 3 8 3-12M17 6l2 12 2-6",
+    barcode: "M5 6v12M8 6v12M11 6v12M15 6v12M19 6v12",
+    ear: "M8 9a4 4 0 118 0c0 3-3 4-3 7a3 3 0 01-6 0M11 9a1 1 0 112 0",
+    idcard: "M3 6h18v12H3zM9 10a2 2 0 100 4 2 2 0 000-4zM14 10h4M14 14h4",
+    chat: "M5 5h14v10H10l-5 4z",
+    chatcheck: "M5 5h14v10H10l-5 4zM9 10l2 2 4-4",
+    sun: "M12 8a4 4 0 110 8 4 4 0 010-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2",
+    pen: "M4 20l4-1 11-11-3-3L5 16zM14 6l3 3",
+    repeat: "M17 2l3 3-3 3M4 11V9a4 4 0 014-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 01-4 4H4",
+    robot: "M5 9h14v10H5zM12 5v4M9 13h.01M15 13h.01M9 16h6M12 4h.01",
+    history: "M3 12a9 9 0 103-6.7M3 4v4h4M12 7v5l3 2",
+    refresh: "M20 11a8 8 0 10-2.3 5.7M20 4v7h-7",
+    bookmark: "M6 3h12v18l-6-4-6 4z",
+    code: "M9 8l-4 4 4 4M15 8l4 4-4 4",
+    database: "M4 6c0-2 16-2 16 0v12c0 2-16 2-16 0zM4 6c0 2 16 2 16 0M4 12c0 2 16 2 16 0",
+    palette: "M12 3a9 9 0 100 18c1 0 2-1 1-2-1-2 0-3 2-3h3a3 3 0 003-3c0-6-4-10-9-10zM7 12h.01M9 8h.01M14 7h.01",
+    grid: "M4 4h16v16H4zM4 12h16M12 4v16",
+    circle: "M12 3a9 9 0 110 18 9 9 0 010-18zM12 12h9",
+    brush: "M4 20c2 0 4-1 4-3a2 2 0 10-4 0M9 15L20 4",
+    pointer: "M5 3l14 7-6 2-2 6z",
+    zoom: "M11 4a7 7 0 110 14 7 7 0 010-14zM20 20l-4-4M11 8v6M8 11h6",
+    back: "M19 12H5M11 6l-6 6 6 6",
+  };
+  // Which sign each circle carries, by what it does; any other takes the module's or the function's sign.
+  const ICON_OF = {
+    m0: "pulse", g_lang: "globe", g_detect: "globe", g_route: "route", i_dates: "calendar", i_names: "person",
+    m_sp: "mic", m_tr: "wave", m_dec: "wave", m_ocr: "scan", m_rt: "text", m_sw: "scan", m_bs: "zoom",
+    m_vis: "eye", m_desc: "eye", m_srv: "server",
+    g_ret: "search", g_rrf: "merge", g_bm25: "text", a_lib: "books", a_library: "books", a_fuse: "merge", e_words: "text",
+    a_chunks: "scissors", a_pass: "scissors", m_ml: "globe", m_rank: "search", m_judge: "scales",
+    e_enc: "anchor", e_evid: "anchor", e_encode: "dots", e_premises: "link",
+    t_p1: "marker", t_p1det: "marker", t_p1sus: "alert", t_p4: "document", t_p4tok: "text", t_p4suit: "checklist",
+    t_p4words: "marker", t_p3: "equals", t_p3risk: "gauge", t_p3sig: "equals", t_p2: "persian", t_p2rows: "rows",
+    t_p2win: "windows", t_p6: "short", t_p6app: "checklist", t_p6risk: "gauge", t_p6on: "ruler",
+    t_p7: "tag", t_p7kinds: "tag", t_p7suit: "checklist", t_p7label: "tag",
+    d_p5: "robot", d_judge: "scales", d_stale: "clock", g_sig: "sliders", g_hhem: "shield", g_detsig: "marker",
+    g_p3: "equals", g_p4: "document", d_nli: "split", d_rules: "ruler", d_calc: "calculator", d_values: "hash",
+    d_polar: "plusminus", d_shift: "swap", d_flip: "flip", d_agree: "handshake", d_cite: "quote", d_omit: "checklist",
+    d_conf: "bolt", g_sym: "letters", g_check: "checklist", g_unm: "alert", g_multi: "globe", g_msig: "sliders",
+    g_mnli: "split", g_trace: "steps", g_tr: "steps", g_live: "shield", t0: "list",
+    g_fus: "merge", g_ens: "merge", g_platt: "gauge", g_pipe: "flow", g_an: "flow", g_contrib: "chart",
+    g_apers: "persian", g_rep: "report", g_build: "report", g_conf: "gauge", g_exp: "bulb", g_expl: "bulb",
+    g_split: "scissors", g_heal: "heal", g_healf: "heal", g_attr: "link", v_triage: "traffic", v_policy: "traffic",
+    v_domain: "compass", v_help: "wrench", v_diag: "target", v_fix: "wrench", v_card: "star", v_test: "flask",
+    v_perturb: "bug", v_liar: "mask",
+    a_free: "cloud", a_af: "cloud", a_genf: "pen", a_src: "link", a_wiki: "wiki", a_wd: "barcode", a_tav: "search",
+    a_wb: "chart", o_scholar: "cap", a_lab: "tag", a_st: "tag", a_je: "scales", a_sec: "eye", a_look: "eye",
+    a_hear: "ear", a_agree: "handshake", a_seen: "eye", a_cs: "eye", a_fi: "search", o_self: "idcard", o_check: "idcard",
+    a0: "chat", a_gen: "pen", a_local: "pen", a_rep: "repeat", a_check: "chatcheck", a_cw: "chatcheck", a_light: "sun",
+    a_agent: "robot", a_run: "robot", a_calc: "calculator", r_mem: "history", r_context: "history", r_said: "person",
+    r_recall: "refresh", r_online: "cloud", r_again: "refresh", r_learn: "bookmark", r_keep: "bookmark", r_againl: "bookmark",
+    x0: "code", x_data: "database", x_links: "link", x_code: "code", x_colors: "palette", x_sim: "grid", x_tick: "grid",
+    x_rest: "circle", x_rad: "circle", x_draw: "brush", x_paint: "brush", x_tags: "tag", x_classes: "sun", x_act: "pointer",
+    x_select: "pointer", x_hover: "pointer", x_drag: "zoom", x_zoom: "zoom", x_wheel: "back", x_meta: "code",
+  };
+  // A circle's sign at a size, centred, with its shadow, as the shield's tick has.
+  function sign(id, kind, size) {
+    const d = GLYPHS[ICON_OF[id]] || GLYPHS[kind === "leaf" ? "fn" : "module"];
+    return `<g class="ag-sign ${kind}" transform="translate(${-size / 2},${-size / 2}) scale(${size / 24})" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path class="ag-sign-shade" d="${d}" transform="translate(0.7 0.9)"/><path class="ag-sign-line" d="${d}"/></g>`;
+  }
   // A name in at most two lines: the part before a colon, then the rest; else cut at the words.
   function lines(text, max) {
     const said = String(text);
@@ -227,6 +354,8 @@
       <radialGradient id="ag-core-glow"><stop offset="0" stop-color="#39d98a" stop-opacity="0.42"/><stop offset="0.6" stop-color="#39d98a" stop-opacity="0.08"/><stop offset="1" stop-color="#39d98a" stop-opacity="0"/></radialGradient>
       <marker id="ag-arrow-map" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ag-arrow flow"/></marker>
       ${EMBLEM_DEFS}
+      <radialGradient id="ag-node-module" cx="0.35" cy="0.3" r="0.75"><stop offset="0" stop-color="#8af5be"/><stop offset="0.55" stop-color="#2fb36a"/><stop offset="1" stop-color="#156b43"/></radialGradient>
+      <radialGradient id="ag-node-leaf" cx="0.35" cy="0.3" r="0.75"><stop offset="0" stop-color="#ffe0bf"/><stop offset="0.55" stop-color="#e8a060"/><stop offset="1" stop-color="#a95a26"/></radialGradient>
     </defs>`;
     let scene = sv("g");
     svg.appendChild(scene);
@@ -268,7 +397,7 @@
     // Circles keep their size on a large map and shrink with a narrow one.
     const fit = () => Math.max(0.72, Math.min(1, W / 540));
     function radius(s) {
-      return { core: 46, part: 36, center: 48, module: 20, leaf: 7.5 }[s.kind] * (s.kind === "leaf" ? 1 : fit());
+      return { core: 46, part: 36, center: 48, module: 21, leaf: 11 }[s.kind] * (s.kind === "leaf" ? 1 : fit());
     }
     // n places spread evenly on an upright oval around the centre, the first at the top.
     function ring(count, rx, ry, start = -90) {
@@ -302,21 +431,21 @@
         for (const [s, t] of FLOW) links.push({ from: `part:${s}`, to: `part:${t}`, kind: "flow" });
         return;
       }
-      const reach = radius({ kind: "module" }) + 58 * fit();
+      const reach = radius({ kind: "module" }) + 70 * fit();
       const { mid, half } = band(reach + 14, reach + 22);
       cy = mid;
       spots.push({ id: "center", kind: "center", part, x: cx, y: cy });
       const modules = modulesOf(part);
-      const places = ring(modules.length, W * 0.3, half);
+      const places = ring(modules.length, W * (modules.length > 9 ? 0.36 : 0.3), half); // a crowded part spreads wider (D-262)
       modules.forEach((m, i) => {
         const place = places[i];
         spots.push({ id: m.id, kind: "module", node: m, x: place.x, y: place.y, a: place.a });
         links.push({ from: "center", to: m.id, kind: "spoke" });
         const leaves = leavesOf(m.id);
-        const spread = Math.min(0.5, 1.3 / Math.max(1, leaves.length));
+        const spread = Math.min(0.62, 1.9 / Math.max(1, leaves.length));
         leaves.forEach((l, j) => {
           const b = place.a + (j - (leaves.length - 1) / 2) * spread;
-          const d = 58 * fit();
+          const d = (58 + 6 * Math.max(0, leaves.length - 3)) * fit(); // many functions fan out further, side by side
           spots.push({ id: l.id, kind: "leaf", node: l, x: place.x + Math.cos(b) * d, y: place.y + Math.sin(b) * d, a: b });
           links.push({ from: m.id, to: l.id, kind: "leaf" });
         });
@@ -354,28 +483,25 @@
       } else if (s.kind === "module") {
         const m = s.node;
         g.setAttribute("class", `ag-spot ag-module${m.model ? " trained" : ""}`);
-        g.innerHTML = `<circle class="ag-node hub${m.model ? " trained" : ""}" r="${r}"/>`;
-        // Its name under it, or over it in the lower half where its functions go down; the capability first in the
-        // Detection part, its file under it; kept inside the map.
+        g.innerHTML = `<circle class="ag-node hub${m.model ? " trained" : ""}" r="${r}"/>${sign(m.id, "module", r * 1.05)}`;
+        // Its name toward the centre, along the line from the centre to it (D-263), so the names follow the oval and
+        // its functions keep the outer side: under it at the top, over it at the bottom, beside it on the sides. The
+        // capability first in the Detection part, its file under it when the map is wide and the part not crowded;
+        // the file is in the side panel anyway.
         const skill = part?.skills ? tr(`html.ag.skill.${m.id}`) : "";
-        const file = skill && W >= 480; // a narrow map names the capability only; the file is in the side panel
-        const rows = file ? 2 : 1;
-        const ly = Math.sin(s.a) < 0.25 ? r + 14 : -(r + 8) - (rows - 1) * 13;
-        const half = Math.max((skill || m.title).length * 3.2, skill ? m.title.length * 2.9 : 0);
-        const lx = Math.max(half + 6, Math.min(W - half - 6, s.x)) - s.x;
-        g.append(label("ag-mod-name", [skill || m.title], lx, ly), ...(file ? [label("ag-mod-file", [m.title], lx, ly + 13)] : []));
+        const file = skill && W >= 480 && modulesOf(part).length <= 9;
+        const ix = -Math.cos(s.a), iy = -Math.sin(s.a);
+        const anchor = ix > 0.35 ? "start" : ix < -0.35 ? "end" : "middle";
+        const lx = Math.sign(ix) * (r + 7); // beside the circle, clear of it, whatever the slant
+        const ly = anchor === "middle" ? (iy > 0 ? r + 14 : -(r + 8) - (file ? 13 : 0)) : iy * (r * 0.6) + (file ? -2 : 4);
+        const half = anchor === "middle" ? Math.max((skill || m.title).length * 3.2, file ? m.title.length * 2.9 : 0) : 0;
+        const x = anchor === "middle" ? Math.max(half + 6, Math.min(W - half - 6, s.x)) - s.x : lx;
+        g.append(label("ag-mod-name", [skill || m.title], x, ly, anchor), ...(file ? [label("ag-mod-file", [m.title], x, ly + 13, anchor)] : []));
       } else {
         const l = s.node;
         g.setAttribute("class", `ag-spot ag-leaf${l.model ? " trained" : ""}`);
-        g.innerHTML = `<circle class="ag-node leaf${l.model ? " trained" : ""}" r="${r}"/>`;
-        // Its name beyond it, away from its module; where that would leave the map, under it and inside the map.
-        const ox = Math.cos(s.a), oy = Math.sin(s.a), wide = l.title.length * 5.8;
-        let anchor = ox > 0.12 ? "start" : ox < -0.12 ? "end" : "middle";
-        let lx = ox * (r + 5), ly = oy * (r + 6) + (oy > 0.3 ? 9 : oy < -0.3 ? -3 : 3);
-        if (anchor === "end" && s.x + lx - wide < 6) { anchor = "start"; lx = 6 - s.x; ly = r + 12; }
-        else if (anchor === "start" && s.x + lx + wide > W - 6) { anchor = "end"; lx = W - 6 - s.x; ly = r + 12; }
-        else if (anchor === "middle") lx = Math.max(wide / 2 + 6, Math.min(W - wide / 2 - 6, s.x)) - s.x;
-        g.append(label("ag-leaf-name", [l.title], lx, ly, anchor));
+        // Its sign only: its name, what it does and its file are in the side panel (D-263).
+        g.innerHTML = `<circle class="ag-node leaf${l.model ? " trained" : ""}" r="${r}"/>${sign(l.id, "leaf", r * 1.25)}`;
       }
       g.addEventListener("mouseenter", () => hover(s));
       if (s.kind === "core" || s.kind === "part" || s.kind === "center") {
@@ -390,10 +516,43 @@
       g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(s); } });
       return g;
     }
+    // Module names that would meet, as at the top and the bottom of a crowded part, are moved apart up and down, a
+    // few pixels at a time, measured as drawn (D-263).
+    function apart(layer) {
+      const items = [...layer.querySelectorAll(".ag-module")].map((g) => {
+        const name = g.querySelector(".ag-mod-name");
+        if (!name) return null;
+        const [x, y] = (g.getAttribute("transform").match(/-?[\d.]+/g) || [0, 0]).map(Number);
+        const box = name.getBBox();
+        return { texts: g.querySelectorAll(".ag-mod-name, .ag-mod-file"), x: x + box.x, y: y + box.y, w: box.width, h: box.height, dy: 0 };
+      }).filter((item) => item && item.w);
+      for (let round = 0; round < 40; round++) {
+        let moved = false;
+        for (let i = 0; i < items.length; i++) {
+          for (let j = i + 1; j < items.length; j++) {
+            const a = items[i], b = items[j];
+            const across = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+            const ay = a.y + a.dy, by = b.y + b.dy;
+            const down = Math.min(ay + a.h, by + b.h) - Math.max(ay, by);
+            if (across > 2 && down > 0) {
+              const push = (down + 2) / 2;
+              a.dy += ay <= by ? -push : push;
+              b.dy += ay <= by ? push : -push;
+              moved = true;
+            }
+          }
+        }
+        if (!moved) break;
+      }
+      for (const item of items) {
+        if (!item.dy) continue;
+        item.texts.forEach((text) => text.querySelectorAll("tspan").forEach((span) => span.setAttribute("y", (Number(span.getAttribute("y")) + item.dy).toFixed(1))));
+      }
+    }
     // A model the team trained on Kaggle (D-240: P1 to P7, M1, M2) carries its name in gold beside its circle.
     function tags(layer) {
       for (const s of spots) {
-        if ((s.kind !== "module" && s.kind !== "leaf") || !s.node.model) continue;
+        if (s.kind !== "module" || !s.node.model) continue; // a function's model is in its gold ring and its panel
         const r = radius(s);
         const t = label("ag-tag", [s.node.model], s.x + r * 0.8 + 2, s.y - r * 0.8 - 2, "start");
         t.setAttribute("aria-hidden", "true");
@@ -421,9 +580,10 @@
         paths.push(path);
       }
       for (const s of spots) nodeLayer.appendChild(drawSpot(s));
+      if (part) apart(nodeLayer);
       tags(tagLayer);
       applyClasses();
-      waiting = paths.filter((p) => !p.classList.contains("leaf"));
+      waiting = paths;
       if (!busy) run(waiting); // while a part comes forward, its lines get their current when it has arrived
     }
     // ---- Electricity on the lines (D-260), as on the opening screen (js/intro.js) but finer: now and then a spark crawls
@@ -442,7 +602,8 @@
     };
     const palette = () => (Math.random() < 0.35 ? PALETTES.ember : PALETTES.gold);
     let wires = [], embers = [], current = 0, lastTick = 0, waiting = [];
-    // A line as the canvas reads it: points every 3 px along the drawn path, and the distance along it to each.
+    // A line as the canvas reads it: points every 3 px along the drawn path, and the distance along it to each. A
+    // function's line (D-263) carries a smaller spark that goes out to the function and comes back, turn by turn.
     function wireOf(path) {
       const length = path.getTotalLength();
       const n = Math.max(2, Math.ceil(length / 3));
@@ -452,9 +613,10 @@
         points.push([pt.x, pt.y]);
         along.push((length * i) / n);
       }
-      const now = performance.now();
-      return { points, along, px: length, s: path.dataset.s, t: path.dataset.t, run: ((length + TAIL) / SPEED) * 1000,
-        next: now + 300 + Math.random() * 2600, pal: palette() };
+      const now = performance.now(), small = path.classList.contains("leaf"), tail = small ? 26 : TAIL;
+      return { points, along, out: points, back: [...points].reverse(), px: length, s: path.dataset.s, t: path.dataset.t,
+        small, tail, size: small ? 0.6 : 1, run: ((length + tail) / (small ? 95 : SPEED)) * 1000,
+        next: now + (small ? 600 + Math.random() * 5200 : 300 + Math.random() * 2600), pal: palette() };
     }
     function pointAt(w, d) {
       const { points, along } = w;
@@ -504,8 +666,8 @@
     }
     // One spark at distance front along a line: the line lit behind it, two crackling arcs, now and then a fork, the head.
     function sparkOn(ctx, w, front, light) {
-      if (front - TAIL >= w.px) return;
-      const head = Math.min(front, w.px), tail = Math.max(0, front - TAIL);
+      if (front - w.tail >= w.px) return;
+      const head = Math.min(front, w.px), tail = Math.max(0, front - w.tail);
       const [hx, hy] = pointAt(w, head), [tx, ty] = pointAt(w, tail);
       const fading = (alpha, rgb) => {
         const grad = ctx.createLinearGradient(tx, ty, hx, hy);
@@ -517,20 +679,20 @@
       const pts = samplesOf(w, tail, head);
       trace(ctx, pts, 0);
       ctx.strokeStyle = fading(0.14, w.pal.glow);
-      ctx.lineWidth = 5;
+      ctx.lineWidth = 5 * w.size;
       ctx.stroke();
       ctx.strokeStyle = fading(0.38, w.pal.glow);
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2.2 * w.size;
       ctx.stroke();
-      trace(ctx, pts, CRACKLE);
+      trace(ctx, pts, CRACKLE * w.size);
       ctx.strokeStyle = fading(0.9, w.pal.core);
-      ctx.lineWidth = 0.9;
+      ctx.lineWidth = Math.max(0.6, 0.9 * w.size);
       ctx.stroke();
-      trace(ctx, pts, CRACKLE * 0.7);
+      trace(ctx, pts, CRACKLE * 0.7 * w.size);
       ctx.strokeStyle = fading(0.6, w.pal.arc);
-      ctx.lineWidth = 0.6;
+      ctx.lineWidth = Math.max(0.45, 0.6 * w.size);
       ctx.stroke();
-      if (Math.random() < 0.22 && pts.length > 4) {
+      if (!w.small && Math.random() < 0.22 && pts.length > 4) {
         // a small fork jumping off the line near the head
         const [x, y, nx, ny] = pts[Math.floor(pts.length * (0.6 + Math.random() * 0.35))];
         const side = Math.random() < 0.5 ? -1 : 1;
@@ -547,15 +709,15 @@
         ctx.stroke();
       }
       if (front < w.px) {
-        glowAt(ctx, hx, hy, 8 + Math.random() * 4, light, w.pal);
-        if (Math.random() < 0.5) throwEmbers(hx, hy, 1);
+        glowAt(ctx, hx, hy, (8 + Math.random() * 4) * w.size, light, w.pal);
+        if (Math.random() < (w.small ? 0.2 : 0.5)) throwEmbers(hx, hy, 1);
       }
     }
     function arrive(ctx, w, k, light) {
       // the circle it reaches flashes, throws a few embers, then dims (k from 1 to 0)
       const [x, y] = pointAt(w, w.px);
-      if (k > 0.92) throwEmbers(x, y, 2);
-      glowAt(ctx, x, y, 6 + 6 * k, light * k, w.pal);
+      if (k > 0.92) throwEmbers(x, y, w.small ? 1 : 2);
+      glowAt(ctx, x, y, (6 + 6 * k) * w.size, light * k, w.pal);
     }
     function glowEmbers(ctx, dt) {
       ctx.save();
@@ -597,11 +759,16 @@
           for (const w of wires) {
             const since = now - w.next;
             if (since < 0) continue;
-            if (since > w.run + FLASH) { w.next = now + 900 + Math.random() * 3400; w.pal = palette(); continue; }
+            if (since > w.run + FLASH) {
+              w.next = now + (w.small ? 1400 + Math.random() * 4600 : 900 + Math.random() * 3400);
+              w.pal = palette();
+              if (w.small) w.points = w.points === w.out ? w.back : w.out; // there, then back
+              continue;
+            }
             if (focus && w.s !== focus.id && w.t !== focus.id) continue;
-            const front = (since / w.run) * (w.px + TAIL), light = 0.72 + Math.random() * 0.28;
+            const front = (since / w.run) * (w.px + w.tail), light = 0.72 + Math.random() * 0.28;
             sparkOn(ctx, w, front, light);
-            const reached = w.run * (w.px / (w.px + TAIL));
+            const reached = w.run * (w.px / (w.px + w.tail));
             if (since >= reached) arrive(ctx, w, Math.max(0, 1 - (since - reached) / FLASH), light);
           }
           glowEmbers(ctx, dt);
