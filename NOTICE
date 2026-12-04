@@ -1,0 +1,71 @@
+Truth Guardian
+Copyright (c) 2026 the Truth Guardian team (iWISE 2026 AI Challenge 4; the members are named on the app's Team page).
+
+The terms are in LICENSE: closed until 16 February 2027, except for the iWISE 2026 organisers and judges; from then
+Apache-2.0, except Truth Guardian P6 (CC BY-SA 4.0) and Truth Guardian M2 (non-commercial research and teaching only).
+Anyone who passes on the work or one of its models, changed or not, keeps this notice.
+
+
+Models trained by the Truth Guardian team
+
+Each model below carries the name "Truth Guardian". The team claims only what its training added, the improvement
+measured beside it; the base model it started from belongs to its makers and keeps their licence. The data, the
+numbers and the decision rows are in docs/MODEL_LICENSES.md and docs/DECISIONS.md.
+
+Truth Guardian P1, exact words
+  trained by the Truth Guardian team from ModernBERT-base (Answer.AI and LightOn, Apache-2.0) on RAGTruth train
+  improved: exact words in flagged sentences, span F1 on RAGTruth dev 0.406 -> 0.581
+
+Truth Guardian first exact-word detector
+  trained by the Truth Guardian team from all-MiniLM-L6-v2 (sentence-transformers, Apache-2.0) on RAGTruth train
+
+Truth Guardian P2, Persian and other languages
+  trained by the Truth Guardian team from mDeBERTa-v3-base (Microsoft, MIT) on RAGTruth train and PsiloQA train
+  improved: Persian answers, answer AUROC on PsiloQA Persian dev 0.788 -> 0.885
+
+Truth Guardian P3, meaning flips
+  trained by the Truth Guardian team from nli-deberta-v3-base (cross-encoder, Apache-2.0) on RAGTruth train
+  improved: the fusion model's answer AUROC on RAGTruth dev 0.849 -> 0.884
+
+Truth Guardian P4, long context
+  trained by the Truth Guardian team from ModernBERT-base (Answer.AI and LightOn, Apache-2.0) on RAGTruth train
+  improved: suspect words, span F1 on RAGTruth dev 0.511 -> 0.603
+
+Truth Guardian P6, short answers (CC BY-SA 4.0 from 16 February 2027)
+  trained by the Truth Guardian team from mDeBERTa-v3-base-mnli-xnli (Moritz Laurer, MIT) on SQuAD v1.1 train
+  (CC BY-SA 4.0, Rajpurkar et al.)
+  improved: short answers, AUROC on the app's English XQuAD cases 0.495 -> 0.978
+
+Truth Guardian P7, kind of error
+  trained by the Truth Guardian team from Truth Guardian P4 on RAGTruth train
+  improved: conflict or not, accuracy on flagged RAGTruth dev sentences 0.682 -> 0.948
+
+Truth Guardian M1, speech
+  trained by the Truth Guardian team from Whisper large-v3-turbo (OpenAI, MIT) on FLEURS train (CC BY 4.0, Google)
+  improved: word error rate on FLEURS test, mean of seven languages 0.221 -> 0.092 (Persian 0.560 -> 0.131)
+
+Truth Guardian M2, images (non-commercial research and teaching only)
+  trained by the Truth Guardian team from Qwen3-VL-2B-Instruct (Qwen team, Alibaba Cloud, Apache-2.0) on PixMo-Cap,
+  PixMo-AMA and PixMo-Docs (Allen Institute for AI, ODC-BY-1.0), TextVQA, COCO and FLEURS
+  improved: objects named that are not in the picture (CHAIRi) on COCO dev 0.116 -> 0.072
+  PixMo holds outputs of Claude (Anthropic) and GPT-4o mini (OpenAI), which stay subject to Anthropic's and OpenAI's
+  terms.
+
+Truth Guardian fusion model, multilingual fusion model, tracer and domain profiles
+  the Truth Guardian team's own models, with no base model
+  fusion model: answer AUROC on RAGTruth test 0.859, on RAGTruth dev 0.906
+
+
+Data the models learned from
+
+  RAGTruth (MIT, ParticleMedia), HaluEval (MIT, RUCAIBox), PsiloQA (CC BY 4.0), SQuAD v1.1 (CC BY-SA 4.0),
+  FLEURS (CC BY 4.0, Google), AgentHallu (CC BY 4.0), TextVQA (annotations CC BY 4.0, OpenImages photos CC BY 2.0),
+  COCO (annotations CC BY 4.0, Flickr photos under their own terms), PixMo (ODC-BY-1.0, Allen Institute for AI).
+
+
+Models used as they are, under their own licences
+
+  HHEM-2.1-Open (Vectara, Apache-2.0), exported to ONNX by the team.
+  Qwen3.6-35B-A3B (Qwen team, Alibaba Cloud, Apache-2.0), as GGUF IQ2_M by bartowski, unchanged: P5's reader.
+
+Every other library, model and dataset, with its licence, is listed in docs/CREDITS.md.
