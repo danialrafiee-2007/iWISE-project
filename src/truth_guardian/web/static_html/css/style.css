@@ -2617,3 +2617,46 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 .suspect { text-decoration: underline wavy #c2410c; text-decoration-thickness: 1.5px; text-underline-offset: 3px; text-decoration-skip-ink: none; }
 .legend-item.suspect-key .suspect { margin-inline-end: 5px; font-weight: 600; }
 .suspect-note { margin-top: 6px; color: #8a3d12; }
+
+/* The About page's models and its sources and licences (js/credits.js, D-276), read from web/lineup.py, NOTICE,
+   docs/CREDITS.md and LICENSE. Names, licences and uses are English inside the page's language; each group of
+   CREDITS.md opens and closes as a whole. */
+.ab-models td:first-child { min-width: 170px; }
+.ab-models td:nth-child(3), .ab-models td:nth-child(4) { font-size: 0.84rem; color: var(--ink-soft); }
+.ab-note, .ab-missing, .cr-where { display: block; margin-top: 3px; font-size: 0.74rem; color: var(--ink-soft); }
+.ab-missing { color: #a5532a; }
+.ab-absent td { opacity: 0.6; }
+.ab-asis { font-size: 0.8rem; color: var(--ink-soft); font-style: italic; }
+.cr-group { margin-top: 12px; border: 1px solid rgb(var(--emerald) / 0.12); border-radius: 14px; background: rgb(255 255 255 / 0.35); }
+.cr-group > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  cursor: pointer;
+  font-weight: 600;
+  color: #2f6b56;
+  list-style: none;
+}
+.cr-group > summary::-webkit-details-marker { display: none; }
+.cr-group > summary::before { content: "▸"; font-size: 0.8rem; transition: transform 0.2s ease; }
+.cr-group[open] > summary::before { transform: rotate(90deg); }
+[dir="rtl"] .cr-group > summary::before { transform: scaleX(-1); }
+[dir="rtl"] .cr-group[open] > summary::before { transform: rotate(90deg); }
+.cr-count {
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #2f6b56;
+  background: rgb(159 224 201 / 0.35);
+}
+.cr-group .table-wrap { margin: 0 10px 10px; }
+.cr-table td:first-child { min-width: 180px; }
+.cr-table td:last-child { font-size: 0.84rem; color: var(--ink-soft); }
+.cr-table a, .cr-foot a { color: #1f6b52; text-decoration: underline; text-decoration-color: rgb(31 107 82 / 0.35); text-underline-offset: 2px; }
+.cr-table a:hover, .cr-foot a:hover { text-decoration-color: currentColor; }
+.cr-foot { display: grid; gap: 6px; margin-top: 16px; }
+.cr-wait { color: var(--ink-soft); }
+.ab-models .ab-lic { font-size: 0.82rem; }
+.ab-why { display: block; margin-bottom: 3px; color: var(--ink); }

@@ -606,6 +606,20 @@ def create_app(
 
         return progress(root)
 
+    @app.get("/api/credits")
+    def about_credits() -> dict:
+        """The About page's sources and licences (D-276): docs/CREDITS.md's tables and LICENSE, read at every request."""
+        from truth_guardian.web.credits import credits
+
+        return credits(root)
+
+    @app.get("/api/about/models")
+    def about_models() -> dict:
+        """The About page's models (D-276): what web/lineup.py runs here, with NOTICE's words for the team's own."""
+        from truth_guardian.web.credits import about_models as rows
+
+        return rows(root)
+
     @app.get("/api/media/status")
     def media_status() -> dict:
         """What each media reader can do here: files present, runtime installed, run on known samples, quality evaluated."""

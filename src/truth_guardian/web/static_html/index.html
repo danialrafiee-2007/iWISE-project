@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#051813">
   <title>Truth Guardian (HTML)</title>
   <!-- The site's icon (D-271): the rail's shield, in the window's title bar and the tab. -->
-  <link rel="icon" href="/favicon.svg?v=133" type="image/svg+xml">
-  <link rel="icon" href="/favicon-32.png?v=133" sizes="32x32" type="image/png">
+  <link rel="icon" href="/favicon.svg?v=134" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png?v=134" sizes="32x32" type="image/png">
   <link rel="preload" href="/fonts/fraunces-500.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/style.css?v=133">
-  <link rel="stylesheet" href="/css/intro.css?v=133">
+  <link rel="stylesheet" href="/css/style.css?v=134">
+  <link rel="stylesheet" href="/css/intro.css?v=134">
 </head>
 <body class="intro-on">
   <!-- The site, in plain HTML5, CSS3 and JavaScript; it talks to the app's API (/api/...). Started by
@@ -549,21 +549,13 @@
 
           <section class="card section" aria-labelledby="about-models">
             <h2 class="section-title" id="about-models" data-i18n="html.about.models">The models</h2>
+            <!-- Written by js/credits.js from /api/about/models (D-276): the models web/lineup.py runs here, with NOTICE's
+                 words and MODEL_LICENSES.md's licence for the team's own and the card's measure for P5's offline reader,
+                 read at every visit, so this table follows the project's files instead of a copy that goes stale. -->
             <div class="table-wrap">
-              <table class="facts">
-                <thead><tr><th data-i18n="html.col.role">What it does</th><th data-i18n="html.col.model">Model</th></tr></thead>
-                <tbody>
-                  <tr><td data-i18n="html.role.retrieve"></td><td lang="en">BM25 + all-MiniLM-L6-v2</td></tr>
-                  <tr><td data-i18n="html.role.nli"></td><td lang="en">nli-deberta-v3-base</td></tr>
-                  <tr><td data-i18n="html.role.hhem"></td><td lang="en">HHEM (Vectara, flan-t5-base) · ONNX Runtime</td></tr>
-                  <tr><td data-i18n="html.role.fusion"></td><td><span lang="en">Fusion ensemble</span> <span class="own" data-i18n="html.ownModel"></span></td></tr>
-                  <tr><td data-i18n="html.role.words"></td><td><span lang="en">Token-level detector</span> <span class="own" data-i18n="html.ownModel"></span></td></tr>
-                  <tr><td data-i18n="html.role.tracer"></td><td><span lang="en">Learned tracer</span> <span class="own" data-i18n="html.ownModel"></span></td></tr>
-                  <tr><td data-i18n="html.role.multi"></td><td lang="en">multilingual E5 + mDeBERTa NLI</td></tr>
-                  <tr><td data-i18n="html.role.speech"></td><td lang="en">Whisper Small (faster-whisper, int8)</td></tr>
-                  <tr><td data-i18n="html.role.ocr"></td><td lang="en">Tesseract 5.5</td></tr>
-                  <tr><td data-i18n="html.role.vision"></td><td lang="en">Qwen3-VL-2B · llama.cpp</td></tr>
-                </tbody>
+              <table class="facts ab-models">
+                <thead><tr><th data-i18n="html.col.role">What it does</th><th data-i18n="html.col.model">Model</th><th data-i18n="html.ab.col.from">Started from</th><th data-i18n="html.ab.col.improved">What its training improved</th><th data-i18n="html.ab.col.licence">Licence from 16 February 2027</th></tr></thead>
+                <tbody id="about-models-body"></tbody>
               </table>
             </div>
           </section>
@@ -587,6 +579,14 @@
           <section class="card section" aria-labelledby="about-runs">
             <h2 class="section-title" id="about-runs" data-i18n="about.runsTitle">Where the processing happens</h2>
             <p class="section-text" data-i18n="about.runsBody"></p>
+          </section>
+
+          <!-- Sources and licences (D-276): docs/CREDITS.md's tables, read by /api/credits each time the page opens. -->
+          <section class="card section about-credits" aria-labelledby="about-credits">
+            <h2 class="section-title" id="about-credits" data-i18n="html.cr.title">Sources and licences</h2>
+            <p class="section-text" data-i18n="html.cr.lead"></p>
+            <div id="credits-body"></div>
+            <p class="section-note cr-foot" id="credits-foot"></p>
           </section>
         </div>
 
@@ -618,25 +618,26 @@
       </main>
     </div>
   </div>
-  <script src="/js/i18n.js?v=133"></script>
-  <script src="/js/ui.js?v=133"></script>
-  <script src="/js/sound.js?v=133"></script>
-  <script src="/js/activity.js?v=133"></script>
-  <script src="/js/intro.js?v=133"></script>
-  <script src="/js/pages.js?v=133"></script>
-  <script src="/js/arch-data.js?v=133"></script>
-  <script src="/js/arch-src.js?v=133"></script>
-  <script src="/js/arch-graph.js?v=133"></script>
-  <script src="/js/contact.js?v=133"></script>
-  <script src="/js/claimmap.js?v=133"></script>
-  <script src="/js/report.js?v=133"></script>
-  <script src="/js/models.js?v=133"></script>
-  <script src="/js/progress.js?v=133"></script>
-  <script src="/js/deck.js?v=133"></script>
-  <script src="/js/check.js?v=133"></script>
-  <script src="/js/agent.js?v=133"></script>
-  <script src="/js/fool.js?v=133"></script>
-  <script src="/js/chat.js?v=133"></script>
-  <script src="/js/app.js?v=133"></script>
+  <script src="/js/i18n.js?v=134"></script>
+  <script src="/js/ui.js?v=134"></script>
+  <script src="/js/sound.js?v=134"></script>
+  <script src="/js/activity.js?v=134"></script>
+  <script src="/js/intro.js?v=134"></script>
+  <script src="/js/pages.js?v=134"></script>
+  <script src="/js/arch-data.js?v=134"></script>
+  <script src="/js/arch-src.js?v=134"></script>
+  <script src="/js/arch-graph.js?v=134"></script>
+  <script src="/js/contact.js?v=134"></script>
+  <script src="/js/claimmap.js?v=134"></script>
+  <script src="/js/report.js?v=134"></script>
+  <script src="/js/models.js?v=134"></script>
+  <script src="/js/progress.js?v=134"></script>
+  <script src="/js/credits.js?v=134"></script>
+  <script src="/js/deck.js?v=134"></script>
+  <script src="/js/check.js?v=134"></script>
+  <script src="/js/agent.js?v=134"></script>
+  <script src="/js/fool.js?v=134"></script>
+  <script src="/js/chat.js?v=134"></script>
+  <script src="/js/app.js?v=134"></script>
 </body>
 </html>
