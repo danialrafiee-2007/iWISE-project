@@ -3,7 +3,8 @@ Truth Guardian licence
 Copyright (c) 2026 the Truth Guardian team (iWISE 2026 AI Challenge 4; the members are named on the app's Team page).
 
 This licence has two periods. Until 16 February 2027 the work is closed. From 16 February 2027 (the "Change Date") it
-is open under the Apache License, Version 2.0, without anything further from the team.
+is open under the Apache License, Version 2.0, without anything further from the team, except two models named in
+section 2.
 
 
 1. Until 16 February 2027: closed
@@ -22,27 +23,43 @@ That the source code can be seen, for example on GitHub, gives no right to use i
 2. From 16 February 2027: open
 
 On the Change Date the work is licensed under the Apache License, Version 2.0
-(https://www.apache.org/licenses/LICENSE-2.0), and section 1 no longer applies.
+(https://www.apache.org/licenses/LICENSE-2.0), and section 1 no longer applies, except for two of the team's models,
+whose training data asks for other terms:
+
+  (a) Truth Guardian P6 (short answers), trained on SQuAD (CC BY-SA 4.0), is licensed under the Creative Commons
+      Attribution-ShareAlike 4.0 International licence (https://creativecommons.org/licenses/by-sa/4.0/);
+  (b) Truth Guardian M2 (images), trained on data that holds outputs of other companies' models, may be used, copied,
+      changed and shared for non-commercial research and teaching only, with NOTICE kept. No commercial use of it is
+      permitted, and whoever uses it also follows Anthropic's and OpenAI's terms where they apply to that data.
 
 
-3. What "the work" is
+3. Names and credit
+
+The models the team trained are named "Truth Guardian" with their part, for example "Truth Guardian P1". The team
+claims only what its training added to each, the improvement NOTICE states beside it; the base model it started from
+belongs to its makers and keeps their licence (section 5). Whoever passes on the work or one of its models, changed or
+not, keeps NOTICE with it, and says so if it was changed: for the Apache-2.0 parts this is section 4 of that licence,
+for P6 the attribution term of CC BY-SA 4.0, and for M2 a condition of section 2(b).
+
+
+4. What "the work" is
 
 The source code, documents and data made by the team in this repository, and the model weights the team trained (the
-models docs/CREDITS.md lists as fine-tuned or trained by the team: P1 to P4, P6, P7, M1, M2, the fusion models, the
-tracer and P5's own models), wherever the team publishes them: this repository, its Releases and the team's Hugging
-Face repository.
+models NOTICE and docs/MODEL_LICENSES.md name "Truth Guardian": P1 to P4, P6, P7, M1, M2, the fusion models, the
+tracer, the domain profiles and P5's own models), wherever the team publishes them: this repository, its Releases and
+the team's Hugging Face repository.
 
 
-4. What it is not
+5. What it is not
 
 Software, models, datasets and other resources made by others keep their own licences, listed in docs/CREDITS.md,
 before and after the Change Date; this licence takes nothing from them and adds nothing to them. That includes the
-models the app uses as they are, such as P5's reader Qwen3.6-35B-A3B and HHEM (both Apache-2.0). A model of the team
-trained on data whose licence forbids commercial use stays limited to non-commercial use after the Change Date too, as
-docs/CREDITS.md states for that model.
+models the app uses as they are, such as P5's reader Qwen3.6-35B-A3B and HHEM (both Apache-2.0), and every base model
+the team's models started from. A model of the team trained on data whose licence forbids commercial use stays limited
+to non-commercial use after the Change Date too, as docs/MODEL_LICENSES.md states for that model.
 
 
-5. No warranty
+6. No warranty
 
 The work is provided "as is", without warranty of any kind, express or implied, including the warranties of
 merchantability, fitness for a particular purpose and non-infringement. In no event shall the team be liable for any
