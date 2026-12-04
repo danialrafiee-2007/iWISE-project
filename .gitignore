@@ -59,6 +59,8 @@ models/p7/
 # in the ready-made package
 models/m1/
 models/m2/
+# P5's offline reader of an agent run (D-273): Qwen3.6-35B-A3B GGUF IQ2_M, 13 GB, from the team's Hugging Face repo
+models/p5-agent-judge/
 # data/web holds this computer's library and caches; the project's learned examples (D-222) are kept in git.
 data/web/*
 !data/web/learned_seed.json
