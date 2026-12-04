@@ -280,15 +280,16 @@ window.TG_ARCH_FLOW = [["answers", "input"], ["online", "input"], ["input", "evi
   ["verdict", "online"], ["verdict", "detect"]];
 // What runs in each part (D-265), under the map as the Guardian's report draws its chain (index.html #arch-chain, chain
 // view in js/arch-graph.js): each part's modules as the map holds them, and the models used as they are inside them, each
-// with what it takes and gives (its node's in and out, read against the code) and, for a model, what it was built from and
-// its score on data it was never trained on (training/*/results). kind: trained (by the team on Kaggle), online (a free
-// service), used (a model used as it is), else the team's own code. A row's words are its node's (D-270).
+// with what it takes and gives (its node's in and out, read against the code) and, for a model the team trained, its name
+// (Truth Guardian), the model it started from and what the training improved, before and after, as NOTICE and
+// docs/MODEL_LICENSES.md give them (D-276). kind: trained (by the team on Kaggle), online (a free service), used (a model
+// used as it is), else the team's own code. A row's words are its node's (D-270).
 window.TG_ARCH_CHAIN = {
   input: [
     { node: "g_lang" },
-    { node: "m_sp", name: "Whisper large-v3-turbo", tag: "M1", kind: "trained", made: "decoder trained on FLEURS · WER fa 0.326 → 0.190" },
+    { node: "m_sp", name: "Truth Guardian · speech", tag: "M1", kind: "trained", made: "from Whisper large-v3-turbo (OpenAI) · WER 0.221 → 0.092" },
     { node: "m_ocr", name: "Tesseract 5.5 OCR", kind: "used" },
-    { node: "m_vis", name: "Qwen3-VL-2B · llama.cpp", tag: "M2", kind: "trained", made: "trained on Kaggle · composite 0.712 → 0.812, CHAIRi 0.116 → 0.152" },
+    { node: "m_vis", name: "Truth Guardian · images", tag: "M2", kind: "trained", made: "from Qwen3-VL-2B-Instruct (Qwen) · CHAIRi 0.116 → 0.072" },
     { node: "m0" },
   ],
   evidence: [
@@ -299,13 +300,13 @@ window.TG_ARCH_CHAIN = {
     { node: "m_ml", name: "multilingual-e5-small + mDeBERTa-v3-base-mnli-xnli", kind: "used" },
   ],
   detect: [
-    { node: "t_p1", name: "ModernBERT · exact words", tag: "P1", kind: "trained", made: "ModernBERT-base, 2 epochs · span F1 0.581" },
-    { node: "t_p2", name: "mDeBERTa · Persian", tag: "P2", kind: "trained", made: "mDeBERTa-v3-base on PsiloQA · AUROC fa 0.886" },
-    { node: "t_p3", name: "DeBERTa-v3 · consistency", tag: "P3", kind: "trained", made: "from nli-deberta-v3-base · fusion AUROC 0.849 → 0.884" },
-    { node: "t_p4", name: "ModernBERT · 4096 tokens", tag: "P4", kind: "trained", made: "on its own · answer AUROC 0.889" },
+    { node: "t_p1", name: "Truth Guardian · exact words", tag: "P1", kind: "trained", made: "from ModernBERT-base (Answer.AI, LightOn) · span F1 0.406 → 0.581" },
+    { node: "t_p2", name: "Truth Guardian · Persian", tag: "P2", kind: "trained", made: "from mDeBERTa-v3-base (Microsoft) · AUROC fa 0.788 → 0.885" },
+    { node: "t_p3", name: "Truth Guardian · consistency", tag: "P3", kind: "trained", made: "from nli-deberta-v3-base (cross-encoder) · fusion AUROC 0.849 → 0.884" },
+    { node: "t_p4", name: "Truth Guardian · 4096 tokens", tag: "P4", kind: "trained", made: "from ModernBERT-base (Answer.AI, LightOn) · suspect F1 0.511 → 0.603" },
     { node: "d_p5", name: "P5 · agent runs", tag: "P5", kind: "trained", made: "today Nemotron 3 Ultra over NVIDIA's free API · AgentHallu AUROC 0.721" },
-    { node: "t_p6", name: "mDeBERTa · short answers", tag: "P6", kind: "trained", made: "mDeBERTa-v3-base-mnli-xnli · XQuAD AUROC 0.994 en" },
-    { node: "t_p7", name: "ModernBERT · kind of error", tag: "P7", kind: "trained", made: "from P4 · conflict or baseless, macro F1 0.881" },
+    { node: "t_p6", name: "Truth Guardian · short answers", tag: "P6", kind: "trained", made: "from mDeBERTa-v3-base-mnli-xnli (M. Laurer) · XQuAD AUROC 0.495 → 0.978" },
+    { node: "t_p7", name: "Truth Guardian · kind of error", tag: "P7", kind: "trained", made: "from Truth Guardian P4 · conflict accuracy 0.682 → 0.948" },
     { node: "g_sig" },
     { node: "d_nlim", name: "nli-deberta-v3-base", kind: "used" },
     { node: "d_hhemm", name: "Vectara HHEM · ONNX", kind: "used" },
@@ -318,7 +319,7 @@ window.TG_ARCH_CHAIN = {
   ],
   verdict: [
     { node: "g_pipe" },
-    { node: "g_fus", name: "Fusion model", kind: "trained", made: "logistic regression + gradient boosting · dev AUROC 0.906" },
+    { node: "g_fus", name: "Truth Guardian · fusion model", kind: "trained", made: "the team's own: logistic regression + gradient boosting · dev AUROC 0.906" },
     { node: "g_exp" },
     { node: "g_rep" },
     { node: "g_heal" },
@@ -336,7 +337,7 @@ window.TG_ARCH_CHAIN = {
   ],
   answers: [
     { node: "a0" },
-    { node: "a_gen", name: "Qwen3-VL-2B · llama.cpp", tag: "M2", kind: "trained", made: "M2 again, writing offline from the passages" },
+    { node: "a_gen", name: "Truth Guardian · images", tag: "M2", kind: "trained", made: "M2 again, writing offline from the passages" },
     { node: "a_check" },
     { node: "a_agent" },
     { node: "r_mem" },
