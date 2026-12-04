@@ -410,6 +410,8 @@ folder there to `LEFT_OUT` in `scripts/build_portable.py`; test a package in a t
 - `docs/AI_USAGE.md`: AI tools used, by whom, for what, and how outputs were verified
 - `docs/CREDITS.md`: datasets, models and libraries with their licenses
 - `LICENSE`: the project's own licence (D-274), closed until 16 February 2027 and Apache-2.0 from then
+- `NOTICE` and `docs/MODEL_LICENSES.md`: each model the team trained, named "Truth Guardian", with its base model,
+  training data, measured improvement and licence (D-275)
 - `docs/DECISIONS.md`: key technical decisions and why
 - `docs/DOCKER.md`: running the app in Docker, its requirements and what was tested
 - `benchmark/README.md`: TG-Bench data card
@@ -422,3 +424,10 @@ its title, summary, team information, images and demonstration footage as the co
 16 February 2027 it is open under the **Apache License 2.0**, without anything further from the team. This covers the
 team's own code, documents, data and trained models; everything made by others keeps its own licence, listed in
 `docs/CREDITS.md`. The full text is in `LICENSE` (D-274).
+
+Two of the team's models follow their training data instead (D-275): **P6** (short answers, trained on SQuAD) opens
+under **CC BY-SA 4.0**, and **M2** (images, whose data holds outputs of Claude and GPT-4o mini) is for **non-commercial
+research and teaching only**. Every model the team trained is named **"Truth Guardian"** with its part (for example
+"Truth Guardian P1"); the team claims only what its training improved, and the base model keeps its makers' name and
+licence. `NOTICE` lists each one with its base model and measured improvement, and it stays with any copy, changed or
+not. Details per model: `docs/MODEL_LICENSES.md`.
