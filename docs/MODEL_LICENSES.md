@@ -45,9 +45,16 @@ CC BY-NC 4.0).
 "Before" is what the app had before that training, or the base model where the table says so; each number and its
 data are in the decision row named beside it.
 
-Not the team's, so not named "Truth Guardian" and under their own licence before and after the date: HHEM-2.1-Open
-(`onnx`, Vectara, Apache-2.0, only exported to ONNX by the team) and P5's reader (`p5-agent-judge`, Qwen3.6-35B-A3B by
-the Qwen team, Apache-2.0, bartowski's GGUF file unchanged).
+Not the team's, so under their own licence before and after the date: HHEM-2.1-Open (`onnx`, Vectara, Apache-2.0,
+only exported to ONNX by the team) and P5's reader (`p5-agent-judge`, Qwen3.6-35B-A3B by the Qwen team, Apache-2.0,
+bartowski's GGUF file unchanged).
+
+**P5, agent runs (the owner, 2026-12-04).** The team did not train P5's reader and claims none of its weights; what
+the team did is stated under the name Truth Guardian P5: the model and its data synced (the file copied unchanged, with
+its checksum, to the team's Hugging Face repo beside every judge's answers on AgentHallu dev, and connected to the app
+offline through llama.cpp) and a strong measurement: AUROC 0.647 (95% CI 0.571-0.717) on all 231 AgentHallu dev runs,
+chosen after the team measured the other judges it tried on the same runs (0.544 to 0.721; the 0.721 one needs an
+online service) and its tracer (0.562). `NOTICE` says the same.
 
 ## What the release has to carry
 
