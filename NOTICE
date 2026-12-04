@@ -51,6 +51,15 @@ Truth Guardian M2, images (non-commercial research and teaching only)
   PixMo holds outputs of Claude (Anthropic) and GPT-4o mini (OpenAI), which stay subject to Anthropic's and OpenAI's
   terms.
 
+Truth Guardian P5, agent runs (the team's work on a model used as it is)
+  reads a whole agent run with Qwen3.6-35B-A3B (Qwen team, Alibaba Cloud, Apache-2.0), used as it is: bartowski's
+  GGUF IQ2_M file, unchanged; the team did not train it and claims none of its weights
+  the team's work: the model and its data synced (the file copied unchanged, with its checksum, to the team's Hugging
+  Face repo beside every judge's answers on AgentHallu dev, and connected to the app offline through llama.cpp) and a
+  strong measurement: AUROC 0.647 (95% CI 0.571-0.717) on all 231 AgentHallu dev runs, chosen after the team measured
+  the other judges it tried on the same runs (0.544 to 0.721; the 0.721 one needs an online service) and its tracer
+  (0.562)
+
 Truth Guardian fusion model, multilingual fusion model, tracer and domain profiles
   the Truth Guardian team's own models, with no base model
   fusion model: answer AUROC on RAGTruth test 0.859, on RAGTruth dev 0.906
