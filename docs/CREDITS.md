@@ -48,7 +48,8 @@ from and what the team's training improved. Everything below keeps its own licen
 | tessdata_fast @ 8741641 | https://github.com/tesseract-ocr/tessdata_fast | Apache-2.0 | downloaded 2026-10-27, SHA-256 in the manifest | Text in images, 163 language, script and orientation models (D-125) |
 | multilingual-e5-small @ 614241f | https://huggingface.co/intfloat/multilingual-e5-small | MIT | downloaded 2026-10-27, SHA-256 in the manifest | Multilingual retrieval, not yet in the fusion model (D-125) |
 | mDeBERTa-v3-base-mnli-xnli @ 8adb042 | https://huggingface.co/MoritzLaurer/mDeBERTa-v3-base-mnli-xnli | MIT | downloaded 2026-10-27, SHA-256 in the manifest | Multilingual NLI, not yet in the fusion model (D-125); the base of P6, the short-answer check (D-232), fine-tuned by the team on SQuAD v1.1 train on a Kaggle GPU; its weights are not in the repository |
-| llama.cpp b11923 (llama-server, Windows CPU x64) | https://github.com/ggml-org/llama.cpp/releases/tag/b11923 | MIT | downloaded 2026-10-27; zip SHA-256 matches the release's digest (runtime/tools/llama.cpp/VERSION.txt) | Runs M2, the image model, locally |
+| llama.cpp b11923 (llama-server, Windows CPU x64) | https://github.com/ggml-org/llama.cpp/releases/tag/b11923 | MIT | downloaded 2026-10-27; zip SHA-256 matches the release's digest (runtime/tools/llama.cpp/VERSION.txt) | Runs M2, the image model, and P5's reader of an agent run (D-273), locally |
+| Qwen3.6-35B-A3B (Qwen/Qwen3.6-35B-A3B @ 345d467), GGUF IQ2_M by bartowski (bartowski/Qwen_Qwen3.6-35B-A3B-GGUF @ 5c2410d) | https://huggingface.co/bartowski/Qwen_Qwen3.6-35B-A3B-GGUF | Apache-2.0 | downloaded 2026-12-04; SHA-256 `faae766a…c178` checked against the Hub's; copied unchanged to the team's Hugging Face repo (`p5-agent-judge/`) | P5's offline reader of a whole agent run (D-273), in models/p5-agent-judge (13 GB, not in git); not trained by the team |
 
 ## Lexical resources
 

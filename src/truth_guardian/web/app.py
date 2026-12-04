@@ -318,6 +318,8 @@ def create_app(
         yield
         if "truth_guardian.media.vision" in sys.modules:
             sys.modules["truth_guardian.media.vision"].stop()
+        if "truth_guardian.rag.agentjudge" in sys.modules:
+            sys.modules["truth_guardian.rag.agentjudge"].stop()
 
     app = FastAPI(title="Truth Guardian", lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
     log = activity.ActivityLog(activity.folder(root))
@@ -457,8 +459,9 @@ def create_app(
 
     @app.post("/api/agent/judge")
     def agent_judge(body: AgentIn) -> dict:
-        """P5's detection (rag/agentjudge.py, D-248): the whole run read by a large free online model, which says how
-        likely it went wrong. Needs an NVIDIA key and the internet; without them it says why and the tracer stands."""
+        """P5's detection (rag/agentjudge.py, D-273): the whole run read by a large open model on this computer, which
+        says how likely it went wrong. Needs its 13 GB model in models/p5-agent-judge; without it, it says why and the
+        tracer stands."""
         from truth_guardian.rag import agentjudge
 
         sample = agent_sample(body)
