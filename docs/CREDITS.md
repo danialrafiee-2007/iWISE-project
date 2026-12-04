@@ -2,6 +2,10 @@
 
 Licenses marked "verified" were read on the official page on the given date. Re-check before submission.
 
+The project's own work (its code, documents and data, and the models the team trained) is under `LICENSE` (D-274):
+closed until 16 February 2027 except for the iWISE 2026 organisers and judges, and Apache-2.0 from then. Everything
+below keeps its own licence, before and after that date.
+
 ## Datasets
 
 | Resource | Link | License | Status | Planned use |
