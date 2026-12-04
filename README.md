@@ -409,6 +409,16 @@ folder there to `LEFT_OUT` in `scripts/build_portable.py`; test a package in a t
 
 - `docs/AI_USAGE.md`: AI tools used, by whom, for what, and how outputs were verified
 - `docs/CREDITS.md`: datasets, models and libraries with their licenses
+- `LICENSE`: the project's own licence (D-274), closed until 16 February 2027 and Apache-2.0 from then
 - `docs/DECISIONS.md`: key technical decisions and why
 - `docs/DOCKER.md`: running the app in Docker, its requirements and what was tested
 - `benchmark/README.md`: TG-Bench data card
+
+## Licence
+
+Until **16 February 2027** the project is closed: all rights are reserved, and only the organisers and judges of the
+iWISE 2026 competition may download, install, run, test and evaluate it and reproduce its results (and IWISE may use
+its title, summary, team information, images and demonstration footage as the competition's rules allow). From
+16 February 2027 it is open under the **Apache License 2.0**, without anything further from the team. This covers the
+team's own code, documents, data and trained models; everything made by others keeps its own licence, listed in
+`docs/CREDITS.md`. The full text is in `LICENSE` (D-274).
