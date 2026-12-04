@@ -37,9 +37,10 @@
     {"id": "m2", "tag": "M2", "name": "Qwen3-VL-2B", "role": "html.pg.role.m2", "metric": "html.pg.m.chair", "better": "lower", "model": "M2", "steps": [
       {"date": "2026-11-30", "d": "D-234", "before": 0.116, "after": 0.072}
     ]},
-    {"id": "p5", "tag": "P5", "name": "Nemotron 3 Ultra · agent run reader", "role": "html.pg.role.p5", "metric": "html.pg.m.aurocAgent", "better": "higher", "steps": [
+    {"id": "p5", "tag": "P5", "name": "Qwen3.6-35B-A3B · agent run reader (offline)", "role": "html.pg.role.p5", "metric": "html.pg.m.aurocAgent", "better": "higher", "steps": [
       {"date": "2026-11-28", "d": "P5", "before": null, "after": 0.526, "target": 0.562},
-      {"date": "2026-12-01", "d": "D-248", "before": 0.526, "after": 0.721, "target": 0.60}
+      {"date": "2026-12-01", "d": "D-248", "before": 0.526, "after": 0.721, "target": 0.60},
+      {"date": "2026-12-04", "d": "D-273", "before": 0.721, "after": 0.647, "target": 0.60}
     ]}
   ]
 }

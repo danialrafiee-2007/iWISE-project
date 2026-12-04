@@ -5,11 +5,12 @@
 // The steps are drawn as the Guardian's path (D-220): a rail down the steps with a shield on each step it has checked,
 // green where the step passed, amber for a warning, red where it stopped the run, the rail cut under the stop; the
 // step just reached lands on the rail as the rail fills down to it.
-// P5's detection (D-248): once the check is back, the whole run is sent to a large free online model (Nemotron 3 Ultra,
-// with the NVIDIA key in free.local.env) that says how likely it went wrong; it takes half a minute or more, so the steps
-// play meanwhile and its card fills in when it answers. Without a key it says so, and the tracer's reading stands alone.
+// P5's detection (D-273): once the check is back, the whole run is read by a large open model on this computer
+// (Qwen3.6-35B-A3B, 13 GB, in models/p5-agent-judge) that says how likely it went wrong; nothing is sent anywhere. It
+// takes from half a minute to a few minutes (longer the first time, while the model loads), so the steps play meanwhile
+// and its card fills in when it answers. Without the model it says how to get it, and the tracer's reading stands alone.
 // Server: /api/examples (the agents), /api/examples/{id}, /api/agent (streamed, its result is the report),
-// /api/agent/judge (the online reader's word on the run).
+// /api/agent/judge (the offline reader's word on the run).
 
 (() => {
   const root = document.getElementById("agent-tab");
@@ -108,7 +109,7 @@
     }
   }
 
-  // P5's detection: the online reader's word on the whole run, asked once the check is back.
+  // P5's detection: the offline reader's word on the whole run, asked once the check is back.
   async function judge(body) {
     const ask = ++judgeAsk;
     judged = { state: "asking" };
@@ -125,10 +126,7 @@
     draw();
   }
 
-  const modelName = (m) => {
-    const name = String(m || "nvidia/nemotron-3-ultra-550b-a55b").split("/").pop();
-    return name.startsWith("nemotron-3-ultra") ? "Nemotron 3 Ultra" : name;
-  };
+  const modelName = (m) => String(m || "Qwen3.6-35B-A3B").replace(/\s*\(.*\)\s*$/, "");
 
   function judgeHTML() {
     const j = judged;
@@ -147,7 +145,7 @@
         <p class="rp-small">${esc(tr("agent.judgeNote", { model: m, s: num(j.seconds, 0) }))}</p>
         <p class="rp-small">${esc(tr("agent.judgeMeasured", { n: int(k.runs ?? 0), a: num(k.auroc, 3), t: num(k.tracer, 3), c: int(k.caught ?? 0), h: int(k.hallucinated ?? 0), f: int(k.false_alarms ?? 0), g: int(k.faithful ?? 0) }))}</p>`;
     } else {
-      const key = j.state === "no_key" ? "agent.judgeNoKey" : j.state === "off" ? "agent.judgeOff" : "agent.judgeFailed";
+      const key = j.state === "no_model" ? "agent.judgeNoModel" : j.state === "off" ? "agent.judgeOff" : "agent.judgeFailed";
       body = `<p class="rp-small">${esc(tr(key, { detail: j.detail || "" }))}</p>`;
     }
     return `<div class="rp-card agent-judge ${esc(j.state)}" aria-live="polite"><h4>${esc(tr("agent.judgeTitle"))}</h4>${body}</div>`;
