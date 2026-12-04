@@ -1,0 +1,49 @@
+Truth Guardian licence
+
+Copyright (c) 2026 the Truth Guardian team (iWISE 2026 AI Challenge 4; the members are named on the app's Team page).
+
+This licence has two periods. Until 16 February 2027 the work is closed. From 16 February 2027 (the "Change Date") it
+is open under the Apache License, Version 2.0, without anything further from the team.
+
+
+1. Until 16 February 2027: closed
+
+All rights are reserved. No one may use, copy, modify, publish, distribute, sublicense or sell the work, in whole or
+in part, except:
+
+  (a) the organisers and judges of the iWISE 2026 competition, who may download, install, run, test and evaluate the
+      work, reproduce its results, and keep copies of it for as long as the judging and any review of it last;
+  (b) IWISE, which may use the project's title, summary, team information, images and demonstration footage as the
+      competition's rules allow.
+
+That the source code can be seen, for example on GitHub, gives no right to use it.
+
+
+2. From 16 February 2027: open
+
+On the Change Date the work is licensed under the Apache License, Version 2.0
+(https://www.apache.org/licenses/LICENSE-2.0), and section 1 no longer applies.
+
+
+3. What "the work" is
+
+The source code, documents and data made by the team in this repository, and the model weights the team trained (the
+models docs/CREDITS.md lists as fine-tuned or trained by the team: P1 to P4, P6, P7, M1, M2, the fusion models, the
+tracer and P5's own models), wherever the team publishes them: this repository, its Releases and the team's Hugging
+Face repository.
+
+
+4. What it is not
+
+Software, models, datasets and other resources made by others keep their own licences, listed in docs/CREDITS.md,
+before and after the Change Date; this licence takes nothing from them and adds nothing to them. That includes the
+models the app uses as they are, such as P5's reader Qwen3.6-35B-A3B and HHEM (both Apache-2.0). A model of the team
+trained on data whose licence forbids commercial use stays limited to non-commercial use after the Change Date too, as
+docs/CREDITS.md states for that model.
+
+
+5. No warranty
+
+The work is provided "as is", without warranty of any kind, express or implied, including the warranties of
+merchantability, fitness for a particular purpose and non-infringement. In no event shall the team be liable for any
+claim, damages or other liability arising from the work or its use.
