@@ -304,7 +304,7 @@ window.TG_ARCH_CHAIN = {
     { node: "t_p2", name: "Truth Guardian · Persian", tag: "P2", kind: "trained", made: "from mDeBERTa-v3-base (Microsoft) · AUROC fa 0.788 → 0.885" },
     { node: "t_p3", name: "Truth Guardian · consistency", tag: "P3", kind: "trained", made: "from nli-deberta-v3-base (cross-encoder) · fusion AUROC 0.849 → 0.884" },
     { node: "t_p4", name: "Truth Guardian · 4096 tokens", tag: "P4", kind: "trained", made: "from ModernBERT-base (Answer.AI, LightOn) · suspect F1 0.511 → 0.603" },
-    { node: "d_p5", name: "P5 · agent runs", tag: "P5", kind: "trained", made: "today Nemotron 3 Ultra over NVIDIA's free API · AgentHallu AUROC 0.721" },
+    { node: "d_p5", name: "Truth Guardian · agent runs", tag: "P5", kind: "trained", made: "Qwen3.6-35B-A3B as is · team: model+data sync, AUROC 0.647, 231 runs" },
     { node: "t_p6", name: "Truth Guardian · short answers", tag: "P6", kind: "trained", made: "from mDeBERTa-v3-base-mnli-xnli (M. Laurer) · XQuAD AUROC 0.495 → 0.978" },
     { node: "t_p7", name: "Truth Guardian · kind of error", tag: "P7", kind: "trained", made: "from Truth Guardian P4 · conflict accuracy 0.682 → 0.948" },
     { node: "g_sig" },
