@@ -64,7 +64,7 @@ def files_present() -> bool:
 def reader_name() -> str:
     import faster_whisper
 
-    return f"faster-whisper {faster_whisper.__version__}, Whisper large-v3-turbo trained for Truth Guardian (M1) (CTranslate2 int8)"
+    return f"faster-whisper {faster_whisper.__version__}, Whisper large-v3-turbo trained for Truth Guardian (TG_AUDIO) (CTranslate2 int8)"
 
 
 def decode(source: str | Path | BinaryIO):

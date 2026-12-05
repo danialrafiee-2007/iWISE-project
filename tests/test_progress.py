@@ -18,7 +18,7 @@ def _project(tmp: Path, versions: list[tuple[str, str, float, float]]) -> Path:
         "lines": [
             {"id": "guardian", "source": "fusion", "field": "auroc", "baseline": 0.6, "better": "higher"},
             {"id": "calibration", "source": "fusion", "field": "ece", "better": "lower"},
-            {"id": "p2", "model": "P2", "better": "higher", "steps": [{"date": "2026-11-28", "d": "D-230", "before": 0.788, "after": 0.885}]},
+            {"id": "p2", "model": "TG2", "better": "higher", "steps": [{"date": "2026-11-28", "d": "D-230", "before": 0.788, "after": 0.885}]},
         ],
     }
     (tmp / "eval" / "results" / "progress.json").write_text(json.dumps(history), encoding="utf-8")
@@ -42,7 +42,7 @@ def test_every_fusion_version_is_a_step_and_a_new_one_shows_by_itself(tmp_path):
     calibration = next(line for line in later["lines"] if line["id"] == "calibration")
     assert [s["after"] for s in guardian["steps"]] == [0.845, 0.904] and guardian["steps"][1]["before"] == 0.845
     assert [s["after"] for s in calibration["steps"]] == [0.033, 0.025] and calibration["steps"][0]["before"] is None
-    assert later["last"] == {"date": "2026-11-28T09:00:00+00:00", "model": "Fusion"}
+    assert later["last"] == {"date": "2026-11-28T09:00:00+00:00", "model": "TG_FUSION"}
 
 
 def test_the_last_training_comes_from_the_models_own_manifests(tmp_path):
@@ -51,7 +51,7 @@ def test_the_last_training_comes_from_the_models_own_manifests(tmp_path):
     folder.mkdir(parents=True)
     (folder / "p2_manifest.json").write_text(json.dumps({"built": "2026-11-28T01:28:28+00:00"}))
     found = progress(root)
-    assert found["built"] == {"P2": "2026-11-28T01:28:28+00:00"} and found["last"]["model"] == "P2"
+    assert found["built"] == {"TG2": "2026-11-28T01:28:28+00:00"} and found["last"]["model"] == "TG2"
 
 
 def test_the_project_history_and_the_tab():

@@ -6,51 +6,52 @@ and licensed after that date. The dataset licences were read on their official p
 PixMo's dataset cards were read again on 2026-12-04. It is a careful reading, not legal advice.
 
 **Result:** no model the app ships was trained on data that forbids commercial use. Non-commercial data was used only
-where nothing ships: for measuring (MTVQA, CC BY-NC 4.0) and in P5's closed training attempts (APIGen-MT-5k,
+where nothing ships: for measuring (MTVQA, CC BY-NC 4.0) and in TG5's closed training attempts (APIGen-MT-5k,
 CC BY-NC 4.0).
 
 ## The owner's decisions (2026-12-04)
 
-1. **The cautious choice for the two open questions.** From the Change Date, P6 is under **CC BY-SA 4.0**, following
-   the ShareAlike term of SQuAD, its training data; M2 is for **non-commercial research and teaching only**, because
+1. **The cautious choice for the two open questions.** From the Change Date, TG6 is under **CC BY-SA 4.0**, following
+   the ShareAlike term of SQuAD, its training data; TG_IMAGE is for **non-commercial research and teaching only**, because
    part of its training data (PixMo) holds outputs of Claude and GPT-4o mini, which their datasets say stay subject to
    Anthropic's and OpenAI's terms, and the team cannot waive those. Every other team model is under Apache-2.0.
-2. **The project's name and the model's progress go with every team model.** Each model the team trained is named
-   **"Truth Guardian"** with its part (for example "Truth Guardian P1, exact words"), and its card states what the
+2. **The project's name and the model's progress go with every team model.** Each model the team trained or made is
+   named by its **TG name** (TG for Truth Guardian; D-278, the owner's names: TG1 to TG7, TG_AUDIO, TG_IMAGE, TG_FUSION,
+   TG_FUSION_MULTI, TG_TRACER, TG_WORDS_LITE, TG_PROFILES; the earlier records' P1 to P7, M1 and M2), and its card states what the
    team's training improved, as measured (the table below). The team claims only that improvement: the base model it
    started from belongs to its makers, is named beside it with its makers and licence, and keeps that licence.
 3. **The credit stays when a model is passed on.** Anyone who passes on a team model, changed or not, keeps the name
-   "Truth Guardian" and the credit in `NOTICE`: for the Apache-2.0 models this is section 4(d) of that licence (a
-   `NOTICE` file's attribution notices must be kept), for P6 the attribution term of CC BY-SA 4.0, and for M2 its
+   TG name and the credit in `NOTICE`: for the Apache-2.0 models this is section 4(d) of that licence (a
+   `NOTICE` file's attribution notices must be kept), for TG6 the attribution term of CC BY-SA 4.0, and for TG_IMAGE its
    research-only terms in `LICENSE`.
 
 ## The models
 
-| Name | Folder in `models/` | Started from (makers, licence) | Trained on (licence) | What Truth Guardian's training improved (measured) | From 16 Feb 2027 |
+| Name | Folder in `models/` | Started from (makers, licence) | Trained on (licence) | What the team's training improved (measured) | From 16 Feb 2027 |
 |---|---|---|---|---|---|
-| Truth Guardian P1, exact words | `detector/modernbert` | ModernBERT-base (Answer.AI and LightOn, Apache-2.0) | RAGTruth train (MIT) and the team's own edits of it | the exact words in flagged sentences, span F1 on RAGTruth dev: 0.406 before P1, 0.581 (D-228, D-235) | Apache-2.0 |
-| Truth Guardian first exact-word detector | `detector/full` | all-MiniLM-L6-v2 (sentence-transformers, Apache-2.0) | RAGTruth train (MIT) and the team's edits, 41,455 examples | the app's first word-level detector, read when P1 is missing (D-082) | Apache-2.0 |
-| Truth Guardian P2, Persian and other languages | `detector/persian` | mDeBERTa-v3-base (Microsoft, MIT) | RAGTruth train (MIT), then PsiloQA train (CC BY 4.0; its wrong words were marked by GPT-4o) | Persian answers, answer AUROC on PsiloQA Persian dev: 0.788 before, 0.885 (D-230) | Apache-2.0, crediting PsiloQA |
-| Truth Guardian P3, meaning flips | `p3` | nli-deberta-v3-base (cross-encoder, from Microsoft's DeBERTa-v3, Apache-2.0) | RAGTruth train sentences (MIT) and the team's edits (`perturb.py`) | the fusion model's answer AUROC on RAGTruth dev: 0.849 without P3, 0.884 with it (D-229) | Apache-2.0 |
-| Truth Guardian P4, long context | `p4` | ModernBERT-base (Answer.AI and LightOn, Apache-2.0) | RAGTruth train (MIT) | the suspect words, span F1 on RAGTruth dev: 0.511 before, 0.603; the fusion model's dev AUROC 0.906 with P3 and P4 (D-231) | Apache-2.0 |
-| Truth Guardian P6, short answers | `p6` | mDeBERTa-v3-base-mnli-xnli (Moritz Laurer, MIT) | SQuAD v1.1 train (CC BY-SA 4.0) | short answers, AUROC on the app's English XQuAD cases: 0.495 before, 0.978 (D-232) | **CC BY-SA 4.0**, crediting SQuAD |
-| Truth Guardian P7, kind of error | `p7` | P4 (from ModernBERT-base, Apache-2.0) | RAGTruth train span labels (MIT) | conflict or not, accuracy on flagged RAGTruth dev sentences: 0.682 with the rules before, 0.948 (D-233) | Apache-2.0 |
-| Truth Guardian M1, speech | `m1/whisper-turbo-tg-ct2` | Whisper large-v3-turbo (OpenAI, MIT) | FLEURS train (CC BY 4.0) | word error rate on FLEURS test, mean of seven languages: 0.221 with the Whisper Small the app had, 0.092; Persian 0.560 to 0.131 (D-234) | Apache-2.0, crediting FLEURS |
-| Truth Guardian M2, images | `m2` | Qwen3-VL-2B-Instruct (Qwen team, Alibaba Cloud, Apache-2.0) | PixMo-Cap, PixMo-AMA, PixMo-Docs (ODC-BY-1.0, holding outputs of Claude and GPT-4o mini that stay subject to Anthropic's and OpenAI's terms); TextVQA (annotations CC BY 4.0, OpenImages photos CC BY 2.0); COCO (annotations CC BY 4.0, Flickr photos under their own terms); FLEURS sentences drawn in OFL fonts (CC BY 4.0, OFL); targets translated with MADLAD-400-3B-MT (Apache-2.0) | objects named that are not in the picture (CHAIRi, lower is better) on COCO dev, first two sentences: 0.116 for the base model, 0.072 (D-234) | **non-commercial research and teaching only**, with the PixMo notice |
-| Truth Guardian fusion model | `fusion` | none: the team's own (logistic regression and gradient boosting) | the signals on RAGTruth train (MIT) | the whole model is the team's: answer AUROC on RAGTruth test 0.859 (D-109), on RAGTruth dev 0.906 with P3 and P4 (D-231) | Apache-2.0 |
-| Truth Guardian multilingual fusion model | `fusion-multilingual` | none: the team's own | RAGTruth machine-translated into Spanish, French and Chinese (MIT) and PsiloQA (CC BY 4.0) | the whole model is the team's (2026-10-28) | Apache-2.0, crediting PsiloQA |
-| Truth Guardian tracer | `tracer` | none: the team's own | AgentHallu dev (CC BY 4.0, attribution required) | the whole model is the team's: whether an agent run went wrong, AUROC 0.562 on AgentHallu dev (2026-10-22) | Apache-2.0, crediting AgentHallu |
-| Truth Guardian domain profiles | `profiles` | none: the team's own | HaluEval (MIT) | the whole model is the team's | Apache-2.0 |
+| TG1, exact words | `detector/modernbert` | ModernBERT-base (Answer.AI and LightOn, Apache-2.0) | RAGTruth train (MIT) and the team's own edits of it | the exact words in flagged sentences, span F1 on RAGTruth dev: 0.406 before TG1, 0.581 (D-228, D-235) | Apache-2.0 |
+| TG_WORDS_LITE, the first exact-word detector | `detector/full` | all-MiniLM-L6-v2 (sentence-transformers, Apache-2.0) | RAGTruth train (MIT) and the team's edits, 41,455 examples | the app's first word-level detector, read when TG1 is missing (D-082) | Apache-2.0 |
+| TG2, Persian and other languages | `detector/persian` | mDeBERTa-v3-base (Microsoft, MIT) | RAGTruth train (MIT), then PsiloQA train (CC BY 4.0; its wrong words were marked by GPT-4o) | Persian answers, answer AUROC on PsiloQA Persian dev: 0.788 before, 0.885 (D-230) | Apache-2.0, crediting PsiloQA |
+| TG3, meaning flips | `p3` | nli-deberta-v3-base (cross-encoder, from Microsoft's DeBERTa-v3, Apache-2.0) | RAGTruth train sentences (MIT) and the team's edits (`perturb.py`) | TG_FUSION's answer AUROC on RAGTruth dev: 0.849 without TG3, 0.884 with it (D-229) | Apache-2.0 |
+| TG4, long context | `p4` | ModernBERT-base (Answer.AI and LightOn, Apache-2.0) | RAGTruth train (MIT) | the suspect words, span F1 on RAGTruth dev: 0.511 before, 0.603; TG_FUSION's dev AUROC 0.906 with TG3 and TG4 (D-231) | Apache-2.0 |
+| TG6, short answers | `p6` | mDeBERTa-v3-base-mnli-xnli (Moritz Laurer, MIT) | SQuAD v1.1 train (CC BY-SA 4.0) | short answers, AUROC on the app's English XQuAD cases: 0.495 before, 0.978 (D-232) | **CC BY-SA 4.0**, crediting SQuAD |
+| TG7, kind of error | `p7` | TG4 (from ModernBERT-base, Apache-2.0) | RAGTruth train span labels (MIT) | conflict or not, accuracy on flagged RAGTruth dev sentences: 0.682 with the rules before, 0.948 (D-233) | Apache-2.0 |
+| TG_AUDIO, speech | `m1/whisper-turbo-tg-ct2` | Whisper large-v3-turbo (OpenAI, MIT) | FLEURS train (CC BY 4.0) | word error rate on FLEURS test, mean of seven languages: 0.221 with the Whisper Small the app had, 0.092; Persian 0.560 to 0.131 (D-234) | Apache-2.0, crediting FLEURS |
+| TG_IMAGE, images | `m2` | Qwen3-VL-2B-Instruct (Qwen team, Alibaba Cloud, Apache-2.0) | PixMo-Cap, PixMo-AMA, PixMo-Docs (ODC-BY-1.0, holding outputs of Claude and GPT-4o mini that stay subject to Anthropic's and OpenAI's terms); TextVQA (annotations CC BY 4.0, OpenImages photos CC BY 2.0); COCO (annotations CC BY 4.0, Flickr photos under their own terms); FLEURS sentences drawn in OFL fonts (CC BY 4.0, OFL); targets translated with MADLAD-400-3B-MT (Apache-2.0) | objects named that are not in the picture (CHAIRi, lower is better) on COCO dev, first two sentences: 0.116 for the base model, 0.072 (D-234) | **non-commercial research and teaching only**, with the PixMo notice |
+| TG_FUSION, TG_FUSION | `fusion` | none: the team's own (logistic regression and gradient boosting) | the signals on RAGTruth train (MIT) | the whole model is the team's: answer AUROC on RAGTruth test 0.859 (D-109), on RAGTruth dev 0.906 with TG3 and TG4 (D-231) | Apache-2.0 |
+| TG_FUSION_MULTI, the multilingual fusion model | `fusion-multilingual` | none: the team's own | RAGTruth machine-translated into Spanish, French and Chinese (MIT) and PsiloQA (CC BY 4.0) | the whole model is the team's (2026-10-28) | Apache-2.0, crediting PsiloQA |
+| TG_TRACER, the tracer | `tracer` | none: the team's own | AgentHallu dev (CC BY 4.0, attribution required) | the whole model is the team's: whether an agent run went wrong, AUROC 0.562 on AgentHallu dev (2026-10-22) | Apache-2.0, crediting AgentHallu |
+| TG_PROFILES, the domain profiles | `profiles` | none: the team's own | HaluEval (MIT) | the whole model is the team's | Apache-2.0 |
 
 "Before" is what the app had before that training, or the base model where the table says so; each number and its
 data are in the decision row named beside it.
 
 Not the team's, so under their own licence before and after the date: HHEM-2.1-Open (`onnx`, Vectara, Apache-2.0,
-only exported to ONNX by the team) and P5's reader (`p5-agent-judge`, Qwen3.6-35B-A3B by the Qwen team, Apache-2.0,
+only exported to ONNX by the team) and TG5's reader (`p5-agent-judge`, Qwen3.6-35B-A3B by the Qwen team, Apache-2.0,
 bartowski's GGUF file unchanged).
 
-**P5, agent runs (the owner, 2026-12-04).** The team did not train P5's reader and claims none of its weights; what
-the team did is stated under the name Truth Guardian P5: the model and its data synced (the file copied unchanged, with
+**TG5, agent runs (the owner, 2026-12-04).** The team did not train TG5's reader and claims none of its weights; what
+the team did is stated under the name TG5: the model and its data synced (the file copied unchanged, with
 its checksum, to the team's Hugging Face repo beside every judge's answers on AgentHallu dev, and connected to the app
 offline through llama.cpp) and a strong measurement: AUROC 0.647 (95% CI 0.571-0.717) on all 231 AgentHallu dev runs,
 chosen after the team measured the other judges it tried on the same runs (0.544 to 0.721; the 0.721 one needs an
@@ -64,7 +65,7 @@ online service) and its tracer (0.562). `NOTICE` says the same.
   nli-deberta, Qwen3-VL, Qwen3.6, HHEM (Apache-2.0); mDeBERTa, mDeBERTa-mnli-xnli, Whisper (MIT).
 - Credit to the CC BY and CC BY-SA datasets the models learned from: PsiloQA, FLEURS, TextVQA, COCO annotations,
   AgentHallu, SQuAD; and to RAGTruth and HaluEval (MIT, their copyright notice kept).
-- For M2, the note that PixMo holds outputs of Claude and GPT-4o mini, subject to Anthropic's and OpenAI's terms.
+- For TG_IMAGE, the note that PixMo holds outputs of Claude and GPT-4o mini, subject to Anthropic's and OpenAI's terms.
 
 ## Left for later
 

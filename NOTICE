@@ -2,67 +2,86 @@ Truth Guardian
 Copyright (c) 2026 the Truth Guardian team (iWISE 2026 AI Challenge 4; the members are named on the app's Team page).
 
 The terms are in LICENSE: closed until 16 February 2027, except for the iWISE 2026 organisers and judges; from then
-Apache-2.0, except Truth Guardian P6 (CC BY-SA 4.0) and Truth Guardian M2 (non-commercial research and teaching only).
+Apache-2.0, except TG6 (CC BY-SA 4.0) and TG_IMAGE (non-commercial research and teaching only).
 Anyone who passes on the work or one of its models, changed or not, keeps this notice.
 
 
-Models trained by the Truth Guardian team
+Models trained or made by the Truth Guardian team
 
-Each model below carries the name "Truth Guardian". The team claims only what its training added, the improvement
-measured beside it; the base model it started from belongs to its makers and keeps their licence. The data, the
-numbers and the decision rows are in docs/MODEL_LICENSES.md and docs/DECISIONS.md.
+Each model below carries a TG name (TG for Truth Guardian). The team claims only what its training added, the
+improvement measured beside it; the base model it started from belongs to its makers and keeps their licence. The
+data, the numbers and the decision rows are in docs/MODEL_LICENSES.md and docs/DECISIONS.md. The project's earlier
+records call TG1 to TG7 P1 to P7, TG_AUDIO M1 and TG_IMAGE M2 (D-278).
 
-Truth Guardian P1, exact words
+TG1, exact words
   trained by the Truth Guardian team from ModernBERT-base (Answer.AI and LightOn, Apache-2.0) on RAGTruth train
   improved: exact words in flagged sentences, span F1 on RAGTruth dev 0.406 -> 0.581
 
-Truth Guardian first exact-word detector
+TG_WORDS_LITE, the first exact-word detector (used when TG1 is missing)
   trained by the Truth Guardian team from all-MiniLM-L6-v2 (sentence-transformers, Apache-2.0) on RAGTruth train
 
-Truth Guardian P2, Persian and other languages
+TG2, Persian and other languages
   trained by the Truth Guardian team from mDeBERTa-v3-base (Microsoft, MIT) on RAGTruth train and PsiloQA train
   improved: Persian answers, answer AUROC on PsiloQA Persian dev 0.788 -> 0.885
 
-Truth Guardian P3, meaning flips
+TG3, meaning flips
   trained by the Truth Guardian team from nli-deberta-v3-base (cross-encoder, Apache-2.0) on RAGTruth train
-  improved: the fusion model's answer AUROC on RAGTruth dev 0.849 -> 0.884
+  improved: TG_FUSION's answer AUROC on RAGTruth dev 0.849 -> 0.884
 
-Truth Guardian P4, long context
+TG4, long context
   trained by the Truth Guardian team from ModernBERT-base (Answer.AI and LightOn, Apache-2.0) on RAGTruth train
   improved: suspect words, span F1 on RAGTruth dev 0.511 -> 0.603
 
-Truth Guardian P6, short answers (CC BY-SA 4.0 from 16 February 2027)
+TG5, agent runs (the team's work on a model used as it is)
+  reads a whole agent run with Qwen3.6-35B-A3B (Qwen team, Alibaba Cloud, Apache-2.0), used as it is: bartowski's
+  GGUF IQ2_M file, unchanged; the team did not train it and claims none of its weights
+  the team's work: the model and its data synced (the file copied unchanged, with its checksum, to the team's Hugging
+  Face repo beside every judge's answers on AgentHallu dev, and connected to the app offline through llama.cpp) and a
+  strong measurement: AUROC 0.647 (95% CI 0.571-0.717) on all 231 AgentHallu dev runs, chosen after the team measured
+  the other judges it tried on the same runs (0.544 to 0.721; the 0.721 one needs an online service) and TG_TRACER
+  (0.562)
+
+TG6, short answers (CC BY-SA 4.0 from 16 February 2027)
   trained by the Truth Guardian team from mDeBERTa-v3-base-mnli-xnli (Moritz Laurer, MIT) on SQuAD v1.1 train
   (CC BY-SA 4.0, Rajpurkar et al.)
   improved: short answers, AUROC on the app's English XQuAD cases 0.495 -> 0.978
 
-Truth Guardian P7, kind of error
-  trained by the Truth Guardian team from Truth Guardian P4 on RAGTruth train
+TG7, kind of error
+  trained by the Truth Guardian team from TG4 on RAGTruth train
   improved: conflict or not, accuracy on flagged RAGTruth dev sentences 0.682 -> 0.948
 
-Truth Guardian M1, speech
+TG_AUDIO, speech
   trained by the Truth Guardian team from Whisper large-v3-turbo (OpenAI, MIT) on FLEURS train (CC BY 4.0, Google)
   improved: word error rate on FLEURS test, mean of seven languages 0.221 -> 0.092 (Persian 0.560 -> 0.131)
 
-Truth Guardian M2, images (non-commercial research and teaching only)
+TG_IMAGE, images (non-commercial research and teaching only)
   trained by the Truth Guardian team from Qwen3-VL-2B-Instruct (Qwen team, Alibaba Cloud, Apache-2.0) on PixMo-Cap,
   PixMo-AMA and PixMo-Docs (Allen Institute for AI, ODC-BY-1.0), TextVQA, COCO and FLEURS
   improved: objects named that are not in the picture (CHAIRi) on COCO dev 0.116 -> 0.072
   PixMo holds outputs of Claude (Anthropic) and GPT-4o mini (OpenAI), which stay subject to Anthropic's and OpenAI's
   terms.
 
-Truth Guardian P5, agent runs (the team's work on a model used as it is)
-  reads a whole agent run with Qwen3.6-35B-A3B (Qwen team, Alibaba Cloud, Apache-2.0), used as it is: bartowski's
-  GGUF IQ2_M file, unchanged; the team did not train it and claims none of its weights
-  the team's work: the model and its data synced (the file copied unchanged, with its checksum, to the team's Hugging
-  Face repo beside every judge's answers on AgentHallu dev, and connected to the app offline through llama.cpp) and a
-  strong measurement: AUROC 0.647 (95% CI 0.571-0.717) on all 231 AgentHallu dev runs, chosen after the team measured
-  the other judges it tried on the same runs (0.544 to 0.721; the 0.721 one needs an online service) and its tracer
-  (0.562)
+TG_FUSION, the fusion model
+  the Truth Guardian team's own model, with no base model: logistic regression and gradient boosting over the signals
+  improved: answer AUROC on RAGTruth test 0.859, on RAGTruth dev 0.906
 
-Truth Guardian fusion model, multilingual fusion model, tracer and domain profiles
-  the Truth Guardian team's own models, with no base model
-  fusion model: answer AUROC on RAGTruth test 0.859, on RAGTruth dev 0.906
+TG_FUSION_MULTI, the multilingual fusion model
+  the Truth Guardian team's own model, with no base model, on RAGTruth machine-translated and PsiloQA
+  improved: answers in other languages, dev AUROC Spanish 0.849, Chinese 0.844, French 0.814, Arabic 0.770
+
+TG_TRACER, the tracer
+  the Truth Guardian team's own model, with no base model, on AgentHallu dev
+  improved: whether an agent run went wrong, AUROC 0.562 on AgentHallu dev
+
+TG_PROFILES, the domain profiles
+  the Truth Guardian team's own, with no base model, on HaluEval (QA, dialogue, summary)
+
+
+Features the team made (code, not models)
+
+  TG_CLAIMMAP: the claim map of the full report (each claim, the evidence it rests on and its source).
+  TG_CALC: the calculations an answer makes, recomputed and fixed.
+  TG_LIAR: the project's own local model (TG_IMAGE) slipping one subtle lie into an answer for the Guardian to find.
 
 
 Data the models learned from
@@ -75,6 +94,6 @@ Data the models learned from
 Models used as they are, under their own licences
 
   HHEM-2.1-Open (Vectara, Apache-2.0), exported to ONNX by the team.
-  Qwen3.6-35B-A3B (Qwen team, Alibaba Cloud, Apache-2.0), as GGUF IQ2_M by bartowski, unchanged: P5's reader.
+  Qwen3.6-35B-A3B (Qwen team, Alibaba Cloud, Apache-2.0), as GGUF IQ2_M by bartowski, unchanged: TG5's reader.
 
 Every other library, model and dataset, with its licence, is listed in docs/CREDITS.md.

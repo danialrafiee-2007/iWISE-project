@@ -5,11 +5,12 @@ Read again at every request from the project's own files, so the page holds no c
 - docs/CREDITS.md: every table under its heading (datasets, models, lexical resources, libraries, the web app's own
   resources, the free online services), each row as its name, its link, its licence and what the app uses it for;
 - LICENSE: the project's own terms, its opening paragraph (D-274);
-- the models the app runs: web/lineup.py's list (what this computer has and loads), the fusion model and the tracer
-  named by their LATEST files, and P5's offline reader when its file is here, each with what it does; for the team's
-  own models NOTICE's words (D-275), the model's name, the base model it started from and what its training improved,
+- the models the app runs: web/lineup.py's list (what this computer has and loads), TG_FUSION, TG_FUSION_MULTI and
+  TG_TRACER named by their LATEST files, TG_WORDS_LITE and TG_PROFILES by their folders, and TG5's offline reader when
+  its file is here, each with what it does; for the team's own models NOTICE's words (D-275), the model's TG name
+  (D-278), the base model it started from and what its training improved,
   and their licence from 16 February 2027 by docs/MODEL_LICENSES.md; for the models used as they are, their licence
-  from CREDITS.md's Models table; for P5's offline reader (D-273) the measure the Agent page's API gives
+  from CREDITS.md's Models table; for TG5's offline reader (D-273) the measure the Agent page's API gives
   (rag/agentjudge.py MEASURED).
 
 A model added to lineup.py without a row here is told by tests/test_credits.py, so the page's table cannot fall behind.
@@ -99,17 +100,18 @@ def repository(root: Path) -> str:
 # ---- The models the app runs ----
 
 # Each of web/lineup.py's models by the words its name begins with: the page's row key, what it does (html.role.<role>),
-# and the model's name, NOTICE's for the team's own (team=True) and the makers' for the models used as they are.
+# and the model's name, NOTICE's TG name for the team's own (team=True, D-278) and the makers' for the models used as
+# they are.
 LINEUP = [
-    ("P1 exact-word detector", "p1", "words", "Truth Guardian P1", True),
-    ("exact-word detector (MiniLM)", "p1", "words", "Truth Guardian first exact-word detector", True),
-    ("P2 Persian check", "p2", "persian", "Truth Guardian P2", True),
-    ("P3 consistency model", "p3", "flips", "Truth Guardian P3", True),
-    ("P4 long-context detector", "p4", "long", "Truth Guardian P4", True),
-    ("P6 short-answer check", "p6", "short", "Truth Guardian P6", True),
-    ("P7 kind-of-error check", "p7", "type", "Truth Guardian P7", True),
-    ("sound reader", "m1", "speech", "Truth Guardian M1", True),
-    ("image model", "m2", "vision", "Truth Guardian M2", True),
+    ("TG1 exact-word detector", "p1", "words", "TG1", True),
+    ("TG_WORDS_LITE exact-word detector", "words_lite", "wordsLite", "TG_WORDS_LITE", True),
+    ("TG2 Persian check", "p2", "persian", "TG2", True),
+    ("TG3 consistency model", "p3", "flips", "TG3", True),
+    ("TG4 long-context detector", "p4", "long", "TG4", True),
+    ("TG6 short-answer check", "p6", "short", "TG6", True),
+    ("TG7 kind-of-error check", "p7", "type", "TG7", True),
+    ("sound reader", "m1", "speech", "TG_AUDIO", True),
+    ("image model", "m2", "vision", "TG_IMAGE", True),
     ("sentence encoder", "retrieve", "retrieve", "BM25 + all-MiniLM-L6-v2", False),
     ("NLI model", "nli", "nli", "nli-deberta-v3-base", False),
     ("HHEM consistency model", "hhem", "hhem", "HHEM-2.1-Open (Vectara) · ONNX", False),
@@ -119,12 +121,12 @@ LINEUP = [
     ("text in images", "ocr", "ocr", "Tesseract", False),
 ]
 # The models used as they are, by the names their rows of CREDITS.md's Models table begin with: their licence is read
-# from there (P5's reader's too), the same before and after 16 February 2027.
+# from there (TG5's reader's too), the same before and after 16 February 2027.
 CREDIT = {"retrieve": ["all-MiniLM-L6-v2"], "nli": ["nli-deberta-v3-base"], "hhem": ["HHEM-2.1-Open"],
           "entities": ["en_core_web_sm"], "multi": ["multilingual-e5-small", "mDeBERTa-v3-base-mnli-xnli"],
           "ocr": ["tessdata_fast"], "p5": ["Qwen3.6-35B-A3B"]}
-# The page's order: the team's models by part, P5's reader in P5's place, then the models used as they are.
-ORDER = ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "m1", "m2", "fusion", "tracer",
+# The page's order: the team's models by part, TG5's reader in TG5's place, then the models used as they are.
+ORDER = ["p1", "words_lite", "p2", "p3", "p4", "p5", "p6", "p7", "m1", "m2", "fusion", "fusion_multi", "tracer", "profiles",
          "retrieve", "nli", "hhem", "entities", "multi", "ocr"]
 
 
@@ -139,7 +141,7 @@ def notice(root: Path) -> dict[str, dict]:
     path = root / "NOTICE"
     blocks, block, field = {}, None, None
     for line in path.read_text(encoding="utf-8").splitlines() if path.exists() else []:
-        if line.startswith("Truth Guardian ") and "Copyright" not in line:
+        if line.startswith(("TG", "Truth Guardian ")) and "Copyright" not in line:  # a model's block, by its TG name (D-278)
             block = {"fields": {}}
             blocks[line.strip()] = block
         elif block is not None and line.startswith("  ") and line.strip():
@@ -162,7 +164,7 @@ def notice(root: Path) -> dict[str, dict]:
         improved = f.get("improved:", "").removeprefix("improved:").strip() or f.get("fusion model:", "").removeprefix("fusion model:").strip()
         bracket = re.search(r"\(([^)]*)\)\s*$", title)
         found[title] = {
-            "base": base.group(1) if base else None,  # None for the team's own models with no base (the fusion model, the tracer)
+            "base": base.group(1) if base else None,  # None for the team's own models with no base (TG_FUSION, TG_TRACER)
             "improved": improved.replace("->", "→") or None,
             "note": bracket.group(1) if bracket else None,
         }
@@ -170,7 +172,7 @@ def notice(root: Path) -> dict[str, dict]:
 
 
 def _titled(found: dict, name: str):
-    """The entry of a model named "Truth Guardian …" in a dict by title: its title is the name, then a comma or the end."""
+    """The entry of a model by its TG name (D-278) in a dict by title: its title is the name, then a comma or the end."""
     for title, told in found.items():
         if title == name or title.startswith(name + ",") or title.startswith(name + " ("):
             return told
@@ -200,7 +202,7 @@ def licences_2027(root: Path) -> dict[str, str]:
 
 
 def p5_reader(root: Path, measured: dict | None = None) -> dict | None:
-    """P5's offline reader (D-273) and its measure, from the constant the Agent page's API returns too
+    """TG5's offline reader (D-273) and its measure, from the constant the Agent page's API returns too
     (rag/agentjudge.py MEASURED): its detection AUROC, with its 95% interval, and the tracer's, the offline answer it
     replaced, so a new measure there shows here. None while the reader's file is not on this computer."""
     if not any((root / "models" / "p5-agent-judge").glob("*.gguf")):
@@ -214,7 +216,7 @@ def p5_reader(root: Path, measured: dict | None = None) -> dict | None:
     where = f"AUROC on {measured.get('set', 'AgentHallu dev')}" + (f" ({measured['runs']} runs)" if measured.get("runs") else "")
     if auroc is None:
         return {"improved": None}
-    told = f"{tracer} (the tracer) → {auroc}" if tracer is not None else f"{auroc}"
+    told = f"{tracer} (TG_TRACER) → {auroc}" if tracer is not None else f"{auroc}"
     span = f" (95% CI {ci[0]}–{ci[1]})" if len(ci) == 2 else ""
     return {"improved": f"offline detection, {where}: {told}{span}"}
 
@@ -225,6 +227,13 @@ def _latest(folder: Path) -> str | None:
         return None
     version = latest.read_text(encoding="utf-8").strip()
     return version if (folder / version / "model.joblib").exists() else None
+
+
+def profiles_fitted(folder: Path, version: str) -> bool:
+    """Whether TG_PROFILES (adapt.py's domain profiles) were fitted for this TG_FUSION version, as the app loads them."""
+    from truth_guardian import adapt
+
+    return any(adapt.load(path, version) is not None for path in sorted(folder.glob("*.json")))
 
 
 def about_models(root: Path, parts: list | None = None) -> dict:
@@ -255,18 +264,24 @@ def about_models(root: Path, parts: list | None = None) -> dict:
             if key == "ocr":
                 model = part.name.split(":", 1)[1].strip() or model
             add(key, role, model, team, bool(part.present))
-    add("fusion", "fusion", "Truth Guardian fusion model", True, _latest(root / "models" / "fusion") is not None)
-    # NOTICE tells the tracer in the fusion model's block, whose measured line is the fusion model's own.
-    add("tracer", "tracer", "Truth Guardian tracer", True, _latest(root / "models" / "tracer") is not None, "Truth Guardian fusion model")
-    rows["tracer"]["improved"] = None
-    # P5's offline reader (D-273), not trained by the team: the page says it came to sync the model, offline inside the
-    # project, to tell better and to raise P5's score (html.ab.p5why, the owner's words), with its measure.
-    # When NOTICE names the team's work on it "Truth Guardian P5" (060e43a), the row takes that name, as the Architecture
-    # map does, and names the reader beside it; the reader itself is never named Truth Guardian.
+    models = root / "models"
+    if "words_lite" not in rows:  # TG1's fallback, here though TG1 is in use
+        add("words_lite", "wordsLite", "TG_WORDS_LITE", True, (models / "detector" / "full" / "config.json").exists())
+    fusion_version = _latest(models / "fusion")
+    add("fusion", "fusion", "TG_FUSION", True, fusion_version is not None)
+    add("fusion_multi", "fusionMulti", "TG_FUSION_MULTI", True, _latest(models / "fusion-multilingual") is not None)
+    add("tracer", "tracer", "TG_TRACER", True, _latest(models / "tracer") is not None)
+    add("profiles", "profiles", "TG_PROFILES", True, bool(fusion_version) and profiles_fitted(models / "profiles", fusion_version))
+    if not rows["profiles"]["present"] and any((models / "profiles").glob("*.json")):
+        rows["profiles"]["note"] = "fitted for an earlier TG_FUSION; to be fitted again for this one"
+    # TG5's offline reader (D-273), not trained by the team: the page says it came to sync the model, offline inside the
+    # project, to tell better and to raise TG5's score (html.ab.p5why, the owner's words), with its measure.
+    # When NOTICE names the team's work on it "TG5" (D-278), the row takes that name, as the Architecture map does, and
+    # names the reader beside it; the reader itself never takes a TG name.
     reader = p5_reader(root)
     if reader:
-        name, told = "Qwen3.6-35B-A3B (GGUF IQ2_M, bartowski)", _titled(blocks, "Truth Guardian P5")
-        add("p5", "agents", "Truth Guardian P5" if told else name, False, True)
+        name, told = "Qwen3.6-35B-A3B (GGUF IQ2_M, bartowski)", _titled(blocks, "TG5")
+        add("p5", "agents", "TG5" if told else name, False, True)
         rows["p5"].update(improved=reader["improved"], why="p5",
                           note=f"{told['note']}: {name}" if told and told.get("note") else (name if told else None))
     made_by_others = next((g["rows"] for g in credits(root)["groups"] if g["key"] == "models"), [])

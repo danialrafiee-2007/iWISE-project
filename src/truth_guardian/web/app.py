@@ -468,7 +468,7 @@ def create_app(
         started = activity.timer()
         found = agentjudge.judge(sample, root)
         detail = f"{found.model}: {found.probability:.0%} went wrong" if found.state == "answered" else f"{found.state}: {found.detail}"
-        log.record("agent", "P5 reader", detail, "error" if found.state == "failed" else "ok", (activity.timer() - started) * 1000)
+        log.record("agent", "TG5 reader", detail, "error" if found.state == "failed" else "ok", (activity.timer() - started) * 1000)
         return found.model_dump()
 
     @app.get("/api/fool/answers")

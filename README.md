@@ -147,7 +147,7 @@ Arabic pages read right to left. English answers over English sources go to the 
 Russian and Spanish (also across languages) go to a separate, experimental multilingual check (multilingual E5 and
 mDeBERTa NLI, D-137, D-138), which on its dev set ranks answers at 0.77 to 0.85 AUROC by language but sees fewer kinds of
 error than the English engine. Persian answers over Persian sources go to the Persian check (D-230): an exact-word
-detector trained on a Kaggle GPU for Persian (P1's multilingual mDeBERTa, then PsiloQA in 14 languages), which on
+detector trained on a Kaggle GPU for Persian (TG1's multilingual mDeBERTa, then PsiloQA in 14 languages), which on
 PsiloQA's Persian dev ranks answers at 0.885 AUROC (0.788 before that training) and finds the wrong words at span F1 0.668,
 against labels GPT-4o wrote; any other mix with Persian gets a lighter check of numbers, dates and names, and the page says so.
 The language comes from the texts, never from the interface.
@@ -248,9 +248,9 @@ of being guessed.
 
 | Input | Reader | Model (the team's trained ones in `models/m1` and `models/m2`; Tesseract's in `runtime/multimodal`, checked against `MODEL_MANIFEST.json`) |
 |---|---|---|
-| Sound | `speech.py` | M1: Whisper large-v3-turbo trained by the team on FLEURS (D-234; Whisper Small removed, D-237); through faster-whisper (CTranslate2 int8), language per segment |
+| Sound | `speech.py` | TG_AUDIO: Whisper large-v3-turbo trained by the team on FLEURS (D-234; Whisper Small removed, D-237); through faster-whisper (CTranslate2 int8), language per segment |
 | Text in images | `ocr.py` | Tesseract 5.5 (inside the `tesserocr` package) with tessdata_fast: the script first, then a few likely languages |
-| What an image shows | `vision.py` | M2: Qwen3-VL-2B trained by the team (D-234; the base model removed, D-237); GGUF through llama.cpp's `llama-server` in `runtime/tools`, an opinion, never proof |
+| What an image shows | `vision.py` | TG_IMAGE: Qwen3-VL-2B trained by the team (D-234; the base model removed, D-237); GGUF through llama.cpp's `llama-server` in `runtime/tools`, an opinion, never proof |
 | Other languages' text | `multilingual.py` | multilingual E5 (retrieval) and mDeBERTa NLI, read by the multilingual check (D-138) |
 
 Their Python packages come with the default `media` dependency group (`uv sync`), not with the Docker image; setup
@@ -332,21 +332,21 @@ the locked numbers somewhat less clean than a single one would be, which is why 
   answer as suspect words, which do not change the verdict: dev span F1 0.511, both cross-fitted as above. The locked
   test sets were not reopened for it. It costs about 4.4 seconds per answer on this computer's CPU, against 0.6 for the
   MiniLM detector it replaces (both timed on the same 60 dev answers).
-- **The whole source at once** (D-231, P4): a second ModernBERT-base, trained on a Kaggle GPU to read the whole answer
-  beside the whole sources (up to 4,096 tokens), is the fusion model's sixth signal beside P3, and its words are now the
+- **The whole source at once** (D-231, TG4): a second ModernBERT-base, trained on a Kaggle GPU to read the whole answer
+  beside the whole sources (up to 4,096 tokens), is the fusion model's sixth signal beside TG3, and its words are now the
   suspect words. RAGTruth dev answer AUROC 0.884 to 0.906 (rebuilt here 0.904), sentence AUROC 0.887 to 0.928,
   calibration error 0.034 to 0.021, summaries 0.748 to 0.773; suspect-word span F1 0.511 to 0.603. It learned on long
   sources and reads short ones poorly, so answers over sources under 100 words keep the model before it. About 1.1
   seconds more per answer.
-- **Short answers** (D-232, P6): an answer of a few words ("308") with a question is decided by a check trained on a
+- **Short answers** (D-232, TG6): an answer of a few words ("308") with a question is decided by a check trained on a
   Kaggle GPU (the multilingual NLI model on SQuAD) to tell whether it answers the question by the sources. On the app's
   own XQuAD cases AUROC rose from about 0.5 to 0.978 in English and 0.974 to 0.996 in Spanish, Arabic, Russian and
   Chinese (trained on English only); right answers not shown as grounded fell from 75–80% to 5–7%. It decides only when
   the sources hold the answer's words; other answers keep the usual checks.
-- **Kind of error** (D-233, P7): a flagged claim is called a conflict with the sources or baseless, evident or subtle, by a check
+- **Kind of error** (D-233, TG7): a flagged claim is called a conflict with the sources or baseless, evident or subtle, by a check
   trained on a Kaggle GPU on RAGTruth's four labels, where no rule proves it. On the sentences the app flags in RAGTruth dev, telling
   conflicts from other errors went from 0.682 (it never said conflict) to 0.948 accuracy, macro F1 0.405 to 0.940.
-- **Speech and images** (D-234, M1, M2): the readers are the team's own. Speech is read by Whisper large-v3-turbo trained on FLEURS: on this project's CPU its word error rate is 0.13 in Persian (Whisper Small 0.56) and 0.09 over seven languages (0.22), at about 2.6 minutes of CPU per minute of speech. Images are described by Qwen3-VL-2B trained to do what the request asks (copy, answer, translate, say whether something is there), and with no request it keeps the first two sentences of its description, where it names far fewer objects that are not there.
+- **Speech and images** (D-234, TG_AUDIO, TG_IMAGE): the readers are the team's own. Speech is read by Whisper large-v3-turbo trained on FLEURS: on this project's CPU its word error rate is 0.13 in Persian (Whisper Small 0.56) and 0.09 over seven languages (0.22), at about 2.6 minutes of CPU per minute of speech. Images are described by Qwen3-VL-2B trained to do what the request asks (copy, answer, translate, say whether something is there), and with no request it keeps the first two sentences of its description, where it names far fewer objects that are not there.
 - **Overclaims** (D-114): stronger quantifiers and dropped hedges now count as hallucinations when confirmed, with
   settings chosen on train. Fool the Guardian: quantifier edits caught 37% to 57%, hedge edits 20% to 37%; opposite
   words unchanged at 45%.
@@ -410,8 +410,8 @@ folder there to `LEFT_OUT` in `scripts/build_portable.py`; test a package in a t
 - `docs/AI_USAGE.md`: AI tools used, by whom, for what, and how outputs were verified
 - `docs/CREDITS.md`: datasets, models and libraries with their licenses
 - `LICENSE`: the project's own licence (D-274), closed until 16 February 2027 and Apache-2.0 from then
-- `NOTICE` and `docs/MODEL_LICENSES.md`: each model the team trained, named "Truth Guardian", with its base model,
-  training data, measured improvement and licence (D-275)
+- `NOTICE` and `docs/MODEL_LICENSES.md`: each model the team trained or made, by its TG name (D-278), with its base
+  model, training data, measured improvement and licence (D-275)
 - `docs/DECISIONS.md`: key technical decisions and why
 - `docs/DOCKER.md`: running the app in Docker, its requirements and what was tested
 - `benchmark/README.md`: TG-Bench data card
@@ -425,9 +425,10 @@ its title, summary, team information, images and demonstration footage as the co
 team's own code, documents, data and trained models; everything made by others keeps its own licence, listed in
 `docs/CREDITS.md`. The full text is in `LICENSE` (D-274).
 
-Two of the team's models follow their training data instead (D-275): **P6** (short answers, trained on SQuAD) opens
-under **CC BY-SA 4.0**, and **M2** (images, whose data holds outputs of Claude and GPT-4o mini) is for **non-commercial
-research and teaching only**. Every model the team trained is named **"Truth Guardian"** with its part (for example
-"Truth Guardian P1"); the team claims only what its training improved, and the base model keeps its makers' name and
-licence. `NOTICE` lists each one with its base model and measured improvement, and it stays with any copy, changed or
+Two of the team's models follow their training data instead (D-275): **TG6** (short answers, trained on SQuAD) opens
+under **CC BY-SA 4.0**, and **TG_IMAGE** (images, whose data holds outputs of Claude and GPT-4o mini) is for
+**non-commercial research and teaching only**. Every model the team trained or made carries a **TG name** (TG for Truth
+Guardian, D-278): TG1 to TG7 (P1 to P7 in the earlier records), TG_AUDIO (M1), TG_IMAGE (M2), TG_FUSION, TG_FUSION_MULTI,
+TG_TRACER, TG_WORDS_LITE and TG_PROFILES, and the features TG_CLAIMMAP, TG_CALC and TG_LIAR; the team claims only what
+its training improved, and the base model keeps its makers' name and licence. `NOTICE` lists each one with its base model and measured improvement, and it stays with any copy, changed or
 not. Details per model: `docs/MODEL_LICENSES.md`.

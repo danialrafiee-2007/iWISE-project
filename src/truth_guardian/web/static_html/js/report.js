@@ -176,6 +176,15 @@
       </div>`;
   }
 
+  // The team's model whose risk this is, by its TG name (D-278): TG6 for an answer of a few words, TG2 for a Persian
+  // answer, TG_FUSION_MULTI for the other languages, else TG_FUSION, the heart of the verdict; with TG_PROFILES when a
+  // domain profile set it.
+  function riskModel(r) {
+    const check = r.language && r.language.check;
+    const model = r.short_answer ? "TG6" : check === "persian" ? "TG2" : check === "multilingual" ? "TG_FUSION_MULTI" : "TG_FUSION";
+    return r.domain ? `${model} · TG_PROFILES` : model;
+  }
+
   function verdictHTML(r) {
     const risk = r.domain?.calibrated_risk ?? r.risk;
     const marks = r.guarantee ? [["catch", r.guarantee.catch_threshold], ["alarm", r.guarantee.alarm_threshold]] : [["decision", r.domain?.decision ?? r.response_threshold]];
@@ -186,7 +195,8 @@
         <div class="rp-verdict-head">
           ${grade ? `<span class="grade g${grade}" aria-label="${esc(tr("panels.grade", { g: grade }))}">${grade}</span>` : ""}
           <div><span class="rp-verdict-word">${esc(label("verdict", r.verdict))}</span>
-            <span class="rp-small">${esc(tr("panels.riskModel", { r: num(risk) }))}</span></div>
+            <span class="rp-small">${esc(tr("panels.riskModel", { r: num(risk) }))}</span>
+            <span class="tg-badge" dir="ltr">${esc(riskModel(r))}</span></div>
         </div>
         <div class="gauge" role="meter" aria-valuemin="0" aria-valuemax="1" aria-valuenow="${risk}">
           <span class="gauge-fill" style="width:${(risk * 100).toFixed(1)}%"></span>

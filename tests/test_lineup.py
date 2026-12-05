@@ -6,7 +6,7 @@ from truth_guardian.web.engine import Engine
 
 def test_every_connected_model_has_a_line():
     names = " | ".join(part.name for part in lineup.parts())
-    for model in ("all-MiniLM-L6-v2", "nli-deberta-v3-base", "HHEM", "spaCy", "exact-word detector", "P3 ", "P4 ", "P6 ", "P7 ", "P2 Persian",
+    for model in ("all-MiniLM-L6-v2", "nli-deberta-v3-base", "HHEM", "spaCy", "exact-word detector", "TG3 ", "TG4 ", "TG6 ", "TG7 ", "TG2 Persian",
                   "multilingual-e5-small", "mDeBERTa-v3-base-mnli-xnli"):
         assert model in names, model
 
