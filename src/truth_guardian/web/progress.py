@@ -23,6 +23,11 @@ MANIFESTS = {
     "TG_AUDIO": "models/m1/whisper-turbo-tg-ct2/m1_manifest.json",
     "TG_IMAGE": "models/m2/m2_gguf_manifest.json",
 }
+# Models kept in versions, the one in use named by LATEST, whose manifest says when it was made (D-309).
+VERSIONED = {
+    "TG_TRACER": "models/tracer",
+    "TG_FUSION_MULTI": "models/fusion-multilingual",
+}
 
 
 def _read(path: Path) -> dict | None:
@@ -57,6 +62,14 @@ def built(root: Path) -> dict[str, str]:
         date = (_read(root / rel) or {}).get("built")
         if date:
             found[tag] = date
+    for tag, rel in VERSIONED.items():
+        try:
+            version = (root / rel / "LATEST").read_text(encoding="utf-8").strip()
+        except OSError:
+            continue
+        date = (_read(root / rel / version / "manifest.json") or {}).get("created")
+        if version and date:
+            found[tag] = date
     return found
 
 
@@ -74,10 +87,14 @@ def progress(root: Path) -> dict:
                     continue
                 info = names.get(v["version"], {})
                 steps.append({"date": v["date"][:10], "d": info.get("d"), "with": info.get("with"), "version": v["version"],
-                              "before": before, "after": v[field]})
+                              "before": before, "after": v[field], **({"note": info["notes"][field]} if field in info.get("notes", {}) else {})})
                 before = v[field]
         lines.append({**{k: v for k, v in line.items() if k != "steps"}, "steps": steps})
     when = built(root)
+    # A model with no manifest of its own (TG_PROFILES' thresholds) says in the history the day it was fitted.
+    for line in lines:
+        if line.get("model") and line.get("built") and line["model"] not in when:
+            when[line["model"]] = line["built"]
     stamps = [(v["date"], "TG_FUSION") for v in versions] + [(date, tag) for tag, date in when.items()]
     last = max(stamps) if stamps else None
     return {

@@ -2342,9 +2342,11 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 }
 @media (prefers-reduced-motion: reduce) { .tk-count .tick { animation: none; } .ex-glow { transition: none; } }
 
-/* ---- Progress (D-247, js/progress.js): the models' measured steps on a timeline, one row per model, a dot per measure
-   (green better, red worse, grey a first measure, amber below its target), and a card per model from its first measure
-   to its latest; a live sign says when the page last read the project's files. ---- */
+/* ---- Progress (D-247; on the About page as a market chart, D-311, js/progress.js): each model's growth from its first
+   measure on a dark emerald plot, a candle per measure (green better, red worse, grey a first measure) and its line in
+   its own light colour, the scale on the right; at the pointer a line down and across, the growth and the day in pills
+   on the scale and under the plot, and a box with the day's measures; under it a chip per model that shows or hides
+   its line; a live sign says when the page last read the project's files. ---- */
 .pg-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 20px; }
 .pg-live { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; background: rgb(255 255 255 / 0.7); border: 1px solid #e4ddca; font-size: 0.78rem; color: var(--ink-soft); white-space: nowrap; }
 .pg-live:empty { display: none; }
@@ -2355,53 +2357,58 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 .pg-body { display: grid; gap: 14px; margin-top: 12px; }
 .pg-last { display: flex; flex-wrap: wrap; gap: 8px; }
 .pg-last span { padding: 4px 12px; border-radius: 999px; background: #14403a; color: #c9ffe0; font-size: 0.8rem; }
-.pg-timeline { margin: 0; }
-.pg-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 4px 0 8px; padding: 0; list-style: none; font-size: 0.76rem; color: var(--ink-soft); }
-.pg-key { display: inline-block; width: 10px; height: 10px; margin-inline-end: 6px; border-radius: 50%; vertical-align: -1px; }
-.pg-plot { position: relative; overflow-x: auto; }
+.pg-chart { display: grid; gap: 8px; margin: 0; }
+.pg-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-size: 0.76rem; color: var(--ink-soft); }
+.pg-key { display: inline-block; width: 8px; height: 12px; margin-inline-end: 6px; border-radius: 2px; vertical-align: -1px; }
+.pg-key.up { background: #2fd17f; }
+.pg-key.down { background: #ff6b5e; }
+.pg-key.first { background: #9fb5ac; }
+/* Above the light card's passing sheen (.card::after, z-index 1), which greyed the dark plot (as D-269 found on the map). */
+.pg-plot { position: relative; z-index: 2; overflow-x: auto; border-radius: 14px; background: linear-gradient(180deg, #0f2a26, #0a1f1c); border: 1px solid rgb(157 255 196 / 0.16); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05); }
 .pg-plot svg { display: block; width: 100%; min-width: 640px; height: auto; }
-.pg-band { fill: transparent; }
-.pg-row:nth-child(odd) .pg-band { fill: rgb(20 64 58 / 0.035); }
-.pg-week { stroke: rgb(20 64 58 / 0.1); stroke-dasharray: 2 4; }
-.pg-now { stroke: #c96a2a; stroke-width: 1.4; stroke-dasharray: 4 3; }
-.pg-axis { font-size: 11px; fill: #6f8a7e; }
-.pg-axis.now { fill: #c96a2a; font-weight: 700; }
-.pg-label { font-size: 12.5px; fill: var(--ink); }
-.pg-label-tag { font: 700 11px ui-monospace, Consolas, monospace; fill: #b07d10; }
-.pg-track { stroke: rgb(20 64 58 / 0.35); stroke-width: 2; }
-.pg-dot { stroke: #fff; stroke-width: 2; cursor: pointer; outline: none; transition: r 160ms; }
-.pg-dot:hover, .pg-dot:focus-visible { r: 8; }
-.pg-dot.up, .pg-key.up { fill: #1f9d5c; background: #1f9d5c; }
-.pg-dot.down, .pg-key.down { fill: #d0453a; background: #d0453a; }
-.pg-dot.first, .pg-dot.same, .pg-key.first { fill: #8aa39a; background: #8aa39a; }
-.pg-dot.short, .pg-key.short { fill: #d6a836; background: #d6a836; }
-.pg-tip { position: absolute; z-index: 2; max-width: 300px; padding: 8px 11px; border-radius: 10px; background: #0f2a26; color: #e6f2ec; font-size: 0.76rem; line-height: 1.5; pointer-events: none; box-shadow: 0 10px 22px -12px rgb(0 0 0 / 0.6); }
-.pg-tip b { display: block; color: #9dffc4; }
-.pg-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
-.pg-card { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 14px; border: 1px solid #e4ddca; border-inline-start: 3px solid #1f9d5c; background: rgb(255 253 248 / 0.8); }
-.pg-card.short { border-inline-start-color: #d6a836; }
-.pg-card header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.pg-card header b { font-size: 0.86rem; color: var(--ink); }
-.pg-tag { padding: 1px 6px; border-radius: 6px; background: #14403a; color: #ffd27a; font: 700 0.68rem ui-monospace, Consolas, monospace; }
-.pg-status { margin-inline-start: auto; padding: 1px 8px; border-radius: 999px; font-size: 0.66rem; }
-.pg-status.ok { background: rgb(47 179 106 / 0.14); color: #0f5a34; }
-.pg-status.short { background: rgb(214 168 54 / 0.18); color: #6b4c05; }
-.pg-role, .pg-metric, .pg-rows { margin: 0; font-size: 0.76rem; line-height: 1.5; color: #3a4a43; }
-.pg-metric { color: var(--ink-soft); }
-.pg-rows { font-size: 0.7rem; color: #6f8a7e; }
-.pg-value { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-.pg-big { font: 500 1.5rem "Fraunces TG", Georgia, serif; color: var(--ink); }
-.pg-from { font-size: 0.78rem; color: var(--ink-soft); }
-.pg-gain { padding: 1px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; }
-.pg-gain.up { background: rgb(31 157 92 / 0.14); color: #0f6a3c; }
-.pg-gain.down { background: rgb(208 69 58 / 0.12); color: #9b2c22; }
-.pg-spark { width: 120px; height: 34px; }
-.pg-spark polyline { fill: none; stroke: #1f9d5c; stroke-width: 2; }
-.pg-spark circle { fill: #1f9d5c; }
-.pg-card.short .pg-spark polyline, .pg-card.short .pg-spark circle { stroke: #d6a836; fill: #d6a836; }
-.pg-card.short .pg-spark polyline { fill: none; }
-.pg-target { stroke: #d6a836; stroke-dasharray: 3 3; }
-@media (prefers-reduced-motion: reduce) { .pg-pulse, .pg-live.flash { animation: none; } }
+.pg-grid { stroke: rgb(157 255 196 / 0.1); }
+.pg-grid.zero { stroke: rgb(230 242 236 / 0.5); stroke-dasharray: 2 4; }
+.pg-week { stroke: rgb(157 255 196 / 0.06); }
+.pg-axis { font-size: 11px; fill: #9fc3b4; font-variant-numeric: tabular-nums; }
+.pg-axis.now { fill: #ffb27a; font-weight: 700; }
+.pg-now { stroke: #ffb27a; stroke-width: 1.2; stroke-dasharray: 4 3; }
+.pg-line { fill: none; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; transition: stroke-width 200ms; }
+.pg-series { transition: opacity 200ms; }
+.pg-series.dim { opacity: 0.16; }
+.pg-series.on .pg-line { stroke-width: 3.2; }
+.pg-candle { stroke: var(--c); stroke-width: 1; }
+.pg-candle.up { fill: #2fd17f; }
+.pg-candle.down { fill: #ff6b5e; }
+.pg-candle.first, .pg-candle.same { fill: #9fb5ac; }
+.pg-candle.short { fill: #ffd27a; }
+.pg-candle.lit { stroke: #fff; stroke-width: 1.8; }
+.pg-cross { display: none; pointer-events: none; }
+.pg-cross.on { display: inline; }
+.pg-cross line { stroke: rgb(230 242 236 / 0.55); stroke-dasharray: 3 3; }
+.pg-pill { fill: #46625b; }
+.pg-pill-text { font-size: 11px; font-weight: 600; fill: #f1f7f3; font-variant-numeric: tabular-nums; }
+.pg-touch { fill: transparent; cursor: crosshair; outline: none; }
+.pg-touch:focus-visible { stroke: rgb(157 255 196 / 0.45); stroke-width: 1; }
+.pg-stage { position: relative; }
+.pg-tip { position: absolute; z-index: 3; width: max-content; max-width: 340px; padding: 10px 12px; border-radius: 12px; background: rgb(24 42 39 / 0.96); border: 1px solid rgb(157 255 196 / 0.18); color: #e6f2ec; font-size: 0.76rem; line-height: 1.45; pointer-events: none; box-shadow: 0 14px 30px -14px rgb(0 0 0 / 0.7); }
+.pg-tip-day { margin: 0 0 6px; font-weight: 700; color: #f1f7f3; }
+.pg-tip-row { display: grid; grid-template-columns: 10px 1fr; gap: 8px; padding: 5px 0 3px; border-top: 1px solid rgb(157 255 196 / 0.1); }
+.pg-tip-row > i { width: 10px; height: 10px; margin-top: 4px; border-radius: 50%; background: var(--c); }
+.pg-tip-row > div { display: grid; gap: 1px; }
+.pg-tip-row b { color: #9dffc4; font-weight: 600; }
+.pg-tip-small { font-size: 0.7rem; color: #9fc3b4; }
+.pg-tip .pg-up { color: #2fd17f; }
+.pg-tip .pg-down { color: #ff6b5e; }
+.pg-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pg-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; border: 1px solid rgb(var(--emerald) / 0.2); background: rgb(255 255 255 / 0.75); color: var(--ink); font: inherit; font-size: 0.76rem; cursor: pointer; transition: opacity 160ms, background 160ms, box-shadow 160ms; }
+.pg-chip i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgb(20 64 58 / 0.35); }
+.pg-chip b { font: 700 0.68rem ui-monospace, Consolas, monospace; color: #8a5a00; }
+.pg-chip em { font-style: normal; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.pg-chip[aria-pressed="false"] { opacity: 0.55; background: transparent; }
+.pg-chip[aria-pressed="false"] i { background: transparent; box-shadow: inset 0 0 0 2px var(--c), 0 0 0 1px rgb(20 64 58 / 0.35); }
+.pg-chip:hover, .pg-chip:focus-visible { opacity: 1; background: #fff; outline: none; box-shadow: 0 0 0 2px rgb(var(--emerald) / 0.35); }
+.pg-hint { margin: 0; font-size: 0.74rem; color: var(--ink-soft); }
+@media (prefers-reduced-motion: reduce) { .pg-pulse, .pg-live.flash { animation: none; } .pg-line, .pg-series, .pg-chip { transition: none; } }
 
 /* ---- D-257: the map of the code, upright as on a phone's screen: the Guardian's shield in the centre, its six parts
    around it, each coming forward with its modules and functions; the map's words are in the map (its title, and the

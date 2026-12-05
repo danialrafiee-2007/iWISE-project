@@ -57,7 +57,7 @@ def test_the_last_training_comes_from_the_models_own_manifests(tmp_path):
 def test_the_project_history_and_the_tab():
     found = progress(ROOT)
     ids = [line["id"] for line in found["lines"]]
-    assert ids[:3] == ["guardian", "calibration", "test"] and {"p1", "p2", "p5", "p6", "p7", "m1", "m2"} <= set(ids)
+    assert ids[:2] == ["guardian", "calibration"] and {"test", "p1", "p2", "p5", "p6", "p7", "m1", "m2"} <= set(ids)
     for line in found["lines"]:
         for step in line["steps"]:
             assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", step["date"]) and isinstance(step["after"], float), (line["id"], step)
@@ -68,3 +68,25 @@ def test_the_project_history_and_the_tab():
     strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
     keys = set(re.findall(r'"(html\.pg\.[\w.]+)"', script + json.dumps(found)))
     assert keys and all(strings.count(f'"{key}"') == 7 for key in keys), [k for k in keys if strings.count(f'"{k}"') != 7]
+
+
+def test_every_measured_name_of_the_map_has_its_line(tmp_path):
+    """D-309: each TG name the Architecture map gives a measure has its line, with the measures taken with a step and
+    what changed at it; a model with no manifest of its own (TG_PROFILES) gives the day it was fitted, the tracer and the
+    multilingual fusion the day their version in use was made."""
+    found = progress(ROOT)
+    tags = {part.strip() for line in found["lines"] for part in line["tag"].split("·")}
+    data = (HTML / "js" / "arch-data.js").read_text(encoding="utf-8")
+    named = set(re.findall(r'tag: "(TG[\w]*)"', data)) | set(re.findall(r'model: "(TG[\w]*)"', data))
+    assert named - tags == {"TG_CLAIMMAP"}, named - tags  # it draws the report: nothing to measure
+    lines = {line["id"]: line for line in found["lines"]}
+    assert [a["after"] for a in lines["multi"]["steps"][0]["also"]] == [0.844, 0.814, 0.77]
+    assert lines["p5"]["steps"][-1]["note"] == "html.pg.note.offline"
+    assert next(s for s in lines["guardian"]["steps"] if s["d"] == "D-231")["note"] == "html.pg.note.rebuilt"
+    assert found["built"]["TG_PROFILES"] == "2026-12-05" and found["last"]["model"] == "TG_PROFILES"
+    root = _project(tmp_path, [("v1", "2026-10-22T08:00:00+00:00", 0.845, 0.033)])
+    folder = root / "models" / "tracer" / "t1"
+    folder.mkdir(parents=True)
+    (folder / "manifest.json").write_text(json.dumps({"version": "t1", "created": "2026-10-22T08:30:40+00:00"}))
+    (root / "models" / "tracer" / "LATEST").write_text("t1\n")
+    assert progress(root)["built"] == {"TG_TRACER": "2026-10-22T08:30:40+00:00"}
