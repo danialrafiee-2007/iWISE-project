@@ -16,25 +16,27 @@
 
   // Each card's facts (a name, then what it says, measured on data the models did not learn from) and where to see it:
   // "try" a tab of Model performance, "chat" the home page's chat, "runs" this page's Where it runs, "map" its place on
-  // the architecture map (ON_MAP below). The numbers are NOTICE's and the Results tab's.
+  // the architecture map (ON_MAP below). Since D-297 a model's facts are the Architecture map's list's (TG_ARCH_CHAIN,
+  // js/arch-data.js, D-295), the project's main reference: its base, its data, its measure and the locked one, if any.
   const CARDS = {
     d1: {
       facts: [
         ["TG_FUSION", "logistic regression + gradient boosting over the signals, the team's own"],
         ["risk", "calibrated (Platt) → reads as a probability, with conformal lines"],
-        ["TG_PROFILES", "the risk fitted to QA, dialogue or summary: HaluEval dev 0.874 → 0.912, 0.660 → 0.725, 0.658 → 0.791"],
-        ["RAGTruth dev", "today's TG_FUSION, with TG3 and TG4: AUROC 0.906"],
-        ["RAGTruth test", "AUROC 0.856 · best baseline 0.687 (locked; the 2026-11-07 system, before TG3 and TG4)"],
+        ["TG_PROFILES", "fitted for today's TG_FUSION on 50 labelled HaluEval dev answers a domain → on the 450 it did not see: QA 0.874 → 0.912 · dialogue 0.660 → 0.725 · summary 0.658 → 0.791"],
+        ["RAGTruth dev", "today's TG_FUSION: AUROC 0.884 → 0.906 with TG3 and TG4 (95% CI 0.888–0.922)"],
+        ["RAGTruth test", "AUROC 0.856 · best baseline 0.687 (locked; the system of 2026-11-07, before TG3 and TG4, D-172; first opening 0.859)"],
         ["HaluEval", "QA 0.933 · dialogue 0.670 · summary 0.691 (locked; the same system)"],
-        ["code", "fusion.py · profiles · conformal.py · pipeline.py"],
+        ["code", "fusion.py · adapt.py · conformal.py · pipeline.py · triage.py"],
       ],
       go: [["try", "tab-report"], ["map"]],
     },
     d2: {
       facts: [
-        ["TG1", "ModernBERT-base → exact words, span F1 0.406 → 0.581"],
-        ["TG4", "ModernBERT-base, the whole answer → suspect words, span F1 0.511 → 0.603"],
-        ["TG7", "from TG4 → conflict or baseless, accuracy 0.682 → 0.948"],
+        ["TG1", "ModernBERT-base on RAGTruth train → exact words, cross-fitted span F1 0.406 (TG_WORDS_LITE) → 0.581"],
+        ["TG_WORDS_LITE", "all-MiniLM-L6-v2 → the first exact-word detector, used when TG1 is missing (span F1 0.406)"],
+        ["TG4", "ModernBERT-base, the whole answer → suspect words, span F1 0.511 → 0.603; TG_FUSION 0.884 → 0.906 with it"],
+        ["TG7", "from TG4 → conflict or not, 830 flagged dev sentences: accuracy 0.682 (the rules) → 0.948, macro F1 0.405 → 0.940"],
         ["data", "trained on RAGTruth train, measured on RAGTruth dev"],
         ["code", "detector.py · signals.py · errortype.py · explain.py"],
       ],
@@ -43,7 +45,7 @@
     d3: {
       facts: [
         ["evidence", "BM25 + meaning, fused by rank → the top 5 passages per sentence"],
-        ["TG_CLAIMMAP", "each claim → its evidence → its source, in the full report"],
+        ["TG_CLAIMMAP", "the team's own code (C1): each claim → its evidence → its source, in the full report"],
         ["each source", "supports · contradicts · unrelated"],
         ["code", "evidence.py · retrieval.py · claims.py · js/claimmap.js"],
       ],
@@ -52,8 +54,8 @@
     d4: {
       facts: [
         ["live guardian", "each step of the run checked as it happens"],
-        ["TG_TRACER", "the team's own → the step where it went wrong (run AUROC 0.562)"],
-        ["TG5", "Qwen3.6-35B-A3B IQ2_M as it is, offline (llama.cpp) → AUROC 0.647"],
+        ["TG_TRACER", "the team's own → the step where it went wrong · AUROC out of fold 0.562 · the team's runs 0.760, the step within one in 83% · locked AgentHallu test 0.534 (D-109)"],
+        ["TG5", "Qwen3.6-35B-A3B IQ2_M as it is, offline (llama.cpp) → AUROC 0.647 (95% CI 0.571–0.717)"],
         ["data", "all 231 AgentHallu dev runs"],
         ["code", "tracer.py · rag/agentjudge.py"],
       ],
@@ -61,9 +63,9 @@
     },
     d5: {
       facts: [
-        ["TG2", "mDeBERTa-v3-base → Persian AUROC 0.788 → 0.885 (PsiloQA dev)"],
-        ["TG_FUSION_MULTI", "dev AUROC es 0.849 · zh 0.844 · fr 0.814 · ar 0.770"],
-        ["TG6", "mDeBERTa-v3-base-mnli-xnli → short answers AUROC 0.495 → 0.978"],
+        ["TG2", "mDeBERTa-v3-base on RAGTruth and PsiloQA train → Persian AUROC 0.788 → 0.885 (PsiloQA dev, 164 answers)"],
+        ["TG_FUSION_MULTI", "dev AUROC es 0.849 (480) · zh 0.844 (587) · fr 0.814 (455) · ar 0.770 (106)"],
+        ["TG6", "mDeBERTa-v3-base-mnli-xnli on SQuAD v1.1 → short answers, XQuAD cases: English 0.495 → 0.978, four other languages 0.974 to 0.996"],
         ["languages", "en · fa · ar · zh · fr · ru · es"],
         ["code", "multicheck.py · shortanswer.py · language.py"],
       ],
@@ -71,8 +73,8 @@
     },
     m1: {
       facts: [
-        ["TG_AUDIO", "Whisper large-v3-turbo, trained by the team on FLEURS (7 languages)"],
-        ["word errors", "0.221 → 0.092 (mean of 7) · Persian 0.560 → 0.131"],
+        ["TG_AUDIO", "Whisper large-v3-turbo, its decoder trained by the team on FLEURS train (7 languages)"],
+        ["word errors", "FLEURS test on this CPU: 0.221 (the speech model the app had before) → 0.092 (mean of 7) · Persian 0.560 → 0.131"],
         ["local", "the recording becomes text on this computer"],
         ["online", "a free online model transcribes it again when connected"],
         ["Guardian", "the two readings compared sentence by sentence"],
@@ -82,8 +84,8 @@
     },
     m2: {
       facts: [
-        ["TG_IMAGE", "Qwen3-VL-2B-Instruct, trained by the team on PixMo, TextVQA and COCO"],
-        ["CHAIRi", "objects named that are not there 0.116 → 0.072 (COCO dev)"],
+        ["TG_IMAGE", "Qwen3-VL-2B-Instruct, LoRA by the team on PixMo-Cap, PixMo-AMA, PixMo-Docs, TextVQA, COCO and FLEURS"],
+        ["CHAIRi", "300 COCO dev images, objects named that are not there: 0.116 (the base, whole description) → 0.072 (the first two sentences the app keeps; 0.152 whole) · objects named 33% → 57%"],
         ["OCR", "the text written in the picture"],
         ["online", "a free online model describes it again when connected"],
         ["licence", "non-commercial research and teaching only"],
@@ -94,7 +96,7 @@
     m3: {
       facts: [
         ["heal", "flagged sentences rewritten from the answer's own sources"],
-        ["TG_CALC", "every calculation recomputed, the right number put in"],
+        ["TG_CALC", "the team's own code (C2): every calculation recomputed, the right number put in · 14 of 15 wrong ones caught and fixed · no false alarm on 828 grounded RAGTruth dev answers"],
         ["again", "the fixed answer goes through the whole check again"],
         ["code", "heal.py · calc.py · correct.py"],
       ],
@@ -103,7 +105,7 @@
     m4: {
       facts: [
         ["Fool the Guardian", "you change an answer, the Guardian has to catch it (432 answers)"],
-        ["TG_LIAR", "the project's own local model told to slip in one subtle lie"],
+        ["TG_LIAR", "the team's own code (C3): the local model (today TG_IMAGE) told to slip in one subtle lie · 2026-11-27: the Guardian caught 39 of 107, 17 in the right place · 255 hard examples for TG3"],
         ["score", "kept for both sides"],
         ["code", "liar.py · perturb.py · js/fool.js"],
       ],
@@ -234,7 +236,7 @@
   // beside the map telling, in the page's language, how those circles do what the card says (as a stage of How it works
   // does, js/arch-graph.js).
   const ON_MAP = {
-    d1: ["verdict", ["g_pipe", "g_fus", "g_rep"]],
+    d1: ["verdict", ["g_pipe", "g_fus", "g_rep", "v_triage"]],
     d2: ["detect", ["t_p1", "t_p4", "t_p7"]],
     d3: ["evidence", ["e_enc", "g_ret"]],
     d4: ["detect", ["g_trace", "d_p5"]],
