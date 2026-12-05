@@ -18,9 +18,9 @@ EVALUATION = ROOT / "eval" / "results" / "media_eval.json"
 # name, what it does, model, folders it needs in runtime/multimodal (None: the team's trained reader in models/m1 or
 # models/m2, D-234; the downloaded ones it replaced were removed, D-237), Python modules it needs, whether it needs llama-server
 COMPONENTS = [
-    ("speech", "speech to text", "Whisper large-v3-turbo trained for Truth Guardian (M1, CTranslate2 int8)", None, ["faster_whisper", "ctranslate2", "av"], False),
+    ("speech", "speech to text", "Whisper large-v3-turbo trained for Truth Guardian (TG_AUDIO, CTranslate2 int8)", None, ["faster_whisper", "ctranslate2", "av"], False),
     ("ocr", "text in images", "Tesseract 5 with tessdata_fast", ["tessdata_fast"], ["tesserocr"], False),
-    ("vision", "what an image shows", "Qwen3-VL-2B-Instruct trained for Truth Guardian (M2, GGUF)", None, [], True),
+    ("vision", "what an image shows", "Qwen3-VL-2B-Instruct trained for Truth Guardian (TG_IMAGE, GGUF)", None, [], True),
     ("retrieval", "multilingual retrieval", "intfloat/multilingual-e5-small", ["multilingual-e5-small"], ["sentence_transformers"], False),
     ("nli", "multilingual entailment", "MoritzLaurer/mDeBERTa-v3-base-mnli-xnli", ["mdeberta-v3-base-mnli-xnli"], ["transformers"], False),
 ]

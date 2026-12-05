@@ -197,7 +197,7 @@ def server() -> VisionServer:
 
 def reader_name() -> str:
     build = version_file().read_text(encoding="utf-8").split()[0] if version_file().is_file() else "build unknown"
-    return f"Qwen3-VL-2B-Instruct trained for Truth Guardian (M2) Q4_K_M + mmproj Q8_0, llama.cpp {build}"
+    return f"Qwen3-VL-2B-Instruct trained for Truth Guardian (TG_IMAGE) Q4_K_M + mmproj Q8_0, llama.cpp {build}"
 
 
 def describe(image_or_path, question: str | None = None, ui: str = "en") -> Reading:

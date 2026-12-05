@@ -5,7 +5,7 @@
 // The steps are drawn as the Guardian's path (D-220): a rail down the steps with a shield on each step it has checked,
 // green where the step passed, amber for a warning, red where it stopped the run, the rail cut under the stop; the
 // step just reached lands on the rail as the rail fills down to it.
-// P5's detection (D-273): once the check is back, the whole run is read by a large open model on this computer
+// TG5's detection (D-273): once the check is back, the whole run is read by a large open model on this computer
 // (Qwen3.6-35B-A3B, 13 GB, in models/p5-agent-judge) that says how likely it went wrong; nothing is sent anywhere. It
 // takes from half a minute to a few minutes (longer the first time, while the model loads), so the steps play meanwhile
 // and its card fills in when it answers. Without the model it says how to get it, and the tracer's reading stands alone.
@@ -109,7 +109,7 @@
     }
   }
 
-  // P5's detection: the offline reader's word on the whole run, asked once the check is back.
+  // TG5's detection: the offline reader's word on the whole run, asked once the check is back.
   async function judge(body) {
     const ask = ++judgeAsk;
     judged = { state: "asking" };

@@ -24,11 +24,12 @@
       models.innerHTML = `<tr><td colspan="5" class="cr-wait">${esc(failed ? tr("html.cr.error") : "…")}</td></tr>`;
       return;
     }
-    // A model not trained by the team that came for a reason the page tells (P5's offline reader, D-273) says why first.
+    // A model not trained by the team that came for a reason the page tells (TG5's offline reader, D-273) says why first.
+    // A row that is here but not usable says why in its note (TG_PROFILES fitted for an earlier TG_FUSION, D-278).
     const improved = (r) => `${r.why ? `<span class="ab-why">${esc(tr(`html.ab.${r.why}why`))}</span>` : ""}${r.improved ? en(r.improved) : r.why ? "" : "–"}`;
     models.innerHTML = rows.map((r) => `<tr class="${r.team ? "ab-team" : "ab-used"}${r.present ? "" : " ab-absent"}">
       <td>${esc(known(`html.role.${r.role}`, r.role))}</td>
-      <td>${en(r.model)}${r.team ? ` <span class="own">${esc(tr("html.ownModel"))}</span>` : ""}${r.note ? `<small class="ab-note">${en(r.note)}</small>` : ""}${r.present ? "" : `<small class="ab-missing">${esc(tr("html.ab.missing"))}</small>`}</td>
+      <td>${en(r.model)}${r.team ? ` <span class="own">${esc(tr("html.ownModel"))}</span>` : ""}${r.note ? `<small class="ab-note">${en(r.note)}</small>` : ""}${r.present || r.note ? "" : `<small class="ab-missing">${esc(tr("html.ab.missing"))}</small>`}</td>
       <td>${r.base ? en(r.base) : `<span class="ab-asis">${esc(tr(r.team ? "html.ab.own" : "html.ab.asIs"))}</span>`}</td>
       <td>${improved(r)}</td>
       <td class="ab-lic">${r.licence ? en(r.licence) : r.team ? "–" : `<span class="ab-asis">${esc(tr("html.ab.makers"))}</span>`}</td></tr>`).join("");

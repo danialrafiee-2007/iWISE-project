@@ -406,7 +406,7 @@ def test_the_full_report_draws_the_claim_map_and_its_claims_open_the_claim():
     strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
     for key in ("title", "claims", "evidence", "sources", "source", "unknown", "none", "hint"):
         assert strings.count(f'"html.map.{key}"') == 7, key
-    assert strings.count('"html.r.calc"') == 7 and '"html.map.title": "نقشهٔ ادعاها: هر ادعا، شاهدی که بر آن تکیه دارد و منبع آن"' in strings
+    assert strings.count('"html.r.calc"') == 7 and '"html.map.title": "TG_CLAIMMAP · نقشهٔ ادعاها: هر ادعا، شاهدی که بر آن تکیه دارد و منبع آن"' in strings
 
 
 def test_fool_the_guardian_has_the_liars_turn_and_the_duels_score():
@@ -422,7 +422,7 @@ def test_fool_the_guardian_has_the_liars_turn_and_the_duels_score():
     for key in ("btn", "writing", "trying", "told", "off", "lead", "guardian", "partly", "liar", "duel", "kind.number", "kind.entity",
                 "kind.reversal", "kind.relation", "kind.detail", "kind.scope"):
         assert strings.count(f'"html.liar.{key}"') == 7, key
-    assert '"html.liar.btn": "نوبت دروغگو"' in strings
+    assert '"html.liar.btn": "نوبت TG_LIAR"' in strings  # the Liar by its TG name (D-278)
 
 
 def test_the_answer_underlines_the_suspect_words_apart_from_the_claims_colours():
@@ -451,10 +451,11 @@ def test_the_architecture_shows_the_models_the_team_trained():
     cuts = [data.index(f"\n  {name}: {{") for name in order] + [len(data)]
     assert cuts == sorted(cuts)
     graphs = {name: data[cuts[i]:cuts[i + 1]] for i, name in enumerate(order)}
-    tags = {name: set(re.findall(r'model: "([A-Z]\d)"', block)) for name, block in graphs.items()}
-    assert tags["trained"] == {"P1", "P2", "P3", "P4", "P6", "P7", "M1", "M2"}
-    assert tags["guardian"] == {"P1", "P2", "P3", "P4", "P6", "P7"} and tags["readers"] == {"M1", "M2"} and tags["answers"] == {"M2"}
-    assert 'src: "web/lineup.py:parts"' in graphs["trained"] and "P5" not in re.sub(r"//.*", "", graphs["trained"])
+    tags = {name: set(re.findall(r'model: "(TG\w+)"', block)) for name, block in graphs.items()}
+    # By their TG names since D-278 (P1 to P7, M1 and M2 in the earlier rows).
+    assert tags["trained"] == {"TG1", "TG2", "TG3", "TG4", "TG6", "TG7", "TG_AUDIO", "TG_IMAGE"}
+    assert tags["guardian"] == {"TG1", "TG2", "TG3", "TG4", "TG6", "TG7"} and tags["readers"] == {"TG_AUDIO", "TG_IMAGE"} and tags["answers"] == {"TG_IMAGE"}
+    assert 'src: "web/lineup.py:parts"' in graphs["trained"] and "TG5" not in re.sub(r"//.*", "", graphs["trained"])
     for src in ("signals.py:p3", "signals.py:p4", "models.py:p3_risk", "models.py:p4_tokens", "shortanswer.py:risk", "errortype.py:kinds",
                 "persian.py:rows", "detector.py:Detector", "media/speech.py:transcribe", "media/vision.py:describe"):
         assert f'src: "{src}"' in data, src
@@ -470,8 +471,9 @@ def test_the_architecture_shows_the_models_the_team_trained():
     # Since D-265 each trained model is a gold row of what runs in its part, tagged with its name; P5 too (D-266: the
     # owner keeps it gold, the team's trained P5 is to be connected).
     chain = data[data.index("window.TG_ARCH_CHAIN"):]
-    tagged = dict(re.findall(r'tag: "([A-Z]\d)", kind: "(\w+)"', chain))
-    assert set(tagged) == {"P1", "P2", "P3", "P4", "P5", "P6", "P7", "M1", "M2"}
+    # Since D-278 every model the team made is tagged with its TG name, TG_FUSION, TG_FUSION_MULTI and TG_TRACER too.
+    tagged = dict(re.findall(r'tag: "(TG\w+)", kind: "(\w+)"', chain))
+    assert set(tagged) == {"TG1", "TG2", "TG3", "TG4", "TG5", "TG6", "TG7", "TG_AUDIO", "TG_IMAGE", "TG_FUSION", "TG_FUSION_MULTI", "TG_TRACER"}
     assert set(tagged.values()) == {"trained"}
     strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
     for key in ("html.ag.tab.trained", "html.ag.t.trained", "html.ag.s.trained", "html.ag.trained", "html.arch.trained"):
