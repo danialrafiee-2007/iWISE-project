@@ -390,24 +390,35 @@ def test_a_node_opens_the_code_window_and_the_page_behind_it_is_locked():
 
 
 def test_the_site_tour_walks_the_site_its_brain_and_every_page():
-    """D-209, D-211, D-240, D-268; D-315: one button in the rail starts the tour; its ten steps go through the project's
-    backbone only: the home page (what Truth Guardian does, the chat, the Guardian's report), Model performance (the
-    challenge's two checks), the brain (the map and its Detection part, where the team's models work), About (Progress
-    and the locked Results) and the rail, in that order, each step with its words in seven languages."""
+    """D-209, D-211, D-240, D-268; D-315, D-317: one button in the rail starts the tour; it walks every part of the site
+    in the owner's order: the home page with the rail second, Model performance, the brain on the Architecture page (the
+    map, each of its parts and its own part, What runs in each part, How each input goes through), Team, About (each of
+    its tabs), Contact, the tour itself and the languages last. Each step's words are named (html.tour.<id>) or are the
+    site's own words for that part, in seven languages, so a step can be taken out alone."""
     script = (HTML / "js" / "ui.js").read_text(encoding="utf-8")
-    tour = script[script.index("const STEPS = ["):script.index("].map((step, i)")]
-    urls = re.findall(r'url: "([^"]+)"', tour)
-    pages = ["/", "/models", "/architecture", "/about"]
-    assert len(urls) == 10 and urls == sorted(urls, key=pages.index) and set(urls) == set(pages)
-    assert re.findall(r'graph: "([a-z]+)"', tour) == ["map", "detect"]  # the map, then where the team's models work
-    assert re.findall(r'tab: "([\w-]+)"', tour) == ["tab-report", "tab-agent", "tab-progress", "tab-ab-results"]
+    tour = script[script.index("const STEPS = ["):script.index("].map((step) =>")]
+    rows = [line for line in tour.splitlines() if 'id: "' in line]
+    urls = [re.search(r'url: "([^"]+)"', r).group(1) for r in rows]
+    pages = ["/", "/models", "/architecture", "/team", "/about", "/contact"]
+    assert urls == sorted(urls, key=pages.index) and set(urls) == set(pages)
+    ids = [re.search(r'id: "(\w+)"', r).group(1) for r in rows]
+    assert len(ids) == len(set(ids)) and ids[:2] == ["welcome", "rail"] and ids[-2:] == ["tour", "languages"]
+    assert re.findall(r'graph: "([a-z]+)"', tour) == ["map", "map", "input", "evidence", "detect", "verdict", "online", "answers", "meta"]
+    assert {"#arch-chain", "#arch-paths", "#panel-fool"} <= set(re.findall(r'target: "([^"]+)"', tour))
+    tabs = re.findall(r'tab: "([\w-]+)"', tour)
+    about = re.findall(r'id="(tab-(?:progress|ab-[a-z]+))"', (HTML / "index.html").read_text(encoding="utf-8"))
+    assert all(t in tabs for t in about), [t for t in about if t not in tabs]  # every About tab has its step
     page = (HTML / "index.html").read_text(encoding="utf-8")
     assert page.count('data-tour="site"') == 1 and 'data-tour="play"' not in page and 'id="tour-menu"' not in page
     strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
-    for i in range(1, 11):
-        for part in ("t", "b"):
-            assert strings.count(f'"html.tour.s{i}.{part}"') == 7, (i, part)
-    assert '"html.tour.s11.t"' not in strings  # the steps that were cut have no words left behind
+    for row, name in zip(rows, ids):
+        for part, field in (("t", "title"), ("b", "body")):
+            key = re.search(rf'{field}: "([\w.]+)"', row)
+            key = key.group(1) if key else f"html.tour.{name}.{part}"
+            assert strings.count(f'"{key}"') == 7, (name, key)
+    named = set(re.findall(r'"html\.tour\.(\w+)\.[tb]"', strings))
+    assert named <= set(ids), named - set(ids)  # no words left for a step there is not
+    assert not re.search(r'"html\.tour\.s\d+\.', strings)  # the numbered words are gone
 
 
 def test_the_activity_log_button_window_and_the_site_records():
