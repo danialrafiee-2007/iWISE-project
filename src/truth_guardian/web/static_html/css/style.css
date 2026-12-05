@@ -758,26 +758,23 @@ a.pop-item { text-decoration: none; }
 .status-stack .status-chip { justify-content: flex-start; }
 .rail-lamp + .rail-lamp { margin-top: -6px; }
 
-/* ---- D-204: the tabs change softly, and Reliability and Check an agent take Check an answer's warm panels ---- */
+/* ---- D-204: the tabs change softly, and Check an agent takes Check an answer's warm panels (Reliability went, D-304) ---- */
 .tab-panel.tab-out { opacity: 0; transform: translateY(6px); transition: opacity 180ms ease, transform 180ms ease; pointer-events: none; }
 .tab-panel.tab-in { animation: tab-in 460ms var(--ease-soft) both; }
 @keyframes tab-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .tab { transition: background 260ms ease, color 260ms ease, box-shadow 260ms ease; }
-#panel-reliability .stat, #panel-reliability .chart-box, #panel-reliability .media-card, #panel-reliability .table-wrap,
-#panel-reliability .media-quality > *, #panel-agent .rp-card {
+#panel-agent .rp-card {
   border: 1px solid #e4ddca;
   background: linear-gradient(135deg, rgb(231 240 232 / 0.95) 0%, rgb(247 243 233 / 0.95) 55%, rgb(239 230 211 / 0.95) 100%);
   box-shadow: 0 2px 3px rgb(44 58 52 / 0.06), 0 18px 34px -24px rgb(44 58 52 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.7);
 }
-#panel-reliability .table-wrap { padding: 12px 14px; }
 #panel-agent .chip { border-color: #e4ddca; background: linear-gradient(180deg, #fffdf8, #f6f0e2); }
 #panel-agent .chip[aria-pressed="true"] { background: radial-gradient(circle at 30% 20%, rgb(230 255 244 / 0.9), rgb(230 255 244 / 0) 50%), linear-gradient(160deg, var(--active-light), var(--active)); border-color: transparent; }
 #panel-agent .btn-ghost { border-color: #e4ddca; background: linear-gradient(180deg, #fffdf8, #f6f0e2); }
 #panel-agent .rp-well, #panel-agent .own { background: rgb(243 237 223 / 0.7); }
 
-/* ---- The reliability diagram (D-204), as on the previous site: the chart and, beside it, how to read it ---- */
-.calib-box { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 22px; align-items: start; }
-.calib-chart { display: grid; gap: 10px; min-width: 0; }
+/* ---- The reliability diagram (D-204), as on the previous site: the chart and, beside it, how to read it; on the
+   About page's Results since D-304 (.ab-calib below) ---- */
 .calib-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; font-size: 0.76rem; color: var(--ink-soft); }
 .calib-legend li { display: inline-flex; align-items: center; gap: 7px; }
 .calib-dot { width: 10px; height: 10px; border-radius: 50%; }
@@ -796,12 +793,6 @@ a.pop-item { text-decoration: none; }
 .calib-read { display: grid; gap: 12px; font-size: 0.88rem; line-height: 1.7; color: var(--ink); }
 .calib-read p { margin: 0; }
 .calib-read small { color: #6f8a7e; font-size: 0.76rem; }
-.calib-table summary { cursor: pointer; font-size: 0.78rem; color: var(--ink-soft); }
-.calib-table table { width: 100%; min-width: 520px; margin-top: 8px; border-collapse: collapse; font-size: 0.76rem; }
-.calib-table th, .calib-table td { padding: 5px 10px 5px 0; text-align: start; border-top: 1px solid #e4ddca; font-weight: 400; }
-.calib-table td { font-family: ui-monospace, Consolas, monospace; color: var(--ink-soft); }
-.calib-table > div { overflow-x: auto; }
-@media (max-width: 1000px) { .calib-box { grid-template-columns: 1fr; } }
 
 /* ---- The home page fits the screen (D-203): the banner takes what its text needs, the chat the rest, and only the
    chat's log scrolls. The description sits in a framed box, justified, across the banner's width. On a narrow or very
@@ -1011,24 +1002,7 @@ a.pop-item { text-decoration: none; }
   border: 1px solid rgb(230 152 109 / 0.35);
 }
 
-/* ---- Model performance: figures, candles and tables, after the reference's dashboard ---- */
-
-.models-body { display: grid; gap: 14px; margin-top: 14px; }
-.stat-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.stat {
-  display: grid;
-  gap: 2px;
-  padding: 14px 16px;
-  border-radius: 16px;
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.9), rgb(242 248 245 / 0.8));
-  border: 1px solid rgb(255 255 255 / 0.8);
-  box-shadow: 0 8px 18px -12px rgb(var(--emerald) / 0.5), var(--bevel-light);
-}
-.stat-label { font-size: 0.78rem; color: var(--ink-soft); }
-.stat-value { font-family: "Fraunces TG", Georgia, serif; font-size: 2rem; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; }
-.stat-note { font-size: 0.72rem; color: #6f8a7e; }
-
-.model-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 14px; }
+/* ---- Progress's chart boxes (js/progress.js); the Reliability tab's figures and candles went with it (D-304) ---- */
 .chart-box {
   margin: 0;
   padding: 16px;
@@ -1038,58 +1012,13 @@ a.pop-item { text-decoration: none; }
   box-shadow: 0 8px 18px -12px rgb(var(--emerald) / 0.45), var(--bevel-light);
 }
 .chart-title { display: block; font-size: 0.86rem; font-weight: 600; color: var(--ink); text-align: start; margin-bottom: 10px; }
-.chart-unit { margin-inline-start: 6px; font-size: 0.72rem; font-weight: 500; color: #6f8a7e; }
 
-/* The candles: rounded pill bars rising from a soft groove, the measured part filled, as the reference's bars. */
-.candles { display: flex; align-items: flex-end; justify-content: space-around; gap: 10px; height: 190px; padding-top: 22px; }
-.candles.slim { height: 130px; }
-.candles.calib { height: 150px; gap: 6px; }
-.candle-group { display: grid; justify-items: center; gap: 6px; flex: 1; min-width: 0; height: 100%; grid-template-rows: 1fr auto; }
-.candle-bars { display: flex; align-items: flex-end; justify-content: center; gap: 5px; height: 100%; width: 100%; }
-.candle {
-  position: relative;
-  width: min(26px, 30%);
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgb(var(--emerald) / 0.05), rgb(var(--emerald) / 0.10));
-  box-shadow: inset 0 2px 4px rgb(var(--emerald) / 0.12);
-}
-.candle::before {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: var(--h);
-  border-radius: 999px;
-  box-shadow: 0 6px 12px -6px rgb(var(--emerald) / 0.6), inset 0 1px 1px rgb(255 255 255 / 0.6);
-  transition: height 900ms var(--ease-soft);
-}
-.candle.tg::before { background: linear-gradient(180deg, #4fbf93, #1f6b52); }
-.candle.base::before { background: linear-gradient(180deg, #f6c3a2, var(--accent)); }
-.candle.ref::before { background: linear-gradient(180deg, #d7e6df, #9bbdb1); }
-.candles.calib .candle { width: min(14px, 40%); }
-.candle-value {
-  position: absolute;
-  left: 50%;
-  bottom: calc(var(--h) + 4px);
-  translate: -50% 0;
-  font-size: 0.66rem;
-  font-weight: 600;
-  color: var(--ink-soft);
-  white-space: nowrap;
-}
-.candle-name { font-size: 0.72rem; color: var(--ink-soft); text-align: center; line-height: 1.2; }
 .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 12px; font-size: 0.76rem; color: var(--ink-soft); }
 .key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-inline-start: 6px; }
-.key.tg { background: #2f9a72; }
-.key.base { background: var(--accent); }
-.key.ref { background: #9bbdb1; }
 
-.agent-box { display: grid; gap: 6px; margin-top: 16px; padding-top: 12px; border-top: 1px solid rgb(var(--emerald) / 0.1); }
 .meter { height: 10px; border-radius: 999px; background: rgb(var(--emerald) / 0.08); box-shadow: inset 0 1px 3px rgb(var(--emerald) / 0.15); overflow: hidden; }
 .meter span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #1f6b52, #4fbf93); }
 .meter.muted span { background: linear-gradient(90deg, #f6c3a2, var(--accent)); }
-.meter-row { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--ink-soft); }
-.meter-row strong { color: var(--ink); }
 .facts caption { caption-side: top; padding: 0 0 8px; }
 
 /* ---- The conversation ---- */
@@ -1248,8 +1177,6 @@ a.pop-item { text-decoration: none; }
 .file-chip.busy .file-state { animation: content-in 700ms ease-in-out infinite alternate; }
 
 @media (max-width: 900px) {
-  .stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .model-grid { grid-template-columns: 1fr; }
   .msg { max-width: 100%; }
 }
 
@@ -1713,7 +1640,6 @@ textarea.code.plain { min-height: 120px; font: inherit; font-size: 0.95rem; line
 /* A file button (Check an answer's sources). */
 .file-btn { display: inline-flex; align-items: center; cursor: pointer; }
 .file-btn.off { opacity: 0.5; pointer-events: none; }
-.media-quality { display: grid; gap: 12px; margin-top: 10px; }
 
 @media (max-width: 900px) {
   .fool-grid { grid-template-columns: 1fr; }
@@ -2908,6 +2834,8 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 }
 /* How it works (D-292): its seven cards four to a row, the two besides a text answer with the strengths' gold chip. */
 #panel-ab-engine .stages { grid-template-columns: repeat(auto-fit, minmax(max(220px, calc((100% - 36px) / 4)), 1fr)); }
+/* Results' ten cards (D-304: the reliability diagram joined them) four to a row, so the tab still fits with no scroll. */
+#about-results-body .ab-cards { grid-template-columns: repeat(auto-fit, minmax(max(220px, calc((100% - 30px) / 4)), 1fr)); }
 .stage.opens.beyond > .stage-no { background: linear-gradient(180deg, rgb(255 236 196 / 0.97), rgb(255 210 140 / 0.92)); color: #7a5208; }
 .ab-cards .stage.opens, #panel-ab-engine .stage.opens { gap: 3px; padding-bottom: 10px; }
 .ab-cards .stage.opens > .stage-more, #panel-ab-engine .stage.opens > .stage-more { min-height: 26px; }
@@ -2959,6 +2887,33 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 .ab-dialog .ab-table td:first-child { min-width: 180px; }
 .ab-dialog .ab-dialog-note { margin: 4px 0 0; }
 .ab-dialog-note[hidden] { display: none; }
+/* D-304: what only the Reliability tab showed, in an About window and in the About page's colours: the reliability
+   diagram (today's TG_FUSION on development data) and this computer's speed and readers. */
+.ab-dialog .ab-main[hidden], .ab-dialog .ab-extra[hidden] { display: none; }
+.ab-dialog .ab-extra { display: grid; gap: 14px; margin-top: 14px; }
+.ab-dialog .ab-extra .table-wrap { margin-top: 0; }
+.ab-dialog .ab-extra caption { caption-side: top; padding: 0 0 8px; text-align: start; font-weight: 600; color: var(--ink); }
+.ab-calib { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 10px 22px; align-items: start; }
+.ab-calib .calib-legend { grid-column: 1 / -1; }
+.ab-calib .calib-plot, .ab-stat, .ab-dialog .media-card {
+  border: 1px solid rgb(201 232 214 / 0.9);
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.94), rgb(236 248 241 / 0.86) 58%, rgb(253 236 222 / 0.8));
+  box-shadow: 0 10px 22px -16px rgb(var(--emerald) / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.9);
+}
+.ab-calib .calib-plot { padding: 10px 12px 6px; border-radius: 16px; }
+.ab-calib .calib-plot .perfect { stroke: #8aa197; stroke-width: 1.5; stroke-dasharray: 5 5; }
+.ab-calib .calib-plot .name { font-weight: 600; stroke: #fffaf3; }
+.ab-calib .calib-read { font-size: 0.84rem; line-height: 1.65; }
+.ab-here-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ab-stat { display: grid; gap: 2px; padding: 12px 16px; border-radius: 16px; }
+.ab-stat > span { font-size: 0.78rem; color: var(--ink-soft); }
+.ab-stat b { font-family: "Fraunces TG", Georgia, serif; font-size: 1.9rem; line-height: 1.1; color: #17603b; font-variant-numeric: tabular-nums; }
+.ab-stat small { font-size: 0.72rem; color: #6f8a7e; }
+.ab-here-h { margin: 4px 0 0; font-family: "Fraunces TG", Georgia, serif; font-size: 1.05rem; font-weight: 600; color: var(--ink); }
+.ab-dialog .media-models { margin-top: 0; }
+.ab-dialog .media-card { border-radius: 16px; }
+.ab-dialog .media-card .stage-no { justify-self: start; padding: 2px 10px; border-radius: 999px; background: linear-gradient(180deg, rgb(226 250 238 / 0.97), rgb(190 238 214 / 0.92)); color: #17603b; font-size: 0.72rem; font-weight: 700; }
+@media (max-width: 900px) { .ab-calib, .ab-here-stats { grid-template-columns: 1fr; } }
 
 /* A challenge card's window: its tag, title and story, then its numbers and files as code, then where to see it. */
 .ch-dialog { width: min(880px, calc(100vw - 32px)); }

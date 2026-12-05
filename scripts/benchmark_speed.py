@@ -47,8 +47,9 @@ def main() -> None:
         "risks": risks,
     }
     other = ROOT / "eval" / "results" / f"speed_{'onnx' if mode == 'torch' else 'torch'}.json"
-    if other.exists():
-        theirs = json.loads(other.read_text(encoding="utf-8"))["risks"]
+    # The other mode's risks compare only when they were measured with the same fusion model (D-304).
+    if other.exists() and (them := json.loads(other.read_text(encoding="utf-8"))).get("model_version") == manifest["version"]:
+        theirs = them["risks"]
         report["max_risk_difference_vs_other_mode"] = max(abs(risks[k] - theirs[k]) for k in risks if k in theirs)
     out = ROOT / "eval" / "results" / f"speed_{mode}.json"
     out.write_text(json.dumps(report, indent=2), encoding="utf-8", newline="\n")
