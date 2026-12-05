@@ -377,21 +377,48 @@
   // where it covers none of that part; Back, Next, Autoplay (which counts only once the part is on screen), the arrow
   // keys and Escape, as there. The page stays usable underneath; only the card takes clicks. ----
 
-  // The tour (D-314): ten stops through the project's backbone, each with its own words: what Truth Guardian does, the
-  // chat and the Guardian's report, the challenge's two checks (an answer, an agent), the brain as a map and the team's
-  // models in it, how the models got better, the locked results, and the rail, where every page and this tour are.
+  // The tour (D-315, D-317): every part of the site in order: the home page and the rail, Model performance, the brain
+  // on the Architecture page, Team, About, Contact, the tour itself and the languages last. A step's words are
+  // html.tour.<id>.t and .b, or the site's own words for its part (title, body), so a step can be taken out alone.
   const STEPS = [
-    { url: "/" },
-    { url: "/", target: "#composer", seconds: 11 },
-    { url: "/", target: "#chat-check", seconds: 11 },
-    { url: "/models", tab: "tab-report", target: "#panel-report", seconds: 11 },
-    { url: "/models", tab: "tab-agent", target: "#panel-agent", seconds: 11 },
-    { url: "/architecture", graph: "map", target: ".ag-graph", seconds: 13 },
-    { url: "/architecture", graph: "detect", target: ".ag-graph", seconds: 14 },
-    { url: "/about", tab: "tab-progress", target: "#panel-progress", seconds: 12 },
-    { url: "/about", tab: "tab-ab-results", target: '#about-results-body [data-list="results:ragtruth"]', seconds: 13 },
-    { url: "/about", target: ".rail", seconds: 10 },
-  ].map((step, i) => ({ ...step, title: `html.tour.s${i + 1}.t`, body: `html.tour.s${i + 1}.b` }));
+    { id: "welcome", url: "/" },
+    { id: "rail", url: "/", target: ".rail", seconds: 10 },
+    { id: "home", url: "/", target: ".home-banner" },
+    { id: "lamps", url: "/", target: ".home-banner .status-stack", seconds: 11 },
+    { id: "ask", url: "/", target: "#composer", seconds: 11 },
+    { id: "check", url: "/", target: "#chat-check", seconds: 11 },
+    { id: "log", url: "/", target: ".log-fab", seconds: 10 },
+    { id: "models", url: "/models", target: ".tabs" },
+    { id: "answer", url: "/models", tab: "tab-report", target: "#panel-report", seconds: 11 },
+    { id: "agent", url: "/models", tab: "tab-agent", target: "#panel-agent", seconds: 11 },
+    { id: "fool", url: "/models", tab: "tab-fool", target: "#panel-fool", seconds: 11 },
+    { id: "arch", url: "/architecture", target: ".arch-banner", title: "html.arch", body: "html.arch.lead", seconds: 10 },
+    { id: "map", url: "/architecture", graph: "map", target: ".ag-graph", seconds: 13 },
+    { id: "flow", url: "/architecture", graph: "map", target: ".ag-graph", seconds: 14 },
+    { id: "input", url: "/architecture", graph: "input", target: ".ag-graph", title: "html.ag.part.input.t", body: "html.ag.part.input.s", seconds: 10 },
+    { id: "evidence", url: "/architecture", graph: "evidence", target: ".ag-graph", title: "html.ag.part.evidence.t", body: "html.ag.part.evidence.s", seconds: 10 },
+    { id: "detect", url: "/architecture", graph: "detect", target: ".ag-graph", seconds: 14 },
+    { id: "verdict", url: "/architecture", graph: "verdict", target: ".ag-graph", title: "html.ag.part.verdict.t", body: "html.ag.part.verdict.s", seconds: 10 },
+    { id: "online", url: "/architecture", graph: "online", target: ".ag-graph", title: "html.ag.part.online.t", body: "html.ag.part.online.s", seconds: 10 },
+    { id: "answers", url: "/architecture", graph: "answers", target: ".ag-graph", title: "html.ag.part.answers.t", body: "html.ag.part.answers.s", seconds: 10 },
+    { id: "meta", url: "/architecture", graph: "meta", target: ".ag-graph", seconds: 13 },
+    { id: "chain", url: "/architecture", target: "#arch-chain", seconds: 12 },
+    { id: "paths", url: "/architecture", target: "#arch-paths", title: "html.ag.paths.title", body: "html.ag.paths.hint", seconds: 10 },
+    { id: "team", url: "/team", target: '.page[data-page="team"] .banner', title: "team.title", body: "team.lead", seconds: 10 },
+    { id: "about", url: "/about", target: '.page[data-page="about"] .tabs' },
+    { id: "progress", url: "/about", tab: "tab-progress", target: "#panel-progress", seconds: 12 },
+    { id: "challenge", url: "/about", tab: "tab-ab-challenge", target: "#panel-ab-challenge", title: "about.challengeTitle", seconds: 11 },
+    { id: "engine", url: "/about", tab: "tab-ab-engine", target: "#panel-ab-engine", title: "about.engineTitle", body: "about.engineBody", seconds: 11 },
+    { id: "runs", url: "/about", tab: "tab-ab-runs", target: "#panel-ab-runs", title: "about.runsTitle", body: "about.runsBody", seconds: 10 },
+    { id: "credits", url: "/about", tab: "tab-ab-credits", target: "#panel-ab-credits", title: "html.cr.title", body: "html.cr.lead", seconds: 10 },
+    { id: "data", url: "/about", tab: "tab-ab-data", target: "#panel-ab-data", title: "html.about.data", seconds: 10 },
+    { id: "abModels", url: "/about", tab: "tab-ab-models", target: "#panel-ab-models", title: "html.about.models", seconds: 10 },
+    { id: "results", url: "/about", tab: "tab-ab-results", target: '#about-results-body [data-list="results:ragtruth"]', seconds: 13 },
+    { id: "calibration", url: "/about", tab: "tab-ab-results", target: '#about-results-body [data-list="results:calibration"]', seconds: 11 },
+    { id: "contact", url: "/contact", target: '.page[data-page="contact"] .banner', title: "contact.title", body: "contact.lead", seconds: 10 },
+    { id: "tour", url: "/contact", target: '[data-tour="site"]', seconds: 10 },
+    { id: "languages", url: "/contact", target: '[aria-controls="lang-menu"]', seconds: 11 },
+  ].map((step) => ({ title: `html.tour.${step.id}.t`, body: `html.tour.${step.id}.b`, ...step }));
   const SECONDS = 8;
   const PAD = 10;
   let tour = null;
