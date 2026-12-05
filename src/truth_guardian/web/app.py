@@ -406,8 +406,20 @@ def create_app(
 
     @app.get("/api/examples")
     def examples() -> dict:
-        brief = lambda e: {k: getattr(e, k) for k in ("id", "title", "about", "origin", "task")}
+        brief = lambda e: {k: getattr(e, k) for k in ("id", "title", "about", "origin", "task", "question")}  # its question on its card (D-318)
         return {"answers": [brief(e) for e in store.examples.values()], "agents": [brief(e) for e in store.agents.values()]}
+
+    @app.get("/api/examples/queue")
+    def example_queue(start: int = 0, count: int = 20) -> dict:
+        """Check an answer's queue of questions (D-318): count of them from start, round to its beginning at its end.
+        A card's answer, sources and the annotators' label come with /api/examples/{id}, as a ready-made one's."""
+        items = store.queue()
+        if not items:
+            return {"total": 0, "start": 0, "items": []}
+        start %= len(items)
+        chosen = [items[(start + k) % len(items)] for k in range(min(max(1, min(count, 40)), len(items)))]
+        brief = lambda e: {k: getattr(e, k) for k in ("id", "title", "about", "origin", "task", "queue", "profile")}
+        return {"total": len(items), "start": start, "items": [brief(e) for e in chosen]}
 
     @app.get("/api/examples/{example_id}")
     def get_example(example_id: str) -> dict:

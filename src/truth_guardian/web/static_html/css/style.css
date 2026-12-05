@@ -2274,6 +2274,21 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 .ex-kicker { font: 0.66rem ui-monospace, Consolas, monospace; letter-spacing: 0.15em; text-transform: uppercase; color: rgb(255 255 255 / 0.72); }
 .ex-title { font-family: "Fraunces TG", Georgia, Tahoma, serif; font-size: calc(var(--cw, 240px) * 0.084); font-weight: 600; line-height: 1.15; }
 .ex-about { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 4; -webkit-box-orient: vertical; font-size: clamp(0.8rem, calc(var(--cw, 240px) * 0.054), 0.92rem); line-height: 1.42; color: rgb(255 255 255 / 0.78); }
+/* D-318: a card's question. On a ready-made example, under its name (its line about the trick shorter); on a question
+   of the queue, the question itself, smaller than a name and cut at five lines; the row above the cards says which
+   questions of the queue are on them, beside the button that brings the next twenty. */
+.ex-ask { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: clamp(0.76rem, calc(var(--cw, 240px) * 0.05), 0.86rem); font-style: italic; line-height: 1.38; color: rgb(255 255 255 / 0.9); }
+.ex-about.short { -webkit-line-clamp: 2; }
+.ex-title.ex-q { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 5; -webkit-box-orient: vertical; font-size: calc(var(--cw, 240px) * 0.066); line-height: 1.2; }
+.ex-foot .ex-caption { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ck-try-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 8px; }
+.ck-try-head .ck-label { margin: 0; }
+.ck-q-count { color: var(--ink-soft); }
+.ck-q-more { margin-inline-start: auto; padding: 5px 12px; font-size: 0.8rem; }
+.ck-agree { display: inline-block; margin-inline-start: 6px; padding: 1px 9px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; }
+.ck-agree.agree { background: rgb(52 211 153 / 0.18); color: #0f6b4c; }
+.ck-agree.disagree { background: rgb(243 178 122 / 0.28); color: #8a4413; }
+.ck-agree.unsure { background: rgb(251 191 36 / 0.22); color: #7a5208; }
 .ex-foot { position: relative; z-index: 2; display: grid; justify-items: center; gap: 12px; text-align: center; }
 .ex-caption { display: flex; align-items: center; min-height: 2.4em; margin: 0; font-family: "Fraunces TG", Georgia, Tahoma, serif; font-size: 1.35rem; line-height: 1.2; color: var(--ink); }
 .ex-nav { display: flex; align-items: center; gap: 12px; }

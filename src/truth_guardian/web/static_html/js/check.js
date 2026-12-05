@@ -30,6 +30,13 @@
 
   const blank = () => ({ question: "", sources: [""], names: [null], answer: "", task: "qa", profile: "", exampleId: null });
   let examples = [];
+  // D-318: the cards are the ready-made examples and the first questions of the queue (about 2,200 development answers
+  // people labelled, /api/examples/queue); "New questions" puts the next twenty of the queue on the cards, round to its
+  // beginning at its end. A card's question is on it; the annotators' label shows beside the report.
+  const QUEUE_FIRST = 6;
+  const QUEUE_PAGE = 20;
+  let deck = [];
+  let queue = { total: 0, from: 0, shown: 0 };
   let input = blank();
   let example = null; // the picked example in full (its annotators' verdict is shown with the report)
   let view = null; // { report, seconds, cached, input, gold, chat }
@@ -225,7 +232,14 @@
   function drawDeck() {
     const el = root.querySelector("#ck-deck");
     if (!el || !window.TGDeck) return;
-    const n = examples.length;
+    const n = deck.length;
+    // A ready-made example: its name, its question and what it tries; a question of the queue: the question itself
+    // (a dialogue's last turn, a business's name, an article's opening), its set and that the label comes after.
+    const kicker = (e) => [has(`task.${e.task}`) ? tr(`task.${e.task}`) : "", e.queue ? e.origin : ""].filter(Boolean).join(" · ");
+    const text = (e) => e.queue
+      ? `<span class="ex-title ex-q" dir="auto">${esc(e.title)}</span><span class="ex-about" dir="auto">${esc(tr(`html.q.about.${e.queue}`))}</span>`
+      : `<span class="ex-title" dir="auto">${esc(exampleTitle(e))}</span>${e.question ? `<span class="ex-ask" dir="auto">${esc(e.question)}</span>` : ""}`
+        + `<span class="ex-about${e.question ? " short" : ""}" dir="auto">${esc(exampleAbout(e))}</span>`;
     window.TGDeck.examples(el, {
       label: tr("examples.button"),
       browse: tr("deck.browse"),
@@ -233,21 +247,54 @@
       prev: tr("html.deck.prev"),
       next: tr("html.deck.next"),
       paused: () => check.running || heal.running || !!view,
-      onOpen: (i) => pick(examples[i].id),
-      cards: examples.map((e, i) => ({
+      onOpen: (i) => pick(deck[i].id),
+      cards: deck.map((e, i) => ({
         key: e.id,
-        label: tr("deck.item", { label: exampleTitle(e), i: int(i + 1), n: int(n) }),
-        title: exampleTitle(e),
+        label: tr("deck.item", { label: e.queue ? e.title : exampleTitle(e), i: int(i + 1), n: int(n) }),
+        title: e.queue ? e.title : exampleTitle(e),
         glow: GLOW[i % GLOW.length],
         html: `
           <span class="ex-chip" dir="ltr">${esc(new Intl.NumberFormat(loc(), { minimumIntegerDigits: 2 }).format(i + 1))}</span>
           <span class="ex-text">
-            ${has(`task.${e.task}`) ? `<span class="ex-kicker">${esc(tr(`task.${e.task}`))}</span>` : ""}
-            <span class="ex-title" dir="auto">${esc(exampleTitle(e))}</span>
-            <span class="ex-about" dir="auto">${esc(exampleAbout(e))}</span>
+            ${kicker(e) ? `<span class="ex-kicker">${esc(kicker(e))}</span>` : ""}
+            ${text(e)}
           </span>`,
       })),
     });
+  }
+
+  // The row above the cards: which questions of the queue are on them, and the button that brings the next twenty.
+  function drawQueueHead() {
+    const count = root.querySelector("#ck-q-count");
+    const more = root.querySelector("#ck-q-more");
+    if (!count || !more) return;
+    more.hidden = !queue.total;
+    count.hidden = !queue.total;
+    if (!queue.total) return;
+    const last = queue.from + queue.shown;
+    count.textContent = tr("html.q.count", { a: int(queue.from + 1), b: int(last > queue.total ? last - queue.total : last), n: int(queue.total) });
+    more.textContent = tr("html.q.more");
+    more.title = tr("html.q.moreHint", { k: int(QUEUE_PAGE) });
+  }
+
+  async function questions(start, count) {
+    const res = await fetch(`/api/examples/queue?start=${start}&count=${count}`);
+    const q = await res.json();
+    queue = { total: q.total, from: q.start, shown: q.items.length };
+    return q.items;
+  }
+
+  async function moreQuestions() {
+    if (!queue.total) return;
+    const next = queue.from + queue.shown;
+    try {
+      deck = await questions(next >= queue.total ? 0 : next, QUEUE_PAGE);
+      drawDeck();
+      drawQueueHead();
+      window.TGLog?.log("check", "new questions on the cards", `${queue.from + 1}-${queue.from + queue.shown} of ${queue.total}`);
+    } catch (err) {
+      console.error(err);
+    }
   }
 
   function formHTML() {
@@ -307,7 +354,11 @@
     const g = view.gold;
     if (!g?.gold) return "";
     const n = g.gold_spans?.length || 0;
-    return `<p class="rp-small ck-gold">${esc(tr("analyze.goldPre"))}<b>${esc(label("verdict", g.gold))}</b>${n ? esc(tp("analyze.goldSpans", n)) : ""}${esc(tr("analyze.goldPost"))}</p>`;
+    // D-318: whether the Guardian's verdict is the annotators' (an uncertain verdict says so on its own).
+    const v = view.report?.verdict;
+    const agree = v === "uncertain" ? "unsure" : v === g.gold ? "agree" : "disagree";
+    return `<p class="rp-small ck-gold">${esc(tr("analyze.goldPre"))}<b>${esc(label("verdict", g.gold))}</b>${n ? esc(tp("analyze.goldSpans", n)) : ""}${esc(tr("analyze.goldPost"))}`
+      + `${v ? ` <span class="ck-agree ${agree}">${esc(tr(`html.q.${agree}`))}</span>` : ""}</p>`;
   }
 
   // The previous answer with one round's changes shown inline: removed text struck through, new text marked.
@@ -510,14 +561,31 @@
   // typing and reports never restart it; the form and the results are drawn by draw().
   root.innerHTML = `
     <div class="ck-top">
-      <div class="ck-try"><h4 class="ck-label" id="ck-try-label"></h4><div id="ck-deck"></div></div>
+      <div class="ck-try">
+        <div class="ck-try-head"><h4 class="ck-label" id="ck-try-label"></h4>
+          <span class="rp-small ck-q-count" id="ck-q-count" hidden></span>
+          <button type="button" class="btn-ghost ck-q-more" id="ck-q-more" hidden></button></div>
+        <div id="ck-deck"></div></div>
       <div class="rp-card ck-form-card" id="ck-form-card"></div>
     </div>
     <div class="ck-results"></div>`;
+  root.querySelector("#ck-q-more").addEventListener("click", moreQuestions);
 
-  fetch("/api/examples").then((r) => r.json()).then((e) => { examples = e.answers || []; drawDeck(); draw(); }).catch(() => {});
+  fetch("/api/examples").then((r) => r.json()).then(async (e) => {
+    examples = e.answers || [];
+    deck = [...examples];
+    drawDeck();
+    draw();
+    try {
+      deck = [...examples, ...(await questions(0, QUEUE_FIRST))];
+      drawDeck();
+      drawQueueHead();
+    } catch (err) {
+      console.error(err);
+    }
+  }).catch(() => {});
   fetch("/api/model-card").then((r) => r.json()).then((c) => { card = c; }).catch(() => {});
-  if (window.TG) window.TG.onLang(() => { drawDeck(); draw(); });
+  if (window.TG) window.TG.onLang(() => { drawDeck(); drawQueueHead(); draw(); });
   draw();
   poll();
 })();
