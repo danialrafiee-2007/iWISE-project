@@ -303,7 +303,7 @@
       lastY = y;
     };
     new MutationObserver(() => place(true)).observe(rail, { subtree: true, attributes: true, attributeFilter: ["aria-current", "aria-expanded", "aria-pressed"] });
-    bead.addEventListener("animationend", (e) => { if (e.animationName !== "rail-bead-breathe") bead.classList.remove("down", "up"); });
+    bead.addEventListener("animationend", (e) => { if (!e.pseudoElement) bead.classList.remove("down", "up"); });
     window.addEventListener("resize", () => place(false));
     window.addEventListener("load", () => place(false));
     document.addEventListener("tg:entering", () => setTimeout(() => place(false), 50));
@@ -321,9 +321,11 @@
     row.prepend(glass);
     row.classList.add("has-glass");
     let at = null; // the tab it sits on and that tab's box when it got there
+    let later = false; // a new size or language while it turns: put in place once the turn is over (D-298)
     const boxOf = (tab) => ({ x: tab.offsetLeft, y: tab.offsetTop, w: tab.offsetWidth, h: tab.offsetHeight });
     const put = (b) => Object.assign(glass.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` });
     const place = (turn) => {
+      if (!turn && glass.classList.contains("turning")) { later = true; return; } // never moved under its own turn
       const tab = row.querySelector('.tab[aria-selected="true"]');
       glass.classList.toggle("on", !!tab && tab.offsetWidth > 0);
       if (!tab || !tab.offsetWidth) return;
@@ -336,11 +338,21 @@
         const dx = from.x + from.w / 2 - (to.x + to.w / 2), dy = from.y + from.h / 2 - (to.y + to.h / 2), sx = from.w / to.w;
         const turnTo = dx > 0 ? 180 : -180; // it turns over toward where it goes
         glass.getAnimations().forEach((a) => a.cancel());
-        glass.animate([
+        // While it turns its glass stops blurring what is behind it (redrawn at every frame of a turn, that blur made the
+        // turn stutter, D-298) and the turn runs on the compositor alone (transform only).
+        glass.classList.add("turning");
+        const turnAnim = glass.animate([
           { transform: `perspective(700px) translate(${dx}px, ${dy}px) scaleX(${sx}) rotateY(0deg)` },
           { transform: `perspective(700px) translate(${dx / 2}px, ${dy / 2}px) scaleX(${(sx + 1) / 2}) rotateY(${turnTo / 2}deg)`, offset: 0.5 },
           { transform: "perspective(700px) translate(0px, 0px) scaleX(1) rotateY(" + turnTo + "deg)" },
         ], { duration: Math.min(820, 520 + (steps - 1) * 70), easing: "cubic-bezier(0.4, 0, 0.2, 1)" });
+        const done = () => {
+          if (glass.getAnimations().length) return; // a newer turn has started: it ends this one
+          glass.classList.remove("turning");
+          if (later) { later = false; place(false); }
+        };
+        turnAnim.onfinish = done;
+        turnAnim.oncancel = done;
       }
       at = { tab, box: to };
     };
