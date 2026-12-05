@@ -1029,12 +1029,18 @@ def create_app(
         return {"decisions": activity.decisions(root), "commits": activity.commits(root)}
 
     @app.get("/{path:path}", include_in_schema=False)
-    def static(path: str) -> FileResponse:
+    def static(path: str, request: Request) -> Response:
         if path.startswith("api/"):
             raise HTTPException(404, "no such endpoint")
         file = (STATIC / path).resolve()
         if path and file.is_file() and STATIC.resolve() in file.parents:
-            return FileResponse(file)
+            # D-316: every file of the site is checked with the server before it is used (a "not modified" answer when it
+            # is the same), as the page itself is. Without it the browser kept a script or a style by its own guess, so an
+            # old ui.js could run beside a new i18n.js: the tour showed 28 steps whose words were gone.
+            sent = FileResponse(file, headers={"Cache-Control": "no-cache"}, stat_result=os.stat(file))
+            if request.headers.get("if-none-match") == sent.headers.get("etag"):
+                return Response(status_code=304, headers={"ETag": sent.headers["etag"], "Cache-Control": "no-cache"})
+            return sent
         if "." in path.rsplit("/", 1)[-1]:
             raise HTTPException(404, f"no file {path!r}; reload the page if the app was rebuilt")
         index = STATIC / "index.html"

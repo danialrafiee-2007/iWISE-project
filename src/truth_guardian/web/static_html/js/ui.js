@@ -507,8 +507,11 @@
     Object.assign(card.style, { width: `${width}px`, left: `${box.left}px`, top: `${box.top}px` });
   }
 
+  // A step whose words the page does not have (words from another version, D-316) is passed over, never shown as its key.
+  const hasWords = (i) => t(STEPS[i].title) !== STEPS[i].title;
   function go(delta) {
-    const next = tour.index + delta;
+    let next = tour.index + delta;
+    while (next > 0 && next < STEPS.length && !hasWords(next)) next += delta < 0 ? -1 : 1;
     if (next >= STEPS.length) { window.TGLog?.log("tour", "finished"); return stopTour(); }
     tour.index = Math.max(0, next);
     showStep();
