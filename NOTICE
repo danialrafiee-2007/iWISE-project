@@ -63,7 +63,8 @@ TG_IMAGE, images (non-commercial research and teaching only)
 
 TG_FUSION, the fusion model
   the Truth Guardian team's own model, with no base model: logistic regression and gradient boosting over the signals
-  improved: answer AUROC on RAGTruth test 0.859, on RAGTruth dev 0.906
+  improved: answer AUROC on RAGTruth dev 0.906 with TG3 and TG4; on RAGTruth's locked test, the Guardian of 2026-11-07,
+  with the fusion model before TG3 and TG4, reached 0.856 (first opening, 2026-10-24: 0.859)
 
 TG_FUSION_MULTI, the multilingual fusion model
   the Truth Guardian team's own model, with no base model, on RAGTruth machine-translated and PsiloQA
