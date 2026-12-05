@@ -63,6 +63,7 @@
     ["agents", ["p5", "tracer"]],
     ["media", ["m1", "m2"]],
     ["fusion", ["fusion", "profiles"]],
+    ["code", ["claimmap", "calc", "liar"]], // the team's own code with a TG name, as the Architecture map lists it (D-297)
     ["asis", ["retrieve", "nli", "hhem", "entities", "multi", "ocr"]],
   ];
   // ---- The results: the locked sets (D-109, D-172), TG_PROFILES on the HaluEval answers it did not see (D-279), and,
@@ -126,8 +127,8 @@
     const improved = `${r.why ? `<span class="ab-why">${esc(tr(`html.ab.${r.why}why`))}</span>` : ""}${r.improved ? en(r.improved) : r.why ? "" : "–"}`;
     return `<tr class="${r.team ? "ab-team" : "ab-used"}${r.present ? "" : " ab-absent"}">
       <td>${esc(known(`html.role.${r.role}`, r.role))}</td>
-      <td>${en(r.model)}${r.team ? ` <span class="own">${esc(tr("html.ownModel"))}</span>` : ""}${r.note ? `<small class="ab-note">${en(r.note)}</small>` : ""}${r.present || r.note ? "" : `<small class="ab-missing">${esc(tr("html.ab.missing"))}</small>`}</td>
-      <td>${r.base ? en(r.base) : `<span class="ab-asis">${esc(tr(r.team ? "html.ab.own" : "html.ab.asIs"))}</span>`}</td>
+      <td>${en(r.model)}${r.team ? ` <span class="own">${esc(tr(r.code ? "html.ab.ownCode" : "html.ownModel"))}</span>` : ""}${r.note ? `<small class="ab-note">${en(r.note)}</small>` : ""}${r.present || r.note ? "" : `<small class="ab-missing">${esc(tr("html.ab.missing"))}</small>`}</td>
+      <td>${r.base ? en(r.base) : `<span class="ab-asis">${esc(tr(r.code ? "html.ab.noModel" : r.team ? "html.ab.own" : "html.ab.asIs"))}</span>`}</td>
       <td>${improved}</td>
       <td class="ab-lic">${r.licence ? en(r.licence) : r.team ? "–" : `<span class="ab-asis">${esc(tr("html.ab.makers"))}</span>`}</td></tr>`;
   }
@@ -160,8 +161,9 @@
   ];
   const AGENTS = [
     ["TG5 · AgentHallu dev", "231 runs", "AUROC 0.647 (95% CI 0.571–0.717)"],
-    ["TG_TRACER · AgentHallu dev", "231 runs", "AUROC 0.562"],
+    ["TG_TRACER · AgentHallu dev, out of fold", "231 runs", "AUROC 0.562"],
     ["TG_TRACER · the team's agent runs", "220 runs", "AUROC 0.760; the step within one of the right one in 83%"],
+    ["TG_TRACER · AgentHallu test (locked, 2026-10-24, D-109, this tracer)", "462 runs", "AUROC 0.534"],
   ];
   const LANGS = [
     ["TG2 · Persian (PsiloQA dev)", "164", "0.788", "0.885"],
@@ -176,9 +178,13 @@
     ["TG6 · short answers, Chinese", "60", "0.518", "0.978"],
   ];
   const MEDIA = [
-    ["TG_AUDIO · FLEURS test, mean of seven languages", "word error rate", "0.221", "0.092"],
-    ["TG_AUDIO · FLEURS test, Persian", "word error rate", "0.560", "0.131"],
-    ["TG_IMAGE · COCO dev", "objects named that are not there (CHAIRi)", "0.116", "0.072"],
+    // D-297, as the Architecture map's list says them: TG_AUDIO's "before" is the speech model the app had (D-237), not
+    // the turbo it was trained from; TG_IMAGE's 0.072 is in the first two sentences the app keeps (D-234).
+    ["TG_AUDIO · FLEURS test on this CPU, mean of seven languages; before: the speech model the app had", "word error rate", "0.221", "0.092"],
+    ["TG_AUDIO · FLEURS test on this CPU, Persian; the same", "word error rate", "0.560", "0.131"],
+    ["TG_IMAGE · 300 COCO dev images; before: the base's whole description, after: the first two sentences the app keeps", "objects named that are not there (CHAIRi)", "0.116", "0.072"],
+    ["TG_IMAGE · the same images, its whole description", "CHAIRi", "0.116", "0.152"],
+    ["TG_IMAGE · the same, the first two sentences", "objects there it names", "33%", "57%"],
   ];
   const TRIAGE = [
     ["Hallucinated answers caught (sent to a person or blocked)", "97.4%"],
@@ -219,14 +225,14 @@
         few: "AUROC 0.836 on 160 samples · 0.66 s each · distractors 0.896 → 0.873",
         head: [th(tr("html.ab.col.case")), th(tr("html.ab.col.samples"), true), th("AUROC", true), th(tr("html.ab.col.detail"))],
         rows: CASES.map((c) => tableRow(c, [3])), note: `${tr("html.ab.note.cases")} ${system}` },
-      { key: "results:agents", tag: `231 + 220 ${tr("html.unit.runs")}`, title: tr("html.ab.rg.agents"), fewEn: true,
-        few: "TG5 0.647 · TG_TRACER 0.562 · the team's runs 0.760",
+      { key: "results:agents", tag: `231 + 220 + 462 ${tr("html.unit.runs")}`, title: tr("html.ab.rg.agents"), fewEn: true,
+        few: "TG5 0.647 · TG_TRACER 0.562 · the team's runs 0.760 · locked 0.534",
         head: [th(tr("html.col.set")), th(tr("html.col.size"), true), th(tr("html.ab.col.result"))], rows: AGENTS.map((c) => tableRow(c, [2])) },
       { key: "results:langs", tag: "TG2 · TG_FUSION_MULTI · TG6", tagEn: true, title: tr("html.ab.rg.langs"), fewEn: true,
         few: "Persian 0.788 → 0.885 · es 0.849 · zh 0.844 · fr 0.814 · ar 0.770 · short answers 0.97–1.00",
         head: [th(tr("html.col.set")), th(tr("html.col.answers"), true), th(tr("html.ab.col.before"), true), th(tr("html.ab.col.after"), true)], rows: LANGS.map((c) => tableRow(c)) },
       { key: "results:media", tag: "TG_AUDIO · TG_IMAGE", tagEn: true, title: tr("html.ab.rg.media"), fewEn: true,
-        few: "word errors 0.221 → 0.092 · Persian 0.560 → 0.131 · CHAIRi 0.116 → 0.072",
+        few: "word errors 0.221 → 0.092 · Persian 0.560 → 0.131 · CHAIRi 0.116 → 0.072 (the two sentences kept)",
         head: [th(tr("html.col.set")), th(tr("html.ab.col.measure")), th(tr("html.ab.col.before"), true), th(tr("html.ab.col.after"), true)],
         rows: MEDIA.map((c) => tableRow(c, [1])), note: tr("html.ab.note.lower") },
       { key: "results:triage", tag: "TG_FUSION", tagEn: true, title: tr("html.ab.rg.triage"), fewEn: true,

@@ -127,7 +127,13 @@ CREDIT = {"retrieve": ["all-MiniLM-L6-v2"], "nli": ["nli-deberta-v3-base"], "hhe
           "ocr": ["tessdata_fast"], "p5": ["Qwen3.6-35B-A3B"]}
 # The page's order: the team's models by part, TG5's reader in TG5's place, then the models used as they are.
 ORDER = ["p1", "words_lite", "p2", "p3", "p4", "p5", "p6", "p7", "m1", "m2", "fusion", "fusion_multi", "tracer", "profiles",
-         "retrieve", "nli", "hhem", "entities", "multi", "ocr"]
+         "claimmap", "calc", "liar", "retrieve", "nli", "hhem", "entities", "multi", "ocr"]
+# The team's own code that carries a TG name (D-278) and is no model (NOTICE's "Features the team made"), each by the file
+# it lives in: listed as the Architecture map lists it (D-295, D-297), with NOTICE's words and the code's licence.
+CODE = [("claimmap", "claimmap", "TG_CLAIMMAP", Path(__file__).parent / "static_html" / "js" / "claimmap.js"),
+        ("calc", "calc", "TG_CALC", Path(__file__).parents[1] / "calc.py"),
+        ("liar", "liar", "TG_LIAR", Path(__file__).parents[1] / "liar.py")]
+CODE_LICENCE = "Apache-2.0, with the project's code (LICENSE)"
 
 
 def matched(name: str) -> tuple | None:
@@ -274,6 +280,9 @@ def about_models(root: Path, parts: list | None = None) -> dict:
     add("profiles", "profiles", "TG_PROFILES", True, bool(fusion_version) and profiles_fitted(models / "profiles", fusion_version))
     if not rows["profiles"]["present"] and any((models / "profiles").glob("*.json")):
         rows["profiles"]["note"] = "fitted for an earlier TG_FUSION; to be fitted again for this one"
+    for key, role, name, path in CODE:
+        add(key, role, name, True, path.exists())
+        rows[key].update(code=True, licence=CODE_LICENCE)
     # TG5's offline reader (D-273), not trained by the team: the page says it came to sync the model, offline inside the
     # project, to tell better and to raise TG5's score (html.ab.p5why, the owner's words), with its measure.
     # When NOTICE names the team's work on it "TG5" (D-278), the row takes that name, as the Architecture map does, and
