@@ -50,7 +50,8 @@
     { group: "media", name: "FLEURS test", use: "audioTest", size: [["≤ 400", "recordingsPerLang"]], src: ["FLEURS"] },
     { group: "media", name: "PixMo-Cap · PixMo-AMA · PixMo-Docs · TextVQA · COCO · FLEURS text", use: "imageTrain", size: [["~22,000", "items"]], src: ["PixMo", "TextVQA"] },
     { group: "media", name: "COCO val · TextVQA validation · FLEURS test text", use: "imageTest", size: [["–", ""]], src: ["TextVQA", "FLEURS"] },
-    { group: "media", name: "FLEURS dev · TextVQA · MTVQA", use: "mediaEval", size: [["600", "recordings"], ["450", "questions"]], src: ["FLEURS", "TextVQA", "MTVQA"] },
+    // D-305: the first speech reader's FLEURS dev recordings went with its measure (D-304); Tesseract's photos stay.
+    { group: "media", name: "TextVQA · MTVQA", use: "mediaEval", size: [["450", "questions"]], src: ["TextVQA", "MTVQA"] },
     { group: "own", name: "Fool the Guardian", use: "fool", size: [["432", "answers"]], src: [] },
     { group: "own", name: "Challenge cases", use: "cases", size: [["120", "answers"], ["40", "runs"]], src: [] },
     { group: "own", name: "RAG documents", use: "rag", size: [["28", "docs"]], src: [] },
@@ -291,7 +292,7 @@
   function hereWindow() {
     const s = card?.speed;
     const speed = s ? `<div class="ab-here-stats">
-        <div class="ab-stat"><span>${esc(tr("html.ab.here.mean"))}</span><b lang="en" dir="ltr">${fixed(s.mean, 1)} s</b><small lang="en" dir="ltr">p50 ${fixed(s.p50, 1)} · p95 ${fixed(s.p95, 1)}</small></div>
+        <div class="ab-stat"><span>${esc(tr("html.ab.here.mean"))}</span><b lang="en" dir="ltr">${fixed(s.mean, 2)} s</b><small lang="en" dir="ltr">p50 ${fixed(s.p50, 2)} · p95 ${fixed(s.p95, 2)}</small></div>
         <div class="ab-stat"><span>${esc(tr("html.ab.here.cold"))}</span><b lang="en" dir="ltr">${fixed(s.cold_start_seconds, 0)} s</b><small lang="en" dir="ltr">${esc(s.model_version || "")}</small></div>
       </div><p class="section-note">${esc(tr("html.ab.here.speedNote", { n: s.answers, cpu: s.machine?.logical_cpus ?? "–" }))}</p>` : "";
     const media = (readers || []).filter((row) => ["speech", "ocr", "vision"].includes(row.name)).map((row) => {
@@ -315,7 +316,7 @@
     const s = card?.speed;
     cards(hereBox, [{
       key: "here:machine", tag: tr("html.ab.here.tag"), title: tr("html.ab.here.title"),
-      few: s ? tr("html.ab.here.few", { mean: fixed(s.mean, 1), cold: fixed(s.cold_start_seconds, 0) }) : "…",
+      few: s ? tr("html.ab.here.few", { mean: fixed(s.mean, 2), cold: fixed(s.cold_start_seconds, 0) }) : "…",
       html: hereWindow,
     }]);
   }
