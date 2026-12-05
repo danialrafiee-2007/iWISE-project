@@ -551,12 +551,15 @@
   // ---- Scrolling stays smooth (D-271): while the page scrolls, the current holds its last frame and the map's slow
   // turn, its breath and the rings of light pause (the page's class ag-scrolling); a map or a list out of sight draws
   // nothing and its turns pause (its class ag-unseen). ----
+  // D-312: on every page (the title's shine and the banner's band too, style.css), and from the wheel's or finger's
+  // first move, before the page has moved a step.
   let scrolling = 0;
-  window.addEventListener("scroll", () => {
+  const scrolled = () => {
     if (!scrolling) document.documentElement.classList.add("ag-scrolling");
     clearTimeout(scrolling);
     scrolling = setTimeout(() => { scrolling = 0; document.documentElement.classList.remove("ag-scrolling"); }, 160);
-  }, { passive: true });
+  };
+  for (const type of ["scroll", "wheel", "touchmove"]) window.addEventListener(type, scrolled, { passive: true });
   function watchSight(el, on) {
     if (!el || !("IntersectionObserver" in window)) return on(true);
     new IntersectionObserver((entries) => {
@@ -1347,7 +1350,7 @@
       + `<span class="ch-name" dir="ltr">${tag}<b>${esc(rowName(row))}</b></span><small class="ch-file" dir="ltr">${esc((n.src || "").split(":")[0])}</small></button>`
       + `<div class="ch-fns" data-id="${row.node}" style="${at}">${fns}</div>`
       + `<div class="ch-out kind-${kind}" data-id="${row.node}" dir="ltr" style="${at}"><span class="ch-io">${ioOf(n)}`
-      + (lines.length ? `<span class="ch-more" aria-hidden="true">i</span></span><span class="sr-only">${esc(lines.map((l) => l.line).join("; "))}</span>` : "</span>")
+      + (lines.length ? `<span class="ch-info" aria-hidden="true">i</span></span><span class="sr-only">${esc(lines.map((l) => l.line).join("; "))}</span>` : "</span>")
       + "</div>";
   }
   function drawChain() {
@@ -1377,11 +1380,17 @@
   // outer edge into a svg 12 px smaller, the lines shrank to 99% while the sparks did not, so down the list the sparks
   // ran beside their lines, over the green (16 px at its end at 1600 by 900, more on a longer list).
   const chainArea = () => chainBox.querySelector(".ch-lines")?.getBoundingClientRect() || chainBox.getBoundingClientRect();
+  // D-312: the size the lines were measured at; a frame that finds the list another size measures them again first.
+  // The list could change size (22 px wider and 39 px taller at 1600 by 900) without its resize being seen, and the
+  // sparks then ran on the old lines, 20 to 40 px off at the list's end, while the svg stretched the old lines to fit.
+  let chainSize = null;
   function chainLines() {
     const svg = chainBox?.querySelector(".ch-lines");
     chainWires = [];
+    chainSize = null;
     if (!svg || !chainBox.offsetWidth || getComputedStyle(svg).display === "none") return runChain(); // a narrow screen stacks the boxes
     const base = chainArea();
+    chainSize = { w: base.width, h: base.height };
     const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left - base.left, r: r.right - base.left, y: r.top - base.top + r.height / 2 }; };
     const ends = (a, b) => (a.l < b.l ? [a.r, b.l] : [a.l, b.r]);
     const line = (key, id, tone, small, d) => `<path class="ch-link tone-${tone}" data-part="${key}" data-id="${id}" data-tone="${tone}" data-small="${small}" d="${d}"/>`;
@@ -1429,6 +1438,7 @@
       const dt = Math.min(50, now - last);
       last = now;
       const base = chainArea();
+      if (chainSize && (Math.abs(base.width - chainSize.w) > 0.5 || Math.abs(base.height - chainSize.h) > 0.5)) return chainLines();
       const top = Math.max(0, -base.top), bottom = Math.min(base.height, window.innerHeight - base.top);
       if (bottom <= top) return;
       const ratio = Math.min(2, window.devicePixelRatio || 1), w = Math.ceil(base.width), h = Math.ceil(bottom - top);

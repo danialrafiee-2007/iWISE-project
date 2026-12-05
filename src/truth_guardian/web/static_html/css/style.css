@@ -61,10 +61,13 @@ html { scrollbar-gutter: stable; }
 body {
   min-height: 100vh;
   /* The opening's emerald, so nothing light flashes before it; the site covers it once open. */
-  background: radial-gradient(circle at 50% 46%, #11402f 0%, #0b2e22 26%, #07211a 48%, #051813 72%, #030f0c 100%) fixed #051813;
+  background: #051813;
   color: var(--ink);
   line-height: 1.6;
 }
+/* D-312: its light stands still (fixed) only while the opening shows, which does not scroll; under the open site a fixed
+   background had the browser repaint the whole window at every step of a scroll, on every page. */
+body:not(.entered) { background: radial-gradient(circle at 50% 46%, #11402f 0%, #0b2e22 26%, #07211a 48%, #051813 72%, #030f0c 100%) fixed #051813; }
 
 /* While the opening shows, the page underneath neither scrolls nor takes clicks. */
 body.intro-on { overflow: hidden; }
@@ -2701,11 +2704,11 @@ button.pa-code:hover, button.pa-code:focus-visible { border-color: #39d98a; colo
 .ch-tip p { margin: 0; }
 /* D-307: a row shows only what it takes and gives; a small sign says its figures open beside it at the pointer, in a
    wider box of the same glass, each figure a line, gold for a model the team trained and blue for an online one. */
-.ch-more { display: inline-grid; place-items: center; width: 15px; height: 15px; margin-inline-start: 8px; border-radius: 50%; border: 1.2px solid currentColor; font: italic 700 0.62rem/1 Georgia, serif; vertical-align: 1px; opacity: 0.8; }
-.ch-out.kind-trained .ch-more { color: #ffd27a; }
-.ch-out.kind-online .ch-more { color: #8cbeff; }
-.ch-out.kind-used .ch-more, .ch-out.kind-code .ch-more { color: #9dffc4; }
-.ch-out.on .ch-more { opacity: 1; }
+.ch-info { display: inline-grid; place-items: center; width: 15px; height: 15px; margin-inline-start: 8px; border-radius: 50%; border: 1.2px solid currentColor; font: italic 700 0.62rem/1 Georgia, serif; vertical-align: 1px; opacity: 0.8; }
+.ch-out.kind-trained .ch-info { color: #ffd27a; }
+.ch-out.kind-online .ch-info { color: #8cbeff; }
+.ch-out.kind-used .ch-info, .ch-out.kind-code .ch-info { color: #9dffc4; }
+.ch-out.on .ch-info { opacity: 1; }
 .ch-tip.wide { width: min(480px, calc(100% - 16px)); gap: 5px; padding: 12px 14px; }
 .ch-tip-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ch-tip-head span { font: 700 0.84rem system-ui, sans-serif; color: #f1f7f3; }
@@ -2720,6 +2723,9 @@ button.pa-code:hover, button.pa-code:focus-visible { border-color: #39d98a; colo
 .ag-scrolling .ag-core-halo, .ag-scrolling .ag-core-dash, .ag-scrolling .ag-ripple, .ag-scrolling .ag-emblem,
 .ag-scrolling .ch-item::after, .ag-scrolling .ch-part::after, .ag-scrolling .ch-fn::after,
 .ag-unseen .ag-core-halo, .ag-unseen .ag-core-dash, .ag-unseen .ag-ripple { animation-play-state: paused; }
+/* D-312: on every page the title's shine (its seven drop shadows drawn again at each step), the banner's band of light
+   and the glow behind the title hold still while the page scrolls, and go on when it stops. */
+.ag-scrolling .title-text, .ag-scrolling .title-text em, .ag-scrolling .title-glow, .ag-scrolling .banner::after { animation-play-state: paused; }
 /* D-270: on the map a module's ring says what it is, as the list's boxes do: gold trained by the team, blue a free
    online service, grey a model used as it is, mint the team's own code; its panel says it in words too. */
 .ag-map .ag-spot:not(.hot) .ag-node.hub.kind-online { stroke: #8cbeff; stroke-width: 2.6; }
