@@ -2267,16 +2267,17 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 .ag-core-halo { fill: url(#ag-core-glow); animation: ag-breathe 5s ease-in-out infinite; }
 .ag-core-ring { fill: none; stroke: #9dffc4; stroke-width: 2.4; filter: drop-shadow(0 0 8px rgb(57 217 138 / 0.8)); }
 .ag-core-dash { fill: none; stroke: rgb(201 255 224 / 0.45); stroke-width: 1.4; stroke-dasharray: 3 9; transform-box: fill-box; transform-origin: center; animation: ag-turn 40s linear infinite; }
-.ag-core-name { font-family: "Fraunces TG", Georgia, serif; font-size: 15px; font-weight: 500; fill: #f1f7f3; }
-.ag-core-sub { font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; fill: #9fc3b4; }
+.ag-core-name { font-family: "Fraunces TG", Georgia, serif; font-size: 15px; font-weight: 500; fill: #f1f7f3;; paint-order: stroke; stroke: #0b2723; stroke-width: 3px; stroke-linejoin: round; }
+.ag-core-sub { font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; fill: #9fc3b4;; paint-order: stroke; stroke: #0b2723; stroke-width: 3px; stroke-linejoin: round; }
 .ag-node.part { fill: rgb(11 39 35 / 0.94); stroke: #2fb36a; stroke-width: 2; filter: drop-shadow(0 0 10px rgb(47 179 106 / 0.45)); }
 .ag-node.part.center { stroke-width: 2.6; }
 .ag-spot.trained .ag-node.part { stroke: #ffd27a; }
 .ag-part-icon { fill: none; stroke: #c9ffe0; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transform-box: view-box; }
 .ag-part-num { font-size: 13px; font-weight: 700; fill: #f1f7f3; }
-.ag-part-name { font-size: 12.5px; font-weight: 700; fill: #f1f7f3; }
-.ag-part-note { font-size: 10.5px; fill: #c9e2d7; }
-.ag-part-count { font-size: 9.5px; fill: #9fc3b4; }
+.ag-part-name { font-size: 12.5px; font-weight: 700; fill: #f1f7f3;; paint-order: stroke; stroke: #0b2723; stroke-width: 3px; stroke-linejoin: round; }
+.ag-part-note { font-size: 10.5px; fill: #c9e2d7;; paint-order: stroke; stroke: #0b2723; stroke-width: 3px; stroke-linejoin: round; }
+/* D-290: the words of the map keep a dark edge, so a flow passing under them never cuts them */
+.ag-part-count { font-size: 9.5px; fill: #9fc3b4;; paint-order: stroke; stroke: #0b2723; stroke-width: 3px; stroke-linejoin: round; }
 .ag-mod-name { font-size: 11px; font-weight: 600; fill: #e6fff1; paint-order: stroke; stroke: #0b2723; stroke-width: 3px; stroke-linejoin: round; }
 .ag-mod-file { font-family: ui-monospace, Consolas, monospace; font-size: 9.5px; fill: #9fc3b4; paint-order: stroke; stroke: #0b2723; stroke-width: 3px; }
 .ag-leaf-name { font-family: ui-monospace, Consolas, monospace; font-size: 9.5px; fill: #f3c9a3; paint-order: stroke; stroke: #0b2723; stroke-width: 3px; stroke-linejoin: round; }
@@ -2306,7 +2307,8 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 }
 .card.section.ag-section { justify-self: center; width: fit-content; max-width: 100%; padding: 12px 14px 14px; gap: 8px; }
 .card.section.ag-section > .section-title { margin: 0 4px; font-size: 1.15rem; }
-.ag-graph.ag-map { aspect-ratio: 7 / 6; } /* D-262: wider, for P5 and the parts added */
+.ag-graph.ag-map { aspect-ratio: 10 / 7; } /* D-262: wider, for P5 and the parts added; D-290: 10 by 7, as the owner
+   asked before its flows and TG names grow, still as tall as the screen leaves under the banner (D-258) */
 .ag-map .ag-title { inset: 16px 60px auto 18px; }
 .ag-map .ag-title b { font-size: 1rem; }
 .ag-meta { width: 32px; height: 32px; padding: 0; justify-content: center; }
@@ -2816,4 +2818,3 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 .cr-wait { color: var(--ink-soft); }
 .ab-models .ab-lic { font-size: 0.82rem; }
 .ab-why { display: block; margin-bottom: 3px; color: var(--ink); }
-
