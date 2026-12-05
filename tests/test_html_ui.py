@@ -454,7 +454,9 @@ def test_the_architecture_shows_the_models_the_team_trained():
     tags = {name: set(re.findall(r'model: "(TG\w+)"', block)) for name, block in graphs.items()}
     # By their TG names since D-278 (P1 to P7, M1 and M2 in the earlier rows).
     assert tags["trained"] == {"TG1", "TG2", "TG3", "TG4", "TG6", "TG7", "TG_AUDIO", "TG_IMAGE"}
-    assert tags["guardian"] == {"TG1", "TG2", "TG3", "TG4", "TG6", "TG7"} and tags["readers"] == {"TG_AUDIO", "TG_IMAGE"} and tags["answers"] == {"TG_IMAGE"}
+    # D-290: the fusion model, the multilingual one and the tracer carry their own TG names; TG2 is the Persian
+    # detector's, in Detection, no longer on pipeline.analyze_persian too.
+    assert tags["guardian"] == {"TG1", "TG3", "TG4", "TG6", "TG7", "TG_FUSION", "TG_FUSION_MULTI", "TG_TRACER"} and tags["readers"] == {"TG_AUDIO", "TG_IMAGE"} and tags["answers"] == {"TG_IMAGE"}
     assert 'src: "web/lineup.py:parts"' in graphs["trained"] and "TG5" not in re.sub(r"//.*", "", graphs["trained"])
     for src in ("signals.py:p3", "signals.py:p4", "models.py:p3_risk", "models.py:p4_tokens", "shortanswer.py:risk", "errortype.py:kinds",
                 "persian.py:rows", "detector.py:Detector", "media/speech.py:transcribe", "media/vision.py:describe"):

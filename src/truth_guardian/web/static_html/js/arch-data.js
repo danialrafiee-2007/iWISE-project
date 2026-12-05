@@ -25,20 +25,20 @@ window.TG_ARCH = {
       { id: "g_sym", type: "hub", title: "symbolic.py", w: 0.75, src: "symbolic.py", in: ["answer", "sources"], out: ["unmatched numbers, names"] },
       { id: "g_check", type: "leaf", group: "g_sym", title: "check_sample()", w: 0.7, src: "symbolic.py:check_sample", in: ["Sample"], out: ["SentenceChecks"] },
       { id: "g_unm", type: "leaf", group: "g_sym", title: "unmatched_atoms()", w: 0.6, src: "symbolic.py:unmatched_atoms", in: ["text", "EvidenceIndex"], out: ["Atom[]"] },
-      { id: "g_fus", type: "hub", title: "fusion.py", w: 0.95, src: "fusion.py", in: ["signals"], out: ["calibrated risk"] },
+      { id: "g_fus", type: "hub", title: "fusion.py", w: 0.95, model: "TG_FUSION", src: "fusion.py", in: ["signals"], out: ["calibrated risk"] },
       { id: "g_ens", type: "leaf", group: "g_fus", title: "EnsembleModel", w: 0.9, src: "fusion.py:EnsembleModel", in: ["features"], out: ["risk"] },
       { id: "g_platt", type: "leaf", group: "g_fus", title: "PlattCalibrator", w: 0.6, src: "fusion.py:PlattCalibrator", in: ["raw score"], out: ["probability"] },
       { id: "g_pipe", type: "hub", title: "pipeline.py", w: 0.9, src: "pipeline.py", in: ["Sample"], out: ["Report"] },
       { id: "g_an", type: "leaf", group: "g_pipe", title: "analyze()", w: 0.95, src: "pipeline.py:analyze", in: ["Sample", "models"], out: ["Report"] },
       { id: "g_contrib", type: "leaf", group: "g_pipe", title: "contributions()", w: 0.5, src: "pipeline.py:contributions", in: ["sentences", "model"], out: ["risk drop per sentence"] },
-      { id: "g_apers", type: "leaf", group: "g_pipe", title: "analyze_persian()", w: 0.6, model: "TG2", src: "pipeline.py:analyze_persian", in: ["Persian answer", "Persian sources"], out: ["Report"] },
+      { id: "g_apers", type: "leaf", group: "g_pipe", title: "analyze_persian()", w: 0.6, src: "pipeline.py:analyze_persian", in: ["Persian answer", "Persian sources"], out: ["Report"] },
       { id: "g_short", type: "hub", title: "shortanswer.py", w: 0.65, model: "TG6", src: "shortanswer.py", in: ["question", "answer of a few words", "sources"], out: ["risk on the model's scale"] },
       { id: "g_srisk", type: "leaf", group: "g_short", title: "risk()", w: 0.7, src: "shortanswer.py:risk", in: ["Sample"], out: ["probability it does not answer"] },
       { id: "g_sapply", type: "leaf", group: "g_short", title: "apply()", w: 0.5, src: "shortanswer.py:apply", in: ["Prediction", "probability", "thresholds"], out: ["Prediction"] },
       { id: "g_kind", type: "hub", title: "errortype.py", w: 0.65, model: "TG7", src: "errortype.py", in: ["flagged claims", "question", "sources"], out: ["kind of error"] },
       { id: "g_kinds", type: "leaf", group: "g_kind", title: "kinds()", w: 0.7, src: "errortype.py:kinds", in: ["Sample", "claim ranges"], out: ["four probabilities per claim"] },
       { id: "g_klabel", type: "leaf", group: "g_kind", title: "label()", w: 0.5, src: "errortype.py:label", in: ["probabilities"], out: ["evident or subtle conflict, evident or subtle baseless"] },
-      { id: "g_multi", type: "hub", title: "multicheck.py", w: 0.65, src: "multicheck.py", in: ["answer in ar, zh, fr, ru, es"], out: ["signals"] },
+      { id: "g_multi", type: "hub", title: "multicheck.py", w: 0.65, model: "TG_FUSION_MULTI", src: "multicheck.py", in: ["answer in ar, zh, fr, ru, es"], out: ["signals"] },
       { id: "g_msig", type: "leaf", group: "g_multi", title: "signal()", w: 0.6, src: "multicheck.py:signal", in: ["Sample"], out: ["per-sentence signals"] },
       { id: "g_mnli", type: "leaf", group: "g_multi", title: "nli()", w: 0.5, src: "multicheck.py:nli", in: ["premise", "hypothesis"], out: ["probabilities"] },
       { id: "g_exp", type: "hub", title: "explain.py", w: 0.6, src: "explain.py", in: ["flagged sentence"], out: ["type, spans, reason"] },
@@ -50,7 +50,7 @@ window.TG_ARCH = {
       { id: "g_heal", type: "hub", title: "heal.py", w: 0.55, src: "heal.py", in: ["answer and its sources", "the check"], out: ["corrected answer"] },
       { id: "g_healf", type: "leaf", group: "g_heal", title: "heal()", w: 0.6, src: "heal.py:heal", in: ["Sample", "analyze()"], out: ["Healing"] },
       { id: "g_attr", type: "leaf", group: "g_heal", title: "attributed()", w: 0.4, src: "heal.py:attributed", in: ["claims", "risks"], out: ["claim to remove"] },
-      { id: "g_trace", type: "hub", title: "tracer.py", w: 0.6, src: "tracer.py", in: ["agent steps"], out: ["origin step", "alerts"] },
+      { id: "g_trace", type: "hub", title: "tracer.py", w: 0.6, model: "TG_TRACER", src: "tracer.py", in: ["agent steps"], out: ["origin step", "alerts"] },
       { id: "g_tr", type: "leaf", group: "g_trace", title: "LearnedTracer", w: 0.6, src: "tracer.py:LearnedTracer", in: ["step features"], out: ["origin step"] },
       { id: "g_live", type: "leaf", group: "g_trace", title: "AgentGuardian", w: 0.5, src: "guardian.py:AgentGuardian", in: ["each new step"], out: ["Alert"] },
     ],
@@ -222,7 +222,7 @@ window.TG_ARCH = {
       { id: "d_hhemsc", type: "leaf", group: "d_hhemm", title: "_hhem_scores()", w: 0.55, src: "models.py:_hhem_scores", in: ["(premise, hypothesis) pairs"], out: ["one score per pair"] },
       { id: "d_nli", type: "leaf", group: "d_nlim", title: "nli_probabilities()", w: 0.6, src: "models.py:nli_probabilities", in: ["(premise, hypothesis) pairs"], out: ["entailment, neutral, contradiction"] },
       { id: "d_rules", type: "hub", title: "overrides.py", w: 0.8, src: "overrides.py", in: ["fusion scores", "rule findings"], out: ["scores overridden"] },
-      { id: "d_calc", type: "leaf", group: "d_rules", title: "calc.check_sample()", w: 0.7, src: "calc.py:check_sample", in: ["answer", "sources"], out: ["calculations recomputed"] },
+      { id: "d_calc", type: "leaf", group: "d_rules", title: "calc.check_sample()", w: 0.7, model: "TG_CALC", src: "calc.py:check_sample", in: ["answer", "sources"], out: ["calculations recomputed"] },
       { id: "d_values", type: "leaf", group: "d_rules", title: "values.check_sample()", w: 0.6, src: "values.py:check_sample", in: ["answer", "sources"], out: ["values on the wrong subject"] },
       { id: "d_polar", type: "leaf", group: "d_rules", title: "polarity.check_sample()", w: 0.6, src: "polarity.py:check_sample", in: ["answer", "sources"], out: ["sentences saying the opposite"] },
       { id: "d_shift", type: "leaf", group: "d_rules", title: "shifts.check_sample()", w: 0.6, src: "shifts.py:check_sample", in: ["answer", "sources"], out: ["swapped roles, stronger claims"] },
@@ -233,14 +233,14 @@ window.TG_ARCH = {
       { id: "d_conf", type: "leaf", group: "d_agree", title: "find_conflicts()", w: 0.5, src: "conflicts.py:find_conflicts", in: ["sources"], out: ["Conflict[]"] },
       { id: "v_triage", type: "hub", title: "triage.py", w: 0.7, src: "triage.py", in: ["risks"], out: ["send, ask a person, block"] },
       { id: "v_policy", type: "leaf", group: "v_triage", title: "Policy", w: 0.6, src: "triage.py:Policy", in: ["risk"], out: ["send, review or block"] },
-      { id: "v_domain", type: "leaf", group: "v_triage", title: "DomainProfile", w: 0.5, src: "adapt.py:DomainProfile", in: ["a few labelled answers"], out: ["the domain's thresholds"] },
+      { id: "v_domain", type: "leaf", group: "v_triage", title: "DomainProfile", w: 0.5, model: "TG_PROFILES", src: "adapt.py:DomainProfile", in: ["a few labelled answers"], out: ["the domain's thresholds"] },
       { id: "v_help", type: "hub", title: "diagnosis · correct · card", w: 0.6, in: ["Report"], out: ["blame, fix, grade"] },
       { id: "v_diag", type: "leaf", group: "v_help", title: "diagnose()", w: 0.5, src: "diagnosis.py:diagnose", in: ["Sample", "flagged sentences"], out: ["retriever or generator"] },
       { id: "v_fix", type: "leaf", group: "v_help", title: "suggest()", w: 0.5, src: "correct.py:suggest", in: ["flagged value", "sources"], out: ["Suggestion"] },
       { id: "v_card", type: "leaf", group: "v_help", title: "build_card()", w: 0.5, src: "card.py:build_card", in: ["Report"], out: ["one grade and its dimensions"] },
       { id: "v_test", type: "hub", title: "testing the Guardian", w: 0.6, in: ["grounded answers"], out: ["answers made wrong on purpose"] },
       { id: "v_perturb", type: "leaf", group: "v_test", title: "perturb()", w: 0.6, src: "perturb.py:perturb", in: ["grounded answer", "kind of edit"], out: ["Edit with exact spans"] },
-      { id: "v_liar", type: "leaf", group: "v_test", title: "lie()", w: 0.5, src: "liar.py:lie", in: ["grounded answer"], out: ["one subtle lie"] },
+      { id: "v_liar", type: "leaf", group: "v_test", title: "lie()", w: 0.5, model: "TG_LIAR", src: "liar.py:lie", in: ["grounded answer"], out: ["one subtle lie"] },
       { id: "o_self", type: "hub", title: "selfname.py", w: 0.6, src: "rag/selfname.py", in: ["online answer", "the model that wrote it"], out: ["each sentence about itself"] },
       { id: "o_check", type: "leaf", group: "o_self", title: "check()", w: 0.6, src: "rag/selfname.py:check", in: ["answer", "model", "maker", "service"], out: ["Identity"] },
       { id: "o_scholar", type: "leaf", group: "a_src", title: "scholarly()", w: 0.4, src: "rag/free.py:scholarly", in: ["question"], out: ["OpenAlex works"] },
@@ -253,6 +253,14 @@ window.TG_ARCH = {
       { id: "r_learn", type: "hub", title: "learned.py", w: 0.7, src: "rag/learned.py", in: ["grounded online answer"], out: ["kept for offline"] },
       { id: "r_keep", type: "leaf", group: "r_learn", title: "keep()", w: 0.6, src: "rag/learned.py:keep", in: ["record"], out: ["library entry", "kept report"] },
       { id: "r_againl", type: "leaf", group: "r_learn", title: "again()", w: 0.5, src: "rag/learned.py:again", in: ["question"], out: ["the kept answer"] },
+      // D-290: what the map left out of the running project, each in the part it works for, and the team's TG names
+      // where they run (the first exact-word detector, the claim map of C1).
+      { id: "i_sent", type: "leaf", group: "g_lang", title: "split_sentences()", w: 0.5, src: "text.py:split_sentences", in: ["answer"], out: ["its sentences, each with its place"] },
+      { id: "a_docs", type: "leaf", group: "a_lib", title: "extract()", w: 0.5, src: "web/documents.py:extract", in: ["a document added: PDF, Word, text"], out: ["its text"] },
+      { id: "a_media", type: "leaf", group: "a_lib", title: "read_file()", w: 0.5, src: "rag/media.py:read_file", in: ["a recording or an image added"], out: ["its reading, by TG_AUDIO, OCR or TG_IMAGE"] },
+      { id: "t_p1lite", type: "leaf", group: "t_p1", title: "active_path()", w: 0.4, model: "TG_WORDS_LITE", src: "detector.py:active_path", in: ["models/detector"], out: ["TG1, else the first detector, TG_WORDS_LITE"] },
+      { id: "g_feat", type: "leaf", group: "g_fus", title: "features.extract()", w: 0.5, src: "features.py:extract", in: ["samples", "signals"], out: ["the fusion model's features"] },
+      { id: "v_claimmap", type: "leaf", group: "g_rep", title: "claimmap.js layout()", w: 0.6, model: "TG_CLAIMMAP", src: "js/claimmap.js:layout", in: ["Report"], out: ["each claim, its evidence and its source, in the verdict's colours"] },
     ],
     flow: [],
   },
@@ -275,9 +283,13 @@ window.TG_ARCH_PARTS = [
   { key: "meta", hidden: true, src: "js/arch-graph.js:makeGraph", in: ["parts", "nodes", "flow"], out: ["the map"], modules: ["x0", "x_data", "x_sim", "x_draw", "x_act", "x_zoom"] },
 ];
 // The way an answer goes between the parts, drawn as the flow on the map; and back (D-262): an answer the verdict rejects
-// is asked online, and a healed answer is checked again.
+// is asked online, and a healed answer is checked again. D-290, read against the code: the chat's question goes from
+// Input to the documents (/api/ask), which write from the library's closest passages (Evidence); a question the documents
+// do not answer goes online (chat.js not_in_documents); an online model with no answer, or none at all, sends it back to
+// look again on this computer (rag/recall.py); and an online answer the verdict passes is kept for offline (learned.keep).
 window.TG_ARCH_FLOW = [["answers", "input"], ["online", "input"], ["input", "evidence"], ["evidence", "detect"], ["detect", "verdict"],
-  ["verdict", "online"], ["verdict", "detect"]];
+  ["verdict", "online"], ["verdict", "detect"],
+  ["input", "answers"], ["evidence", "answers"], ["answers", "online"], ["online", "answers"], ["verdict", "answers"]];
 // What runs in each part (D-265), under the map as the Guardian's report draws its chain (index.html #arch-chain, chain
 // view in js/arch-graph.js): each part's modules as the map holds them, and the models used as they are inside them, each
 // with what it takes and gives (its node's in and out, read against the code) and, for a model the team made, its TG name

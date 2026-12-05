@@ -122,6 +122,7 @@
   // and the flow, gold for a model the team trained. ----
   const PARTS = window.TG_ARCH_PARTS || [];
   const FLOW = window.TG_ARCH_FLOW || [];
+  const GUARDIAN = new Set(["input", "evidence", "detect", "verdict"]); // the parts Engine.check itself calls (D-290)
   const NODES = {};
   for (const graph of Object.values(DATA)) for (const n of graph.nodes) if (!NODES[n.id]) NODES[n.id] = n;
   const leavesOf = (id) => Object.values(NODES).filter((n) => n.type === "leaf" && n.group === id);
@@ -312,6 +313,7 @@
     x0: "code", x_data: "database", x_links: "link", x_code: "code", x_colors: "palette", x_sim: "grid", x_tick: "grid",
     x_rest: "circle", x_rad: "circle", x_draw: "brush", x_paint: "brush", x_tags: "tag", x_classes: "sun", x_act: "pointer",
     x_select: "pointer", x_hover: "pointer", x_drag: "zoom", x_zoom: "zoom", x_wheel: "back", x_meta: "code",
+    i_sent: "scissors", a_docs: "document", a_media: "wave", t_p1lite: "marker", g_feat: "sliders", v_claimmap: "link", // D-290
   };
   // A circle's sign at a size, centred, with its shadow, as the shield's tick has.
   function sign(id, kind, size) {
@@ -528,7 +530,7 @@
       if (w.arrived && w.front >= w.px + w.tail && now - w.arrived > FLASH) {
         w.front = -1;
         w.next = now + (hot ? 400 + Math.random() * 900 : w.small ? 1400 + Math.random() * 4600 : 900 + Math.random() * 3400);
-        if (w.small) w.points = w.points === w.out ? w.back : w.out; // there, then back
+        if (w.small || w.both) w.points = w.points === w.out ? w.back : w.out; // there, then back
         continue;
       }
       if (hot === null || (seen && !seen(w))) continue;
@@ -675,11 +677,34 @@
       });
     }
     // A line from circle to circle, bent a little to one side, ending at their edges.
-    function curve(a, b, bend, gap) {
+    function bow(a, b, bend, gap) {
       const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
       const x1 = a.x + ux * radius(a), y1 = a.y + uy * radius(a), x2 = b.x - ux * (radius(b) + gap), y2 = b.y - uy * (radius(b) + gap);
-      const mx = (x1 + x2) / 2 - uy * d * bend, my = (y1 + y2) / 2 + ux * d * bend;
+      return [x1, y1, (x1 + x2) / 2 - uy * d * bend, (y1 + y2) / 2 + ux * d * bend, x2, y2];
+    }
+    function curve(a, b, bend, gap) {
+      const [x1, y1, mx, my, x2, y2] = bow(a, b, bend, gap);
       return `M${x1.toFixed(1)},${y1.toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`;
+    }
+    // How a flow between two parts should bow (D-290): of a few bends either side, the one whose line crosses the fewest
+    // words (each part's name, note, count and TG names, the Guardian's name) and circles, near the usual 0.2; the way
+    // back between the same two parts takes the same bend, which puts it on the other side.
+    function bendOf(l, a, b, boxes, rings, placed) {
+      const back = placed[`${l.to}>${l.from}`];
+      if (back !== undefined) return back;
+      let best = 0.2, least = Infinity;
+      for (const k of [0.2, -0.2, 0.28, -0.28, 0.13, -0.13, 0.38, -0.38, 0.5, -0.5]) {
+        const [x1, y1, mx, my, x2, y2] = bow(a, b, k, 6);
+        let cost = Math.abs(Math.abs(k) - 0.2);
+        for (let t = 0.06; t < 0.95; t += 0.03) {
+          const u = 1 - t, x = u * u * x1 + 2 * u * t * mx + t * t * x2, y = u * u * y1 + 2 * u * t * my + t * t * y2;
+          if (x < 4 || x > W - 4 || y < 4 || y > H - 4) cost += 4;
+          for (const [l0, t0, r0, b0] of boxes) if (x > l0 && x < r0 && y > t0 && y < b0) cost += 1;
+          for (const [cx0, cy0, r] of rings) if (Math.hypot(x - cx0, y - cy0) < r) cost += 4;
+        }
+        if (cost < least - 0.001) { least = cost; best = k; }
+      }
+      return (placed[`${l.from}>${l.to}`] = best);
     }
     function drawSpot(s) {
       const g = sv("g");
@@ -702,7 +727,16 @@
         if (!small) g.append(label("ag-part-note", lines(more || "", 26), 0, below + 15, "middle", 13));
         const rows = (more && !small ? lines(more, 26).length : 0) + 1;
         g.append(label("ag-part-count", [tr("html.ag.count", { m: modulesOf(s.part).length, f: functionsOf(s.part) })], 0, below + 4 + rows * 14));
-        if (models.length) g.append(label("ag-tag", [models.join(" · ")], 0, -r - 9));
+        // Its TG names in rows of a few, stacked up from the circle (D-290: Detection holds eleven).
+        if (models.length) {
+          const rows = models.reduce((all, n) => {
+            const last = all[all.length - 1];
+            if (last && `${last} · ${n}`.length <= 34) all[all.length - 1] = `${last} · ${n}`;
+            else all.push(n);
+            return all;
+          }, []);
+          g.append(label("ag-tag", rows, 0, -r - 9 - (rows.length - 1) * 13, "middle", 13));
+        }
       } else if (s.kind === "module") {
         const m = s.node;
         const kind = m.model || KIND[m.id] === "trained" ? "trained" : KIND[m.id] || "code";
@@ -793,12 +827,25 @@
       const edgeLayer = sv("g"), nodeLayer = sv("g"), tagLayer = sv("g");
       scene.append(edgeLayer, nodeLayer, tagLayer);
       const paths = [];
+      // The circles and their words first (under the lines in the drawing, which comes after): where they stand decides
+      // how each flow bows past them (D-290).
+      const boxes = [], rings = [], placed = {};
+      for (const s of spots) {
+        const g = drawSpot(s);
+        nodeLayer.appendChild(g);
+        if (part) continue;
+        for (const t of g.querySelectorAll(".ag-tag, .ag-part-name, .ag-part-note, .ag-part-count, .ag-core-name, .ag-core-sub")) {
+          const b = t.getBBox();
+          if (b.width) boxes.push([s.x + b.x - 3, s.y + b.y - 2, s.x + b.x + b.width + 3, s.y + b.y + b.height + 2]);
+        }
+        rings.push([s.x, s.y, radius(s) + (s.kind === "core" ? 16 : 4)]);
+      }
       for (const l of links) {
         const a = spot[l.from], b = spot[l.to];
         if (!a || !b) continue;
         const path = sv("path");
         path.setAttribute("class", `ag-edge ${l.kind}`);
-        path.setAttribute("d", curve(a, b, l.kind === "flow" ? 0.2 : 0.06, l.kind === "flow" ? 6 : 0));
+        path.setAttribute("d", curve(a, b, l.kind === "flow" ? bendOf(l, a, b, boxes, rings, placed) : 0.06, l.kind === "flow" ? 6 : 0));
         if (l.kind === "flow") path.setAttribute("marker-end", "url(#ag-arrow-map)");
         path.dataset.s = l.from;
         path.dataset.t = l.to;
@@ -806,7 +853,6 @@
         edgeLayer.appendChild(path);
         paths.push(path);
       }
-      for (const s of spots) nodeLayer.appendChild(drawSpot(s));
       if (part) apart(nodeLayer);
       tags(tagLayer);
       applyClasses();
@@ -821,7 +867,10 @@
     function run(paths) {
       cancelAnimationFrame(current);
       embers = [];
-      wires = reduced ? [] : paths.map((path) => wireOf(path, { small: path.classList.contains("leaf"), tone: path.dataset.tone, s: path.dataset.s, t: path.dataset.t }));
+      // On the whole map (D-290) the Guardian's own four parts are called by Engine.check and answer it, so their line to
+      // the centre carries current both ways, in turn; Online and Answers only hand their answer to it to be checked.
+      const asked = (path) => !part && path.classList.contains("spoke") && GUARDIAN.has((path.dataset.s || "").replace("part:", ""));
+      wires = reduced ? [] : paths.map((path) => wireOf(path, { small: path.classList.contains("leaf"), both: asked(path), tone: path.dataset.tone, s: path.dataset.s, t: path.dataset.t }));
       const ctx = lit.getContext("2d");
       if (!ctx) return;
       ctx.lineCap = "round";
@@ -896,8 +945,12 @@
       side.innerHTML = sideHTML(s);
       side.dir = window.TG?.dir ? window.TG.dir(window.TG.lang) : "auto";
       const card = (box.closest(".ag-section") || box).getBoundingClientRect(), map = box.getBoundingClientRect();
-      const width = 290, gap = 18;
-      const room = { left: card.left - gap, right: window.innerWidth - card.right - gap };
+      const gap = 18;
+      // Left of the map the panel keeps clear of the rail, and narrows a little to stay beside the wider map rather than
+      // over it (D-290).
+      const rail = document.querySelector(".rail")?.getBoundingClientRect().right || 0;
+      const room = { left: card.left - gap - rail - 8, right: window.innerWidth - card.right - gap };
+      const width = Math.max(250, Math.min(290, Math.max(room.left, room.right) - 8));
       const other = { left: "right", right: "left" };
       let place = s.x < cx - 2 ? "left" : "right";
       if (place === guideSide) place = other[place]; // the About page's stage card holds that side (D-282)
