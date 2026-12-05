@@ -2503,6 +2503,88 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
   .ch-out { margin-bottom: 4px; }
 }
 
+/* ---- D-282: the About page reads across its whole card, so its tabs stay short. Its cards open: a card of The
+   challenge its window, in the code map's window (js/about.js); a stage of How it works its part of the architecture
+   map, its modules lit in gold and a card beside the map telling the stage (js/arch-graph.js). Where it runs shows the
+   two modes: the Guardian's text check offline, sound and images online. ---- */
+.page[data-page="about"] .section-text, .page[data-page="about"] .section-note { max-width: none; }
+.stage[data-ch], .stage[data-stage] {
+  grid-template-rows: auto auto 1fr auto; align-content: stretch; cursor: pointer; outline: none;
+  transition: transform 220ms var(--ease-soft), box-shadow 220ms var(--ease-soft);
+}
+.stage[data-ch]:hover, .stage[data-stage]:hover, .stage[data-ch]:focus-visible, .stage[data-stage]:focus-visible {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 24px -14px rgb(var(--emerald) / 0.55), var(--bevel-light), 0 0 0 2px rgb(118 186 168 / 0.45);
+}
+.ch-more .stage[data-ch]:hover, .ch-more .stage[data-ch]:focus-visible { box-shadow: 0 14px 24px -14px rgb(201 150 40 / 0.6), var(--bevel-light), 0 0 0 2px rgb(255 196 110 / 0.65); }
+.stage-more { align-self: end; display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 0.78rem; font-weight: 600; color: #2f7a62; }
+.stage-more::after { content: "\203A"; font-size: 1.1rem; line-height: 1; transition: transform 220ms var(--ease-soft); }
+[dir="rtl"] .stage-more::after { content: "\2039"; }
+.stage:hover .stage-more::after, .stage:focus-visible .stage-more::after { transform: translateX(3px); }
+[dir="rtl"] .stage:hover .stage-more::after, [dir="rtl"] .stage:focus-visible .stage-more::after { transform: translateX(-3px); }
+.ch-more .stage-more { color: #9a6a12; }
+.run-modes { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.run-mode .stage-no { display: inline-flex; align-items: center; gap: 8px; }
+.run-dot { width: 9px; height: 9px; border-radius: 50%; background: #2fb36a; box-shadow: 0 0 0 3px rgb(47 179 106 / 0.2); }
+.run-mode.online { border-color: rgb(140 190 255 / 0.8); background: linear-gradient(180deg, rgb(234 243 255 / 0.96), rgb(246 240 232 / 0.82)); box-shadow: 0 6px 14px -10px rgb(60 120 200 / 0.5), var(--bevel-light); }
+.run-mode.online .stage-no { color: #2f5f9e; }
+.run-mode.online .run-dot { background: #78b2ff; box-shadow: 0 0 0 3px rgb(120 178 255 / 0.25); }
+
+/* A challenge card's window: its tag, title and story, then its numbers and files as code, then where to see it. */
+.ch-dialog { width: min(880px, calc(100vw - 32px)); }
+.ch-dialog .code-dialog-body { gap: 10px; padding: 30px 34px 26px; }
+.ch-dialog.gold .ch-dialog-tag { color: #9a6a12; }
+.ch-dialog .code-dialog-title { font-size: 1.5rem; }
+.ch-dialog-text { margin: 2px auto 0; max-width: 74ch; font-size: 1rem; line-height: 1.85; color: var(--ink); text-align: start; }
+.ch-dialog-h { margin-top: 6px; }
+.ch-dialog .ch-facts { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 12px; font-size: 0.8rem; line-height: 1.75; }
+.ch-dialog-go { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 6px; }
+.ch-go { display: inline-flex; align-items: center; gap: 8px; }
+.ch-go svg { width: 16px; height: 16px; flex: none; }
+@media (max-width: 720px) { .ch-dialog .code-dialog-body { padding: 24px 18px; } }
+
+/* A stage of How it works on the architecture map: the card beside the map, and the stage's modules lit in gold. */
+.page[data-page="architecture"] { position: relative; }
+.ag-guide {
+  position: absolute; z-index: 6; box-sizing: border-box; display: grid; gap: 9px; padding: 16px 18px 14px; border-radius: 18px;
+  background: linear-gradient(160deg, rgb(15 58 49 / 0.97), rgb(8 33 29 / 0.97)); border: 1px solid rgb(255 210 122 / 0.45);
+  box-shadow: 0 22px 44px -18px rgb(5 25 20 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.06); color: #e6f2ec;
+  opacity: 0; transform: translateY(8px); transition: opacity 280ms ease, transform 320ms ease;
+}
+.ag-guide.on { opacity: 1; transform: none; }
+.ag-guide[hidden] { display: none; }
+.ag-guide:not(.flow) { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+/* Above the map, on a narrower page: the stage's words in a wide column, its modules and the way back beside them. */
+.ag-guide.flow { position: relative; z-index: auto; grid-template-columns: minmax(0, 1.7fr) minmax(220px, 1fr); grid-template-rows: auto auto 1fr; column-gap: 26px; }
+.ag-guide.flow .ag-guide-from { grid-area: 1 / 1; }
+.ag-guide.flow .ag-guide-title { grid-area: 2 / 1; }
+.ag-guide.flow .ag-guide-text { grid-area: 3 / 1; }
+.ag-guide.flow .ag-guide-hint { grid-area: 1 / 2; padding-inline-end: 34px; }
+.ag-guide.flow .ag-guide-mods { grid-area: 2 / 2; }
+.ag-guide.flow .ag-guide-back { grid-area: 3 / 2; align-self: start; }
+@media (max-width: 760px) { .ag-guide.flow { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } .ag-guide.flow > * { grid-area: auto; } }
+.ag-guide p { margin: 0; }
+.ag-guide-x { position: absolute; top: 10px; inset-inline-end: 10px; display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid rgb(157 255 196 / 0.25); border-radius: 50%; background: rgb(255 255 255 / 0.06); color: #e6f2ec; cursor: pointer; }
+.ag-guide-x:hover, .ag-guide-x:focus-visible { background: rgb(255 255 255 / 0.14); outline: none; }
+.ag-guide-x svg { width: 13px; height: 13px; }
+.ag-guide-from { padding-inline-end: 34px; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #ffd27a; }
+.ag-guide-title { margin: 0; padding-inline-end: 24px; font-family: "Fraunces TG", Georgia, serif; font-weight: 500; font-size: 1.12rem; line-height: 1.35; color: #f1f7f3; }
+.ag-guide-text { font-size: 0.86rem; line-height: 1.7; color: #e6f2ec; }
+.ag-guide-hint { font-size: 0.76rem; line-height: 1.55; color: #9fc3b4; }
+.ag-guide-mods { display: flex; flex-wrap: wrap; gap: 6px; }
+.ag-guide-mod { display: inline-grid; gap: 1px; padding: 5px 10px; border: 1px solid rgb(255 210 122 / 0.5); border-radius: 10px; background: rgb(255 210 122 / 0.1); color: #ffe2a6; font: inherit; font-size: 0.78rem; font-weight: 600; text-align: start; cursor: pointer; }
+.ag-guide-mod small { font: 400 0.66rem ui-monospace, Consolas, monospace; color: #c9b88f; }
+.ag-guide-mod:hover, .ag-guide-mod:focus-visible { background: rgb(255 210 122 / 0.24); outline: none; }
+.ag-guide-back { justify-self: start; display: inline-flex; align-items: center; gap: 6px; margin-top: 2px; padding: 6px 12px; border: 1px solid rgb(157 255 196 / 0.3); border-radius: 999px; background: transparent; color: #9dffc4; font: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+.ag-guide-back:hover, .ag-guide-back:focus-visible { background: rgb(157 255 196 / 0.12); outline: none; }
+.ag-guide-back svg { width: 14px; height: 14px; }
+[dir="rtl"] .ag-guide-back svg { transform: scaleX(-1); }
+.ag-map .ag-spot.guide .ag-node { stroke: #ffd27a; stroke-width: 3; filter: drop-shadow(0 0 10px rgb(255 196 110 / 0.95)); }
+.ag-map .ag-spot.guide .ag-halo { fill: url(#ag-halo-gold); opacity: 1; transform: scale(1); }
+.ag-map .ag-spot.guide .ag-ripple { stroke: #ffe2a6; animation: ag-ripple 1.9s ease-out infinite; }
+.ag-map .ag-spot.guide .ag-mod-name { fill: #ffd27a; }
+@media (prefers-reduced-motion: reduce) { .ag-map .ag-spot.guide .ag-ripple { animation: none; } .ag-guide { transition: none; } }
+
 /* ---- Check an agent: the Guardian's path down the steps (js/agent.js, D-220) ----
    A rail on the inline start with a shield on each step the Guardian has checked (green: passed, amber: a warning,
    red: it stopped the run), a dot on the steps not reached, the rail walked in green, cut by a red bar under a stop,
@@ -2665,3 +2747,4 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 .cr-wait { color: var(--ink-soft); }
 .ab-models .ab-lic { font-size: 0.82rem; }
 .ab-why { display: block; margin-bottom: 3px; color: var(--ink); }
+

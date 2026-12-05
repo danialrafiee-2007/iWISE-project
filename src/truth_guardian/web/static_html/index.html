@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#051813">
   <title>Truth Guardian (HTML)</title>
   <!-- The site's icon (D-271): the rail's shield, in the window's title bar and the tab. -->
-  <link rel="icon" href="/favicon.svg?v=140" type="image/svg+xml">
-  <link rel="icon" href="/favicon-32.png?v=140" sizes="32x32" type="image/png">
+  <link rel="icon" href="/favicon.svg?v=141" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png?v=141" sizes="32x32" type="image/png">
   <link rel="preload" href="/fonts/fraunces-500.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/style.css?v=140">
-  <link rel="stylesheet" href="/css/intro.css?v=140">
+  <link rel="stylesheet" href="/css/style.css?v=141">
+  <link rel="stylesheet" href="/css/intro.css?v=141">
 </head>
 <body class="intro-on">
   <!-- The site, in plain HTML5, CSS3 and JavaScript; it talks to the app's API (/api/...). Started by
@@ -524,23 +524,24 @@
             <h2 class="section-title" id="about-challenge" data-i18n="about.challengeTitle">The challenge</h2>
             <!-- What Challenge 4 asks, in its own terms (its official text, D-143), what Truth Guardian gives for it, and, in
                  gold, what the project adds beyond it, sound and images first: the challenge names text only (D-052, D-140).
-                 Each card names the team's models by their TG names (D-278). D-281. -->
+                 Each card names the team's models by their TG names (D-278). D-281. Each card opens its window below with
+                 more words, its numbers and files, and where in the app to see it (D-282, js/about.js). -->
             <p class="section-text" data-i18n="about.challengeBody"></p>
             <h3 class="section-title small" data-i18n="html.ch.doTitle">What Truth Guardian gives for it</h3>
             <ul class="stages">
-              <li class="stage"><span class="stage-no" lang="en" dir="ltr">TG_FUSION</span><strong data-i18n="html.ch.d1.t"></strong><span data-i18n="html.ch.d1.b"></span></li>
-              <li class="stage"><span class="stage-no" lang="en" dir="ltr">TG1 · TG4 · TG7</span><strong data-i18n="html.ch.d2.t"></strong><span data-i18n="html.ch.d2.b"></span></li>
-              <li class="stage"><span class="stage-no" lang="en" dir="ltr">TG_CLAIMMAP</span><strong data-i18n="html.ch.d3.t"></strong><span data-i18n="html.ch.d3.b"></span></li>
-              <li class="stage"><span class="stage-no" lang="en" dir="ltr">TG_TRACER · TG5</span><strong data-i18n="html.ch.d4.t"></strong><span data-i18n="html.ch.d4.b"></span></li>
-              <li class="stage"><span class="stage-no" lang="en" dir="ltr">TG2 · TG_FUSION_MULTI · TG6</span><strong data-i18n="html.ch.d5.t"></strong><span data-i18n="html.ch.d5.b"></span></li>
+              <li class="stage" data-ch="d1" tabindex="0" role="button" aria-haspopup="dialog"><span class="stage-no" lang="en" dir="ltr">TG_FUSION</span><strong data-i18n="html.ch.d1.t"></strong><span data-i18n="html.ch.d1.b"></span><span class="stage-more" data-i18n="html.chx.more"></span></li>
+              <li class="stage" data-ch="d2" tabindex="0" role="button" aria-haspopup="dialog"><span class="stage-no" lang="en" dir="ltr">TG1 · TG4 · TG7</span><strong data-i18n="html.ch.d2.t"></strong><span data-i18n="html.ch.d2.b"></span><span class="stage-more" data-i18n="html.chx.more"></span></li>
+              <li class="stage" data-ch="d3" tabindex="0" role="button" aria-haspopup="dialog"><span class="stage-no" lang="en" dir="ltr">TG_CLAIMMAP</span><strong data-i18n="html.ch.d3.t"></strong><span data-i18n="html.ch.d3.b"></span><span class="stage-more" data-i18n="html.chx.more"></span></li>
+              <li class="stage" data-ch="d4" tabindex="0" role="button" aria-haspopup="dialog"><span class="stage-no" lang="en" dir="ltr">TG_TRACER · TG5</span><strong data-i18n="html.ch.d4.t"></strong><span data-i18n="html.ch.d4.b"></span><span class="stage-more" data-i18n="html.chx.more"></span></li>
+              <li class="stage" data-ch="d5" tabindex="0" role="button" aria-haspopup="dialog"><span class="stage-no" lang="en" dir="ltr">TG2 · TG_FUSION_MULTI · TG6</span><strong data-i18n="html.ch.d5.t"></strong><span data-i18n="html.ch.d5.b"></span><span class="stage-more" data-i18n="html.chx.more"></span></li>
             </ul>
             <h3 class="section-title small" data-i18n="html.ch.moreTitle">Beyond the challenge: the project's strengths</h3>
             <ul class="stages ch-more">
-              <li class="stage"><span class="stage-no" lang="en" dir="ltr">TG_AUDIO</span><strong data-i18n="html.ch.m1.t"></strong><span data-i18n="html.ch.m1.b"></span></li>
-              <li class="stage"><span class="stage-no" lang="en" dir="ltr">TG_IMAGE</span><strong data-i18n="html.ch.m2.t"></strong><span data-i18n="html.ch.m2.b"></span></li>
-              <li class="stage"><span class="stage-no" lang="en" dir="ltr">Heal · TG_CALC</span><strong data-i18n="html.ch.m3.t"></strong><span data-i18n="html.ch.m3.b"></span></li>
-              <li class="stage"><span class="stage-no" lang="en" dir="ltr">TG_LIAR</span><strong data-i18n="html.ch.m4.t"></strong><span data-i18n="html.ch.m4.b"></span></li>
-              <li class="stage"><span class="stage-no" lang="en" dir="ltr">CPU · offline</span><strong data-i18n="html.ch.m5.t"></strong><span data-i18n="html.ch.m5.b"></span></li>
+              <li class="stage" data-ch="m1" tabindex="0" role="button" aria-haspopup="dialog"><span class="stage-no" lang="en" dir="ltr">TG_AUDIO</span><strong data-i18n="html.ch.m1.t"></strong><span data-i18n="html.ch.m1.b"></span><span class="stage-more" data-i18n="html.chx.more"></span></li>
+              <li class="stage" data-ch="m2" tabindex="0" role="button" aria-haspopup="dialog"><span class="stage-no" lang="en" dir="ltr">TG_IMAGE</span><strong data-i18n="html.ch.m2.t"></strong><span data-i18n="html.ch.m2.b"></span><span class="stage-more" data-i18n="html.chx.more"></span></li>
+              <li class="stage" data-ch="m3" tabindex="0" role="button" aria-haspopup="dialog"><span class="stage-no" lang="en" dir="ltr">Heal · TG_CALC</span><strong data-i18n="html.ch.m3.t"></strong><span data-i18n="html.ch.m3.b"></span><span class="stage-more" data-i18n="html.chx.more"></span></li>
+              <li class="stage" data-ch="m4" tabindex="0" role="button" aria-haspopup="dialog"><span class="stage-no" lang="en" dir="ltr">TG_LIAR</span><strong data-i18n="html.ch.m4.t"></strong><span data-i18n="html.ch.m4.b"></span><span class="stage-more" data-i18n="html.chx.more"></span></li>
+              <li class="stage" data-ch="m5" tabindex="0" role="button" aria-haspopup="dialog"><span class="stage-no" lang="en" dir="ltr">CPU · offline</span><strong data-i18n="html.ch.m5.t"></strong><span data-i18n="html.ch.m5.b"></span><span class="stage-more" data-i18n="html.chx.more"></span></li>
             </ul>
             <p class="section-note" data-i18n="html.ch.note"></p>
           </section>
@@ -548,12 +549,14 @@
           <section class="card section tab-panel" role="tabpanel" id="panel-ab-engine" aria-labelledby="about-engine" hidden>
             <h2 class="section-title" id="about-engine" data-i18n="about.engineTitle">How the engine works</h2>
             <p class="section-text" data-i18n="about.engineBody"></p>
+            <!-- A stage clicked opens its part of the architecture map, the modules that do it lit in gold, with a card
+                 beside the map telling the stage (D-282, js/about.js and js/arch-graph.js). -->
             <ol class="stages">
-              <li class="stage"><span class="stage-no">01 · <span data-i18n="about.s1.label"></span></span><strong data-i18n="about.s1.title"></strong><span data-i18n="about.s1.sub"></span></li>
-              <li class="stage"><span class="stage-no">02 · <span data-i18n="about.s2.label"></span></span><strong data-i18n="about.s2.title"></strong><span data-i18n="about.s2.sub"></span></li>
-              <li class="stage"><span class="stage-no">03 · <span data-i18n="about.s3.label"></span></span><strong data-i18n="about.s3.title"></strong><span data-i18n="about.s3.sub"></span></li>
-              <li class="stage"><span class="stage-no">04 · <span data-i18n="about.s4.label"></span></span><strong data-i18n="about.s4.title"></strong><span data-i18n="about.s4.sub"></span></li>
-              <li class="stage"><span class="stage-no">05 · <span data-i18n="about.s5.label"></span></span><strong data-i18n="about.s5.title"></strong><span data-i18n="about.s5.sub"></span></li>
+              <li class="stage" data-stage="1" tabindex="0" role="button"><span class="stage-no">01 · <span data-i18n="about.s1.label"></span></span><strong data-i18n="about.s1.title"></strong><span data-i18n="about.s1.sub"></span><span class="stage-more" data-i18n="html.ab.toMap"></span></li>
+              <li class="stage" data-stage="2" tabindex="0" role="button"><span class="stage-no">02 · <span data-i18n="about.s2.label"></span></span><strong data-i18n="about.s2.title"></strong><span data-i18n="about.s2.sub"></span><span class="stage-more" data-i18n="html.ab.toMap"></span></li>
+              <li class="stage" data-stage="3" tabindex="0" role="button"><span class="stage-no">03 · <span data-i18n="about.s3.label"></span></span><strong data-i18n="about.s3.title"></strong><span data-i18n="about.s3.sub"></span><span class="stage-more" data-i18n="html.ab.toMap"></span></li>
+              <li class="stage" data-stage="4" tabindex="0" role="button"><span class="stage-no">04 · <span data-i18n="about.s4.label"></span></span><strong data-i18n="about.s4.title"></strong><span data-i18n="about.s4.sub"></span><span class="stage-more" data-i18n="html.ab.toMap"></span></li>
+              <li class="stage" data-stage="5" tabindex="0" role="button"><span class="stage-no">05 · <span data-i18n="about.s5.label"></span></span><strong data-i18n="about.s5.title"></strong><span data-i18n="about.s5.sub"></span><span class="stage-more" data-i18n="html.ab.toMap"></span></li>
             </ol>
           </section>
 
@@ -612,7 +615,29 @@
           <section class="card section tab-panel" role="tabpanel" id="panel-ab-runs" aria-labelledby="about-runs" hidden>
             <h2 class="section-title" id="about-runs" data-i18n="about.runsTitle">Where the processing happens</h2>
             <p class="section-text" data-i18n="about.runsBody"></p>
+            <!-- The two modes (D-282): the Guardian's text check on this computer, completely offline; sound and images in
+                 the online mode, a free online model reading them a second time when connected. -->
+            <ul class="stages run-modes">
+              <li class="stage run-mode offline"><span class="stage-no"><i class="run-dot" aria-hidden="true"></i><span data-i18n="html.runs.t.tag"></span></span><strong data-i18n="html.runs.t.t"></strong><span data-i18n="html.runs.t.b"></span></li>
+              <li class="stage run-mode online"><span class="stage-no"><i class="run-dot" aria-hidden="true"></i><span data-i18n="html.runs.o.tag"></span></span><strong data-i18n="html.runs.o.t"></strong><span data-i18n="html.runs.o.b"></span></li>
+            </ul>
           </section>
+
+          <!-- A card of The challenge opened (D-282), in the window the code map opens its boxes in (D-207): the card's
+               story in the page's language, its numbers and files as code, and where in the app to see it (js/about.js). -->
+          <dialog class="person-dialog code-dialog ch-dialog" id="ch-dialog" aria-labelledby="ch-dialog-title">
+            <button type="button" class="dialog-x" data-i18n-aria="team.close" aria-label="Close">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+            <div class="code-dialog-body">
+              <p class="code-dialog-role ch-dialog-tag" lang="en" dir="ltr"></p>
+              <h2 class="code-dialog-title" id="ch-dialog-title"></h2>
+              <p class="ch-dialog-text"></p>
+              <span class="code-dialog-h ch-dialog-h"></span>
+              <pre class="ag-code ch-facts" lang="en" dir="ltr"><code></code></pre>
+              <div class="ch-dialog-go"></div>
+            </div>
+          </dialog>
 
           <!-- Sources and licences (D-276): docs/CREDITS.md's tables, read by /api/credits each time the page opens. -->
           <section class="card section tab-panel about-credits" role="tabpanel" id="panel-ab-credits" aria-labelledby="about-credits" hidden>
@@ -651,26 +676,27 @@
       </main>
     </div>
   </div>
-  <script src="/js/i18n.js?v=140"></script>
-  <script src="/js/ui.js?v=140"></script>
-  <script src="/js/sound.js?v=140"></script>
-  <script src="/js/activity.js?v=140"></script>
-  <script src="/js/intro.js?v=140"></script>
-  <script src="/js/pages.js?v=140"></script>
-  <script src="/js/arch-data.js?v=140"></script>
-  <script src="/js/arch-src.js?v=140"></script>
-  <script src="/js/arch-graph.js?v=140"></script>
-  <script src="/js/contact.js?v=140"></script>
-  <script src="/js/claimmap.js?v=140"></script>
-  <script src="/js/report.js?v=140"></script>
-  <script src="/js/models.js?v=140"></script>
-  <script src="/js/progress.js?v=140"></script>
-  <script src="/js/credits.js?v=140"></script>
-  <script src="/js/deck.js?v=140"></script>
-  <script src="/js/check.js?v=140"></script>
-  <script src="/js/agent.js?v=140"></script>
-  <script src="/js/fool.js?v=140"></script>
-  <script src="/js/chat.js?v=140"></script>
-  <script src="/js/app.js?v=140"></script>
+  <script src="/js/i18n.js?v=141"></script>
+  <script src="/js/ui.js?v=141"></script>
+  <script src="/js/sound.js?v=141"></script>
+  <script src="/js/activity.js?v=141"></script>
+  <script src="/js/intro.js?v=141"></script>
+  <script src="/js/pages.js?v=141"></script>
+  <script src="/js/arch-data.js?v=141"></script>
+  <script src="/js/arch-src.js?v=141"></script>
+  <script src="/js/arch-graph.js?v=141"></script>
+  <script src="/js/contact.js?v=141"></script>
+  <script src="/js/claimmap.js?v=141"></script>
+  <script src="/js/report.js?v=141"></script>
+  <script src="/js/models.js?v=141"></script>
+  <script src="/js/progress.js?v=141"></script>
+  <script src="/js/credits.js?v=141"></script>
+  <script src="/js/about.js?v=141"></script>
+  <script src="/js/deck.js?v=141"></script>
+  <script src="/js/check.js?v=141"></script>
+  <script src="/js/agent.js?v=141"></script>
+  <script src="/js/fool.js?v=141"></script>
+  <script src="/js/chat.js?v=141"></script>
+  <script src="/js/app.js?v=141"></script>
 </body>
 </html>
