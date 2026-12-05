@@ -65,7 +65,7 @@ export const zh: Messages = {
   "team.bio.majid": "把文本、声音和图像模型整合进一个引擎，并设计网站页面：开场、聊天、模型表现、架构图、团队和关于页面，共七种语言；还撰写了项目许可证，以 TG 为模型命名，准备评审下载包，并为 TG5 和 TG_PROFILES 运行 Kaggle 任务。",
   "team.bio.danial": "从第一天起搭建项目：结构与数据、基线模型、融合模型 TG_FUSION 和最初的 Web 应用。在 Kaggle 上训练团队的文本模型（TG1 至 TG7），制作 TG_CLAIMMAP、TG_CALC 和 TG_LIAR，搭建 TG5 的离线评审，重新拟合 TG_PROFILES，并在团队的 Hugging Face 仓库中维护模型。",
   "team.role.mojdeh": "收集模型，训练声音与图像模型",
-  "team.bio.mojdeh": "收集项目所依托的模型，并训练项目的声音与图像模型：TG_AUDIO，即在七种语言上训练的 Whisper large-v3-turbo（词错误率从 0.221 降到 0.092），以及 TG_IMAGE，即 Qwen3-VL-2B（说出图中不存在之物的比例从 0.116 降到 0.072），并在真实语音和照片上测量。",
+  "team.bio.mojdeh": "收集项目所依托的模型，并训练项目的声音与图像模型：TG_AUDIO，即在七种语言上训练的 Whisper large-v3-turbo（词错误率：应用原先的语音模型 0.221，它 0.092），以及 TG_IMAGE，即 Qwen3-VL-2B（说出图中不存在之物的比例：基础模型 0.116，应用保留的两句 0.072），并在真实语音和照片上测量。",
   "contact.title": "联系我们",
   "contact.lead": "有问题、建议或需要报告的故障？请写信给 Truth Guardian 团队；您的消息会直接送达我们的邮箱，我们会通过电子邮件回复。",
   "contact.name": "您的姓名",

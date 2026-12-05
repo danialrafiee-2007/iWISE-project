@@ -151,7 +151,9 @@ detector trained on a Kaggle GPU for Persian (TG1's multilingual mDeBERTa, then 
 PsiloQA's Persian dev ranks answers at 0.885 AUROC (0.788 before that training) and finds the wrong words at span F1 0.668,
 against labels GPT-4o wrote; any other mix with Persian gets a lighter check of numbers, dates and names, and the page says so.
 The language comes from the texts, never from the interface.
-On real media (D-139, `scripts/evaluate_media.py`): Whisper hears read speech with 5.5 to 13% word errors in Spanish,
+On real media, with the first readers (D-139, `scripts/evaluate_media.py`; Whisper Small and the base Qwen3-VL-2B, since
+replaced by the team's TG_AUDIO and TG_IMAGE, D-234, whose own measures are in the list below): Whisper hears read
+speech with 5.5 to 13% word errors in Spanish,
 English, Russian and French (33% Arabic, 22% of Chinese characters) and names the language every time, and the chain
 then tells a transcript from one with a changed fact at 0.74 to 0.78 AUROC (0.65 Chinese). Photos of scenes are another
 matter: Tesseract, built for documents, reads the answer's words in only 4 to 26% of them, so the check finds little
@@ -287,8 +289,14 @@ and the reports are in `eval/results`. The web app's Reliability page reads them
 
 On RAGTruth test: F1 0.717 (first: 0.721; flagging every answer gives 0.518), character-level span F1 0.325 (0.302),
 calibration error 0.069 (0.061).
-On AgentHallu (462 natural agent runs) the learned tracer finds the exact faulty step in 32% of hallucinating runs
-against 18% for a random step, but tells faithful from hallucinating runs barely better than chance (AUROC 0.53).
+On AgentHallu (462 natural agent runs) the learned tracer, TG_TRACER, the same one the app runs, finds the exact faulty
+step in 32% of hallucinating runs against 18% for a random step, but tells faithful from hallucinating runs barely better
+than chance (AUROC 0.534; on AgentHallu dev 0.562 out of fold, on the team's own 220 runs 0.760). TG5, the offline judge
+of a whole run, reaches 0.647 (95% CI 0.571 to 0.717) on all 231 AgentHallu dev runs and was not run on the locked set.
+
+Today's TG_FUSION, with TG3 and TG4 (D-231), came after both openings and was not measured on the locked sets: on
+RAGTruth dev its answer AUROC is 0.884 to 0.906 on Kaggle (95% CI 0.888 to 0.922), 0.904 for the copy the app runs,
+rebuilt here with the app's scikit-learn. Every model's own measure is on the Architecture page, under the map.
 
 External reference: LettuceDetect, a published detector fine-tuned on RAGTruth train itself (so RAGTruth test is its
 home ground), scored on the same answers. On RAGTruth test it ranks answers less well (AUROC 0.827 against 0.856) but
@@ -317,19 +325,24 @@ outdated value after a newer tool result is not caught (0 of 5). See D-110 in `d
 ### After the first locked test (measured on development data only)
 
 The locked sets were opened twice: first at the end of the Guardian's build (D-109), then once more after phase 5 (D-172),
-as the Results above say. The changes below came between the two openings. Each was chosen and measured on development
-and external development data only; the second opening then measured the whole system with them. A second opening makes
+as the Results above say. Of the changes below, the domain profiles, the exact words, the overclaims and the agent study
+(D-113 to D-116) came between the two openings, and the second opening measured the whole system with them; the models
+the team trained on Kaggle (D-228 to D-235, TG1 to TG7, TG_AUDIO and TG_IMAGE) came after both, and the locked sets were
+not opened for them. Each was chosen and measured on development and external development data only. A second opening makes
 the locked numbers somewhat less clean than a single one would be, which is why the table above shows both runs:
 
 - **Domain profiles** (D-113): from 50 labelled answers of a new domain, a profile re-weights the model's evidence and
   recalibrates its risk. On HaluEval answers the profiles did not see: dialogue AUROC 0.683 to 0.723, summary 0.699 to
   0.789, calibration error about 0.24 to 0.07, verdict accuracy 60% to 68% and 58% to 72%. QA ranking was already high
-  (0.916). Profiles never use answer length, which on HaluEval alone separates the labels (QA 0.98 AUROC).
+  (0.916). Profiles never use answer length, which on HaluEval alone separates the labels (QA 0.98 AUROC). Fitted
+  again for today's TG_FUSION (D-279, TG_PROFILES), on the 450 answers a domain they did not see: QA 0.874 to 0.912,
+  dialogue 0.660 to 0.725, summary 0.658 to 0.791.
 - **Exact words** (D-115): a token-level detector trained on all of RAGTruth train narrows each flagged sentence to
   its marked words. RAGTruth dev span F1 0.371 to 0.406 (threshold chosen on one half of dev, measured on the other).
 - **Suspect words** (D-228): the detector is now ModernBERT-base, fine-tuned on the same examples on a Kaggle GPU. Its
   words narrow a flagged claim as before (dev span F1 0.409) and, on their own in any sentence, are underlined in the
-  answer as suspect words, which do not change the verdict: dev span F1 0.511, both cross-fitted as above. The locked
+  answer as suspect words, which do not change the verdict: dev span F1 0.511, both cross-fitted as above. With today's
+  fusion model (TG3 and TG4), which flags more sentences, its exact words in the flagged sentences reach 0.581 (D-235). The locked
   test sets were not reopened for it. It costs about 4.4 seconds per answer on this computer's CPU, against 0.6 for the
   MiniLM detector it replaces (both timed on the same 60 dev answers).
 - **The whole source at once** (D-231, TG4): a second ModernBERT-base, trained on a Kaggle GPU to read the whole answer
@@ -346,7 +359,7 @@ the locked numbers somewhat less clean than a single one would be, which is why 
 - **Kind of error** (D-233, TG7): a flagged claim is called a conflict with the sources or baseless, evident or subtle, by a check
   trained on a Kaggle GPU on RAGTruth's four labels, where no rule proves it. On the sentences the app flags in RAGTruth dev, telling
   conflicts from other errors went from 0.682 (it never said conflict) to 0.948 accuracy, macro F1 0.405 to 0.940.
-- **Speech and images** (D-234, TG_AUDIO, TG_IMAGE): the readers are the team's own. Speech is read by Whisper large-v3-turbo trained on FLEURS: on this project's CPU its word error rate is 0.13 in Persian (Whisper Small 0.56) and 0.09 over seven languages (0.22), at about 2.6 minutes of CPU per minute of speech. Images are described by Qwen3-VL-2B trained to do what the request asks (copy, answer, translate, say whether something is there), and with no request it keeps the first two sentences of its description, where it names far fewer objects that are not there.
+- **Speech and images** (D-234, TG_AUDIO, TG_IMAGE): the readers are the team's own. Speech is read by Whisper large-v3-turbo trained on FLEURS: on this project's CPU its word error rate is 0.13 in Persian (Whisper Small 0.56) and 0.09 over seven languages (0.22), at about 2.6 minutes of CPU per minute of speech. Images are described by Qwen3-VL-2B trained to do what the request asks (copy, answer, translate, say whether something is there), and with no request it keeps the first two sentences of its description, where it names far fewer objects that are not there: on 300 COCO dev images, objects named that are not in the picture (CHAIRi) 0.072 in those two sentences, against 0.116 in the base model's whole description (0.152 in its own whole description), and those sentences name 57% of the objects there instead of 33%.
 - **Overclaims** (D-114): stronger quantifiers and dropped hedges now count as hallucinations when confirmed, with
   settings chosen on train. Fool the Guardian: quantifier edits caught 37% to 57%, hedge edits 20% to 37%; opposite
   words unchanged at 45%.
