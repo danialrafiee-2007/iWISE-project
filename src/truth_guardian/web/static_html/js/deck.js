@@ -6,7 +6,7 @@
 //    onOpen(i) }): Check an answer's ready-made examples as a ring of cards turning around the one in front, a glow in
 //    its colour behind it, its title and the button that checks it below. It turns by itself every few seconds, except
 //    while the pointer or the focus is on it, while paused() says a check runs or a report is shown, and for people who
-//    asked for less motion. A drag, a sideways scroll, the arrow keys, a click on a side card or the two arrows turn it;
+//    asked for less motion. A drag, the wheel over it (D-314), the arrow keys, a click on a side card or the two arrows turn it;
 //    a click on the front card, Enter or the button checks it. Returns { set(i), destroy() }.
 // 2. TGDeck.tricks(element, { cards: [{ key, label, fill, html }], active, label, tabsLabel, count(i), total,
 //    onActive(i) }): Fool the Guardian's tricks as a pile, the chosen card in front and tilted back, the next ones
@@ -192,15 +192,26 @@
       else return;
       e.preventDefault();
     });
+    // D-314: the wheel over the deck (its cards, the title and the buttons under them) turns it, one card for each turn
+    // of a mouse wheel (down the next, up the one before; a sideways scroll as before), as the tricks' pile does;
+    // elsewhere on the page the wheel scrolls the page. The ring has no end, so over it the wheel only turns it. Ctrl
+    // with the wheel still zooms the page. A wheel that counts in lines or pages (deltaMode 1, 2) counts as pixels.
     let swept = 0;
-    stage.addEventListener("wheel", (e) => {
-      const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
-      if (!d) return; // an up-and-down wheel scrolls the page
+    let rest = 0;
+    deck.addEventListener("wheel", (e) => {
+      if (e.ctrlKey) return;
+      const unit = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 300 : 1;
+      const side = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+      const d = (side ? e.deltaX * (rtl() ? -1 : 1) : e.deltaY) * unit;
+      if (!d) return;
       e.preventDefault();
+      const now = performance.now();
+      if (now < rest) return;
       swept += d;
-      if (Math.abs(swept) >= 50) {
-        step((Math.sign(swept) * (rtl() ? -1 : 1)));
+      if (Math.abs(swept) >= 40) {
+        step(Math.sign(swept));
         swept = 0;
+        rest = now + 260;
       }
     }, { passive: false });
     let from = 0;

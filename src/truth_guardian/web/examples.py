@@ -7,6 +7,7 @@ their gold labels. The locked test set is never used here. A cached report is re
 
 import hashlib
 import json
+import threading
 from pathlib import Path
 
 from pydantic import BaseModel, Field
@@ -40,6 +41,7 @@ class Example(BaseModel):
     gold: str | None = None
     gold_spans: list[GoldSpan] = Field(default_factory=list)
     profile: str | None = None
+    queue: str | None = None  # the set of the queue of questions it comes from (D-318), else a ready-made example
 
     def sample(self) -> Sample:
         sample = make_sample(self.answer, self.sources, self.question, self.agent_steps or None, sample_id=self.id)
@@ -189,6 +191,65 @@ def agent_examples(root: Path) -> list[Example]:
     return out
 
 
+# ---- The queue of questions (D-318): Check an answer's cards after the ready-made ones, twenty at a time, drawn from the
+# development answers people labelled, so a judge sees answers the page was not built around and the annotators' word
+# beside the Guardian's. RAGTruth dev (good answers of a card's length) and HaluEval dev (QA, dialogue, summary; each
+# checked with its domain profile, without the 50 answers the profile was fitted on). Never a locked test set.
+QUEUE_SETS = {
+    "ragtruth": ("ragtruth_dev.jsonl", None, None),
+    "halueval-qa": ("xdev_halueval_qa.jsonl", "qa", "HaluEval QA"),
+    "halueval-dialogue": ("xdev_halueval_dialogue.jsonl", "dialogue", DIALOGUE_PROFILE),
+    "halueval-summary": ("xdev_halueval_summary.jsonl", "summary", "HaluEval summary"),
+}
+QUEUE_ORIGINS = {"ragtruth": "RAGTruth dev", "halueval-qa": "HaluEval QA dev", "halueval-dialogue": "HaluEval dialogue dev",
+                 "halueval-summary": "HaluEval summary dev"}
+CARD_WORDS = 160  # the most of a question or an opening a card shows, in characters
+
+
+def _clip(text: str, limit: int = CARD_WORDS) -> str:
+    text = " ".join(text.split())
+    return text if len(text) <= limit else text[: limit - 1].rsplit(" ", 1)[0] + "…"
+
+
+def card_question(sample: Sample) -> str:
+    """What a card shows: the question, the person's last turn of a dialogue, a business's name and city, or the opening
+    of the article to summarise."""
+    task = sample.meta.task
+    if task == "dialogue" and sample.question:
+        turns = sample.question.split("[Human]:")
+        return _clip(turns[-1].split("[Assistant]:")[0] if len(turns) > 1 else sample.question)
+    if sample.question:
+        return _clip(sample.question)
+    first = next((d.text for d in sample.documents if d.source != "question"), "")
+    if task == "data2text":
+        fields = dict(line.split(": ", 1) for line in first.splitlines() if ": " in line)
+        name = ", ".join(x for x in (fields.get("name"), fields.get("city")) if x)
+        if name:
+            return _clip(name)
+    return _clip(first)
+
+
+def queue_examples(root: Path) -> list[Example]:
+    """The queue in a fixed order that mixes the sets (each answer's place set by a hash of its id)."""
+    out = []
+    for key, (name, domain, profile) in QUEUE_SETS.items():
+        path = root / "data" / "processed" / name
+        if not path.exists():
+            continue
+        samples = list(read_jsonl(path))
+        fitted = set(labelled_choice(len(samples), domain)) if domain else set()
+        for i, s in enumerate(samples):
+            if i in fitted or s.meta.quality != "good" or not s.labels:
+                continue
+            if key == "ragtruth" and not MIN_ANSWER <= len(s.answer) <= MAX_ANSWER:
+                continue
+            if key == "halueval-summary" and len(s.answer) > MAX_ANSWER:
+                continue
+            about = f"Drawn from {QUEUE_ORIGINS[key]}; the annotators' label shows beside the report."
+            out.append(from_sample(s, card_question(s), about, QUEUE_ORIGINS[key], profile).model_copy(update={"queue": key}))
+    return sorted(out, key=lambda e: hashlib.sha256(f"tg-queue-v1:{e.id}".encode()).hexdigest())
+
+
 def fool_answers(root: Path) -> list[Sample]:
     """The unedited, grounded controls of the Fool-the-Guardian suite: starting points for the game."""
     path = root / "data" / "processed" / "perturb_dev.jsonl"
@@ -212,11 +273,28 @@ class ExampleStore:
     def __init__(self, root: Path):
         self.folder = root / "data" / "web" / "examples"
         self.code = brain_fingerprint()
+        self.root = root
         self.examples = {e.id: e for e in [*SHOWCASE, *dev_examples(root), *domain_examples(root)]}
         self.agents = {e.id: e for e in agent_examples(root)}
+        self._queue: list[Example] | None = None
+        self._queued: dict[str, Example] = {}
+        self._queue_lock = threading.Lock()
+
+    def queue(self) -> list[Example]:
+        """The queue of questions (D-318), read once, when first asked for: the app starts without it, and its reports
+        are made when a card is checked, not ahead like the ready-made ones'."""
+        with self._queue_lock:
+            if self._queue is None:
+                self._queue = [e for e in queue_examples(self.root) if e.id not in self.examples]
+                self._queued = {e.id: e for e in self._queue}
+            return self._queue
 
     def find(self, example_id: str) -> Example | None:
-        return self.examples.get(example_id) or self.agents.get(example_id)
+        found = self.examples.get(example_id) or self.agents.get(example_id)
+        if found is None:
+            self.queue()
+            found = self._queued.get(example_id)
+        return found
 
     def _path(self, example_id: str) -> Path:
         return self.folder / f"{hashlib.sha256(example_id.encode()).hexdigest()[:16]}.json"
