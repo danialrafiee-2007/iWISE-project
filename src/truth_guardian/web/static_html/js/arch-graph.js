@@ -131,11 +131,14 @@
   const functionsOf = (part) => modulesOf(part).reduce((sum, m) => sum + leavesOf(m.id).length, 0);
   // What a model was built from and its score on data it never saw (D-266), as what runs in each part says it
   // (TG_ARCH_CHAIN's made): the map's panel and the code window show it beside the model's name too.
-  const MADE = Object.fromEntries(Object.values(window.TG_ARCH_CHAIN || {}).flat().filter((row) => row.made).map((row) => [row.node, row.made]));
+  // A row's words may be one line or several (D-305: every figure the About page gives, each on its model's or module's
+  // row); the panel and the code window read them as one, the list as lines.
+  const madeLines = (made) => (Array.isArray(made) ? made : made ? [made] : []);
+  const MADE = Object.fromEntries(Object.values(window.TG_ARCH_CHAIN || {}).flat().filter((row) => row.made).map((row) => [row.node, madeLines(row.made).join(" · ")]));
   // D-295: a function that runs a model of its own (TG_WORDS_LITE, TG_CALC, TG_PROFILES, TG_LIAR, TG_CLAIMMAP) or one used
   // as it is (spaCy) carries its own words; a function calling a model of a module (TG1 in signals.py) takes that model's.
   const MADE_OF = {};
-  for (const row of Object.values(window.TG_ARCH_CHAIN || {}).flat()) if (row.tag && row.made && !MADE_OF[row.tag]) MADE_OF[row.tag] = row.made;
+  for (const row of Object.values(window.TG_ARCH_CHAIN || {}).flat()) if (row.tag && row.made && !MADE_OF[row.tag]) MADE_OF[row.tag] = madeLines(row.made).join(" · ");
   for (const n of Object.values(NODES)) if (!MADE[n.id] && (n.made || MADE_OF[n.model])) MADE[n.id] = n.made || MADE_OF[n.model];
   // What a module is and the name it is known by, one for the map and the list (D-270): trained by the team on Kaggle,
   // a free online service, a model used as it is, or the team's own code; and its model's name where it has one.
@@ -1337,7 +1340,7 @@
       + `<span class="ch-name" dir="ltr">${tag}<b>${esc(rowName(row))}</b></span><small class="ch-file" dir="ltr">${esc((n.src || "").split(":")[0])}</small></button>`
       + `<div class="ch-fns" data-id="${row.node}" style="${at}">${fns}</div>`
       + `<div class="ch-out kind-${kind}" data-id="${row.node}" dir="ltr" style="${at}"><span class="ch-io">${ioOf(n)}</span>`
-      + (row.made ? `<span class="ch-made">${esc(row.made)}</span>` : "")
+      + madeLines(row.made).map((line) => `<span class="ch-made">${esc(line)}</span>`).join("")
       + own.map((l) => `<span class="ch-made gold">${esc(`${l.model}: ${l.made}`)}</span>`).join("") + "</div>";
   }
   function drawChain() {
