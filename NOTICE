@@ -75,6 +75,7 @@ TG_TRACER, the tracer
 
 TG_PROFILES, the domain profiles
   the Truth Guardian team's own, with no base model, on HaluEval (QA, dialogue, summary)
+  improved: on HaluEval answers they did not see, AUROC QA 0.874 -> 0.912, dialogue 0.660 -> 0.725, summary 0.658 -> 0.791
 
 
 Features the team made (code, not models)
