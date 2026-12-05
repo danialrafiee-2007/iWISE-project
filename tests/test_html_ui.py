@@ -74,6 +74,12 @@ def test_the_server_shows_the_html_pages_when_asked(monkeypatch):
         assert page.status_code == 200 and "/js/app.js" in page.text
         assert c.get("/css/style.css").status_code == 200
         assert c.get("/api/health").status_code == 200
+        # D-316: the page and every file of it are checked with the server before use, so a browser never mixes an old
+        # script with new words; an unchanged file is answered "not modified".
+        assert page.headers["cache-control"] == "no-cache"
+        script = c.get("/js/ui.js")
+        assert script.headers["cache-control"] == "no-cache" and script.headers.get("etag")
+        assert c.get("/js/ui.js", headers={"if-none-match": script.headers["etag"]}).status_code == 304
 
 
 def test_check_an_answer_is_its_own_tab_and_ask_the_documents_is_gone():
