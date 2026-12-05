@@ -1,83 +1,95 @@
 {
-  "model_version": "20261022-082833-ensemble",
+  "model_version": "20261128-094628-ensemble-p3-p4",
   "labelled": 50,
   "profiles": {
     "halueval-qa": {
       "title": "HaluEval QA",
+      "routed": {
+        "short_sources": 440,
+        "short_answer": 270
+      },
       "labelled": {
         "hallucinated": 20,
         "grounded": 30
       },
       "held_out_answers": 450,
       "auroc": {
-        "model": 0.9163833992094861,
-        "profile": 0.8943675889328063
+        "model": 0.8735177865612649,
+        "profile": 0.9122529644268774
       },
       "ece": {
-        "model": 0.2532075905908934,
-        "profile": 0.0679442589454176
+        "model": 0.31136923277815454,
+        "profile": 0.11301054265848501
       },
       "verdict_accuracy": {
-        "model": 0.7044444444444444,
-        "profile": 0.8266666666666667
+        "model": 0.6644444444444444,
+        "profile": 0.8133333333333334
       },
       "weights": {
-        "model_risk_logit": 0.8039363820493431,
-        "lex_unsupported_mean": 0.369839009117101,
-        "dense_max_mean": 0.15310767386113777,
-        "hhem_consistency_mean": -0.599803293155839
+        "model_risk_logit": 0.5816268791852467,
+        "lex_unsupported_mean": 0.45344798258530433,
+        "dense_max_mean": 0.15156719037622263,
+        "hhem_consistency_mean": -0.8156067184533049
       }
     },
     "halueval-dialogue": {
       "title": "HaluEval dialogue",
+      "routed": {
+        "short_sources": 452,
+        "short_answer": 5
+      },
       "labelled": {
         "hallucinated": 27,
         "grounded": 23
       },
       "held_out_answers": 450,
       "auroc": {
-        "model": 0.6829379111435967,
-        "profile": 0.7233954287746192
+        "model": 0.660200312123427,
+        "profile": 0.7254301574445389
       },
       "ece": {
-        "model": 0.2263727228419344,
-        "profile": 0.0636106952796116
+        "model": 0.16959060885278893,
+        "profile": 0.0636113748528796
       },
       "verdict_accuracy": {
-        "model": 0.5977777777777777,
-        "profile": 0.6777777777777778
+        "model": 0.5911111111111111,
+        "profile": 0.68
       },
       "weights": {
-        "model_risk_logit": 0.5313410720573,
-        "lex_unsupported_mean": -0.3212507639244312,
-        "dense_max_mean": 0.07109436469280511,
-        "hhem_consistency_mean": -0.3827382528167976
+        "model_risk_logit": 0.4363615107275114,
+        "lex_unsupported_mean": -0.32402969757971134,
+        "dense_max_mean": 0.15322229783215685,
+        "hhem_consistency_mean": -0.47902437397486947
       }
     },
     "halueval-summary": {
       "title": "HaluEval summary",
+      "routed": {
+        "short_sources": 2,
+        "short_answer": 0
+      },
       "labelled": {
         "hallucinated": 25,
         "grounded": 25
       },
       "held_out_answers": 450,
       "auroc": {
-        "model": 0.6992395061728396,
-        "profile": 0.7886617283950618
+        "model": 0.6584691358024691,
+        "profile": 0.7913679012345678
       },
       "ece": {
-        "model": 0.23993186452591736,
-        "profile": 0.06908140939992533
+        "model": 0.2537793839875513,
+        "profile": 0.07356808422511005
       },
       "verdict_accuracy": {
-        "model": 0.5822222222222222,
-        "profile": 0.72
+        "model": 0.5777777777777777,
+        "profile": 0.7244444444444444
       },
       "weights": {
-        "model_risk_logit": -0.2900074563917396,
-        "lex_unsupported_mean": 0.7491026253930116,
-        "dense_max_mean": 0.4896295560943682,
-        "hhem_consistency_mean": -0.4216661292006491
+        "model_risk_logit": -0.2992853769915003,
+        "lex_unsupported_mean": 0.7159003786881768,
+        "dense_max_mean": 0.49023616027001327,
+        "hhem_consistency_mean": -0.4222804868697281
       }
     }
   }
