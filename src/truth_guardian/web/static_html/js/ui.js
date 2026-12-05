@@ -377,37 +377,20 @@
   // where it covers none of that part; Back, Next, Autoplay (which counts only once the part is on screen), the arrow
   // keys and Escape, as there. The page stays usable underneath; only the card takes clicks. ----
 
+  // The tour (D-314): ten stops through the project's backbone, each with its own words: what Truth Guardian does, the
+  // chat and the Guardian's report, the challenge's two checks (an answer, an agent), the brain as a map and the team's
+  // models in it, how the models got better, the locked results, and the rail, where every page and this tour are.
   const STEPS = [
     { url: "/" },
-    { url: "/", target: ".rail" },
-    { url: "/", target: ".home-banner" },
-    { url: "/", target: ".home-banner .status-stack", seconds: 10 },
     { url: "/", target: "#composer", seconds: 11 },
-    { url: "/", target: "#chat-check", seconds: 10 },
-    { url: "/", target: ".log-fab", seconds: 9 },
-    { url: "/models", target: ".tabs" },
-    { url: "/models", tab: "tab-report", target: "#panel-report", seconds: 10 },
-    { url: "/models", tab: "tab-agent", target: "#panel-agent", seconds: 10 },
-    { url: "/models", tab: "tab-fool", target: "#panel-fool" },
-    { url: "/architecture", graph: "map", target: ".ag-graph", seconds: 12 },
-    { url: "/architecture", graph: "map", target: ".ag-graph", seconds: 14 },
-    { url: "/architecture", graph: "input", target: ".ag-graph", seconds: 13 },
-    { url: "/architecture", graph: "detect", target: ".ag-graph", seconds: 13 },
-    { url: "/architecture", graph: "verdict", target: ".ag-graph", seconds: 11 },
-    { url: "/architecture", target: '#arch-chain .ch-group[data-part="input"]' },
-    { url: "/architecture", target: '#arch-chain .ch-group[data-part="evidence"]' },
-    { url: "/architecture", target: '#arch-chain .ch-group[data-part="detect"]', seconds: 11 },
-    { url: "/architecture", target: '#arch-chain .ch-group[data-part="verdict"]' },
-    { url: "/architecture", target: '#arch-chain .ch-group[data-part="online"]' },
-    { url: "/architecture", target: '#arch-chain .ch-group[data-part="answers"]' },
-    { url: "/team", target: '.page[data-page="team"] .banner' },
-    { url: "/about", tab: "tab-progress", target: "#panel-progress", seconds: 10 }, // the About page's first tab (D-311)
-    { url: "/about", target: 'section[aria-labelledby="about-engine"]', tab: "tab-ab-engine" },  // the About page's tab (D-280)
-    // The locked scores and the reliability diagram, on the About page's Results since the Reliability tab went (D-304):
-    // the two steps moved here from Model performance with their words, unchanged.
-    { url: "/about", tab: "tab-ab-results", target: '#about-results-body [data-list="results:ragtruth"]', seconds: 10 },
-    { url: "/about", tab: "tab-ab-results", target: '#about-results-body [data-list="results:calibration"]', seconds: 10 },
-    { url: "/contact", target: '.page[data-page="contact"] .banner', seconds: 10 },
+    { url: "/", target: "#chat-check", seconds: 11 },
+    { url: "/models", tab: "tab-report", target: "#panel-report", seconds: 11 },
+    { url: "/models", tab: "tab-agent", target: "#panel-agent", seconds: 11 },
+    { url: "/architecture", graph: "map", target: ".ag-graph", seconds: 13 },
+    { url: "/architecture", graph: "detect", target: ".ag-graph", seconds: 14 },
+    { url: "/about", tab: "tab-progress", target: "#panel-progress", seconds: 12 },
+    { url: "/about", tab: "tab-ab-results", target: '#about-results-body [data-list="results:ragtruth"]', seconds: 13 },
+    { url: "/about", target: ".rail", seconds: 10 },
   ].map((step, i) => ({ ...step, title: `html.tour.s${i + 1}.t`, body: `html.tour.s${i + 1}.b` }));
   const SECONDS = 8;
   const PAD = 10;
@@ -499,14 +482,17 @@
     let box = { left: (vw - width) / 2, top: Math.max(16, vh / 2 - height / 2) };
     if (el) {
       const r = el.getBoundingClientRect();
-      // A part taller than the screen leaves room under it for the card: only its top is lit (D-209).
-      const top = Math.max(r.top, 8), bottom = Math.min(r.bottom, vh - 8, Math.max(top + 120, vh - height - gap - PAD - 16));
+      // A part taller than the screen leaves room under it for the card: only its top is lit (D-209). A tall, narrow part
+      // with room beside it (the rail) is lit whole, and the card stands beside its foot (D-315).
+      const beside = r.height > vh * 0.6 && vw - r.right - gap >= width + 16;
+      const top = Math.max(r.top, 8), bottom = beside ? Math.min(r.bottom, vh - 8) : Math.min(r.bottom, vh - 8, Math.max(top + 120, vh - height - gap - PAD - 16));
       Object.assign(spot.style, { top: `${top - PAD}px`, left: `${r.left - PAD}px`, width: `${r.width + PAD * 2}px`, height: `${Math.max(0, bottom - top) + PAD * 2}px` });
       spot.classList.add("on");
       tour.found = true;
       const alongX = Math.min(Math.max(16, r.left), vw - width - 16);
       const alongY = Math.min(Math.max(16, top), vh - height - 16);
       if (vw < 640) box = { left: 16, top: vh - height - 16 };
+      else if (beside) box = { left: r.right + gap, top: Math.max(16, bottom - height) };
       else if (bottom + gap + height <= vh - 8) box = { left: alongX, top: bottom + gap };
       else if (top - gap - height >= 8) box = { left: alongX, top: top - gap - height };
       else if (vw - r.right - gap >= width + 16) box = { left: r.right + gap, top: alongY };
