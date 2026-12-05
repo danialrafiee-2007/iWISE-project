@@ -294,7 +294,7 @@
     { url: "/architecture", target: '#arch-chain .ch-group[data-part="online"]' },
     { url: "/architecture", target: '#arch-chain .ch-group[data-part="answers"]' },
     { url: "/team", target: '.page[data-page="team"] .banner' },
-    { url: "/about", target: 'section[aria-labelledby="about-engine"]' },
+    { url: "/about", target: 'section[aria-labelledby="about-engine"]', tab: "tab-ab-engine" },  // the About page's tab (D-280)
     { url: "/contact", target: '.page[data-page="contact"] .banner', seconds: 10 },
   ].map((step, i) => ({ ...step, title: `html.tour.s${i + 1}.t`, body: `html.tour.s${i + 1}.b` }));
   const SECONDS = 8;

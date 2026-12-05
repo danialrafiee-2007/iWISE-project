@@ -15,8 +15,9 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const en = (s) => `<span lang="en" dir="ltr">${esc(s)}</span>`;
   const link = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" lang="en" dir="ltr">${esc(text)}</a>`;
-  // The groups open at first; the others open with a click, and stay as the person left them while the page is drawn again.
-  const open = new Set(["models", "data"]);
+  // Every group starts closed under its title and count (D-280: the About page's tab stays short), opens with a click and
+  // stays as the person left it while the page is drawn again.
+  const open = new Set();
   let credits = null, rows = null, failed = false;
 
   function drawModels() {

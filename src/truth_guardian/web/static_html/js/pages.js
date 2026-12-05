@@ -143,18 +143,21 @@
     };
   }
 
-  // ---- The Model performance page's row of tabs: one opens at a time, softly, below the row ----
-  const tabs = [...document.querySelectorAll('.tabs [role="tab"]')];
+  // ---- A page's row of tabs (Model performance; About since D-280): one opens at a time, softly, below its row.
+  // Each row keeps its own tabs and panels, so opening one never touches another page's. ----
+  const rowOf = (t) => t.closest(".tabs");
+  const tabsOf = (row) => [...row.querySelectorAll('[role="tab"]')];
   const panelOf = (t) => document.getElementById(t.getAttribute("aria-controls"));
   const TAB_OUT = 200;
   const TAB_HEIGHT = 420;
-  const tabRow = document.querySelector(".tabs");
   let tabTimer = 0;
   // A long panel (Reliability) changed for a short one made the page shorter at once, and the window, scrolled down,
   // fell to the top in one jump. Now (D-204): if the row of tabs has gone up out of view, the window first slides
   // back to it; the panel shown fades out while the page keeps its height; the next one fades in; and the page then
   // eases to its new height, so the window never falls.
   function openTab(tab, focus = false) {
+    const tabRow = rowOf(tab);
+    const tabs = tabsOf(tabRow);
     const next = panelOf(tab);
     const shown = tabs.map(panelOf).find((p) => p && !p.hidden && p !== next);
     tabs.forEach((t) => {
@@ -192,14 +195,17 @@
       shrink.onfinish = () => { page.style.minHeight = ""; };
     }, TAB_OUT);
   }
-  tabs.forEach((tab, i) => {
-    tab.addEventListener("click", () => openTab(tab));
-    tab.addEventListener("keydown", (e) => {
-      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-      if (!step) return;
-      e.preventDefault();
-      const dir = document.documentElement.dir === "rtl" ? -step : step;
-      openTab(tabs[(i + dir + tabs.length) % tabs.length], true);
+  document.querySelectorAll(".tabs").forEach((row) => {
+    const tabs = tabsOf(row);
+    tabs.forEach((tab, i) => {
+      tab.addEventListener("click", () => openTab(tab));
+      tab.addEventListener("keydown", (e) => {
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        const dir = document.documentElement.dir === "rtl" ? -step : step;
+        openTab(tabs[(i + dir + tabs.length) % tabs.length], true);
+      });
     });
   });
   if (window.TG) window.TG.openTab = (id) => { const t = document.getElementById(id); if (t) openTab(t); };
