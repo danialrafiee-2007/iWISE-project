@@ -111,7 +111,10 @@ computer on 2026-11-10 (see `docs/DECISIONS.md` D-191). No Claude and nothing pa
 |---|---|---|---|
 | Pollinations text API | https://pollinations.ai | Free without a key: one answer every 45 seconds per address; its own terms | Default free model that answers (GPT-OSS 20B) |
 | Groq (optional) | https://console.groq.com | Free tier with an account and key; its own terms | Answers instead, when GROQ_API_KEY is set |
-| OpenRouter free models (optional) | https://openrouter.ai | Free models (`:free`): 20 a minute, 50 a day; each model's own licence | Answers instead, when OPENROUTER_API_KEY is set |
+| NVIDIA API Catalog (optional) | https://build.nvidia.com | Free tier with an account and key; its own terms | Answers instead, when NVIDIA_API_KEY is set (Nemotron 3.5 Lightning by default; D-251) |
+| Cloudflare Workers AI (optional) | https://developers.cloudflare.com/workers-ai/ | Free daily allowance with an account and token; its own terms | Answers instead, when CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are set (D-251) |
+| Mistral AI (optional) | https://console.mistral.ai | Free tier with an account and key; its own terms | Answers instead, when MISTRAL_API_KEY is set (mistral-small-latest; D-251) |
+| OpenRouter free models (optional) | https://openrouter.ai | Free models (`:free`): 20 a minute, 50 a day; each model's own licence | Answers instead, when OPENROUTER_API_KEY is set; and NVIDIA's Nemotron VL (`nvidia/nemotron-3.5-super-vl:free`) takes the second look at an image when Groq's vision model does not answer (D-200) |
 | Wikipedia API | https://www.mediawiki.org/wiki/API:Main_page | Text CC BY-SA 4.0; the API is free without a key | The Guardian's own sources: short passages shown with their article's link |
 | Wikidata API | https://www.wikidata.org/wiki/Wikidata:Data_access | Data CC0; free without a key | Exact facts (population, height, dates, places) for the articles found, as plain sentences |
 | Tavily search (D-194) | https://tavily.com | Small daily allowance without a key; free key 1,000 searches a month, no card; its own terms | The Guardian's own web search beyond Wikipedia |

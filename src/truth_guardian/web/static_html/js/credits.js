@@ -30,20 +30,31 @@
   let credits = null, rows = null, failed = false, shown = null;
   const lists = new Map(); // every card's list, by its key, drawn again with the page's language
 
-  // ---- The data (D-280's table): each set, what it is used for, its size, and the CREDITS.md entries it comes from. ----
+  // ---- The data (D-280's table, completed in D-292): each set, what it is used for, its size as [number, unit] pairs
+  // (an empty unit for a bare "–"), and the CREDITS.md entries it comes from, by a word their name holds. ----
   const DATA = [
-    { group: "train", name: "RAGTruth train", use: "train", size: "13,584", unit: "answers", src: ["RAGTruth"] },
-    { group: "train", name: "RAGTruth dev", use: "dev", size: "1,506", unit: "answers", src: ["RAGTruth"] },
-    { group: "train", name: "HaluEval QA · dialogue · summary (dev)", use: "profiles", size: "3 × 500", unit: "answers", src: ["HaluEval"] },
-    { group: "locked", name: "RAGTruth test", use: "locked", size: "2,700", unit: "answers", src: ["RAGTruth"] },
-    { group: "locked", name: "HaluEval QA · dialogue · summary", use: "unseen", size: "3 × 1,000", unit: "answers", src: ["HaluEval"] },
-    { group: "agents", name: "AgentHallu", use: "agent", size: "231 + 462", unit: "runs", src: ["AgentHallu"] },
-    { group: "multi", name: "RAGTruth (es · fr · zh) · PsiloQA · XQuAD", use: "multi", size: "4,436 + 1,628", unit: "answers", src: ["RAGTruth", "PsiloQA", "XQuAD"] },
-    { group: "own", name: "Fool the Guardian", use: "fool", size: "432", unit: "answers", src: [] },
-    { group: "own", name: "Challenge cases", use: "cases", size: "100", unit: "answers", src: [] },
-    { group: "own", name: "RAG documents", use: "rag", size: "28", unit: "docs", src: [] },
+    { group: "train", name: "RAGTruth train", use: "train", size: [["13,584", "answers"]], src: ["RAGTruth"] },
+    { group: "train", name: "RAGTruth dev", use: "dev", size: [["1,506", "answers"]], src: ["RAGTruth"] },
+    { group: "train", name: "HaluEval QA · dialogue · summary (dev)", use: "profiles", size: [["3 × 500", "answers"]], src: ["HaluEval"] },
+    { group: "train", name: "SQuAD v1.1 train", use: "squad", size: [["–", ""]], src: ["SQuAD"] },
+    { group: "locked", name: "RAGTruth test", use: "locked", size: [["2,700", "answers"]], src: ["RAGTruth"] },
+    { group: "locked", name: "HaluEval QA · dialogue · summary", use: "unseen", size: [["3 × 1,000", "answers"]], src: ["HaluEval"] },
+    { group: "agents", name: "AgentHallu", use: "agent", size: [["231 + 462", "runs"]], src: ["AgentHallu"] },
+    { group: "agents", name: "The team's agent runs (tg_agent)", use: "tgAgent", size: [["220", "runs"]], src: [] },
+    { group: "multi", name: "RAGTruth (es · fr · zh) · PsiloQA · XQuAD", use: "multi", size: [["4,436 + 1,628", "answers"]], src: ["RAGTruth", "PsiloQA", "XQuAD"] },
+    { group: "media", name: "FLEURS train", use: "audioTrain", size: [["7", "languages"]], src: ["FLEURS"] },
+    { group: "media", name: "FLEURS test", use: "audioTest", size: [["≤ 400", "recordingsPerLang"]], src: ["FLEURS"] },
+    { group: "media", name: "PixMo-Cap · PixMo-AMA · PixMo-Docs · TextVQA · COCO · FLEURS text", use: "imageTrain", size: [["~22,000", "items"]], src: ["PixMo", "TextVQA"] },
+    { group: "media", name: "COCO val · TextVQA validation · FLEURS test text", use: "imageTest", size: [["–", ""]], src: ["TextVQA", "FLEURS"] },
+    { group: "media", name: "FLEURS dev · TextVQA · MTVQA", use: "mediaEval", size: [["600", "recordings"], ["450", "questions"]], src: ["FLEURS", "TextVQA", "MTVQA"] },
+    { group: "own", name: "Fool the Guardian", use: "fool", size: [["432", "answers"]], src: [] },
+    { group: "own", name: "Challenge cases", use: "cases", size: [["120", "answers"], ["40", "runs"]], src: [] },
+    { group: "own", name: "RAG documents", use: "rag", size: [["28", "docs"]], src: [] },
+    { group: "own", name: "TG_LIAR's hard examples (C3)", use: "liar", size: [["255", "examples"]], src: [] },
+    { group: "own", name: "RAGTruth dev with distractor passages (C4)", use: "distractors", size: [["1,506", "answers"]], src: [] },
+    { group: "own", name: "Agent steps for a small local TG5 (judge2)", use: "judge2", size: [["149,714", "examples"]], src: [] },
   ];
-  const DATA_GROUPS = ["train", "locked", "agents", "multi", "own"];
+  const DATA_GROUPS = ["train", "locked", "agents", "multi", "media", "own"];
   // ---- The models, by what they do (web/lineup.py's keys, credits.py ORDER); one the list does not name goes with the
   // team's text models if the team made it, else with the models used as they are. ----
   const MODEL_GROUPS = [
@@ -54,7 +65,9 @@
     ["fusion", ["fusion", "profiles"]],
     ["asis", ["retrieve", "nli", "hhem", "entities", "multi", "ocr"]],
   ];
-  // ---- The results: the locked sets (D-109, D-172) and TG_PROFILES on the HaluEval answers it did not see (D-279). ----
+  // ---- The results: the locked sets (D-109, D-172), TG_PROFILES on the HaluEval answers it did not see (D-279), and,
+  // since D-292, every other measure the project keeps in eval/results: the challenge's five hard cases, agents,
+  // languages and short answers, sound and images, calibration with the guarantee and triage, and answers from documents. ----
   const LOCKED = [
     { group: "ragtruth", name: "RAGTruth test", answers: "2,700", tg: "0.856", base: "0.687" },
     { group: "halueval", name: "HaluEval QA", answers: "1,000", tg: "0.933", base: "0.845" },
@@ -87,20 +100,22 @@
   }
 
   function drawData() {
-    const sources = credits?.groups.find((g) => g.key === "data")?.rows || [];
+    // A set's sources: each CREDITS.md entry whose name holds the word, from any of its groups, linked by that word.
+    const sources = credits?.groups.flatMap((g) => g.rows) || [];
     const from = (d) => {
       if (!d.src.length) return esc(tr("html.ab.dataOwn"));
-      const found = d.src.map((p) => sources.find((r) => r.name.startsWith(p))).filter(Boolean);
+      const found = d.src.map((w) => [w, sources.find((r) => r.name.includes(w))]).filter(([, r]) => r);
       return found.length
-        ? found.map((r) => `${r.url ? link(r.url, short(r.name)) : en(short(r.name))}<small class="cr-where">${en(r.licence || "–")}</small>`).join("")
+        ? found.map(([w, r]) => `${r.url ? link(r.url, w) : en(w)}<small class="cr-where">${en(r.licence || "–")}</small>`).join("")
         : "–";
     };
+    const size = (d) => d.size.map(([n, unit]) => `${n}${unit ? ` ${tr(`html.unit.${unit}`)}` : ""}`).join(" + ");
     cards(dataBox, DATA_GROUPS.map((key) => {
       const sets = DATA.filter((d) => d.group === key);
       return {
         key: `data:${key}`, tag: count("html.ab.nSets", sets.length), title: tr(`html.ab.dg.${key}`), few: sets.map((d) => d.name).join(" · "), fewEn: true,
         head: [th(tr("html.col.set")), th(tr("html.col.use")), th(tr("html.col.size"), true), th(tr("html.ab.col.source"))],
-        rows: sets.map((d) => `<tr><td>${en(d.name)}</td><td>${esc(tr(`html.use.${d.use}`))}</td><td class="num">${esc(d.size)} ${esc(tr(`html.unit.${d.unit}`))}</td><td>${from(d)}</td></tr>`),
+        rows: sets.map((d) => `<tr><td>${en(d.name)}</td><td>${esc(tr(`html.use.${d.use}`))}</td><td class="num">${esc(size(d))}</td><td>${from(d)}</td></tr>`),
       };
     }));
   }
@@ -131,22 +146,96 @@
     }).filter((g) => g.rows.length));
   }
 
+  // Each measure as the result files give it (eval/results/*.json, NOTICE for the trained models' own); names and figures
+  // stay in English, as the files write them. A measure taken with an earlier system says so in its window.
+  const CASES = [
+    ["Mixed: one wrong detail among right ones", "20", "0.938", "the wrong part found in 55%; the right parts kept in 100%"],
+    ["Partial: part of the evidence left out", "20", "0.945", "a left-out part reported in 10 of 10; an overstated caveat noticed in 70%"],
+    ["Unsupported: a claim no source makes", "20", "1.000", "the claim found in 85%"],
+    ["Weak evidence: sources that do not answer", "20", "1.000", "caught in 100%; the retrieval blamed in 45%"],
+    ["Agents: a run that makes up or revises information", "20 runs", "0.867", "caught in 45%; stopped by the guardian in 55%; the exact step in 45%"],
+    ["Faithful answers and runs (controls)", "40", "–", "none flagged"],
+    ["Honest answers over weak sources (controls)", "20", "–", "flagged in 20%; the sources blamed in 45%"],
+    ["Distractor passages added (C4, RAGTruth dev)", "1,506", "0.896 → 0.873", "three passages sharing the answer's words, after the real sources"],
+  ];
+  const AGENTS = [
+    ["TG5 · AgentHallu dev", "231 runs", "AUROC 0.647 (95% CI 0.571–0.717)"],
+    ["TG_TRACER · AgentHallu dev", "231 runs", "AUROC 0.562"],
+    ["TG_TRACER · the team's agent runs", "220 runs", "AUROC 0.760; the step within one of the right one in 83%"],
+  ];
+  const LANGS = [
+    ["TG2 · Persian (PsiloQA dev)", "164", "0.788", "0.885"],
+    ["TG_FUSION_MULTI · Spanish", "480", "–", "0.849"],
+    ["TG_FUSION_MULTI · Chinese", "587", "–", "0.844"],
+    ["TG_FUSION_MULTI · French", "455", "–", "0.814"],
+    ["TG_FUSION_MULTI · Arabic", "106", "–", "0.770"],
+    ["TG6 · short answers, English", "60", "0.495", "0.978"],
+    ["TG6 · short answers, Spanish", "60", "0.533", "0.996"],
+    ["TG6 · short answers, Arabic", "60", "0.479", "0.975"],
+    ["TG6 · short answers, Russian", "60", "0.541", "0.974"],
+    ["TG6 · short answers, Chinese", "60", "0.518", "0.978"],
+  ];
+  const MEDIA = [
+    ["TG_AUDIO · FLEURS test, mean of seven languages", "word error rate", "0.221", "0.092"],
+    ["TG_AUDIO · FLEURS test, Persian", "word error rate", "0.560", "0.131"],
+    ["TG_IMAGE · COCO dev", "objects named that are not there (CHAIRi)", "0.116", "0.072"],
+  ];
+  const TRIAGE = [
+    ["Hallucinated answers caught (sent to a person or blocked)", "97.4%"],
+    ["Hallucinated among the answers passed", "6.0%"],
+    ["Hallucinated among the answers blocked", "91.6%"],
+    ["Grounded answers blocked", "4.9%"],
+    ["Answers passed · to a person · blocked", "12.1% · 55.8% · 32.1%"],
+    ["Hallucinations missed at the 10% conformal line, over 200 splits", "10.0%"],
+    ["Calibration error (ECE), the 2026-11-07 system: RAGTruth dev · test · HaluEval", "0.033 · 0.061 · 0.188"],
+  ];
+  const CHAT = [
+    ["English", "20 + 20", "95%", "95%", "95%"],
+    ["Arabic", "20 + 20", "95%", "95%", "90%"],
+    ["Spanish", "20 + 20", "100%", "95%", "90%"],
+    ["Russian", "20 + 20", "85%", "100%", "90%"],
+    ["Chinese", "20 + 20", "100%", "100%", "85%"],
+  ];
   function drawResults() {
     const unit = tr("html.unit.answers");
     const head = [th(tr("html.col.set")), th(tr("html.col.answers"), true), th(tr("html.col.tg"), true), th(tr("html.col.base"), true)];
     const locked = (key) => LOCKED.filter((r) => r.group === key);
     const line = (r) => `<tr><td>${en(r.name)}</td><td class="num">${esc(r.answers)}</td><td class="num strong">${esc(r.tg)}</td><td class="num">${esc(r.base)}</td></tr>`;
+    // A row of English figures: the first cell the name, the rest numbers unless told otherwise.
+    const tableRow = (cells, plain = []) => `<tr>${cells.map((c, i) => i === 0 || plain.includes(i) ? `<td>${en(c)}</td>` : `<td class="num${i === cells.length - 1 ? " strong" : ""}">${en(c)}</td>`).join("")}</tr>`;
     const halu = locked("halueval");
+    const system = tr("html.ab.note.system");
     cards(resultsBox, [
       { key: "results:ragtruth", tag: `2,700 ${unit}`, title: tr("html.ab.rg.ragtruth"), few: `${tr("html.col.tg")} 0.856 · ${tr("html.col.base")} 0.687`,
-        head, rows: locked("ragtruth").map(line), note: tr("html.about.resultsNote") },
+        head, rows: locked("ragtruth").map(line), note: `${tr("html.about.resultsNote")} ${system}` },
       { key: "results:halueval", tag: `3 × 1,000 ${unit}`, title: tr("html.ab.rg.halueval"), fewEn: true,
-        few: halu.map((r) => `${r.name.replace("HaluEval ", "")} ${r.tg}`).join(" · "), head, rows: halu.map(line), note: tr("html.about.resultsNote") },
+        few: halu.map((r) => `${r.name.replace("HaluEval ", "")} ${r.tg}`).join(" · "), head, rows: halu.map(line), note: `${tr("html.about.resultsNote")} ${system}` },
       { key: "results:profiles", tag: `3 × 450 ${unit}`, title: tr("html.ab.rg.profiles"), fewEn: true,
         few: PROFILES.map((r) => `${r.name.replace("HaluEval ", "").replace(" (dev)", "")} ${r.before} → ${r.after}`).join(" · "),
         head: [th(tr("html.col.set")), th(tr("html.col.answers"), true), th(tr("html.ab.col.without"), true), th(tr("html.ab.col.with"), true)],
         rows: PROFILES.map((r) => `<tr><td>${en(r.name)}</td><td class="num">${esc(r.answers)}</td><td class="num">${esc(r.before)}</td><td class="num strong">${esc(r.after)}</td></tr>`),
         note: tr("html.about.profilesNote") },
+      { key: "results:cases", tag: `120 ${unit} + 40 ${tr("html.unit.runs")}`, title: tr("html.ab.rg.cases"), fewEn: true,
+        few: "AUROC 0.836 on 160 samples · 0.66 s each · distractors 0.896 → 0.873",
+        head: [th(tr("html.ab.col.case")), th(tr("html.ab.col.samples"), true), th("AUROC", true), th(tr("html.ab.col.detail"))],
+        rows: CASES.map((c) => tableRow(c, [3])), note: `${tr("html.ab.note.cases")} ${system}` },
+      { key: "results:agents", tag: `231 + 220 ${tr("html.unit.runs")}`, title: tr("html.ab.rg.agents"), fewEn: true,
+        few: "TG5 0.647 · TG_TRACER 0.562 · the team's runs 0.760",
+        head: [th(tr("html.col.set")), th(tr("html.col.size"), true), th(tr("html.ab.col.result"))], rows: AGENTS.map((c) => tableRow(c, [2])) },
+      { key: "results:langs", tag: "TG2 · TG_FUSION_MULTI · TG6", tagEn: true, title: tr("html.ab.rg.langs"), fewEn: true,
+        few: "Persian 0.788 → 0.885 · es 0.849 · zh 0.844 · fr 0.814 · ar 0.770 · short answers 0.97–1.00",
+        head: [th(tr("html.col.set")), th(tr("html.col.answers"), true), th(tr("html.ab.col.before"), true), th(tr("html.ab.col.after"), true)], rows: LANGS.map((c) => tableRow(c)) },
+      { key: "results:media", tag: "TG_AUDIO · TG_IMAGE", tagEn: true, title: tr("html.ab.rg.media"), fewEn: true,
+        few: "word errors 0.221 → 0.092 · Persian 0.560 → 0.131 · CHAIRi 0.116 → 0.072",
+        head: [th(tr("html.col.set")), th(tr("html.ab.col.measure")), th(tr("html.ab.col.before"), true), th(tr("html.ab.col.after"), true)],
+        rows: MEDIA.map((c) => tableRow(c, [1])), note: tr("html.ab.note.lower") },
+      { key: "results:triage", tag: "TG_FUSION", tagEn: true, title: tr("html.ab.rg.triage"), fewEn: true,
+        few: "97.4% of hallucinations caught · 6.0% among the passed · ECE 0.033",
+        head: [th(tr("html.ab.col.measure")), th(tr("html.ab.col.value"), true)], rows: TRIAGE.map((c) => tableRow(c)), note: tr("html.ab.note.triage") },
+      { key: "results:chat", tag: `200 ${tr("html.unit.questions")}`, title: tr("html.ab.rg.chat"), fewEn: true,
+        few: "answered 85–100% · the right article cited 95–100% · 'not in the documents' 85–95%",
+        head: [th(tr("html.ab.col.lang")), th(tr("html.ab.col.questions"), true), th(tr("html.ab.col.answered"), true), th(tr("html.ab.col.cited"), true), th(tr("html.ab.col.none"), true)],
+        rows: CHAT.map((c) => tableRow(c)), note: tr("html.ab.note.chat") },
     ]);
   }
 

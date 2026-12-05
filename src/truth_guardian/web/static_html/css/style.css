@@ -2664,7 +2664,13 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 .ch-dialog .ch-dialog-tag { justify-self: center; margin-bottom: 12px; padding: 3px 12px; border-radius: 999px; background: linear-gradient(180deg, rgb(214 244 232 / 0.97), rgb(178 226 208 / 0.92)); color: #1f5a46; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7); }
 .ch-dialog.gold .ch-dialog-tag { background: linear-gradient(180deg, rgb(255 236 196 / 0.97), rgb(255 210 140 / 0.92)); color: #7a5208; }
 .ch-go { min-height: 38px; }
-.ab-cards .stage.opens { gap: 4px; padding-bottom: 12px; }
+/* How it works (D-292): its seven cards four to a row, the two besides a text answer with the strengths' gold chip. */
+#panel-ab-engine .stages { grid-template-columns: repeat(auto-fit, minmax(max(220px, calc((100% - 36px) / 4)), 1fr)); }
+.stage.opens.beyond > .stage-no { background: linear-gradient(180deg, rgb(255 236 196 / 0.97), rgb(255 210 140 / 0.92)); color: #7a5208; }
+.ab-cards .stage.opens, #panel-ab-engine .stage.opens { gap: 3px; padding-bottom: 10px; }
+.ab-cards .stage.opens > .stage-more, #panel-ab-engine .stage.opens > .stage-more { min-height: 26px; }
+/* How it works' card text at three lines: the whole stage is told on the map's card the click opens (D-292). */
+#panel-ab-engine .stage.opens > span:not(.stage-no):not(.stage-more) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .ab-dialog { width: min(1040px, calc(100vw - 32px)); }
 .ab-dialog .table-wrap { margin-top: 6px; }
 .ab-dialog .ab-table td:first-child { min-width: 180px; }

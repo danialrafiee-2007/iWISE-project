@@ -22,9 +22,11 @@
       facts: [
         ["TG_FUSION", "logistic regression + gradient boosting over the signals, the team's own"],
         ["risk", "calibrated (Platt) → reads as a probability, with conformal lines"],
-        ["RAGTruth test", "AUROC 0.856 · best baseline 0.687 (locked, never seen)"],
-        ["HaluEval", "QA 0.933 · dialogue 0.670 · summary 0.691 (locked)"],
-        ["code", "fusion.py · conformal.py · pipeline.py"],
+        ["TG_PROFILES", "the risk fitted to QA, dialogue or summary: HaluEval dev 0.874 → 0.912, 0.660 → 0.725, 0.658 → 0.791"],
+        ["RAGTruth dev", "today's TG_FUSION, with TG3 and TG4: AUROC 0.906"],
+        ["RAGTruth test", "AUROC 0.856 · best baseline 0.687 (locked; the 2026-11-07 system, before TG3 and TG4)"],
+        ["HaluEval", "QA 0.933 · dialogue 0.670 · summary 0.691 (locked; the same system)"],
+        ["code", "fusion.py · profiles · conformal.py · pipeline.py"],
       ],
       go: [["try", "tab-report"], ["map"]],
     },
@@ -117,6 +119,41 @@
       ],
       go: [["try", "tab-report"], ["map"]], // D-287: the check itself, offline, where a judge can try it
     },
+    // D-292: the project's work beyond the challenge the page did not name: the chat that answers from documents, what
+    // shows how the engine is made, and the judges' one-file install.
+    m6: {
+      facts: [
+        ["library", "documents, recordings and pictures, cut into passages (rag/library.py)"],
+        ["answer", "written from the passages by TG_IMAGE, on this computer"],
+        ["check", "the whole Guardian on every answer before it is shown"],
+        ["online", "a free model when the documents hold none; the Guardian's own sources, each labelled"],
+        ["measured", "200 questions, 5 languages: answered 85–100%, 'not in the documents' said 85–95%"],
+        ["agent", "8 tasks from the documents: 7 right (3 of 4 in Persian), 25 s median"],
+        ["code", "rag/library.py · rag/answer.py · rag/free.py · rag/agent.py · js/chat.js"],
+      ],
+      go: [["chat"], ["map"]],
+    },
+    m7: {
+      facts: [
+        ["map", "every part, module and function of the engine, each opening its real code (js/arch-src.js)"],
+        ["progress", "every measured step of the models since 2026-10-21 (eval/results/progress.json)"],
+        ["tour", "the site and its brain, step by step, in seven languages"],
+        ["log", "what the page and the engine did, live"],
+        ["decisions", "every decision and its reason: docs/DECISIONS.md"],
+        ["AI use", "every AI contribution and the member who verified it: docs/AI_USAGE.md"],
+      ],
+      go: [["see", "tab-progress"], ["map"]],
+    },
+    m8: {
+      facts: [
+        ["file", "Get-Truth-Guardian.bat, from the README and the GitHub Release"],
+        ["download", "the package in parts, each checked by its SHA-256"],
+        ["install", "unpacked, the parts freed, a desktop shortcut made"],
+        ["start", "TruthGuardian.bat opens the site"],
+        ["after", "offline; the online mode only when connected"],
+      ],
+      go: [["runs"]],
+    },
   };
 
   const SIGNS = {
@@ -125,7 +162,8 @@
     chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a7.5 7.5 0 01-11.2 6.5L4 20l1.5-4.6A7.5 7.5 0 1120 12z"/></svg>',
     runs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9.5 9.5h5v5h-5zM9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></svg>',
   };
-  const LABELS = { map: "html.chx.goMap", try: "html.chx.goTry", chat: "html.chx.goChat", runs: "html.chx.goRuns" };
+  SIGNS.see = SIGNS.try;
+  const LABELS = { map: "html.chx.goMap", try: "html.chx.goTry", see: "html.chx.goSee", chat: "html.chx.goChat", runs: "html.chx.goRuns" };
 
   // A fact's words coloured as the code window colours code: TG names as classes, numbers, arrows and what is in
   // brackets as a note.
@@ -173,7 +211,7 @@
     const id = shown, tag = page.querySelector(`[data-ch="${id}"] .stage-no`)?.textContent || "";
     close(async () => {
       if (kind === "runs") return window.TG?.openTab?.("tab-ab-runs");
-      if (kind === "try") {
+      if (kind === "try" || kind === "see") {
         await window.TG?.go?.("/models");
         window.TG?.openTab?.(target);
         // From Offline and private (D-287): the check's offline label lights once, so the judge sees where it is said.
@@ -206,6 +244,8 @@
     m3: ["verdict", ["g_heal", "v_help"]],
     m4: ["verdict", ["v_test"]],
     m5: [null, ["part:input", "part:evidence", "part:detect", "part:verdict", "part:answers"]],
+    m6: ["answers", ["a_gen", "a_check", "a_agent", "r_mem"]],
+    m7: [null, []],
   };
   function showOnMap(id, tag) {
     const [part, mods] = ON_MAP[id];
@@ -214,7 +254,7 @@
       from: () => `${tr("html.gd.fromCh")} · ${tag}`,
       title: () => tr(`html.ch.${id}.t`),
       text: () => tr(`html.gd.${id}`),
-      hint: part ? null : () => tr("html.gd.hintParts"),
+      hint: id === "m7" ? () => tr("html.gd.hintMap") : part ? null : () => tr("html.gd.hintParts"),
       back: { label: () => tr("html.gd.backCh"), tab: "tab-ab-challenge" },
     });
   }
@@ -222,10 +262,13 @@
   // How it works: each stage, its part of the architecture map and the modules that do it.
   const STAGES = {
     1: ["evidence", ["e_enc", "g_ret"]],
-    2: ["detect", ["g_sym", "g_sig", "d_hhemm", "t_p1", "t_p3", "t_p4"]],
+    2: ["detect", ["g_sym", "g_sig", "d_hhemm", "t_p1", "t_p3", "t_p4", "t_p2", "t_p6"]],
     3: ["verdict", ["g_fus"]],
     4: ["detect", ["d_nlim", "d_rules", "d_agree"]],
     5: ["verdict", ["g_rep", "g_exp", "g_heal", "v_triage", "v_help"]],
+    // Besides a text answer (D-292): an agent's run, and a recording or a picture.
+    6: ["detect", ["g_trace", "d_p5"]],
+    7: ["input", ["m_sp", "m_ocr", "m_vis"]],
   };
   async function toMap(n) {
     const [part, mods] = STAGES[n] || [];
