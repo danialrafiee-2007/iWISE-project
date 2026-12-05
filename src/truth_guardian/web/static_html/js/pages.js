@@ -214,8 +214,8 @@
 
   const PEOPLE = {
     hamed: { name: "Hamed Khalilavi", rank: "team.supervisor", role: "team.role.hamed", bio: "team.bio.hamed" },
-    danial: { name: "Danial Rafiee", rank: "team.member", role: "team.role.models", bio: "team.bio.models" },
-    mojdeh: { name: "Mojdeh Ghazvinian", rank: "team.member", role: "team.role.models", bio: "team.bio.models" },
+    danial: { name: "Danial Rafiee", rank: "team.member", role: "team.role.models", bio: "team.bio.danial" },
+    mojdeh: { name: "Mojdeh Ghazvinian", rank: "team.member", role: "team.role.mojdeh", bio: "team.bio.mojdeh" },
     sepehr: { name: "Sepehr Kakoli", rank: "team.member", role: "team.role.sepehr", bio: "team.bio.sepehr" },
     majid: { name: "Majid Rafiee", rank: "team.member", role: "team.role.majid", bio: "team.bio.majid" },
   };
