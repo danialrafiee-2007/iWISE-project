@@ -1,0 +1,220 @@
+// The About page's cards that open (D-282). A card of The challenge opens its window over the page, the window the code
+// map opens its boxes in (D-207): what it does, told in the page's language; its numbers and files as code, in English
+// as the code and the models' cards write them; and where in the app to see it. A stage of How it works opens its part
+// of the architecture map, the modules that do it lit in gold, with a card beside the map telling the stage in more
+// words than the map's own (js/arch-graph.js).
+
+(() => {
+  const page = document.querySelector('.page[data-page="about"]');
+  if (!page) return;
+  const dialog = document.getElementById("ch-dialog");
+  const tr = (key) => (window.TG ? window.TG.t(key) : key);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const wait = (ms) => new Promise((done) => setTimeout(done, reduced ? 0 : ms));
+
+  // Each card's facts (a name, then what it says, measured on data the models did not learn from) and where to see it:
+  // "try" a tab of Model performance, "chat" the home page's chat, "runs" this page's Where it runs, "map" a part of the
+  // architecture map (null: the whole map). The numbers are NOTICE's and the Results tab's.
+  const CARDS = {
+    d1: {
+      facts: [
+        ["TG_FUSION", "logistic regression + gradient boosting over the signals, the team's own"],
+        ["risk", "calibrated (Platt) → reads as a probability, with conformal lines"],
+        ["RAGTruth test", "AUROC 0.856 · best baseline 0.687 (locked, never seen)"],
+        ["HaluEval", "QA 0.933 · dialogue 0.670 · summary 0.691 (locked)"],
+        ["code", "fusion.py · conformal.py · pipeline.py"],
+      ],
+      go: [["try", "tab-report"], ["map", "verdict"]],
+    },
+    d2: {
+      facts: [
+        ["TG1", "ModernBERT-base → exact words, span F1 0.406 → 0.581"],
+        ["TG4", "ModernBERT-base, the whole answer → suspect words, span F1 0.511 → 0.603"],
+        ["TG7", "from TG4 → conflict or baseless, accuracy 0.682 → 0.948"],
+        ["data", "trained on RAGTruth train, measured on RAGTruth dev"],
+        ["code", "detector.py · signals.py · errortype.py · explain.py"],
+      ],
+      go: [["try", "tab-report"], ["map", "detect"]],
+    },
+    d3: {
+      facts: [
+        ["evidence", "BM25 + meaning, fused by rank → the top 5 passages per sentence"],
+        ["TG_CLAIMMAP", "each claim → its evidence → its source, in the full report"],
+        ["each source", "supports · contradicts · unrelated"],
+        ["code", "evidence.py · retrieval.py · claims.py · js/claimmap.js"],
+      ],
+      go: [["try", "tab-report"], ["map", "evidence"]],
+    },
+    d4: {
+      facts: [
+        ["live guardian", "each step of the run checked as it happens"],
+        ["TG_TRACER", "the team's own → the step where it went wrong (run AUROC 0.562)"],
+        ["TG5", "Qwen3.6-35B-A3B IQ2_M as it is, offline (llama.cpp) → AUROC 0.647"],
+        ["data", "all 231 AgentHallu dev runs"],
+        ["code", "tracer.py · rag/agentjudge.py"],
+      ],
+      go: [["try", "tab-agent"], ["map", "detect"]],
+    },
+    d5: {
+      facts: [
+        ["TG2", "mDeBERTa-v3-base → Persian AUROC 0.788 → 0.885 (PsiloQA dev)"],
+        ["TG_FUSION_MULTI", "dev AUROC es 0.849 · zh 0.844 · fr 0.814 · ar 0.770"],
+        ["TG6", "mDeBERTa-v3-base-mnli-xnli → short answers AUROC 0.495 → 0.978"],
+        ["languages", "en · fa · ar · zh · fr · ru · es"],
+        ["code", "multicheck.py · shortanswer.py · language.py"],
+      ],
+      go: [["try", "tab-report"], ["map", "detect"]],
+    },
+    m1: {
+      facts: [
+        ["TG_AUDIO", "Whisper large-v3-turbo, trained by the team on FLEURS (7 languages)"],
+        ["word errors", "0.221 → 0.092 (mean of 7) · Persian 0.560 → 0.131"],
+        ["local", "the recording becomes text on this computer"],
+        ["online", "a free online model transcribes it again when connected"],
+        ["Guardian", "the two readings compared sentence by sentence"],
+        ["code", "media/speech.py · rag/second.py"],
+      ],
+      go: [["chat"], ["map", "input"]],
+    },
+    m2: {
+      facts: [
+        ["TG_IMAGE", "Qwen3-VL-2B-Instruct, trained by the team on PixMo, TextVQA and COCO"],
+        ["CHAIRi", "objects named that are not there 0.116 → 0.072 (COCO dev)"],
+        ["OCR", "the text written in the picture"],
+        ["online", "a free online model describes it again when connected"],
+        ["licence", "non-commercial research and teaching only"],
+        ["code", "media/vision.py · media/ocr.py · rag/second.py"],
+      ],
+      go: [["chat"], ["map", "input"]],
+    },
+    m3: {
+      facts: [
+        ["heal", "flagged sentences rewritten from the answer's own sources"],
+        ["TG_CALC", "every calculation recomputed, the right number put in"],
+        ["again", "the fixed answer goes through the whole check again"],
+        ["code", "heal.py · calc.py · correct.py"],
+      ],
+      go: [["try", "tab-report"], ["map", "verdict"]],
+    },
+    m4: {
+      facts: [
+        ["Fool the Guardian", "you change an answer, the Guardian has to catch it (432 answers)"],
+        ["TG_LIAR", "the project's own local model told to slip in one subtle lie"],
+        ["score", "kept for both sides"],
+        ["code", "liar.py · perturb.py · js/fool.js"],
+      ],
+      go: [["try", "tab-fool"], ["map", "verdict"]],
+    },
+    m5: {
+      facts: [
+        ["text check", "processor only · no graphics card · no internet"],
+        ["models", "inside the project folder · the heaviest through ONNX Runtime"],
+        ["cache", "repeated sentences answered from a cache → a few seconds"],
+        ["privacy", "no answer, document or source leaves the computer"],
+        ["sound · images", "the online mode: a second reading when connected"],
+      ],
+      go: [["runs"], ["map", null]],
+    },
+  };
+
+  const SIGNS = {
+    map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="3.6" r="1.6"/><circle cx="20" cy="15.5" r="1.6"/><circle cx="4" cy="15.5" r="1.6"/><path d="M12 5.2v3.6M18.6 14.6l-3.7-1.4M5.4 14.6l3.7-1.4"/></svg>',
+    try: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>',
+    chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a7.5 7.5 0 01-11.2 6.5L4 20l1.5-4.6A7.5 7.5 0 1120 12z"/></svg>',
+    runs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9.5 9.5h5v5h-5zM9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></svg>',
+  };
+  const LABELS = { map: "html.chx.goMap", try: "html.chx.goTry", chat: "html.chx.goChat", runs: "html.chx.goRuns" };
+
+  // A fact's words coloured as the code window colours code: TG names as classes, numbers, arrows and what is in
+  // brackets as a note.
+  const paint = (text) => esc(text).replace(
+    /(\([^)]*\))|(→)|\b(TG(?:\d|_[A-Z_]+))\b|((?<=^|[\s(])\d+(?:\.\d+)?(?=$|[\s),·]))/g,
+    (m, note, arrow, tg, num) => note ? `<span class="tok-com">${note}</span>` : arrow ? `<span class="tok-kw">${arrow}</span>`
+      : tg ? `<span class="tok-cls">${tg}</span>` : `<span class="tok-num">${num}</span>`);
+
+  let shown = null;
+  function fill() {
+    if (!dialog || !shown) return;
+    const card = CARDS[shown], tile = page.querySelector(`[data-ch="${shown}"]`);
+    const q = (s) => dialog.querySelector(s);
+    dialog.classList.toggle("gold", shown.startsWith("m"));
+    q(".ch-dialog-tag").textContent = tile?.querySelector(".stage-no")?.textContent || "";
+    q(".code-dialog-title").textContent = tr(`html.ch.${shown}.t`);
+    q(".ch-dialog-text").textContent = tr(`html.chx.${shown}`);
+    q(".ch-dialog-h").textContent = tr("html.chx.facts");
+    const width = Math.max(...card.facts.map(([name]) => name.length)) + 2;
+    q(".ch-facts code").innerHTML = card.facts
+      .map(([name, text]) => `<span class="code-line"><span class="tok-fn">${esc(name.padEnd(width))}</span>${paint(text)}</span>`).join("\n");
+    const go = q(".ch-dialog-go");
+    go.innerHTML = card.go.map(([kind, target], i) => `<button type="button" class="${i ? "btn-ghost" : "btn-primary"} ch-go" data-go="${kind}" data-target="${target ?? ""}">${SIGNS[kind]}<span>${esc(tr(LABELS[kind]))}</span></button>`).join("");
+    go.querySelectorAll(".ch-go").forEach((b) => b.addEventListener("click", () => leave(b.dataset.go, b.dataset.target || null)));
+  }
+
+  function open(id) {
+    if (!dialog || !CARDS[id]) return;
+    shown = id;
+    fill();
+    window.TGLog?.log("about", "card opened", id);
+    dialog.showModal();
+    dialog.querySelector(".code-dialog-body").scrollTop = 0;
+  }
+  // Closing fades it out softly first, as the code window does (its X, Escape or a click outside it).
+  function close(then) {
+    if (!dialog?.open || dialog.classList.contains("closing")) { then?.(); return; }
+    const done = () => { dialog.close(); dialog.classList.remove("closing"); then?.(); };
+    if (reduced) return done();
+    dialog.classList.add("closing");
+    setTimeout(done, 320);
+  }
+  // A button of the window: the window closes, then the place it names opens.
+  function leave(kind, target) {
+    close(async () => {
+      if (kind === "runs") return window.TG?.openTab?.("tab-ab-runs");
+      if (kind === "try") {
+        await window.TG?.go?.("/models");
+        return window.TG?.openTab?.(target);
+      }
+      if (kind === "chat") {
+        await window.TG?.go?.("/");
+        await wait(450);
+        document.getElementById("chat")?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+        return document.getElementById("chat-input")?.focus({ preventScroll: true });
+      }
+      await window.TG?.go?.("/architecture");
+      await wait(900);
+      window.TGArchMap?.show(target);
+    });
+  }
+
+  // How it works: each stage, its part of the architecture map and the modules that do it.
+  const STAGES = {
+    1: ["evidence", ["e_enc", "g_ret"]],
+    2: ["detect", ["g_sym", "g_sig", "d_hhemm", "t_p1", "t_p3", "t_p4"]],
+    3: ["verdict", ["g_fus"]],
+    4: ["detect", ["d_nlim", "d_rules", "d_agree"]],
+    5: ["verdict", ["g_rep", "g_exp", "g_heal", "v_triage", "v_help"]],
+  };
+  async function toMap(n) {
+    const [part, mods] = STAGES[n] || [];
+    if (!part) return;
+    window.TGLog?.log("about", "stage to the map", n);
+    await window.TG?.go?.("/architecture");
+    await wait(900);
+    window.TGArchMap?.guide?.(Number(n), part, mods);
+  }
+
+  // A card opens with a click, Enter or Space.
+  const activate = (tile, run) => {
+    tile.addEventListener("click", run);
+    tile.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); run(); } });
+  };
+  page.querySelectorAll("[data-ch]").forEach((tile) => activate(tile, () => open(tile.dataset.ch)));
+  page.querySelectorAll("[data-stage]").forEach((tile) => activate(tile, () => toMap(tile.dataset.stage)));
+  if (dialog) {
+    dialog.querySelector(".dialog-x").addEventListener("click", () => close());
+    dialog.addEventListener("click", (e) => { if (e.target === dialog) close(); });
+    dialog.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
+    if (window.TG) window.TG.onLang(fill);
+  }
+})();
