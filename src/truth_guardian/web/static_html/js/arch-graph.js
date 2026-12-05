@@ -1372,15 +1372,20 @@
   // part to each of its modules, softly curved, and from a module to its first function, from function to function and
   // from the last to what it gives, each a short straight stretch between two boxes. Each stretch is a line of current.
   let chainWires = [];
+  // D-310: the lines and their current are measured from the box the svg itself fills (the list's padding box, inside
+  // its 6 px border), and drawn one to one in it; the canvas stands at the same corner. Measured before from the list's
+  // outer edge into a svg 12 px smaller, the lines shrank to 99% while the sparks did not, so down the list the sparks
+  // ran beside their lines, over the green (16 px at its end at 1600 by 900, more on a longer list).
+  const chainArea = () => chainBox.querySelector(".ch-lines")?.getBoundingClientRect() || chainBox.getBoundingClientRect();
   function chainLines() {
     const svg = chainBox?.querySelector(".ch-lines");
     chainWires = [];
     if (!svg || !chainBox.offsetWidth || getComputedStyle(svg).display === "none") return runChain(); // a narrow screen stacks the boxes
-    const base = chainBox.getBoundingClientRect();
+    const base = chainArea();
     const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left - base.left, r: r.right - base.left, y: r.top - base.top + r.height / 2 }; };
     const ends = (a, b) => (a.l < b.l ? [a.r, b.l] : [a.l, b.r]);
     const line = (key, id, tone, small, d) => `<path class="ch-link tone-${tone}" data-part="${key}" data-id="${id}" data-tone="${tone}" data-small="${small}" d="${d}"/>`;
-    svg.setAttribute("viewBox", `0 0 ${base.width} ${base.height}`);
+    svg.setAttribute("viewBox", `0 0 ${base.width} ${base.height}`); // the svg's own size: one to one
     let paths = "";
     for (const group of chainBox.querySelectorAll(".ch-group")) {
       const pb = box(group.querySelector(".ch-part")), tone = group.dataset.tone, key = group.dataset.part;
@@ -1423,7 +1428,7 @@
       if (scrolling || !chainInSight) { last = now; return; } // the page scrolls, or the list is out of sight: the last frame holds
       const dt = Math.min(50, now - last);
       last = now;
-      const base = chainBox.getBoundingClientRect();
+      const base = chainArea();
       const top = Math.max(0, -base.top), bottom = Math.min(base.height, window.innerHeight - base.top);
       if (bottom <= top) return;
       const ratio = Math.min(2, window.devicePixelRatio || 1), w = Math.ceil(base.width), h = Math.ceil(bottom - top);
@@ -1432,6 +1437,7 @@
         canvas.height = Math.round(h * ratio);
       }
       canvas.style.top = `${top.toFixed(0)}px`;
+      canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
       ctx.setTransform(ratio, 0, 0, ratio, 0, -Math.round(top) * ratio);
       ctx.clearRect(0, Math.round(top), w, h);
@@ -1542,6 +1548,7 @@
   }
   if (chainBox) {
     new ResizeObserver(() => requestAnimationFrame(chainLines)).observe(chainBox);
+    document.fonts?.ready.then(() => requestAnimationFrame(chainLines)); // the boxes' words in their own fonts (D-310)
     if (window.TG) window.TG.onLang(drawChain);
   }
 
