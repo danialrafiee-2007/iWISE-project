@@ -331,7 +331,7 @@ window.TG_ARCH_CHAIN = {
   ],
   verdict: [
     { node: "g_pipe" },
-    { node: "g_fus", name: "fusion model", tag: "TG_FUSION", kind: "trained", made: "the team's own, no base model: logistic regression + gradient boosting over the signals, on RAGTruth train · RAGTruth dev AUROC 0.884 → 0.906 with TG3 and TG4 (95% CI 0.888–0.922); the locked sets, with the system of 2026-11-07 before TG3 and TG4 (D-172): RAGTruth test 0.856 (first opening, 2026-10-24: 0.859), HaluEval QA 0.933 · dialogue 0.670 · summary 0.691" },
+    { node: "g_fus", name: "fusion model", tag: "TG_FUSION", kind: "trained", made: "the team's own, no base model: logistic regression + gradient boosting over the signals, on RAGTruth train · RAGTruth dev AUROC 0.884 → 0.906 with TG3 and TG4 on Kaggle (95% CI 0.888–0.922), 0.904 for the copy the app runs, rebuilt here; the locked sets, with the system of 2026-11-07 before TG3 and TG4 (D-172): RAGTruth test 0.856 (first opening, 2026-10-24: 0.859), HaluEval QA 0.933 · dialogue 0.670 · summary 0.691" },
     { node: "g_exp" },
     { node: "g_rep" },
     { node: "g_heal" },

@@ -99,11 +99,16 @@
       { name: "HaluEval summary", tg: halu.summary?.auroc, base: bestBase("summary"), ref: ref.summary },
     ];
 
+    // Each figure with the system it measured (D-300), as the Architecture map's list says it: today's TG_FUSION on dev
+    // (on Kaggle, and the copy the app runs, rebuilt here); the locked sets with the Guardian of 2026-11-07 (D-172); the
+    // speed with the system of 2026-10-22, before TG1 to TG7 (speed_onnx.json).
+    const today = card.today || {};
     const tiles = [
-      { label: tr("html.m.auroc"), value: num(test.auroc), note: "RAGTruth test" },
-      { label: tr("html.m.f1"), value: num(test.f1), note: "RAGTruth test" },
-      { label: tr("html.m.ece"), value: num(test.ece), note: "RAGTruth test" },
-      { label: tr("html.m.speed"), value: num(speed.mean, 1), note: `p95 ${num(speed.p95, 1)}` },
+      ...(today.kaggle ? [{ label: tr("html.m.today"), value: num(today.kaggle.auroc), note: `RAGTruth dev · ${num(today.before?.auroc)} → · rebuilt here ${num(today.rebuilt?.auroc)}` }] : []),
+      { label: tr("html.m.auroc"), value: num(test.auroc), note: "RAGTruth test · locked · 2026-11-07" },
+      { label: tr("html.m.f1"), value: num(test.f1), note: "RAGTruth test · locked · 2026-11-07" },
+      { label: tr("html.m.ece"), value: num(test.ece), note: "RAGTruth test · locked · 2026-11-07" },
+      { label: tr("html.m.speed"), value: num(speed.mean, 1), note: `p95 ${num(speed.p95, 1)} · the 2026-10-22 system` },
     ];
 
     const tasks = Object.entries(test.by_task || {});
@@ -140,12 +145,14 @@
             <div class="meter-row"><span>${esc(tr("html.m.exact"))}</span><strong>${pct(agent.exact)}</strong></div>
             <div class="meter muted"><span style="width:${((agent.random ?? 0) * 100).toFixed(1)}%"></span></div>
             <div class="meter-row"><span>${esc(tr("html.m.random"))}</span><strong>${pct(agent.random)}</strong></div>
+            <div class="meter-row"><span>${esc(tr("html.m.agentAuroc"))}</span><strong>${num(agent.detection_auroc)}</strong></div>
           </div>
         </figure>
       </div>
 
       <figure class="chart-box calib-figure">
         <figcaption class="chart-title">${esc(tr("card.calibTitle"))}</figcaption>
+        <p class="section-note">${esc(tr("card.calibSystem"))}</p>
         ${calibration()}
       </figure>
 
@@ -195,7 +202,27 @@
     const m = card?.media;
     if (!quality || !m) return;
     const languageName = (code) => { try { return new Intl.DisplayNames([lang()], { type: "language" }).of(code) || code; } catch { return code; } };
-    quality.innerHTML = `
+    // The team's own readers first, as the Architecture map's list says them (media_tg.json, D-234, D-300); then the first
+    // readers on real media (D-139), which they replaced.
+    const tg = card?.media_tg;
+    const errors = tg?.speech?.error_rate || {};
+    const img = tg?.image || {};
+    const own = tg ? `
+      <div class="table-wrap"><table class="facts">
+        <caption class="chart-title">${esc(tr("html.mq.tgSpeech"))}</caption>
+        <thead><tr><th>${esc(tr("html.mq.lang"))}</th><th class="num">${esc(tr("html.ab.col.before"))}</th><th class="num">TG_AUDIO</th></tr></thead>
+        <tbody>${Object.entries(errors).map(([code, [before, after]]) => `<tr><td>${esc(code === "mean" ? tr("html.mq.mean") : languageName(code))}</td><td class="num">${num(before)}</td><td class="num strong">${num(after)}</td></tr>`).join("")}</tbody>
+      </table></div>
+      <div class="table-wrap"><table class="facts">
+        <caption class="chart-title">${esc(tr("html.mq.tgImage"))}</caption>
+        <thead><tr><th></th><th class="num">${esc(tr("html.mq.colBase"))}</th><th class="num">${esc(tr("html.mq.colWhole"))}</th><th class="num">${esc(tr("html.mq.colTwo"))}</th></tr></thead>
+        <tbody>
+          <tr><td lang="en">CHAIRi</td><td class="num">${num(img.chair_i?.base_whole)}</td><td class="num">${num(img.chair_i?.tg_whole)}</td><td class="num strong">${num(img.chair_i?.tg_two_sentences)}</td></tr>
+          <tr><td>${esc(tr("html.mq.named"))}</td><td class="num">${pct(img.objects_named?.base_whole)}</td><td class="num">${pct(img.objects_named?.tg_whole)}</td><td class="num strong">${pct(img.objects_named?.tg_two_sentences)}</td></tr>
+        </tbody>
+      </table></div>
+      <p class="section-note">${esc(tr("html.mq.first"))}</p>` : "";
+    quality.innerHTML = `${own}
       <div class="table-wrap"><table class="facts">
         <caption class="chart-title">${esc(tr("html.mq.speech"))}</caption>
         <thead><tr><th>${esc(tr("html.mq.lang"))}</th><th class="num">${esc(tr("html.mq.errors"))}</th><th class="num">${esc(tr("html.mq.told"))}</th><th class="num">${esc(tr("html.mq.chain"))}</th></tr></thead>
