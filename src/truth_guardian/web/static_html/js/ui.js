@@ -253,15 +253,20 @@
     rail.addEventListener("pointerleave", () => { lastY = null; schedule(); });
   }
 
-  // ---- The open page's bead (D-291): a neon glass lens behind the open page's button that glides along the rail to
+  // ---- The open page's bead (D-291): a neon glass lens behind the open page's button that goes along the rail to
   // the button clicked, and to the tour's or the languages' button while its menu is open (back when it closes). It
-  // glides calmly, eased in and out with no overshoot, taking longer the further it goes, and only glows a little more
-  // on the way. It follows aria-current (pages.js), aria-expanded (the menus above) and the tour's aria-pressed. ----
+  // moves as a drop of water (D-293): down it drips, gathering speed and drawn out into a drop with its tail up; up it
+  // slides, slowing as it comes, its tail down; a faint wet trail follows it and dries, and it settles round on the
+  // button with no overshoot, taking longer the further it goes. It follows aria-current (pages.js), aria-expanded (the
+  // menus above) and the tour's aria-pressed. ----
   if (rail) {
     const bead = document.createElement("span");
     bead.className = "rail-bead";
     bead.setAttribute("aria-hidden", "true");
-    rail.prepend(bead);
+    const trail = document.createElement("span");
+    trail.className = "rail-trail";
+    trail.setAttribute("aria-hidden", "true");
+    rail.prepend(trail, bead);
     rail.classList.add("has-bead");
     let shown = null, lastY = null;
     const place = (glide) => {
@@ -273,12 +278,22 @@
       if (!button) return;
       const box = rail.getBoundingClientRect(), r = button.getBoundingClientRect();
       const y = r.top - box.top + r.height / 2;
-      if (glide && shown && shown !== button && !reducedMotion) {
-        const ms = Math.round(Math.min(1100, 520 + Math.abs(y - (lastY ?? y)) * 1.4));
+      if (glide && shown && shown !== button && !reducedMotion && lastY !== null) {
+        const down = y > lastY, far = Math.abs(y - lastY);
+        const ms = Math.round(Math.min(1250, 600 + far * 1.5));
+        // Down it falls: slow to start, faster, then a soft stop; up it slides: quick to start, slowing as it comes.
+        const ease = down ? "cubic-bezier(0.55, 0, 0.35, 1)" : "cubic-bezier(0.25, 0.1, 0.2, 1)";
         bead.style.setProperty("--glide", `${ms}ms`);
-        bead.classList.remove("moving");
-        void bead.offsetWidth; // its glow starts again on every move
-        bead.classList.add("moving");
+        bead.style.setProperty("--ease", ease);
+        bead.classList.remove("down", "up");
+        void bead.offsetWidth; // its drop shape starts again on every move
+        bead.classList.add(down ? "down" : "up");
+        trail.style.top = `${Math.min(y, lastY).toFixed(1)}px`;
+        trail.style.height = `${far.toFixed(1)}px`;
+        trail.style.transformOrigin = down ? "50% 0%" : "50% 100%";
+        trail.style.background = `linear-gradient(${down ? "180deg" : "0deg"}, rgb(57 255 136 / 0), rgb(120 255 180 / 0.5) 70%, rgb(170 255 205 / 0.7))`;
+        trail.animate([{ transform: "scaleY(0)", opacity: 0 }, { transform: "scaleY(1)", opacity: 0.75, offset: 0.62 }, { transform: "scaleY(1)", opacity: 0 }],
+          { duration: ms + 380, easing: ease });
       } else {
         bead.style.transition = "none";
       }
@@ -288,7 +303,7 @@
       lastY = y;
     };
     new MutationObserver(() => place(true)).observe(rail, { subtree: true, attributes: true, attributeFilter: ["aria-current", "aria-expanded", "aria-pressed"] });
-    bead.addEventListener("animationend", () => bead.classList.remove("moving"));
+    bead.addEventListener("animationend", (e) => { if (e.animationName !== "rail-bead-breathe") bead.classList.remove("down", "up"); });
     window.addEventListener("resize", () => place(false));
     window.addEventListener("load", () => place(false));
     document.addEventListener("tg:entering", () => setTimeout(() => place(false), 50));
@@ -511,8 +526,20 @@
     if (e.key === "ArrowLeft") go(root.dir === "rtl" ? 1 : -1);
   });
   window.addEventListener("resize", () => { if (tour) tour.scrolled = true; });
+  // A click anywhere but the tour's card ends the tour (D-293): the page under it is the person's again, and the tour
+  // never stays on screen over what they opened. A click on the tour's own button while the tour runs only ends it.
+  let endedByItsButton = false;
+  document.addEventListener("pointerdown", (e) => {
+    if (!tour || e.target.closest?.(".tour-card")) return;
+    endedByItsButton = !!e.target.closest?.('[data-tour="site"]');
+    stopTour();
+  }, true);
   // One button in the rail starts the tour; its card has Autoplay for a hands-free run (D-211).
-  document.querySelector('[data-tour="site"]')?.addEventListener("click", () => { close(); startTour(false); });
+  document.querySelector('[data-tour="site"]')?.addEventListener("click", () => {
+    close();
+    if (endedByItsButton) { endedByItsButton = false; return; }
+    startTour(false);
+  });
   listeners.add(() => { if (tour) words(); });
 
   apply();
