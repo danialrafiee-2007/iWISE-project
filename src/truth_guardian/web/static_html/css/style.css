@@ -1814,6 +1814,57 @@ button.person-card { text-align: center; padding: 0 16px 18px; }
   box-shadow: var(--lift-high), var(--bevel-light), 0 0 0 2px rgb(118 186 168 / 0.45);
 }
 
+/* D-294: the Team page's cards in glass, in their own colours, the teacher's and every member's alike: the cover
+   strip keeps its green-to-peach and gets a pane of glass over it (a bright reflection over its top half, a softer
+   light sweeping across, a clear bright edge at its foot); the rank is a mint glass pill and "Read more" a peach glass
+   one, each see-through, frosted over what is behind, with a reflection on its upper half and a bright rim. Under the
+   pointer the glass catches a little more light. The About page's cards take the same glass in their own rules below. */
+.person-card .person-cover,
+.person-feature .person-cover { position: relative; }
+.person-card .avatar,
+.person-feature .avatar { position: relative; } /* the photo stays over the strip's glass */
+.person-card .person-cover::after,
+.person-feature .person-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.34) 0%, rgb(255 255 255 / 0.12) 46%, rgb(255 255 255 / 0) 47%),
+    linear-gradient(115deg, rgb(255 255 255 / 0) 30%, rgb(255 255 255 / 0.16) 42%, rgb(255 255 255 / 0) 54%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 -1px 0 rgb(255 255 255 / 0.6), inset 0 -10px 18px -12px rgb(255 255 255 / 0.35);
+  transition: opacity 260ms ease;
+  opacity: 0.9;
+}
+.person-card .chip-rank,
+.person-feature .chip-rank {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0.12) 50%, rgb(255 255 255 / 0) 51%),
+    linear-gradient(180deg, rgb(159 224 201 / 0.5), rgb(118 186 168 / 0.32));
+  -webkit-backdrop-filter: blur(6px) saturate(1.4);
+  backdrop-filter: blur(6px) saturate(1.4);
+  border: 1px solid rgb(255 255 255 / 0.75);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.9), inset 0 -2px 4px rgb(var(--emerald) / 0.12),
+    0 3px 8px -4px rgb(var(--emerald) / 0.45);
+}
+.person-card .person-more,
+.person-feature .btn-accent {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.5) 0%, rgb(255 255 255 / 0.14) 50%, rgb(255 255 255 / 0) 51%),
+    linear-gradient(180deg, rgb(242 176 139 / 0.82) 0%, rgb(230 152 109 / 0.78) 55%, rgb(217 132 90 / 0.82) 100%);
+  -webkit-backdrop-filter: blur(6px) saturate(1.4);
+  backdrop-filter: blur(6px) saturate(1.4);
+  border: 1px solid rgb(255 255 255 / 0.7);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.9), inset 0 -2px 5px rgb(120 50 20 / 0.18),
+    0 10px 22px -12px rgb(230 152 109 / 0.95);
+}
+.person-card:hover .person-cover::after, .person-card:focus-visible .person-cover::after,
+.person-feature:hover .person-cover::after, .person-feature:focus-visible .person-cover::after { opacity: 1; }
+.person-card:hover .chip-rank, .person-card:focus-visible .chip-rank,
+.person-feature:hover .chip-rank, .person-feature:focus-visible .chip-rank,
+.person-card:hover .person-more, .person-card:focus-visible .person-more,
+.person-feature:hover .btn-accent, .person-feature:focus-visible .btn-accent { filter: brightness(1.05); }
+
 /* A person's introduction over the page. */
 .person-dialog {
   width: min(880px, calc(100vw - 32px));
@@ -2699,6 +2750,47 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 .ab-cards .stage.opens > .stage-more, #panel-ab-engine .stage.opens > .stage-more { min-height: 26px; }
 /* How it works' card text at three lines: the whole stage is told on the map's card the click opens (D-292). */
 #panel-ab-engine .stage.opens > span:not(.stage-no):not(.stage-more) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+/* D-294: the About page's cards take the Team cards' glass on their top, the boxes as they are: the cover strip a pane
+   of glass over its green-to-peach (a bright reflection over its upper half, a softer light across, a clear edge at its
+   foot), and the tag on it and Read more see-through, frosted glass pills in their own colours (mint, the strengths'
+   gold, the online mode's blue; peach), each with a reflection on its upper half and a bright rim. */
+.stage.opens::before {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.32) 0%, rgb(255 255 255 / 0.1) 46%, rgb(255 255 255 / 0) 47%),
+    linear-gradient(115deg, rgb(255 255 255 / 0) 30%, rgb(255 255 255 / 0.15) 42%, rgb(255 255 255 / 0) 54%),
+    radial-gradient(80% 140% at 0% 0%, #2d6b56 0%, rgb(45 107 86 / 0) 60%),
+    linear-gradient(100deg, var(--banner-from), #3f7d68 45%, #d9b49a 85%, var(--peach-warm));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -1px 0 rgb(255 255 255 / 0.6), inset 0 -10px 18px -12px rgb(0 0 0 / 0.3);
+}
+.stage.opens > .stage-no {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0.12) 50%, rgb(255 255 255 / 0) 51%),
+    linear-gradient(180deg, rgb(214 244 232 / 0.82), rgb(178 226 208 / 0.74));
+  -webkit-backdrop-filter: blur(6px) saturate(1.4);
+  backdrop-filter: blur(6px) saturate(1.4);
+  border: 1px solid rgb(255 255 255 / 0.72);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.9), inset 0 -2px 4px rgb(var(--emerald) / 0.12), 0 3px 8px -4px rgb(0 0 0 / 0.35);
+}
+.ch-more .stage.opens > .stage-no,
+.stage.opens.beyond > .stage-no {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0.12) 50%, rgb(255 255 255 / 0) 51%),
+    linear-gradient(180deg, rgb(255 236 196 / 0.86), rgb(255 210 140 / 0.78));
+}
+.run-mode.online.opens > .stage-no {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0.12) 50%, rgb(255 255 255 / 0) 51%),
+    linear-gradient(180deg, rgb(222 236 255 / 0.86), rgb(184 212 255 / 0.78));
+}
+.stage.opens > .stage-more {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.5) 0%, rgb(255 255 255 / 0.14) 50%, rgb(255 255 255 / 0) 51%),
+    linear-gradient(180deg, rgb(242 176 139 / 0.82) 0%, rgb(230 152 109 / 0.78) 55%, rgb(217 132 90 / 0.82) 100%);
+  -webkit-backdrop-filter: blur(6px) saturate(1.4);
+  backdrop-filter: blur(6px) saturate(1.4);
+  border: 1px solid rgb(255 255 255 / 0.7);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.9), inset 0 -2px 5px rgb(120 50 20 / 0.18), 0 8px 18px -10px rgb(230 152 109 / 0.95);
+}
 .ab-dialog { width: min(1040px, calc(100vw - 32px)); }
 .ab-dialog .table-wrap { margin-top: 6px; }
 .ab-dialog .ab-table td:first-child { min-width: 180px; }
