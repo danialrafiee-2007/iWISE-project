@@ -940,9 +940,12 @@
         + row("ag-side-made", MADE[n.id] || "", "ltr")
         + row("ag-side-hint", tr("html.ag.side.code"));
     }
-    // Opens softly beside the map's card, on the side of the circle (the centre's on the right), level with it; where
-    // the page has no room on either side, over the map's foot. It fades when the pointer leaves; the next circle
-    // takes it over.
+    // Opens softly beside the map's card, on the side of the circle (the centre's on the right), level with it. It is
+    // 290px wide and narrows to 220px to stay beside the map where the page's free space is narrower (D-303: with the
+    // About page's card on one side, the other side's room was a little short of 290px and the panel fell over the
+    // map). Where neither side has room: over the About page's card when it is beside the map, so the map stays clear;
+    // without it, inside the map in its half away from the circle, narrower, so the circle and its lines stay seen. It
+    // fades when the pointer leaves; the next circle takes it over.
     let fading = 0;
     function tell(s) {
       clearTimeout(fading);
@@ -951,22 +954,36 @@
       side.dir = window.TG?.dir ? window.TG.dir(window.TG.lang) : "auto";
       const card = (box.closest(".ag-section") || box).getBoundingClientRect(), map = box.getBoundingClientRect();
       const gap = 18;
-      // Left of the map the panel keeps clear of the rail, and narrows a little to stay beside the wider map rather than
-      // over it (D-290).
-      const rail = document.querySelector(".rail")?.getBoundingClientRect().right || 0;
-      const room = { left: card.left - gap - rail - 8, right: window.innerWidth - card.right - gap };
-      const width = Math.max(250, Math.min(290, Math.max(room.left, room.right) - 8));
+      // The panel keeps clear of the rail (D-290), on the left in English and on the right in Persian and Arabic.
+      const rail = document.querySelector(".rail")?.getBoundingClientRect();
+      const railLeft = !rail || rail.left < window.innerWidth / 2;
+      const room = {
+        left: card.left - gap - (rail && railLeft ? rail.right + 8 : 0),
+        right: (rail && !railLeft ? rail.left - 8 : window.innerWidth) - card.right - gap,
+      };
+      const fits = (p) => room[p] >= 228;
       const other = { left: "right", right: "left" };
       let place = s.x < cx - 2 ? "left" : "right";
       if (place === guideSide) place = other[place]; // the About page's stage card holds that side (D-282)
-      if (room[place] < width + 8) place = other[place] !== guideSide && room[other[place]] >= width + 8 ? other[place] : "inside";
-      side.style.width = `${place === "inside" ? map.width - 24 : width}px`;
+      if (!fits(place)) place = other[place] !== guideSide && fits(other[place]) ? other[place] : guideSide ? "guide" : "inside";
+      const guide = place === "guide" ? document.querySelector(".ag-guide")?.getBoundingClientRect() : null;
+      const width = guide ? guide.width : place === "inside" ? Math.min(map.width - 24, 420) : Math.max(220, Math.min(290, room[place] - 8));
+      side.style.width = `${Math.round(width)}px`;
       const h = side.offsetHeight;
       const y = map.top + (s.y / H) * map.height;
-      const top = place === "inside" ? map.bottom - h - 40 : Math.max(map.top, Math.min(map.bottom - h, y - h / 2));
-      side.style.left = `${Math.round(place === "left" ? card.left - gap - width : place === "right" ? card.right + gap : map.left + 12)}px`;
+      // Level with the circle, within the map's height and the window; a panel taller than the map's part in the window
+      // rises above the map's top rather than past the window's foot.
+      const level = (lo, hi) => (hi - h < lo ? Math.max(8, hi - h) : Math.max(lo, Math.min(hi - h, y - h / 2)));
+      const low = Math.max(map.top, 8), high = Math.min(map.bottom, window.innerHeight - 8);
+      const below = s.y < H / 2; // inside: the half of the map away from the circle
+      const top = place === "inside" ? (below ? high - h - 40 : low + 56) : level(low, high);
+      const left = place === "left" ? card.left - gap - width
+        : place === "right" ? card.right + gap
+        : guide ? guide.left
+        : s.x < cx ? map.right - 12 - width : map.left + 12;
+      side.style.left = `${Math.round(left)}px`;
       side.style.top = `${Math.round(top)}px`;
-      side.dataset.side = place;
+      side.dataset.side = guide ? guideSide : place;
       side.classList.add("on");
     }
     window.addEventListener("scroll", () => tell(null), { passive: true });
