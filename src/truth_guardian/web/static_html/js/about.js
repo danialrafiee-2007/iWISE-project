@@ -148,7 +148,7 @@
     q(".ch-facts code").innerHTML = card.facts
       .map(([name, text]) => `<span class="code-line"><span class="tok-fn">${esc(name.padEnd(width))}</span>${paint(text)}</span>`).join("\n");
     const go = q(".ch-dialog-go");
-    go.innerHTML = card.go.map(([kind, target], i) => `<button type="button" class="${i ? "btn-ghost" : "btn-primary"} ch-go" data-go="${kind}" data-target="${target ?? ""}">${SIGNS[kind]}<span>${esc(tr(LABELS[kind]))}</span></button>`).join("");
+    go.innerHTML = card.go.map(([kind, target], i) => `<button type="button" class="${i ? "btn-ghost" : "btn-accent"} ch-go" data-go="${kind}" data-target="${target ?? ""}">${SIGNS[kind]}<span>${esc(tr(LABELS[kind]))}</span></button>`).join("");
     go.querySelectorAll(".ch-go").forEach((b) => b.addEventListener("click", () => leave(b.dataset.go, b.dataset.target || null)));
   }
 
