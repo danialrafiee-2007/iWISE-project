@@ -387,8 +387,6 @@
     { url: "/", target: ".log-fab", seconds: 9 },
     { url: "/models", target: ".tabs" },
     { url: "/models", tab: "tab-report", target: "#panel-report", seconds: 10 },
-    { url: "/models", tab: "tab-reliability", target: "#panel-reliability .stat-row", seconds: 10 },
-    { url: "/models", tab: "tab-reliability", target: "#panel-reliability .calib-figure", seconds: 10 },
     { url: "/models", tab: "tab-agent", target: "#panel-agent", seconds: 10 },
     { url: "/models", tab: "tab-fool", target: "#panel-fool" },
     { url: "/models", tab: "tab-progress", target: "#panel-progress", seconds: 10 },
@@ -405,6 +403,10 @@
     { url: "/architecture", target: '#arch-chain .ch-group[data-part="answers"]' },
     { url: "/team", target: '.page[data-page="team"] .banner' },
     { url: "/about", target: 'section[aria-labelledby="about-engine"]', tab: "tab-ab-engine" },  // the About page's tab (D-280)
+    // The locked scores and the reliability diagram, on the About page's Results since the Reliability tab went (D-304):
+    // the two steps moved here from Model performance with their words, unchanged.
+    { url: "/about", tab: "tab-ab-results", target: '#about-results-body [data-list="results:ragtruth"]', seconds: 10 },
+    { url: "/about", tab: "tab-ab-results", target: '#about-results-body [data-list="results:calibration"]', seconds: 10 },
     { url: "/contact", target: '.page[data-page="contact"] .banner', seconds: 10 },
   ].map((step, i) => ({ ...step, title: `html.tour.s${i + 1}.t`, body: `html.tour.s${i + 1}.b` }));
   const SECONDS = 8;

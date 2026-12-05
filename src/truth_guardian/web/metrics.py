@@ -20,7 +20,6 @@ LOCKED_REFERENCE = "lettuce"
 CASES = "challenge_cases.json"
 CALIBRATION = "calibration.json"
 PROFILES = "profiles.json"
-MEDIA = "media_eval.json"  # the first sound and image readers on real media (scripts/evaluate_media.py, D-139)
 MEDIA_TG = "media_tg.json"  # the team's own readers, TG_AUDIO and TG_IMAGE, from their training reports (D-234, D-300)
 TODAY = "fusion_kaggle.json"  # today's TG_FUSION on RAGTruth dev, from its Kaggle run's report (D-231, D-300)
 LOCKED_SETS = {"ragtruth": "ragtruth_test", "qa": "halueval_qa", "dialogue": "halueval_dialogue", "summary": "halueval_summary"}
@@ -72,6 +71,8 @@ def model_card(root: Path) -> dict:
             card["profiles"]["length_alone_auroc"] = {d: r["answer_length_alone_auroc"] for d, r in adaptation["domains"].items() if "answer_length_alone_auroc" in r}
     if calibration := use(CALIBRATION):
         card["calibration"] = {name: {k: s[k] for k in ("answers", "ece", "bins")} for name, s in calibration["sets"].items()}
+        # Whose risk it bins (D-304): today's TG_FUSION on development data (evaluate_calibration.py --today).
+        card["calibration_of"] = {k: calibration[k] for k in ("model", "model_version", "risk") if k in calibration}
     if cases := use(CASES):
         card["challenge_cases"] = {k: cases[k] for k in ("samples", "cases", "controls", "auroc_answers_vs_faithful")}
     if conformal := use("conformal.json"):
@@ -88,7 +89,8 @@ def model_card(root: Path) -> dict:
     if guardian := use("guardian.json"):
         card["guardian"] = {name: {k: p[k] for k in ("stop_tpr", "stop_fpr", "stop_on_responsible_step")} for name, p in guardian["tg_agent_dev"]["policies"].items()}
     if speed := use("speed_onnx.json"):
-        card["speed"] = {"answers": speed["answers"], "cold_start_seconds": speed["cold_start_seconds"], **{k: speed["warm_seconds"][k] for k in ("mean", "p95")}}
+        card["speed"] = {"answers": speed["answers"], "cold_start_seconds": speed["cold_start_seconds"], "model_version": speed.get("model_version"),
+                         "machine": speed.get("machine"), **{k: speed["warm_seconds"][k] for k in ("mean", "p50", "p95")}}
     # Today's TG_FUSION on dev beside the locked sets' older system (D-300), as the Architecture map's list says it: the
     # model trained on Kaggle, and the copy the app runs, rebuilt here (its manifest).
     if today := use(TODAY):
@@ -116,15 +118,4 @@ def model_card(root: Path) -> dict:
         }
     if media_tg := use(MEDIA_TG):
         card["media_tg"] = {"speech": media_tg["speech"], "image": media_tg["image"]}
-    if media := use(MEDIA):
-        # Per language for speech (FLEURS: word or character errors, the language told, and how well the check then
-        # tells a true transcript's answer from a changed one), per set for text in images (TextVQA, MTVQA: the
-        # answer's words read), and the image model's answers right on TextVQA.
-        auroc = lambda d: (d.get("chain") or {}).get("auroc")
-        card["media"] = {
-            "data": {name: c.get("data") for name, c in media.get("components", {}).items()},
-            "speech": {lang: {"recordings": d["recordings"], "error_rate": d["error_rate"], "unit": d["unit"], "language_right": d.get("language_right"), "auroc": auroc(d)} for lang, d in media.get("speech", {}).items()},
-            "images": {name: {"questions": d["questions"], "text_found": d.get("text_found"), "answer_read": d.get("answer_read"), "auroc": auroc(d)} for name, d in media.get("images", {}).items()},
-            "vision": {"answers": media["qwen"]["answers"], "right": media["qwen"]["right"], "auroc": auroc(media["qwen"])} if media.get("qwen") else None,
-        }
     return card

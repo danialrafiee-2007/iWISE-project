@@ -299,8 +299,8 @@ window.TG_ARCH_FLOW = [["answers", "input"], ["online", "input"], ["input", "evi
 window.TG_ARCH_CHAIN = {
   input: [
     { node: "g_lang" },
-    { node: "m_sp", name: "speech", tag: "TG_AUDIO", kind: "trained", made: "from Whisper large-v3-turbo (OpenAI, MIT), its decoder trained on FLEURS train in seven languages · word error rate on FLEURS test, 25 recordings a language, on this CPU: 0.221 (the speech model the app had before, D-237) → 0.092; Persian 0.560 → 0.131" },
-    { node: "m_ocr", name: "Tesseract 5.5 OCR", kind: "used", made: "Tesseract 5.5 with tessdata_fast (Apache-2.0), used as it is" },
+    { node: "m_sp", name: "speech", tag: "TG_AUDIO", kind: "trained", made: "from Whisper large-v3-turbo (OpenAI, MIT), its decoder trained on FLEURS train in seven languages · word error rate on FLEURS test, 25 recordings a language, on this CPU: 0.221 (the speech model the app had before, D-237) → 0.092; Persian 0.560 → 0.131, Arabic 0.317 → 0.164, Chinese (characters) 0.200 → 0.086, French 0.151 → 0.084, Russian 0.158 → 0.060, Spanish 0.059 → 0.031, English 0.101 → 0.091" },
+    { node: "m_ocr", name: "Tesseract 5.5 OCR", kind: "used", made: "Tesseract 5.5 with tessdata_fast (Apache-2.0), used as it is · on labelled photos (D-139): text found in 92.7% of 150 TextVQA English photos, the answer's words read in 8.7%; MTVQA Arabic 4%, French 26%, Russian 20%" },
     { node: "m_vis", name: "images", tag: "TG_IMAGE", kind: "trained", made: "from Qwen3-VL-2B-Instruct (Qwen, Apache-2.0), LoRA on PixMo-Cap, PixMo-AMA, PixMo-Docs, TextVQA, COCO and FLEURS · 300 COCO dev images: objects named that are not there (CHAIRi) 0.116 in the base's whole description → 0.072 in the first two sentences the app keeps (0.152 in the whole); objects named 33% → 57%" },
     { node: "m0" },
   ],
@@ -326,12 +326,12 @@ window.TG_ARCH_CHAIN = {
     { node: "d_rules" },
     { node: "d_agree" },
     { node: "g_multi", name: "other languages", tag: "TG_FUSION_MULTI", kind: "trained", made: "the team's own, no base model, on RAGTruth machine-translated and PsiloQA · dev AUROC es 0.849 (480 answers) · zh 0.844 (587) · fr 0.814 (455) · ar 0.770 (106)" },
-    { node: "g_trace", name: "agent steps", tag: "TG_TRACER", kind: "trained", made: "the team's own, no base model, on AgentHallu dev · AUROC out of fold 0.562 (231 runs); the team's agent runs 0.760, the step within one of the right one in 83% (220 runs); locked AgentHallu test 0.534 (2026-10-24, D-109, this tracer)" },
+    { node: "g_trace", name: "agent steps", tag: "TG_TRACER", kind: "trained", made: "the team's own, no base model, on AgentHallu dev · AUROC out of fold 0.562 (231 runs); the team's agent runs 0.760, the step within one of the right one in 83% (220 runs); locked AgentHallu test 0.534 (2026-10-24, D-109, this tracer), the exact faulty step in 32%, within one in 57% (a random step 18%)" },
     { node: "t0" },
   ],
   verdict: [
-    { node: "g_pipe" },
-    { node: "g_fus", name: "fusion model", tag: "TG_FUSION", kind: "trained", made: "the team's own, no base model: logistic regression + gradient boosting over the signals, on RAGTruth train · RAGTruth dev AUROC 0.884 → 0.906 with TG3 and TG4 on Kaggle (95% CI 0.888–0.922), 0.904 for the copy the app runs, rebuilt here; the locked sets, with the system of 2026-11-07 before TG3 and TG4 (D-172): RAGTruth test 0.856 (first opening, 2026-10-24: 0.859), HaluEval QA 0.933 · dialogue 0.670 · summary 0.691" },
+    { node: "g_pipe", made: "the whole check of an answer on this computer's processor, today's Guardian: 8.75 s on average (p50 7.14, p95 18.32), 35 s to start cold; 20 RAGTruth dev answers from different sources (D-304)" },
+    { node: "g_fus", name: "fusion model", tag: "TG_FUSION", kind: "trained", made: "the team's own, no base model: logistic regression + gradient boosting over the signals, on RAGTruth train · RAGTruth dev AUROC 0.884 → 0.906 with TG3 and TG4 on Kaggle (95% CI 0.888–0.922), 0.904 for the copy the app runs, rebuilt here; the locked sets, with the system of 2026-11-07 before TG3 and TG4 (D-172): RAGTruth test 0.856 (first opening, 2026-10-24: 0.859), F1 0.717, by task data2text 0.789 · qa 0.853 · summary 0.763, HaluEval QA 0.933 · dialogue 0.670 · summary 0.691; LettuceDetect, the published reference, on the same answers 0.827 · 0.779 · 0.717 · 0.541; calibration error, its own risk before the app's routing: RAGTruth dev 0.025, HaluEval dev 0.192 (D-304)" },
     { node: "g_exp" },
     { node: "g_rep" },
     { node: "g_heal" },
