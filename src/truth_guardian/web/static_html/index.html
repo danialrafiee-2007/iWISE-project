@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#051813">
   <title>Truth Guardian (HTML)</title>
   <!-- The site's icon (D-271): the rail's shield, in the window's title bar and the tab. -->
-  <link rel="icon" href="/favicon.svg?v=143" type="image/svg+xml">
-  <link rel="icon" href="/favicon-32.png?v=143" sizes="32x32" type="image/png">
+  <link rel="icon" href="/favicon.svg?v=145" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png?v=145" sizes="32x32" type="image/png">
   <link rel="preload" href="/fonts/fraunces-500.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/style.css?v=143">
-  <link rel="stylesheet" href="/css/intro.css?v=143">
+  <link rel="stylesheet" href="/css/style.css?v=145">
+  <link rel="stylesheet" href="/css/intro.css?v=145">
 </head>
 <body class="intro-on">
   <!-- The site, in plain HTML5, CSS3 and JavaScript; it talks to the app's API (/api/...). Started by
@@ -513,9 +513,9 @@
           <div class="tabs card" role="tablist" aria-label="About Truth Guardian" data-i18n-aria="about.title">
             <button type="button" class="tab" role="tab" id="tab-ab-challenge" aria-controls="panel-ab-challenge" aria-selected="true" data-i18n="about.challengeTitle">The challenge</button>
             <button type="button" class="tab" role="tab" id="tab-ab-engine" aria-controls="panel-ab-engine" aria-selected="false" data-i18n="html.ab.tab.engine">How it works</button>
-            <button type="button" class="tab" role="tab" id="tab-ab-data" aria-controls="panel-ab-data" aria-selected="false" data-i18n="html.ab.tab.data">Data</button>
             <button type="button" class="tab" role="tab" id="tab-ab-runs" aria-controls="panel-ab-runs" aria-selected="false" data-i18n="html.ab.tab.runs">Where it runs</button>
             <button type="button" class="tab" role="tab" id="tab-ab-credits" aria-controls="panel-ab-credits" aria-selected="false" data-i18n="html.cr.title">Sources and licences</button>
+            <button type="button" class="tab" role="tab" id="tab-ab-data" aria-controls="panel-ab-data" aria-selected="false" data-i18n="html.ab.tab.data">Data</button>
             <button type="button" class="tab" role="tab" id="tab-ab-models" aria-controls="panel-ab-models" aria-selected="false" data-i18n="html.ab.tab.models">Models</button>
             <button type="button" class="tab" role="tab" id="tab-ab-results" aria-controls="panel-ab-results" aria-selected="false" data-i18n="html.ab.tab.results">Results</button>
           </div>
@@ -560,56 +560,29 @@
             </ol>
           </section>
 
-          <!-- The data: counts read from data/processed (not the locked sets) and, for the locked sets, from README. -->
+          <!-- The data: counts read from data/processed (not the locked sets) and, for the locked sets, from README. Its sets
+               in five cards, as Sources and licences draws its groups; each opens its sets with what each is used for, its
+               size and where it comes from, with its licence (D-285, js/credits.js). -->
           <section class="card section tab-panel" role="tabpanel" id="panel-ab-data" aria-labelledby="about-data" hidden>
             <h2 class="section-title" id="about-data" data-i18n="html.about.data">The data</h2>
-            <div class="table-wrap">
-              <table class="facts">
-                <thead><tr><th data-i18n="html.col.set">Data</th><th data-i18n="html.col.use">Used for</th><th class="num" data-i18n="html.col.size">Size</th></tr></thead>
-                <tbody>
-                  <tr><td lang="en">RAGTruth train</td><td data-i18n="html.use.train"></td><td class="num">13,584 <span data-i18n="html.unit.answers"></span></td></tr>
-                  <tr><td lang="en">RAGTruth dev</td><td data-i18n="html.use.dev"></td><td class="num">1,506 <span data-i18n="html.unit.answers"></span></td></tr>
-                  <tr><td lang="en">RAGTruth test</td><td data-i18n="html.use.locked"></td><td class="num">2,700 <span data-i18n="html.unit.answers"></span></td></tr>
-                  <tr><td lang="en">HaluEval QA · dialogue · summary</td><td data-i18n="html.use.unseen"></td><td class="num">3 × 1,000 <span data-i18n="html.unit.answers"></span></td></tr>
-                  <tr><td lang="en">HaluEval QA · dialogue · summary (dev)</td><td data-i18n="html.use.profiles"></td><td class="num">3 × 500 <span data-i18n="html.unit.answers"></span></td></tr>
-                  <tr><td lang="en">AgentHallu</td><td data-i18n="html.use.agent"></td><td class="num">231 + 462 <span data-i18n="html.unit.runs"></span></td></tr>
-                  <tr><td lang="en">RAGTruth (es · fr · zh) · PsiloQA · XQuAD</td><td data-i18n="html.use.multi"></td><td class="num">4,436 + 1,628 <span data-i18n="html.unit.answers"></span></td></tr>
-                  <tr><td lang="en">Fool the Guardian</td><td data-i18n="html.use.fool"></td><td class="num">432 <span data-i18n="html.unit.answers"></span></td></tr>
-                  <tr><td lang="en">Challenge cases</td><td data-i18n="html.use.cases"></td><td class="num">100 <span data-i18n="html.unit.answers"></span></td></tr>
-                  <tr><td lang="en">RAG documents</td><td data-i18n="html.use.rag"></td><td class="num">28 <span data-i18n="html.unit.docs"></span></td></tr>
-                </tbody>
-              </table>
-            </div>
+            <div id="about-data-body"></div>
           </section>
 
           <section class="card section tab-panel" role="tabpanel" id="panel-ab-models" aria-labelledby="about-models" hidden>
             <h2 class="section-title" id="about-models" data-i18n="html.about.models">The models</h2>
             <!-- Written by js/credits.js from /api/about/models (D-276): the models web/lineup.py runs here, with NOTICE's
                  words and MODEL_LICENSES.md's licence for the team's own and the card's measure for TG5's offline reader,
-                 read at every visit, so this table follows the project's files instead of a copy that goes stale. -->
-            <div class="table-wrap">
-              <table class="facts ab-models">
-                <thead><tr><th data-i18n="html.col.role">What it does</th><th data-i18n="html.col.model">Model</th><th data-i18n="html.ab.col.from">Started from</th><th data-i18n="html.ab.col.improved">What its training improved</th><th data-i18n="html.ab.col.licence">Licence from 16 February 2027</th></tr></thead>
-                <tbody id="about-models-body"></tbody>
-              </table>
-            </div>
+                 read at every visit, so this list follows the project's files instead of a copy that goes stale. In six
+                 cards by what they do; each opens its models with what each started from, improved and its licence (D-285). -->
+            <div id="about-models-body"></div>
           </section>
 
           <section class="card section tab-panel" role="tabpanel" id="panel-ab-results" aria-labelledby="about-results" hidden>
             <h2 class="section-title" id="about-results" data-i18n="html.about.results">Measured results</h2>
-            <div class="table-wrap">
-              <table class="facts">
-                <thead><tr><th data-i18n="html.col.set">Data</th><th class="num" data-i18n="html.col.answers">Answers</th><th class="num" data-i18n="html.col.tg">Truth Guardian</th><th class="num" data-i18n="html.col.base">Best baseline</th></tr></thead>
-                <tbody>
-                  <tr><td lang="en">RAGTruth test</td><td class="num">2,700</td><td class="num strong">0.856</td><td class="num">0.687</td></tr>
-                  <tr><td lang="en">HaluEval QA</td><td class="num">1,000</td><td class="num strong">0.933</td><td class="num">0.845</td></tr>
-                  <tr><td lang="en">HaluEval dialogue</td><td class="num">1,000</td><td class="num strong">0.670</td><td class="num">0.514</td></tr>
-                  <tr><td lang="en">HaluEval summary</td><td class="num">1,000</td><td class="num strong">0.691</td><td class="num">0.642</td></tr>
-                </tbody>
-              </table>
-            </div>
+            <!-- Three cards: RAGTruth's locked test, HaluEval's locked sets never trained on (D-109, D-172), and TG_PROFILES
+                 on HaluEval dev (D-279); each opens its figures beside the best baseline (D-285, js/credits.js). -->
+            <div id="about-results-body"></div>
             <p class="section-note" data-i18n="html.about.resultsNote"></p>
-            <p class="section-note" data-i18n="html.about.profilesNote"></p>
           </section>
 
           <section class="card section tab-panel" role="tabpanel" id="panel-ab-runs" aria-labelledby="about-runs" hidden>
@@ -640,6 +613,20 @@
             </div>
           </dialog>
 
+          <!-- The window a card of Data, Models, Results or Sources and licences opens (D-284, D-285): its name, how many it
+               holds and its whole list as a table, links and licences included, and a note where it has one (js/credits.js). -->
+          <dialog class="person-dialog code-dialog ch-dialog ab-dialog" id="ab-dialog" aria-labelledby="ab-dialog-title">
+            <button type="button" class="dialog-x" data-i18n-aria="team.close" aria-label="Close">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+            <div class="code-dialog-body">
+              <p class="code-dialog-role ch-dialog-tag"></p>
+              <h2 class="code-dialog-title" id="ab-dialog-title"></h2>
+              <div class="table-wrap"><table class="facts ab-table"><thead></thead><tbody></tbody></table></div>
+              <p class="section-note ab-dialog-note" hidden></p>
+            </div>
+          </dialog>
+
           <!-- Sources and licences (D-276): docs/CREDITS.md's tables, read by /api/credits each time the page opens. Each group
                is a card, as How it works draws its stages, and opens its list with its links and licences in a window
                (D-284, js/credits.js). -->
@@ -648,16 +635,6 @@
             <p class="section-text" data-i18n="html.cr.lead"></p>
             <div id="credits-body"></div>
             <p class="section-note cr-foot" id="credits-foot"></p>
-            <dialog class="person-dialog code-dialog ch-dialog cr-dialog" id="cr-dialog" aria-labelledby="cr-dialog-title">
-              <button type="button" class="dialog-x" data-i18n-aria="team.close" aria-label="Close">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-              </button>
-              <div class="code-dialog-body">
-                <p class="code-dialog-role ch-dialog-tag"></p>
-                <h2 class="code-dialog-title" id="cr-dialog-title"></h2>
-                <div class="table-wrap"><table class="facts cr-table"><thead></thead><tbody></tbody></table></div>
-              </div>
-            </dialog>
           </section>
         </div>
 
@@ -689,27 +666,27 @@
       </main>
     </div>
   </div>
-  <script src="/js/i18n.js?v=143"></script>
-  <script src="/js/ui.js?v=143"></script>
-  <script src="/js/sound.js?v=143"></script>
-  <script src="/js/activity.js?v=143"></script>
-  <script src="/js/intro.js?v=143"></script>
-  <script src="/js/pages.js?v=143"></script>
-  <script src="/js/arch-data.js?v=143"></script>
-  <script src="/js/arch-src.js?v=143"></script>
-  <script src="/js/arch-graph.js?v=143"></script>
-  <script src="/js/contact.js?v=143"></script>
-  <script src="/js/claimmap.js?v=143"></script>
-  <script src="/js/report.js?v=143"></script>
-  <script src="/js/models.js?v=143"></script>
-  <script src="/js/progress.js?v=143"></script>
-  <script src="/js/credits.js?v=143"></script>
-  <script src="/js/about.js?v=143"></script>
-  <script src="/js/deck.js?v=143"></script>
-  <script src="/js/check.js?v=143"></script>
-  <script src="/js/agent.js?v=143"></script>
-  <script src="/js/fool.js?v=143"></script>
-  <script src="/js/chat.js?v=143"></script>
-  <script src="/js/app.js?v=143"></script>
+  <script src="/js/i18n.js?v=145"></script>
+  <script src="/js/ui.js?v=145"></script>
+  <script src="/js/sound.js?v=145"></script>
+  <script src="/js/activity.js?v=145"></script>
+  <script src="/js/intro.js?v=145"></script>
+  <script src="/js/pages.js?v=145"></script>
+  <script src="/js/arch-data.js?v=145"></script>
+  <script src="/js/arch-src.js?v=145"></script>
+  <script src="/js/arch-graph.js?v=145"></script>
+  <script src="/js/contact.js?v=145"></script>
+  <script src="/js/claimmap.js?v=145"></script>
+  <script src="/js/report.js?v=145"></script>
+  <script src="/js/models.js?v=145"></script>
+  <script src="/js/progress.js?v=145"></script>
+  <script src="/js/credits.js?v=145"></script>
+  <script src="/js/about.js?v=145"></script>
+  <script src="/js/deck.js?v=145"></script>
+  <script src="/js/check.js?v=145"></script>
+  <script src="/js/agent.js?v=145"></script>
+  <script src="/js/fool.js?v=145"></script>
+  <script src="/js/chat.js?v=145"></script>
+  <script src="/js/app.js?v=145"></script>
 </body>
 </html>
