@@ -1,0 +1,69 @@
+{
+  "about": "The team's own readers (D-234), measured on data they never trained on; copied from their training reports, not re-run (D-300). The first readers' measure on real media (Whisper Small, the base Qwen3-VL-2B) stays in media_eval.json (D-139).",
+  "speech": {
+    "model": "TG_AUDIO (Whisper large-v3-turbo, its decoder trained on FLEURS train)",
+    "before": "the speech model the app had before (Whisper Small, removed in D-237)",
+    "data": "FLEURS test, 25 recordings a language (175, 34 minutes), on this project's CPU through the app's own path (speech.transcribe), language detected",
+    "source": "training/m1-speech/results/m1_connect.md (m1_cpu_bench.py), D-234",
+    "unit": {
+      "zh": "characters"
+    },
+    "error_rate": {
+      "fa": [
+        0.56,
+        0.131
+      ],
+      "ar": [
+        0.317,
+        0.164
+      ],
+      "zh": [
+        0.2,
+        0.086
+      ],
+      "fr": [
+        0.151,
+        0.084
+      ],
+      "ru": [
+        0.158,
+        0.06
+      ],
+      "es": [
+        0.059,
+        0.031
+      ],
+      "en": [
+        0.101,
+        0.091
+      ],
+      "mean": [
+        0.221,
+        0.092
+      ]
+    },
+    "language_right": [
+      0.994,
+      1.0
+    ],
+    "cpu_minutes_per_minute": [
+      0.9,
+      2.6
+    ]
+  },
+  "image": {
+    "model": "TG_IMAGE (Qwen3-VL-2B-Instruct, LoRA on its language model and vision encoder)",
+    "data": "300 COCO dev images, never trained on, a description with no request",
+    "source": "training/m2-vision/results/m2_result.md (notebooka9dc9fac4e V1) and D-234 for the first two sentences",
+    "chair_i": {
+      "base_whole": 0.116,
+      "tg_whole": 0.152,
+      "tg_two_sentences": 0.072
+    },
+    "objects_named": {
+      "base_whole": 0.334,
+      "tg_whole": 0.798,
+      "tg_two_sentences": 0.57
+    }
+  }
+}

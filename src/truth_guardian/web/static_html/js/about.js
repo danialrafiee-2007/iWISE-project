@@ -24,7 +24,7 @@
         ["TG_FUSION", "logistic regression + gradient boosting over the signals, the team's own"],
         ["risk", "calibrated (Platt) → reads as a probability, with conformal lines"],
         ["TG_PROFILES", "fitted for today's TG_FUSION on 50 labelled HaluEval dev answers a domain → on the 450 it did not see: QA 0.874 → 0.912 · dialogue 0.660 → 0.725 · summary 0.658 → 0.791"],
-        ["RAGTruth dev", "today's TG_FUSION: AUROC 0.884 → 0.906 with TG3 and TG4 (95% CI 0.888–0.922)"],
+        ["RAGTruth dev", "today's TG_FUSION: AUROC 0.884 → 0.906 with TG3 and TG4 on Kaggle (95% CI 0.888–0.922) · 0.904 for the copy the app runs, rebuilt here"],
         ["RAGTruth test", "AUROC 0.856 · best baseline 0.687 (locked; the system of 2026-11-07, before TG3 and TG4, D-172; first opening 0.859)"],
         ["HaluEval", "QA 0.933 · dialogue 0.670 · summary 0.691 (locked; the same system)"],
         ["code", "fusion.py · adapt.py · conformal.py · pipeline.py · triage.py"],

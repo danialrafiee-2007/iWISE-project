@@ -193,7 +193,10 @@
     ["Grounded answers blocked", "4.9%"],
     ["Answers passed · to a person · blocked", "12.1% · 55.8% · 32.1%"],
     ["Hallucinations missed at the 10% conformal line, over 200 splits", "10.0%"],
-    ["Calibration error (ECE), the 2026-11-07 system: RAGTruth dev · test · HaluEval", "0.033 · 0.061 · 0.188"],
+    // D-300: each calibration error with the system it measured (calibration.json is the first opening's, 2026-10-24).
+    ["Calibration error (ECE), today's TG_FUSION, RAGTruth dev: on Kaggle · rebuilt here", "0.021 · 0.025"],
+    ["Calibration error (ECE), locked RAGTruth test: the 2026-11-07 system (the 2026-10-24 system)", "0.069 (0.061)"],
+    ["Calibration error (ECE), locked HaluEval, the 2026-10-24 system", "0.188"],
   ];
   const CHAT = [
     ["English", "20 + 20", "95%", "95%", "95%"],
@@ -236,7 +239,7 @@
         head: [th(tr("html.col.set")), th(tr("html.ab.col.measure")), th(tr("html.ab.col.before"), true), th(tr("html.ab.col.after"), true)],
         rows: MEDIA.map((c) => tableRow(c, [1])), note: tr("html.ab.note.lower") },
       { key: "results:triage", tag: "TG_FUSION", tagEn: true, title: tr("html.ab.rg.triage"), fewEn: true,
-        few: "97.4% of hallucinations caught · 6.0% among the passed · ECE 0.033",
+        few: "97.4% of hallucinations caught · 6.0% among the passed · ECE 0.021",
         head: [th(tr("html.ab.col.measure")), th(tr("html.ab.col.value"), true)], rows: TRIAGE.map((c) => tableRow(c)), note: tr("html.ab.note.triage") },
       { key: "results:chat", tag: `200 ${tr("html.unit.questions")}`, title: tr("html.ab.rg.chat"), fewEn: true,
         few: "answered 85–100% · the right article cited 95–100% · 'not in the documents' 85–95%",

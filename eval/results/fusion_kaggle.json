@@ -1,0 +1,20 @@
+{
+  "about": "Today's TG_FUSION (TG3 V2 + TG4, D-231) on RAGTruth dev, never trained on: the model trained on Kaggle, and the copy the app runs, rebuilt here from the same inputs with the app's scikit-learn (its manifest, models/fusion/LATEST). Copied from the Kaggle run's report, not re-run (D-300).",
+  "source": "training/p4-summaries/results/fusion_with_p4.md (notebookb998814ea7 V2)",
+  "data": "RAGTruth dev, 1,506 answers",
+  "before": {
+    "name": "with TG3 only (D-229)",
+    "auroc": 0.8839
+  },
+  "kaggle": {
+    "auroc": 0.9058,
+    "auroc_ci95": [
+      0.888,
+      0.922
+    ],
+    "sentence_auroc": 0.928,
+    "f1": 0.8179,
+    "span_f1": 0.5013,
+    "ece": 0.0214
+  }
+}

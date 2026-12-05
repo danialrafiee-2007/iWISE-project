@@ -20,7 +20,9 @@ LOCKED_REFERENCE = "lettuce"
 CASES = "challenge_cases.json"
 CALIBRATION = "calibration.json"
 PROFILES = "profiles.json"
-MEDIA = "media_eval.json"  # the sound and image readers on real media (scripts/evaluate_media.py, D-139)
+MEDIA = "media_eval.json"  # the first sound and image readers on real media (scripts/evaluate_media.py, D-139)
+MEDIA_TG = "media_tg.json"  # the team's own readers, TG_AUDIO and TG_IMAGE, from their training reports (D-234, D-300)
+TODAY = "fusion_kaggle.json"  # today's TG_FUSION on RAGTruth dev, from its Kaggle run's report (D-231, D-300)
 LOCKED_SETS = {"ragtruth": "ragtruth_test", "qa": "halueval_qa", "dialogue": "halueval_dialogue", "summary": "halueval_summary"}
 
 
@@ -87,6 +89,14 @@ def model_card(root: Path) -> dict:
         card["guardian"] = {name: {k: p[k] for k in ("stop_tpr", "stop_fpr", "stop_on_responsible_step")} for name, p in guardian["tg_agent_dev"]["policies"].items()}
     if speed := use("speed_onnx.json"):
         card["speed"] = {"answers": speed["answers"], "cold_start_seconds": speed["cold_start_seconds"], **{k: speed["warm_seconds"][k] for k in ("mean", "p95")}}
+    # Today's TG_FUSION on dev beside the locked sets' older system (D-300), as the Architecture map's list says it: the
+    # model trained on Kaggle, and the copy the app runs, rebuilt here (its manifest).
+    if today := use(TODAY):
+        latest = root / "models" / "fusion" / "LATEST"
+        version = latest.read_text(encoding="utf-8").strip() if latest.exists() else None
+        rebuilt = (_read(root / "models" / "fusion" / version / "manifest.json") or {}).get("dev", {}) if version else {}
+        card["today"] = {"version": version, "kaggle": today["kaggle"], "before": today["before"],
+                         "rebuilt": {k: rebuilt[k] for k in ("auroc", "f1", "ece", "span_f1") if k in rebuilt}}
     card["locked_test"] = _summary(locked) if (locked := use(LOCKED)) else None
     halueval = {task: use(name) for task, name in LOCKED_HALUEVAL.items()}
     card["locked_halueval"] = {task: _summary(d) for task, d in halueval.items() if d} or None
@@ -104,6 +114,8 @@ def model_card(root: Path) -> dict:
             "exact": agent["localization"]["all"].get("learned_exact", agent["localization"]["all"].get("tracer_exact")),
             "random": agent["localization"]["all"].get("random", agent["localization"]["all"].get("baseline_random")),
         }
+    if media_tg := use(MEDIA_TG):
+        card["media_tg"] = {"speech": media_tg["speech"], "image": media_tg["image"]}
     if media := use(MEDIA):
         # Per language for speech (FLEURS: word or character errors, the language told, and how well the check then
         # tells a true transcript's answer from a changed one), per set for text in images (TextVQA, MTVQA: the
