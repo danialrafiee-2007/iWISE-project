@@ -19,6 +19,8 @@
   const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
   const sv = (tag) => document.createElementNS(SVGNS, tag);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // The stage of the About page's How it works told beside the map (D-282), and the side of the map its card holds.
+  let guideNow = null, guideSide = null;
 
   // Hub-to-leaf links, then the flow between modules.
   function buildLinks(nodes, flow) {
@@ -594,6 +596,7 @@
     document.body.appendChild(side);
 
     let part = null, W = 0, H = 0, cx = 0, cy = 0, spots = [], links = [], hovered = null, selected = null, busy = false, started = false;
+    let guided = new Set(); // the modules of the About page's stage, lit in gold (D-282)
     const at = () => Object.fromEntries(spots.map((s) => [s.id, s]));
 
     function measure() {
@@ -848,6 +851,7 @@
       scene.querySelectorAll(".ag-spot, .ag-tag[data-id]").forEach((g) => {
         g.classList.toggle("hot", !!focus && g.dataset.id === focus.id);
         g.classList.toggle("dim", !!focus && !near.has(g.dataset.id));
+        g.classList.toggle("guide", guided.has(g.dataset.id));
       });
       scene.querySelectorAll(".ag-edge").forEach((p) => {
         const on = !!focus && (p.dataset.s === focus.id || p.dataset.t === focus.id);
@@ -896,7 +900,8 @@
       const room = { left: card.left - gap, right: window.innerWidth - card.right - gap };
       const other = { left: "right", right: "left" };
       let place = s.x < cx - 2 ? "left" : "right";
-      if (room[place] < width + 8) place = room[other[place]] >= width + 8 ? other[place] : "inside";
+      if (place === guideSide) place = other[place]; // the About page's stage card holds that side (D-282)
+      if (room[place] < width + 8) place = other[place] !== guideSide && room[other[place]] >= width + 8 ? other[place] : "inside";
       side.style.width = `${place === "inside" ? map.width - 24 : width}px`;
       const h = side.offsetHeight;
       const y = map.top + (s.y / H) * map.height;
@@ -1028,6 +1033,7 @@
       words(); // first: the band the circles take is what the title and the legend leave
       layout();
       paint();
+      partShown(part); // the About page's stage card closes when its part leaves the map (D-282)
     }
     // As tall as the screen leaves under the banner, so the whole map shows when the page opens (D-258); its width
     // follows, upright. A narrow screen keeps the stylesheet's height and scrolls.
@@ -1046,7 +1052,10 @@
     new ResizeObserver(() => { if (box.clientWidth && !busy) start(); }).observe(box);
     let sizing = 0;
     window.addEventListener("resize", () => { cancelAnimationFrame(sizing); sizing = requestAnimationFrame(() => { if (!busy) start(); }); });
-    return { start, words: () => started && start(), show: (key) => { const p = PARTS.find((q) => q.key === key); if (p) zoomTo(p); else back(); }, box };
+    return {
+      start, words: () => started && start(), show: (key) => { const p = PARTS.find((q) => q.key === key); if (p) zoomTo(p); else back(); }, box,
+      guide: (ids) => { guided = new Set(ids || []); applyClasses(); },
+    };
   }
 
   // The map starts when its page is first shown (its size is known only then); the tour opens its parts.
@@ -1054,6 +1063,7 @@
   const page = stack.closest(".page");
   const begin = () => {
     if (page?.hidden) document.querySelectorAll(".ag-side.on").forEach((panel) => panel.classList.remove("on"));
+    if (page?.hidden) closeGuide();
     if (!page || page.hidden) return;
     requestAnimationFrame(() => {
       if (!map) map = makeGraph(stack);
@@ -1064,8 +1074,95 @@
   };
   if (page) new MutationObserver(begin).observe(page, { attributes: true, attributeFilter: ["hidden"] });
   begin();
-  if (window.TG) window.TG.onLang(() => map?.words());
+  if (window.TG) window.TG.onLang(() => { map?.words(); if (guideNow) fillGuide(); });
   window.TGArchMap = { show: (key) => { if (!map) map = makeGraph(stack); map.start(); map.show(key); } };
+
+  // ---- From the About page's How it works (D-282): a stage clicked there opens its part of this map with the modules
+  // that do it lit in gold, and a card beside the map tells that stage in more words than the map's own, each of its
+  // modules a button that opens its real code. The card sits in the free space on the map's starting side (its left in
+  // English, its right in Persian and Arabic), above the map where that space is too narrow, and closes with its X,
+  // with Back to How it works, when its part leaves the map or when the page changes. ----
+  const guideBox = el("aside", "ag-guide");
+  guideBox.hidden = true;
+  guideBox.setAttribute("aria-live", "polite");
+  const guideBeside = stack.closest(".ag-section");
+  guideBeside?.before(guideBox);
+  if (guideBeside) new ResizeObserver(() => requestAnimationFrame(placeGuide)).observe(guideBeside); // the map's card changed size
+  const X_SIGN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const BACK_SIGN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+  // A module's name as the map shows it: its capability in the Detection part, else its name in the list, else its file.
+  const known = (key) => { const text = tr(key); return text === key ? "" : text; };
+  const modName = (id) => known(`html.ag.skill.${id}`) || NAME[id] || NODES[id]?.title || id;
+  function fillGuide() {
+    const { stage: n, mods } = guideNow;
+    guideBox.innerHTML = `<button type="button" class="ag-guide-x" aria-label="${esc(tr("team.close"))}" title="${esc(tr("team.close"))}">${X_SIGN}</button>`
+      + `<p class="ag-guide-from">${esc(tr("html.gd.from"))} · 0${n} · ${esc(tr(`about.s${n}.label`))}</p>`
+      + `<h3 class="ag-guide-title">${esc(tr(`about.s${n}.title`))}</h3>`
+      + `<p class="ag-guide-text">${esc(tr(`html.gd.s${n}`))}</p>`
+      + `<p class="ag-guide-hint">${esc(tr("html.gd.hint"))}</p>`
+      + `<div class="ag-guide-mods">${mods.filter((id) => NODES[id]).map((id) => {
+        const name = modName(id), file = NODES[id].title;
+        return `<button type="button" class="ag-guide-mod" data-id="${id}"><span dir="auto">${esc(name)}</span>${name === file ? "" : `<small dir="ltr">${esc(file)}</small>`}</button>`;
+      }).join("")}</div>`
+      + `<button type="button" class="ag-guide-back">${BACK_SIGN}<span>${esc(tr("html.gd.back"))}</span></button>`;
+    guideBox.dir = window.TG?.dir ? window.TG.dir(window.TG.lang) : "auto";
+    guideBox.querySelector(".ag-guide-x").addEventListener("click", closeGuide);
+    guideBox.querySelector(".ag-guide-back").addEventListener("click", () => {
+      closeGuide();
+      Promise.resolve(window.TG?.go?.("/about")).then(() => window.TG?.openTab?.("tab-ab-engine"));
+    });
+    guideBox.querySelectorAll(".ag-guide-mod").forEach((b) => b.addEventListener("click", () => {
+      const n = NODES[b.dataset.id];
+      showNode({ ...n, title: NAME[n.id] || n.title });
+    }));
+    placeGuide();
+  }
+  // Beside the map where the page leaves room for it, else above the map, as wide as the map's card.
+  function placeGuide() {
+    if (!guideNow || page?.hidden) return;
+    const sec = stack.closest(".ag-section");
+    if (!sec || !page) return;
+    const s = sec.getBoundingClientRect(), p = page.getBoundingClientRect();
+    const rtl = getComputedStyle(page).direction === "rtl";
+    const width = Math.min(320, Math.round((rtl ? p.right - s.right : s.left - p.left) - 20));
+    const beside = width >= 220 && window.innerWidth > 900;
+    guideBox.classList.toggle("flow", !beside);
+    guideSide = beside ? (rtl ? "right" : "left") : null;
+    guideBox.style.width = beside ? `${width}px` : "";
+    guideBox.style.top = beside ? `${Math.round(s.top - p.top)}px` : "";
+    guideBox.style.left = beside ? `${Math.round(rtl ? s.right - p.left + 20 : s.left - p.left - 20 - width)}px` : "";
+    guideBox.style.maxHeight = beside ? `${Math.round(s.height)}px` : ""; // as tall as the map at most; longer words scroll in it
+  }
+  function openGuide(stage, key, mods) {
+    window.TGLog?.log("architecture", "stage from About", stage);
+    window.TGArchMap.show(key); // first: the map's part changes, which closes an earlier stage's card
+    guideNow = { stage, part: key, mods };
+    map.guide(mods);
+    fillGuide();
+    guideBox.hidden = false;
+    requestAnimationFrame(() => { placeGuide(); guideBox.classList.add("on"); });
+    // Above the map (a narrower page) the card takes the map's room: the map measures its height again under it, and
+    // the page comes up to the card so the card and the lit map show together.
+    if (guideBox.classList.contains("flow")) {
+      requestAnimationFrame(() => {
+        map.start();
+        guideBox.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+      });
+    }
+  }
+  function closeGuide() {
+    if (!guideNow) return;
+    guideNow = null;
+    guideSide = null;
+    map?.guide([]);
+    guideBox.classList.remove("on");
+    setTimeout(() => { if (!guideNow) guideBox.hidden = true; }, reduced ? 0 : 300);
+  }
+  function partShown(p) {
+    if (guideNow && p?.key !== guideNow.part) closeGuide();
+  }
+  window.addEventListener("resize", () => requestAnimationFrame(placeGuide));
+  window.TGArchMap.guide = openGuide;
 
   // ---- The window over the page (D-207, D-208): a graph node or a stage's function button opens it with the node's
   // role, what it does, its inputs and outputs and its whole code. While it is open the page behind it is locked (see

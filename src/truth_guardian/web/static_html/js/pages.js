@@ -29,7 +29,7 @@
   function layersOf(page) {
     const found = [];
     for (const child of page.children) {
-      if (child.tagName === "DIALOG") continue;
+      if (child.tagName === "DIALOG" || child.classList.contains("ag-guide")) continue; // the stage card comes in by itself (D-282)
       if (child.matches("ul, ol")) child.querySelectorAll(":scope > li > *").forEach((el) => found.push(el));
       else found.push(child);
     }
