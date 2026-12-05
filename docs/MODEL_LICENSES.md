@@ -41,7 +41,7 @@ CC BY-NC 4.0).
 | TG_FUSION, TG_FUSION | `fusion` | none: the team's own (logistic regression and gradient boosting) | the signals on RAGTruth train (MIT) | the whole model is the team's: answer AUROC on RAGTruth test 0.859 (D-109), on RAGTruth dev 0.906 with TG3 and TG4 (D-231) | Apache-2.0 |
 | TG_FUSION_MULTI, the multilingual fusion model | `fusion-multilingual` | none: the team's own | RAGTruth machine-translated into Spanish, French and Chinese (MIT) and PsiloQA (CC BY 4.0) | the whole model is the team's (2026-10-28) | Apache-2.0, crediting PsiloQA |
 | TG_TRACER, the tracer | `tracer` | none: the team's own | AgentHallu dev (CC BY 4.0, attribution required) | the whole model is the team's: whether an agent run went wrong, AUROC 0.562 on AgentHallu dev (2026-10-22) | Apache-2.0, crediting AgentHallu |
-| TG_PROFILES, the domain profiles | `profiles` | none: the team's own | HaluEval (MIT) | the whole model is the team's | Apache-2.0 |
+| TG_PROFILES, the domain profiles | `profiles` | none: the team's own | HaluEval (MIT) | the whole model is the team's: fitted again for the current TG_FUSION (D-279), on HaluEval answers it did not see AUROC QA 0.874 to 0.912, dialogue 0.660 to 0.725, summary 0.658 to 0.791; calibration error 0.311, 0.170, 0.254 to 0.113, 0.064, 0.074 | Apache-2.0 |
 
 "Before" is what the app had before that training, or the base model where the table says so; each number and its
 data are in the decision row named beside it.
