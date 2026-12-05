@@ -62,8 +62,12 @@
   // One clock for the lightning and the CSS animations: the time since the opening's animations began, read from the
   // name's light (it starts with no delay and never ends), so a slow first frame cannot put the bolts out of step with
   // the parts they build; null until the animations have begun.
+  // D-313: the animation is found once and kept; asking the page for its animations on every frame of two paint loops
+  // cost a walk of every running animation each time.
+  let lightAnim = null;
   const clock = () => {
-    const a = intro.querySelector(".intro-name-glow")?.getAnimations()[0];
+    if (!lightAnim || lightAnim.playState === "idle") lightAnim = intro.querySelector(".intro-name-glow")?.getAnimations()[0] || null;
+    const a = lightAnim;
     return a && a.currentTime !== null ? Number(a.currentTime) : null;
   };
   let gone = false;
@@ -391,7 +395,9 @@
   function startCurrent(width, height) {
     const canvas = intro.querySelector(".intro-circuits-lit");
     if (!canvas || !canvas.getContext) return;
-    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    // The whole screen's sparks at no more than 1.5 pixels a point (D-313): at 2, a 1920 by 1080 screen at 200% was a
+    // 3840 by 2160 canvas cleared and lit again every frame; the glowing sparks look the same a little softer.
+    const ratio = Math.min(1.5, window.devicePixelRatio || 1);
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     const ctx = canvas.getContext("2d");
