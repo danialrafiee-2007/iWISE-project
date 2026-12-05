@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#051813">
   <title>Truth Guardian (HTML)</title>
   <!-- The site's icon (D-271): the rail's shield, in the window's title bar and the tab. -->
-  <link rel="icon" href="/favicon.svg?v=137" type="image/svg+xml">
-  <link rel="icon" href="/favicon-32.png?v=137" sizes="32x32" type="image/png">
+  <link rel="icon" href="/favicon.svg?v=138" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png?v=138" sizes="32x32" type="image/png">
   <link rel="preload" href="/fonts/fraunces-500.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/style.css?v=137">
-  <link rel="stylesheet" href="/css/intro.css?v=137">
+  <link rel="stylesheet" href="/css/style.css?v=138">
+  <link rel="stylesheet" href="/css/intro.css?v=138">
 </head>
 <body class="intro-on">
   <!-- The site, in plain HTML5, CSS3 and JavaScript; it talks to the app's API (/api/...). Started by
@@ -500,7 +500,8 @@
         </div>
 
         <!-- About: the previous site's text on the challenge, the engine's five stages and where it runs, with the data,
-             the models and the locked results brought up to date from README.md (as of D-172). -->
+             the models and the locked results brought up to date from README.md (as of D-172). Since D-280 its parts are
+             tabs under the banner, as on Model performance: a judge opens the one to read instead of scrolling the page. -->
         <div class="page" data-page="about" hidden>
           <section class="banner" aria-labelledby="about-title">
             <div>
@@ -509,12 +510,22 @@
             </div>
           </section>
 
-          <section class="card section" aria-labelledby="about-challenge">
+          <div class="tabs card" role="tablist" aria-label="About Truth Guardian" data-i18n-aria="about.title">
+            <button type="button" class="tab" role="tab" id="tab-ab-challenge" aria-controls="panel-ab-challenge" aria-selected="true" data-i18n="about.challengeTitle">The challenge</button>
+            <button type="button" class="tab" role="tab" id="tab-ab-engine" aria-controls="panel-ab-engine" aria-selected="false" data-i18n="html.ab.tab.engine">How it works</button>
+            <button type="button" class="tab" role="tab" id="tab-ab-data" aria-controls="panel-ab-data" aria-selected="false" data-i18n="html.ab.tab.data">Data</button>
+            <button type="button" class="tab" role="tab" id="tab-ab-models" aria-controls="panel-ab-models" aria-selected="false" data-i18n="html.ab.tab.models">Models</button>
+            <button type="button" class="tab" role="tab" id="tab-ab-results" aria-controls="panel-ab-results" aria-selected="false" data-i18n="html.ab.tab.results">Results</button>
+            <button type="button" class="tab" role="tab" id="tab-ab-runs" aria-controls="panel-ab-runs" aria-selected="false" data-i18n="html.ab.tab.runs">Where it runs</button>
+            <button type="button" class="tab" role="tab" id="tab-ab-credits" aria-controls="panel-ab-credits" aria-selected="false" data-i18n="html.cr.title">Sources and licences</button>
+          </div>
+
+          <section class="card section tab-panel" role="tabpanel" id="panel-ab-challenge" aria-labelledby="about-challenge">
             <h2 class="section-title" id="about-challenge" data-i18n="about.challengeTitle">The challenge</h2>
             <p class="section-text" data-i18n="about.challengeBody"></p>
           </section>
 
-          <section class="card section" aria-labelledby="about-engine">
+          <section class="card section tab-panel" role="tabpanel" id="panel-ab-engine" aria-labelledby="about-engine" hidden>
             <h2 class="section-title" id="about-engine" data-i18n="about.engineTitle">How the engine works</h2>
             <p class="section-text" data-i18n="about.engineBody"></p>
             <ol class="stages">
@@ -527,7 +538,7 @@
           </section>
 
           <!-- The data: counts read from data/processed (not the locked sets) and, for the locked sets, from README. -->
-          <section class="card section" aria-labelledby="about-data">
+          <section class="card section tab-panel" role="tabpanel" id="panel-ab-data" aria-labelledby="about-data" hidden>
             <h2 class="section-title" id="about-data" data-i18n="html.about.data">The data</h2>
             <div class="table-wrap">
               <table class="facts">
@@ -547,7 +558,7 @@
             </div>
           </section>
 
-          <section class="card section" aria-labelledby="about-models">
+          <section class="card section tab-panel" role="tabpanel" id="panel-ab-models" aria-labelledby="about-models" hidden>
             <h2 class="section-title" id="about-models" data-i18n="html.about.models">The models</h2>
             <!-- Written by js/credits.js from /api/about/models (D-276): the models web/lineup.py runs here, with NOTICE's
                  words and MODEL_LICENSES.md's licence for the team's own and the card's measure for TG5's offline reader,
@@ -560,7 +571,7 @@
             </div>
           </section>
 
-          <section class="card section" aria-labelledby="about-results">
+          <section class="card section tab-panel" role="tabpanel" id="panel-ab-results" aria-labelledby="about-results" hidden>
             <h2 class="section-title" id="about-results" data-i18n="html.about.results">Measured results</h2>
             <div class="table-wrap">
               <table class="facts">
@@ -576,13 +587,13 @@
             <p class="section-note" data-i18n="html.about.resultsNote"></p>
           </section>
 
-          <section class="card section" aria-labelledby="about-runs">
+          <section class="card section tab-panel" role="tabpanel" id="panel-ab-runs" aria-labelledby="about-runs" hidden>
             <h2 class="section-title" id="about-runs" data-i18n="about.runsTitle">Where the processing happens</h2>
             <p class="section-text" data-i18n="about.runsBody"></p>
           </section>
 
           <!-- Sources and licences (D-276): docs/CREDITS.md's tables, read by /api/credits each time the page opens. -->
-          <section class="card section about-credits" aria-labelledby="about-credits">
+          <section class="card section tab-panel about-credits" role="tabpanel" id="panel-ab-credits" aria-labelledby="about-credits" hidden>
             <h2 class="section-title" id="about-credits" data-i18n="html.cr.title">Sources and licences</h2>
             <p class="section-text" data-i18n="html.cr.lead"></p>
             <div id="credits-body"></div>
@@ -618,26 +629,26 @@
       </main>
     </div>
   </div>
-  <script src="/js/i18n.js?v=137"></script>
-  <script src="/js/ui.js?v=137"></script>
-  <script src="/js/sound.js?v=137"></script>
-  <script src="/js/activity.js?v=137"></script>
-  <script src="/js/intro.js?v=137"></script>
-  <script src="/js/pages.js?v=137"></script>
-  <script src="/js/arch-data.js?v=137"></script>
-  <script src="/js/arch-src.js?v=137"></script>
-  <script src="/js/arch-graph.js?v=137"></script>
-  <script src="/js/contact.js?v=137"></script>
-  <script src="/js/claimmap.js?v=137"></script>
-  <script src="/js/report.js?v=137"></script>
-  <script src="/js/models.js?v=137"></script>
-  <script src="/js/progress.js?v=137"></script>
-  <script src="/js/credits.js?v=137"></script>
-  <script src="/js/deck.js?v=137"></script>
-  <script src="/js/check.js?v=137"></script>
-  <script src="/js/agent.js?v=137"></script>
-  <script src="/js/fool.js?v=137"></script>
-  <script src="/js/chat.js?v=137"></script>
-  <script src="/js/app.js?v=137"></script>
+  <script src="/js/i18n.js?v=138"></script>
+  <script src="/js/ui.js?v=138"></script>
+  <script src="/js/sound.js?v=138"></script>
+  <script src="/js/activity.js?v=138"></script>
+  <script src="/js/intro.js?v=138"></script>
+  <script src="/js/pages.js?v=138"></script>
+  <script src="/js/arch-data.js?v=138"></script>
+  <script src="/js/arch-src.js?v=138"></script>
+  <script src="/js/arch-graph.js?v=138"></script>
+  <script src="/js/contact.js?v=138"></script>
+  <script src="/js/claimmap.js?v=138"></script>
+  <script src="/js/report.js?v=138"></script>
+  <script src="/js/models.js?v=138"></script>
+  <script src="/js/progress.js?v=138"></script>
+  <script src="/js/credits.js?v=138"></script>
+  <script src="/js/deck.js?v=138"></script>
+  <script src="/js/check.js?v=138"></script>
+  <script src="/js/agent.js?v=138"></script>
+  <script src="/js/fool.js?v=138"></script>
+  <script src="/js/chat.js?v=138"></script>
+  <script src="/js/app.js?v=138"></script>
 </body>
 </html>
