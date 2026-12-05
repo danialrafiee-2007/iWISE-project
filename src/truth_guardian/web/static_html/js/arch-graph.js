@@ -132,6 +132,11 @@
   // What a model was built from and its score on data it never saw (D-266), as what runs in each part says it
   // (TG_ARCH_CHAIN's made): the map's panel and the code window show it beside the model's name too.
   const MADE = Object.fromEntries(Object.values(window.TG_ARCH_CHAIN || {}).flat().filter((row) => row.made).map((row) => [row.node, row.made]));
+  // D-295: a function that runs a model of its own (TG_WORDS_LITE, TG_CALC, TG_PROFILES, TG_LIAR, TG_CLAIMMAP) or one used
+  // as it is (spaCy) carries its own words; a function calling a model of a module (TG1 in signals.py) takes that model's.
+  const MADE_OF = {};
+  for (const row of Object.values(window.TG_ARCH_CHAIN || {}).flat()) if (row.tag && row.made && !MADE_OF[row.tag]) MADE_OF[row.tag] = row.made;
+  for (const n of Object.values(NODES)) if (!MADE[n.id] && (n.made || MADE_OF[n.model])) MADE[n.id] = n.made || MADE_OF[n.model];
   // What a module is and the name it is known by, one for the map and the list (D-270): trained by the team on Kaggle,
   // a free online service, a model used as it is, or the team's own code; and its model's name where it has one.
   const ROWS = Object.values(window.TG_ARCH_CHAIN || {}).flat();
@@ -1305,14 +1310,18 @@
   const ioOf = (n) => `<span class="ch-in">${esc((n.in || ["—"]).join(", "))}</span><span class="ch-to" aria-hidden="true">→</span><span class="ch-gives">${esc((n.out || ["—"]).join(", "))}</span>`;
   function chainRow(row, i) {
     const n = NODES[row.node], kind = row.kind || "code", at = `grid-row: ${i + 1}`;
-    const tag = row.tag ? `<span class="ch-tag">${esc(row.tag)}</span>` : "";
+    // A model a function of the module runs, and no module holds (D-295), is named on the row beside the module's own,
+    // with its words under the module's: the list then holds every model the map does.
+    const own = leavesOf(n.id).filter((l) => l.model && l.made);
+    const tag = [row.tag, ...own.map((l) => l.model)].filter(Boolean).map((t) => `<span class="ch-tag">${esc(t)}</span>`).join("");
     const fns = leavesOf(n.id).map((l) => `<button type="button" class="ch-fn" data-fn="${l.id}" aria-label="${esc(l.title)}">`
-      + `<svg viewBox="-13 -13 26 26" aria-hidden="true"><circle class="ag-node leaf" r="11"/>${sign(l.id, "leaf", 13.75)}</svg></button>`).join("");
+      + `<svg viewBox="-13 -13 26 26" aria-hidden="true"><circle class="ag-node leaf${l.model ? " trained" : ""}" r="11"/>${sign(l.id, "leaf", 13.75)}</svg></button>`).join("");
     return `<button type="button" class="ch-item kind-${kind}" data-id="${row.node}" style="${at}">`
       + `<span class="ch-name" dir="ltr">${tag}<b>${esc(rowName(row))}</b></span><small class="ch-file" dir="ltr">${esc((n.src || "").split(":")[0])}</small></button>`
       + `<div class="ch-fns" data-id="${row.node}" style="${at}">${fns}</div>`
       + `<div class="ch-out kind-${kind}" data-id="${row.node}" dir="ltr" style="${at}"><span class="ch-io">${ioOf(n)}</span>`
-      + (row.made ? `<span class="ch-made">${esc(row.made)}</span>` : "") + "</div>";
+      + (row.made ? `<span class="ch-made">${esc(row.made)}</span>` : "")
+      + own.map((l) => `<span class="ch-made gold">${esc(`${l.model}: ${l.made}`)}</span>`).join("") + "</div>";
   }
   function drawChain() {
     if (!chainBox) return;
@@ -1426,7 +1435,8 @@
     if (!tip) return;
     if (!l) { tip.hidden = true; return; }
     tip.innerHTML = `<b dir="ltr">${esc(l.title)}</b><small dir="ltr">${esc(l.src ? fileOf(l.src) : "")}</small>`
-      + `<p dir="auto">${esc(tr(`html.ag.${l.id}`))}</p><p class="ch-io" dir="ltr">${ioOf(l)}</p>`;
+      + `<p dir="auto">${esc(tr(`html.ag.${l.id}`))}</p><p class="ch-io" dir="ltr">${ioOf(l)}</p>`
+      + (MADE[l.id] ? `<p class="ch-made${l.model ? " gold" : ""}" dir="ltr">${esc(l.model ? `${l.model} · ${MADE[l.id]}` : MADE[l.id])}</p>` : "");
     tip.hidden = false;
     const base = chainBox.getBoundingClientRect(), r = button.getBoundingClientRect();
     const x = Math.max(8, Math.min(base.width - tip.offsetWidth - 8, r.left - base.left + r.width / 2 - tip.offsetWidth / 2));
