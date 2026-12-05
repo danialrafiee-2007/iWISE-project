@@ -276,7 +276,7 @@ body.entering .rail {
 .rail-btn[aria-current="page"]::before { opacity: 1; }
 .rail-lamp::before { display: none; }
 
-/* D-291: the open page's green is a neon glass lens (.rail-bead, js/ui.js) that glides along the rail to the button
+/* D-291 (D-299: pale emerald now, not neon green): the open page's green is a neon glass lens (.rail-bead, js/ui.js) that glides along the rail to the button
    clicked (and to the tour's or the languages' button while its menu is open): clear glass with a white light at its
    top, a bright green rim and a green glow around it that breathes, its tab on the rail's edge lit too. It glides
    calmly, eased in and out with no overshoot (--glide, longer the further it goes, from js/ui.js), its shape unchanged,
@@ -296,17 +296,17 @@ body.entering .rail {
   transform: translateY(calc(var(--y, -100px) - 22px));
   background:
     radial-gradient(circle at 34% 24%, rgb(255 255 255 / 0.78) 0%, rgb(255 255 255 / 0) 30%),
-    radial-gradient(circle at 50% 118%, rgb(57 255 136 / 0.55) 0%, rgb(57 255 136 / 0) 62%),
-    linear-gradient(160deg, rgb(157 255 196 / 0.34) 0%, rgb(30 140 90 / 0.18) 55%, rgb(8 58 38 / 0.3) 100%);
-  border: 1.5px solid rgb(170 255 205 / 0.9);
+    radial-gradient(circle at 50% 118%, rgb(88 186 150 / 0.55) 0%, rgb(88 186 150 / 0) 62%),
+    linear-gradient(160deg, rgb(178 226 208 / 0.34) 0%, rgb(52 124 98 / 0.18) 55%, rgb(8 58 38 / 0.3) 100%);
+  border: 1.5px solid rgb(196 236 220 / 0.9);
   -webkit-backdrop-filter: blur(5px) saturate(1.6);
   backdrop-filter: blur(5px) saturate(1.6);
   box-shadow:
-    0 0 4px rgb(170 255 205 / 0.95),
-    0 0 12px rgb(57 255 136 / 0.75),
-    0 0 26px 2px rgb(57 255 136 / 0.45),
-    0 0 46px 6px rgb(57 255 136 / 0.2),
-    inset 0 0 10px rgb(157 255 196 / 0.55),
+    0 0 4px rgb(196 236 220 / 0.95),
+    0 0 12px rgb(88 186 150 / 0.75),
+    0 0 26px 2px rgb(88 186 150 / 0.45),
+    0 0 46px 6px rgb(88 186 150 / 0.2),
+    inset 0 0 10px rgb(178 226 208 / 0.55),
     inset 0 2px 2px rgb(255 255 255 / 0.7);
   transition: transform var(--glide, 700ms) var(--ease, cubic-bezier(0.45, 0.05, 0.25, 1)), opacity 220ms ease;
   will-change: transform;
@@ -320,7 +320,7 @@ body.entering .rail {
   inset: -3px;
   border-radius: inherit;
   pointer-events: none;
-  box-shadow: 0 0 16px 3px rgb(57 255 136 / 0.55), 0 0 34px 8px rgb(57 255 136 / 0.22);
+  box-shadow: 0 0 16px 3px rgb(88 186 150 / 0.55), 0 0 34px 8px rgb(88 186 150 / 0.22);
   opacity: 0.4;
   animation: neon-glow 2.8s ease-in-out infinite;
 }
@@ -337,8 +337,8 @@ body.entering .rail {
   height: 18px;
   translate: 0 -50%;
   border-radius: 0 8px 8px 0;
-  background: linear-gradient(180deg, #d6ffe9, #39d98a);
-  box-shadow: 0 0 6px rgb(57 255 136 / 0.9), 0 0 14px rgb(57 255 136 / 0.5);
+  background: linear-gradient(180deg, #e2f5ed, #6fbfa0);
+  box-shadow: 0 0 6px rgb(88 186 150 / 0.9), 0 0 14px rgb(88 186 150 / 0.5);
 }
 :root[dir="rtl"] .rail-bead::after { border-radius: 8px 0 0 8px; }
 /* D-293: it moves as a drop of water. Down it drips: drawn out a little into a drop with its tail up as it falls;
@@ -377,7 +377,7 @@ body.entering .rail {
 .rail.has-bead .rail-btn[aria-current="page"],
 .rail.has-bead .rail-btn[aria-current="page"]:hover { background: transparent; box-shadow: none; color: #f2fff8; }
 .rail.has-bead .rail-btn[aria-current="page"] svg {
-  filter: drop-shadow(0 0 2px rgb(200 255 225 / 0.95)) drop-shadow(0 0 7px rgb(57 255 136 / 0.7));
+  filter: drop-shadow(0 0 2px rgb(214 242 230 / 0.95)) drop-shadow(0 0 7px rgb(88 186 150 / 0.7));
 }
 .rail.has-bead .rail-btn[aria-current="page"]::before { opacity: 0; }
 .rail.has-bead .rail-btn[aria-current="page"]:focus-visible { box-shadow: 0 0 0 2px rgb(159 224 201 / 0.55); }
@@ -1275,7 +1275,7 @@ a.pop-item { text-decoration: none; }
     linear-gradient(160deg, var(--active-light), var(--active));
   box-shadow: 0 8px 16px -10px rgb(var(--emerald) / 0.7), inset 0 1px 1px rgb(255 255 255 / 0.8), inset 0 -2px 4px rgb(11 74 50 / 0.25);
 }
-/* D-296: the chosen tab sits under a glass pill (.tab-glass, js/ui.js) under the words, that turns over like a card as it
+/* D-296 (D-299: pale emerald glass now, as the rail's lens, not neon green): the chosen tab sits under a glass pill (.tab-glass, js/ui.js) under the words, that turns over like a card as it
    goes to the tab chosen, after the owner's film. D-298: its glass is the rail's lens's neon glass (clear glass with a
    white light at its top, green light from below, a bright green rim and a green glow that breathes on a layer of its
    own), the same on both faces so it lands looking as it left; while it turns it does not blur what is behind it, so
@@ -1291,16 +1291,16 @@ a.pop-item { text-decoration: none; }
   opacity: 0;
   background:
     radial-gradient(70% 110% at 50% 0%, rgb(255 255 255 / 0.72) 0%, rgb(255 255 255 / 0) 58%),
-    radial-gradient(80% 120% at 50% 125%, rgb(57 255 136 / 0.45) 0%, rgb(57 255 136 / 0) 62%),
-    linear-gradient(180deg, rgb(190 255 220 / 0.46) 0%, rgb(120 230 170 / 0.3) 55%, rgb(40 160 100 / 0.24) 100%); /* lit green on the light row */
-  border: 1.5px solid rgb(170 255 205 / 0.9);
+    radial-gradient(80% 120% at 50% 125%, rgb(88 186 150 / 0.45) 0%, rgb(88 186 150 / 0) 62%),
+    linear-gradient(180deg, rgb(214 242 230 / 0.46) 0%, rgb(150 206 184 / 0.3) 55%, rgb(70 146 116 / 0.24) 100%); /* lit green on the light row */
+  border: 1.5px solid rgb(196 236 220 / 0.9);
   -webkit-backdrop-filter: blur(5px) saturate(1.6);
   backdrop-filter: blur(5px) saturate(1.6);
   box-shadow:
-    0 0 4px rgb(170 255 205 / 0.95),
-    0 0 12px rgb(57 255 136 / 0.6),
-    0 0 26px 2px rgb(57 255 136 / 0.3),
-    inset 0 0 10px rgb(157 255 196 / 0.5),
+    0 0 4px rgb(196 236 220 / 0.95),
+    0 0 12px rgb(88 186 150 / 0.6),
+    0 0 26px 2px rgb(88 186 150 / 0.3),
+    inset 0 0 10px rgb(178 226 208 / 0.5),
     inset 0 2px 2px rgb(255 255 255 / 0.7);
   transition: opacity 200ms ease;
   will-change: transform;
@@ -1311,7 +1311,7 @@ a.pop-item { text-decoration: none; }
   inset: -3px;
   border-radius: inherit;
   pointer-events: none;
-  box-shadow: 0 0 16px 3px rgb(57 255 136 / 0.45), 0 0 30px 6px rgb(57 255 136 / 0.18);
+  box-shadow: 0 0 16px 3px rgb(88 186 150 / 0.45), 0 0 30px 6px rgb(88 186 150 / 0.18);
   opacity: 0.4;
   animation: neon-glow 2.8s ease-in-out infinite;
 }
