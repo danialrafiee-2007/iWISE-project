@@ -291,7 +291,7 @@
         trail.style.top = `${Math.min(y, lastY).toFixed(1)}px`;
         trail.style.height = `${far.toFixed(1)}px`;
         trail.style.transformOrigin = down ? "50% 0%" : "50% 100%";
-        trail.style.background = `linear-gradient(${down ? "180deg" : "0deg"}, rgb(57 255 136 / 0), rgb(120 255 180 / 0.5) 70%, rgb(170 255 205 / 0.7))`;
+        trail.style.background = `linear-gradient(${down ? "180deg" : "0deg"}, rgb(88 186 150 / 0), rgb(140 206 180 / 0.45) 70%, rgb(196 236 220 / 0.65))`;
         trail.animate([{ transform: "scaleY(0)", opacity: 0 }, { transform: "scaleY(1)", opacity: 0.75, offset: 0.62 }, { transform: "scaleY(1)", opacity: 0 }],
           { duration: ms + 380, easing: ease });
       } else {
