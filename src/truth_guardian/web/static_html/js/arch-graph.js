@@ -1031,6 +1031,8 @@
       scene.removeAttribute("opacity");
       busy = false;
       run(waiting);
+      // A part asked for while the map was still moving (the tour's Next, clicked quickly) is opened now (D-317).
+      if (asked !== undefined) { const key = asked; asked = undefined; ask(key); }
     }
     // The scene's point (ox, oy) drawn at (x, y), the scene z times its size.
     function move(g, x, y, ox, oy, z, opacity) {
@@ -1133,8 +1135,16 @@
     new ResizeObserver(() => { if (box.clientWidth && !busy) start(); }).observe(box);
     let sizing = 0;
     window.addEventListener("resize", () => { cancelAnimationFrame(sizing); sizing = requestAnimationFrame(() => { if (!busy) start(); }); });
+    // Show a part (or the whole map for none). While the map is moving the last one asked for waits, rather than being
+    // dropped, and opens when the move ends (D-317).
+    let asked;
+    function ask(key) {
+      if (busy) { asked = key; return; }
+      const p = PARTS.find((q) => q.key === key);
+      if (p) zoomTo(p); else back();
+    }
     return {
-      start, words: () => started && start(), show: (key) => { const p = PARTS.find((q) => q.key === key); if (p) zoomTo(p); else back(); }, box,
+      start, words: () => started && start(), show: ask, box,
       guide: (ids) => { guided = new Set(ids || []); applyClasses(); },
     };
   }
