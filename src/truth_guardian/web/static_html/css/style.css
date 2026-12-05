@@ -2532,12 +2532,20 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 .run-mode.online .run-dot { background: #78b2ff; box-shadow: 0 0 0 3px rgb(120 178 255 / 0.25); }
 .run-mode.online .stage-more { color: #2f5f9e; }
 .run-mode.online.opens:hover, .run-mode.online.opens:focus-visible { box-shadow: 0 14px 24px -14px rgb(60 120 200 / 0.6), var(--bevel-light), 0 0 0 2px rgb(120 178 255 / 0.6); }
-/* Sources and licences as cards (D-284): each group's name, how many it lists and its first names; a click opens the list. */
-.cr-cards { margin-top: 14px; grid-template-columns: repeat(auto-fit, minmax(max(240px, calc((100% - 24px) / 3)), 1fr)); }
-.cr-names { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; color: var(--ink-soft); overflow-wrap: anywhere; }
-[dir="rtl"] .cr-names { text-align: right; }
-.cr-dialog .table-wrap { margin-top: 6px; }
-.cr-dialog .cr-table td:first-child { min-width: 200px; }
+/* Data, Models, Results and Sources and licences as cards (D-284, D-285): each card says what it holds, its name and a few
+   of its entries, at most three columns; a click opens its whole list in one window (#ab-dialog). */
+.ab-cards { gap: 10px; margin-top: 12px; grid-template-columns: repeat(auto-fit, minmax(max(240px, calc((100% - 20px) / 3)), 1fr)); }
+/* Compact, so a tab's cards show whole under its row of tabs without scrolling (D-285): two lines of entries at most. */
+.ab-cards .stage { gap: 3px; padding: 11px 16px 10px; }
+.ab-cards .stage strong { font-size: 0.98rem; }
+.ab-cards .stage-more { margin-top: 2px; }
+.ab-few { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--ink-soft); line-height: 1.5; overflow-wrap: anywhere; }
+[dir="rtl"] .ab-few[dir="ltr"], [dir="rtl"] .ab-cards .stage-no[dir="ltr"] { text-align: right; }
+.ab-dialog { width: min(1040px, calc(100vw - 32px)); }
+.ab-dialog .table-wrap { margin-top: 6px; }
+.ab-dialog .ab-table td:first-child { min-width: 180px; }
+.ab-dialog .ab-dialog-note { margin: 4px 0 0; }
+.ab-dialog-note[hidden] { display: none; }
 
 /* A challenge card's window: its tag, title and story, then its numbers and files as code, then where to see it. */
 .ch-dialog { width: min(880px, calc(100vw - 32px)); }
