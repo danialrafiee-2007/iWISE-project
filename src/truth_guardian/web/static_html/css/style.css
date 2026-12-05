@@ -308,7 +308,7 @@ body.entering .rail {
     0 0 46px 6px rgb(57 255 136 / 0.2),
     inset 0 0 10px rgb(157 255 196 / 0.55),
     inset 0 2px 2px rgb(255 255 255 / 0.7);
-  transition: transform var(--glide, 700ms) cubic-bezier(0.45, 0.05, 0.25, 1), opacity 220ms ease;
+  transition: transform var(--glide, 700ms) var(--ease, cubic-bezier(0.45, 0.05, 0.25, 1)), opacity 220ms ease;
   animation: rail-bead-breathe 2.8s ease-in-out infinite;
 }
 .rail-bead.on { opacity: 1; }
@@ -325,10 +325,37 @@ body.entering .rail {
   box-shadow: 0 0 6px rgb(57 255 136 / 0.9), 0 0 14px rgb(57 255 136 / 0.5);
 }
 :root[dir="rtl"] .rail-bead::after { border-radius: 8px 0 0 8px; }
-.rail-bead.moving { animation: rail-bead-glide var(--glide, 700ms) ease-in-out; }
-@keyframes rail-bead-glide {
-  0%, 100% { filter: brightness(1); }
-  50% { filter: brightness(1.22) saturate(1.15); }
+/* D-293: it moves as a drop of water. Down it drips: drawn out a little into a drop with its tail up as it falls;
+   up it slides: its tail down; it lands round with the softest settle, and a faint wet trail (.rail-trail) follows
+   it and dries. Its place eases with no overshoot (--ease from js/ui.js), so it never runs past the button. */
+.rail-bead.down { animation: rail-bead-drip var(--glide, 700ms) ease-in-out; }
+.rail-bead.up { animation: rail-bead-rise var(--glide, 700ms) ease-in-out; }
+@keyframes rail-bead-drip {
+  0% { scale: 1 1; border-radius: 50%; filter: brightness(1); }
+  22% { scale: 0.95 1.07; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; }
+  58% { scale: 0.9 1.13; border-radius: 50% 50% 50% 50% / 68% 68% 32% 32%; filter: brightness(1.2) saturate(1.15); }
+  86% { scale: 1.03 0.97; border-radius: 50%; }
+  100% { scale: 1 1; border-radius: 50%; filter: brightness(1); }
+}
+@keyframes rail-bead-rise {
+  0% { scale: 1 1; border-radius: 50%; filter: brightness(1); }
+  22% { scale: 0.95 1.07; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; }
+  58% { scale: 0.9 1.13; border-radius: 50% 50% 50% 50% / 32% 32% 68% 68%; filter: brightness(1.2) saturate(1.15); }
+  86% { scale: 1.03 0.97; border-radius: 50%; }
+  100% { scale: 1 1; border-radius: 50%; filter: brightness(1); }
+}
+.rail-trail {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  top: 0;
+  width: 10px;
+  height: 0;
+  margin-left: -5px;
+  border-radius: 5px;
+  pointer-events: none;
+  opacity: 0;
+  filter: blur(1.5px);
 }
 @keyframes rail-bead-breathe {
   0%, 100% { filter: brightness(1); }
@@ -343,7 +370,8 @@ body.entering .rail {
 .rail.has-bead .rail-btn[aria-current="page"]::before { opacity: 0; }
 .rail.has-bead .rail-btn[aria-current="page"]:focus-visible { box-shadow: 0 0 0 2px rgb(159 224 201 / 0.55); }
 @media (prefers-reduced-motion: reduce) {
-  .rail-bead, .rail-bead.moving { transition: opacity 120ms; animation: none; }
+  .rail-bead, .rail-bead.down, .rail-bead.up { transition: opacity 120ms; animation: none; }
+  .rail-trail { display: none; }
 }
 
 /* The name of each button in a small dark tag beside it, as in the reference. It stays in the channel between the
