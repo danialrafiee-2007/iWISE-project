@@ -309,6 +309,47 @@
     document.addEventListener("tg:entering", () => setTimeout(() => place(false), 50));
     place(false);
   }
+
+  // ---- The chosen tab's glass (D-296), after the owner's film: in every row of tabs (Model performance, About) the
+  // chosen one sits under a mint glass pill that, when another tab is chosen, turns over on itself like a card (seen
+  // edge-on halfway, a thin line between the two tabs) as it goes there, taking the new tab's width; eased in and out,
+  // with no overshoot. It follows aria-selected, which pages.js sets. ----
+  document.querySelectorAll('.tabs[role="tablist"]').forEach((row) => {
+    const glass = document.createElement("span");
+    glass.className = "tab-glass";
+    glass.setAttribute("aria-hidden", "true");
+    row.prepend(glass);
+    row.classList.add("has-glass");
+    let at = null; // the tab it sits on and that tab's box when it got there
+    const boxOf = (tab) => ({ x: tab.offsetLeft, y: tab.offsetTop, w: tab.offsetWidth, h: tab.offsetHeight });
+    const put = (b) => Object.assign(glass.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` });
+    const place = (turn) => {
+      const tab = row.querySelector('.tab[aria-selected="true"]');
+      glass.classList.toggle("on", !!tab && tab.offsetWidth > 0);
+      if (!tab || !tab.offsetWidth) return;
+      const to = boxOf(tab);
+      const from = at?.box;
+      put(to);
+      if (turn && from && at.tab !== tab && !reducedMotion) {
+        const tabs = [...row.querySelectorAll(".tab")];
+        const steps = Math.abs(tabs.indexOf(tab) - tabs.indexOf(at.tab));
+        const dx = from.x + from.w / 2 - (to.x + to.w / 2), dy = from.y + from.h / 2 - (to.y + to.h / 2), sx = from.w / to.w;
+        const turnTo = dx > 0 ? 180 : -180; // it turns over toward where it goes
+        glass.getAnimations().forEach((a) => a.cancel());
+        glass.animate([
+          { transform: `perspective(700px) translate(${dx}px, ${dy}px) scaleX(${sx}) rotateY(0deg)` },
+          { transform: `perspective(700px) translate(${dx / 2}px, ${dy / 2}px) scaleX(${(sx + 1) / 2}) rotateY(${turnTo / 2}deg)`, offset: 0.5 },
+          { transform: "perspective(700px) translate(0px, 0px) scaleX(1) rotateY(" + turnTo + "deg)" },
+        ], { duration: Math.min(820, 520 + (steps - 1) * 70), easing: "cubic-bezier(0.4, 0, 0.2, 1)" });
+      }
+      at = { tab, box: to };
+    };
+    new MutationObserver(() => place(true)).observe(row, { subtree: true, attributes: true, attributeFilter: ["aria-selected"] });
+    // A row shown again, a new language (other words, other widths) or another window size: in place, at once.
+    new ResizeObserver(() => place(false)).observe(row);
+    listeners.add(() => requestAnimationFrame(() => place(false)));
+    place(false);
+  });
   document.addEventListener("mousedown", (e) => { if (openMenu && !openMenu.contains(e.target)) close(); });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && openMenu) {
