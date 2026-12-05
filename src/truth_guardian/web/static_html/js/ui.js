@@ -252,6 +252,48 @@
     });
     rail.addEventListener("pointerleave", () => { lastY = null; schedule(); });
   }
+
+  // ---- The open page's bead (D-291): a neon glass lens behind the open page's button that glides along the rail to
+  // the button clicked, and to the tour's or the languages' button while its menu is open (back when it closes). It
+  // glides calmly, eased in and out with no overshoot, taking longer the further it goes, and only glows a little more
+  // on the way. It follows aria-current (pages.js), aria-expanded (the menus above) and the tour's aria-pressed. ----
+  if (rail) {
+    const bead = document.createElement("span");
+    bead.className = "rail-bead";
+    bead.setAttribute("aria-hidden", "true");
+    rail.prepend(bead);
+    rail.classList.add("has-bead");
+    let shown = null, lastY = null;
+    const place = (glide) => {
+      // The languages' menu while it is open, the tour's button while the tour runs (its pages change under it), else
+      // the open page's button.
+      const button = rail.querySelector(".rail-menu:not([data-hover]).open .rail-btn") || rail.querySelector('[data-tour][aria-pressed="true"]')
+        || rail.querySelector('.rail-btn[aria-current="page"]');
+      bead.classList.toggle("on", !!button);
+      if (!button) return;
+      const box = rail.getBoundingClientRect(), r = button.getBoundingClientRect();
+      const y = r.top - box.top + r.height / 2;
+      if (glide && shown && shown !== button && !reducedMotion) {
+        const ms = Math.round(Math.min(1100, 520 + Math.abs(y - (lastY ?? y)) * 1.4));
+        bead.style.setProperty("--glide", `${ms}ms`);
+        bead.classList.remove("moving");
+        void bead.offsetWidth; // its glow starts again on every move
+        bead.classList.add("moving");
+      } else {
+        bead.style.transition = "none";
+      }
+      bead.style.setProperty("--y", `${y.toFixed(1)}px`);
+      if (bead.style.transition) { void bead.offsetWidth; bead.style.transition = ""; }
+      shown = button;
+      lastY = y;
+    };
+    new MutationObserver(() => place(true)).observe(rail, { subtree: true, attributes: true, attributeFilter: ["aria-current", "aria-expanded", "aria-pressed"] });
+    bead.addEventListener("animationend", () => bead.classList.remove("moving"));
+    window.addEventListener("resize", () => place(false));
+    window.addEventListener("load", () => place(false));
+    document.addEventListener("tg:entering", () => setTimeout(() => place(false), 50));
+    place(false);
+  }
   document.addEventListener("mousedown", (e) => { if (openMenu && !openMenu.contains(e.target)) close(); });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && openMenu) {
@@ -309,6 +351,7 @@
     clearInterval(tour.timer);
     const layer = tour.layer;
     tour = null;
+    document.querySelector('[data-tour="site"]')?.setAttribute("aria-pressed", "false"); // the rail's lens goes back (D-291)
     layer.classList.add("closing");
     setTimeout(() => layer.remove(), 320);
   }
@@ -438,6 +481,7 @@
       </div>`;
     document.body.appendChild(layer);
     tour = { layer, index: 0, auto, elapsed: 0, timer: null, found: false, scrolled: false };
+    document.querySelector('[data-tour="site"]')?.setAttribute("aria-pressed", "true"); // the rail's lens stays on it (D-291)
     layer.addEventListener("click", (e) => {
       const act = e.target.closest("[data-act]")?.dataset.act;
       if (act === "close") stopTour();
