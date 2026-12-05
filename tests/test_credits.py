@@ -76,6 +76,13 @@ def test_every_model_the_app_runs_has_its_row_and_notices_words_for_the_teams_ow
         assert rows["fusion"]["base"] is None and "0.906" in rows["fusion"]["improved"]
         assert rows["fusion"]["model"] == "TG_FUSION" and "0.849" in rows["fusion_multi"]["improved"]
         assert rows["tracer"]["model"] == "TG_TRACER" and "0.562" in rows["tracer"]["improved"]
+        # As the Architecture map's list says them (D-297): the locked measure with its date, TG_IMAGE's two sentences.
+        assert "0.534" in rows["tracer"]["improved"] and "first two sentences" in rows["m2"]["improved"]
+        assert "0.406" in rows["words_lite"]["improved"] and "0.940" in rows["p7"]["improved"]
+    # The team's code with a TG name (NOTICE's features) listed as the map lists it, as code, under the project's licence.
+    for key, name in (("claimmap", "TG_CLAIMMAP"), ("calc", "TG_CALC"), ("liar", "TG_LIAR")):
+        assert rows[key]["model"] == name and rows[key]["team"] and rows[key]["code"] and rows[key]["present"], key
+        assert rows[key]["licence"].startswith("Apache-2.0") and rows[key]["base"] is None, key
     # The licence from 16 February 2027: the team's by MODEL_LICENSES.md, the others' by CREDITS.md (D-274, D-275).
     if (ROOT / "docs" / "MODEL_LICENSES.md").exists():
         assert rows["p1"]["licence"].startswith("Apache-2.0") and rows["p6"]["licence"].startswith("CC BY-SA 4.0")
@@ -109,7 +116,8 @@ def test_the_rows_join_one_role_follow_the_order_and_mark_what_is_missing(tmp_pa
              SimpleNamespace(name="TG1 exact-word detector (z)", present=True),
              SimpleNamespace(name="text in images: Tesseract 5", present=True)]
     rows = credits.about_models(tmp_path, parts)["rows"]
-    assert [r["key"] for r in rows] == ["p1", "words_lite", "fusion", "fusion_multi", "tracer", "profiles", "multi", "ocr"]
+    assert [r["key"] for r in rows] == ["p1", "words_lite", "fusion", "fusion_multi", "tracer", "profiles", "claimmap", "calc", "liar",
+                                        "multi", "ocr"]
     by = {r["key"]: r for r in rows}
     assert by["multi"]["model"] == "mDeBERTa-v3-base-mnli-xnli + multilingual-e5-small" and by["multi"]["present"] is False
     assert by["ocr"]["model"] == "Tesseract 5"
