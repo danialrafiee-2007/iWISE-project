@@ -2621,6 +2621,10 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 .ch-made { font-weight: 650; color: #b9cfc5; }
 .ch-out.kind-trained .ch-made { color: #ffd27a; }
 .ch-out.kind-online .ch-made { color: #8cbeff; }
+/* D-295: a model a function runs, as on the map: its circle's gold ring and its words in gold under the module's. */
+.ch-made.gold, .ch-tip .ch-made.gold { color: #ffd27a; }
+.ch-tip .ch-made { font: 650 0.72rem/1.35 system-ui, sans-serif; color: #b9cfc5; }
+.ch-fn .ag-node.leaf.trained { stroke: #ffd27a; stroke-width: 2.2; }
 .ch-key.kind-trained { border-color: #ffd27a; }
 .ch-key.kind-online { border-color: #8cbeff; }
 .ch-key.kind-used { border-color: #a9b7b0; }
