@@ -1328,6 +1328,10 @@
     .map((p) => ({ part: p, rows: CHAIN[p.key].filter((row) => NODES[row.node]) }));
   const rowName = (row) => row.name || NODES[row.node].title;
   const ioOf = (n) => `<span class="ch-in">${esc((n.in || ["—"]).join(", "))}</span><span class="ch-to" aria-hidden="true">→</span><span class="ch-gives">${esc((n.out || ["—"]).join(", "))}</span>`;
+  // D-307: a row shows only what its module takes and gives; what a model was built from and its scores (the About
+  // page's figures, D-305) open beside it at the pointer or the keyboard (tellRow), and stay in the code window and
+  // the map's panel. A small sign on the row says they are there; a screen reader reads them where they stand.
+  let rowLines = {};
   function chainRow(row, i) {
     const n = NODES[row.node], kind = row.kind || "code", at = `grid-row: ${i + 1}`;
     // A model a function of the module runs, and no module holds (D-295), is named on the row beside the module's own,
@@ -1336,15 +1340,19 @@
     const tag = [row.tag, ...own.map((l) => l.model)].filter(Boolean).map((t) => `<span class="ch-tag">${esc(t)}</span>`).join("");
     const fns = leavesOf(n.id).map((l) => `<button type="button" class="ch-fn" data-fn="${l.id}" aria-label="${esc(l.title)}">`
       + `<svg viewBox="-13 -13 26 26" aria-hidden="true"><circle class="ag-node leaf${l.model ? " trained" : ""}" r="11"/>${sign(l.id, "leaf", 13.75)}</svg></button>`).join("");
+    const lines = [...madeLines(row.made).map((line) => ({ line, gold: kind === "trained" })),
+      ...own.map((l) => ({ line: `${l.model}: ${l.made}`, gold: true }))];
+    rowLines[row.node] = { name: rowName(row), tag, kind, lines };
     return `<button type="button" class="ch-item kind-${kind}" data-id="${row.node}" style="${at}">`
       + `<span class="ch-name" dir="ltr">${tag}<b>${esc(rowName(row))}</b></span><small class="ch-file" dir="ltr">${esc((n.src || "").split(":")[0])}</small></button>`
       + `<div class="ch-fns" data-id="${row.node}" style="${at}">${fns}</div>`
-      + `<div class="ch-out kind-${kind}" data-id="${row.node}" dir="ltr" style="${at}"><span class="ch-io">${ioOf(n)}</span>`
-      + madeLines(row.made).map((line) => `<span class="ch-made">${esc(line)}</span>`).join("")
-      + own.map((l) => `<span class="ch-made gold">${esc(`${l.model}: ${l.made}`)}</span>`).join("") + "</div>";
+      + `<div class="ch-out kind-${kind}" data-id="${row.node}" dir="ltr" style="${at}"><span class="ch-io">${ioOf(n)}`
+      + (lines.length ? `<span class="ch-more" aria-hidden="true">i</span></span><span class="sr-only">${esc(lines.map((l) => l.line).join("; "))}</span>` : "</span>")
+      + "</div>";
   }
   function drawChain() {
     if (!chainBox) return;
+    rowLines = {};
     const legend = [["trained", tr("html.ag.trained")], ["online", tr("html.arch.online")], ["used", tr("html.ag.ch.used")], ["code", tr("html.ag.ch.code")]]
       .map(([kind, words]) => `<span><i class="ch-key kind-${kind}"></i>${esc(words)}</span>`).join("")
       + `<span><i class="ch-key fn"></i>${esc(tr("html.ag.function"))}</span>`;
@@ -1449,6 +1457,11 @@
       hurry(chainWires, (w) => matches(sel, w));
     }
   }
+  // Where a box of words at the pointer may stand: inside the list's border, from which it is placed (D-307).
+  const tipArea = () => {
+    const r = chainBox.getBoundingClientRect();
+    return { left: r.left + chainBox.clientLeft, top: r.top + chainBox.clientTop, width: chainBox.clientWidth, height: chainBox.clientHeight };
+  };
   // A function's words at the pointer, under its circle: its name, its file, what it does and what it takes and gives.
   function tellFn(button, l) {
     const tip = chainBox.querySelector(".ch-tip");
@@ -1457,11 +1470,33 @@
     tip.innerHTML = `<b dir="ltr">${esc(l.title)}</b><small dir="ltr">${esc(l.src ? fileOf(l.src) : "")}</small>`
       + `<p dir="auto">${esc(tr(`html.ag.${l.id}`))}</p><p class="ch-io" dir="ltr">${ioOf(l)}</p>`
       + (MADE[l.id] ? `<p class="ch-made${l.model ? " gold" : ""}" dir="ltr">${esc(l.model ? `${l.model} · ${MADE[l.id]}` : MADE[l.id])}</p>` : "");
+    tip.classList.remove("wide");
     tip.hidden = false;
-    const base = chainBox.getBoundingClientRect(), r = button.getBoundingClientRect();
+    // Under the circle, or over it when the list ends below (D-307): the list keeps its paint inside it (D-271), so a
+    // box past its edge was cut off at the last rows.
+    const base = tipArea(), r = button.getBoundingClientRect(), h = tip.offsetHeight;
     const x = Math.max(8, Math.min(base.width - tip.offsetWidth - 8, r.left - base.left + r.width / 2 - tip.offsetWidth / 2));
+    const below = r.bottom - base.top + 8;
     tip.style.left = `${x.toFixed(0)}px`;
-    tip.style.top = `${(r.bottom - base.top + 8).toFixed(0)}px`;
+    tip.style.top = `${(below + h <= base.height - 8 ? below : Math.max(8, r.top - base.top - h - 8)).toFixed(0)}px`;
+  }
+  // D-307: a row's figures at the pointer or the keyboard, in a wider box under what the row gives (over it when the
+  // list ends below), from its start on the reading side; the list keeps its paint inside it (D-271), so the box does too.
+  function tellRow(id) {
+    const tip = chainBox.querySelector(".ch-tip"), info = id && rowLines[id];
+    if (!tip) return;
+    if (!info || !info.lines.length) { tip.hidden = true; return; }
+    const out = chainBox.querySelector(`.ch-out[data-id="${id}"]`);
+    tip.innerHTML = `<b class="ch-tip-head" dir="ltr">${info.tag}<span>${esc(info.name)}</span></b>`
+      + info.lines.map((l) => `<p class="ch-made${l.gold ? " gold" : info.kind === "online" ? " blue" : ""}" dir="ltr">${esc(l.line)}</p>`).join("");
+    tip.classList.add("wide");
+    tip.hidden = false;
+    const base = tipArea(), r = out.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    const rtl = getComputedStyle(chainBox).direction === "rtl";
+    const x = Math.max(8, Math.min(base.width - w - 8, (rtl ? r.right - w : r.left) - base.left));
+    const below = r.bottom - base.top + 8;
+    tip.style.left = `${x.toFixed(0)}px`;
+    tip.style.top = `${(below + h <= base.height - 8 ? below : Math.max(8, r.top - base.top - h - 8)).toFixed(0)}px`;
   }
   function wireChain() {
     const pick = (sel) => { picked = sel; lightChain(excited); };
@@ -1484,6 +1519,11 @@
         const row = CHAIN[key].find((r) => r.node === item.dataset.id), n = NODES[row.node], sel = { key, id: row.node };
         over(item, sel);
         over(group.querySelector(`.ch-out[data-id="${row.node}"]`), sel);
+        for (const box of [item, group.querySelector(`.ch-out[data-id="${row.node}"]`)]) {
+          for (const come of ["mouseenter", "focus"]) box.addEventListener(come, () => tellRow(row.node));
+          for (const leave of ["mouseleave", "blur"]) box.addEventListener(leave, () => tellRow(null));
+        }
+        item.addEventListener("click", () => tellRow(null));
         // The code window as the map opens it (D-270): the module's words, inputs and outputs, and its code (a module
         // with no file of its own, such as the sources' agreement, its functions' code one after another).
         item.addEventListener("click", () => {

@@ -2689,6 +2689,18 @@ button.pa-code:hover, button.pa-code:focus-visible { border-color: #39d98a; colo
 .ch-tip b { font: 700 0.82rem ui-monospace, Consolas, monospace; color: #f1f7f3; }
 .ch-tip small { font: 0.7rem ui-monospace, Consolas, monospace; color: #9fc3b4; }
 .ch-tip p { margin: 0; }
+/* D-307: a row shows only what it takes and gives; a small sign says its figures open beside it at the pointer, in a
+   wider box of the same glass, each figure a line, gold for a model the team trained and blue for an online one. */
+.ch-more { display: inline-grid; place-items: center; width: 15px; height: 15px; margin-inline-start: 8px; border-radius: 50%; border: 1.2px solid currentColor; font: italic 700 0.62rem/1 Georgia, serif; vertical-align: 1px; opacity: 0.8; }
+.ch-out.kind-trained .ch-more { color: #ffd27a; }
+.ch-out.kind-online .ch-more { color: #8cbeff; }
+.ch-out.kind-used .ch-more, .ch-out.kind-code .ch-more { color: #9dffc4; }
+.ch-out.on .ch-more { opacity: 1; }
+.ch-tip.wide { width: min(480px, calc(100% - 16px)); gap: 5px; padding: 12px 14px; }
+.ch-tip-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ch-tip-head span { font: 700 0.84rem system-ui, sans-serif; color: #f1f7f3; }
+.ch-tip.wide .ch-made { font-size: 0.76rem; line-height: 1.45; }
+.ch-tip .ch-made.blue { color: #8cbeff; }
 /* D-271: scrolling the Architecture page stays smooth. The two dark panels need no blur of the page behind them (the
    light cards' backdrop-filter, redrawn at every step of a scroll over these large boxes); each keeps its layout and
    paint to itself; and while the page scrolls, or while they are out of sight, the map's slow turn and breath and the
