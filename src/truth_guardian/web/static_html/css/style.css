@@ -1251,6 +1251,8 @@ a.pop-item { text-decoration: none; }
 .rp-verdict-head { display: flex; align-items: center; gap: 12px; }
 .rp-verdict-head > div { display: grid; gap: 2px; }
 .rp-verdict-word { font-size: 1.15rem; font-weight: 700; }
+/* The team's model whose risk the verdict gives, by its TG name (D-278): the Progress tab's gold tag. */
+.tg-badge { justify-self: start; width: max-content; padding: 1px 6px; border-radius: 6px; background: #14403a; color: #ffd27a; font: 700 0.68rem ui-monospace, Consolas, monospace; }
 .rp-verdict.grounded .rp-verdict-word { color: #17603b; }
 .rp-verdict.hallucinated .rp-verdict-word { color: #a02424; }
 .rp-verdict.uncertain .rp-verdict-word { color: #8a5d05; }

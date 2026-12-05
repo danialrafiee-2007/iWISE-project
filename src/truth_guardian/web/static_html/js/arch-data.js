@@ -3,8 +3,8 @@
 // leaf is to the centre, the heavier its part (w). `src` names the real code shown when a node is clicked, read from
 // the source files into js/arch-src.js by scripts/build_arch_source.py ("file:name" a function or class, "file" a
 // module's overview). What each node does is in the seven languages, as html.ag.<id> in js/i18n.js; the inputs and
-// outputs are the code's own terms and stay as they are. `model` (D-240) names a model the team trained on Kaggle (P1 to
-// P7, M1, M2): the graph tags that node with it in gold. The fourth graph, `trained`, gathers those models as
+// outputs are the code's own terms and stay as they are. `model` (D-240) names a model the team trained on Kaggle by its
+// TG name (D-278: TG1 to TG7, TG_AUDIO, TG_IMAGE): the graph tags that node with it in gold. The fourth graph, `trained`, gathers those models as
 // web/lineup.py loads them, each with its code and what it feeds.
 
 window.TG_ARCH = {
@@ -19,9 +19,9 @@ window.TG_ARCH = {
       { id: "g_bm25", type: "leaf", group: "g_ret", title: "Bm25", w: 0.5, src: "retrieval.py:Bm25", in: ["source sentences"], out: ["scores"] },
       { id: "g_sig", type: "hub", title: "signals.py", w: 0.9, src: "signals.py", in: ["sentences", "evidence"], out: ["per-sentence signals"] },
       { id: "g_hhem", type: "leaf", group: "d_hhemm", title: "hhem()", w: 0.8, src: "signals.py:hhem", in: ["evidence", "sentence"], out: ["consistency"] },
-      { id: "g_detsig", type: "leaf", group: "g_sig", title: "detector()", w: 0.65, model: "P1", src: "signals.py:detector", in: ["answer sentences", "evidence"], out: ["token probabilities"] },
-      { id: "g_p3", type: "leaf", group: "g_sig", title: "p3()", w: 0.85, model: "P3", src: "signals.py:p3", in: ["evidence", "sentence"], out: ["p3_risk"] },
-      { id: "g_p4", type: "leaf", group: "g_sig", title: "p4()", w: 0.85, model: "P4", src: "signals.py:p4", in: ["question", "whole sources", "whole answer"], out: ["p4_risk", "p4_tokens"] },
+      { id: "g_detsig", type: "leaf", group: "g_sig", title: "detector()", w: 0.65, model: "TG1", src: "signals.py:detector", in: ["answer sentences", "evidence"], out: ["token probabilities"] },
+      { id: "g_p3", type: "leaf", group: "g_sig", title: "p3()", w: 0.85, model: "TG3", src: "signals.py:p3", in: ["evidence", "sentence"], out: ["p3_risk"] },
+      { id: "g_p4", type: "leaf", group: "g_sig", title: "p4()", w: 0.85, model: "TG4", src: "signals.py:p4", in: ["question", "whole sources", "whole answer"], out: ["p4_risk", "p4_tokens"] },
       { id: "g_sym", type: "hub", title: "symbolic.py", w: 0.75, src: "symbolic.py", in: ["answer", "sources"], out: ["unmatched numbers, names"] },
       { id: "g_check", type: "leaf", group: "g_sym", title: "check_sample()", w: 0.7, src: "symbolic.py:check_sample", in: ["Sample"], out: ["SentenceChecks"] },
       { id: "g_unm", type: "leaf", group: "g_sym", title: "unmatched_atoms()", w: 0.6, src: "symbolic.py:unmatched_atoms", in: ["text", "EvidenceIndex"], out: ["Atom[]"] },
@@ -31,11 +31,11 @@ window.TG_ARCH = {
       { id: "g_pipe", type: "hub", title: "pipeline.py", w: 0.9, src: "pipeline.py", in: ["Sample"], out: ["Report"] },
       { id: "g_an", type: "leaf", group: "g_pipe", title: "analyze()", w: 0.95, src: "pipeline.py:analyze", in: ["Sample", "models"], out: ["Report"] },
       { id: "g_contrib", type: "leaf", group: "g_pipe", title: "contributions()", w: 0.5, src: "pipeline.py:contributions", in: ["sentences", "model"], out: ["risk drop per sentence"] },
-      { id: "g_apers", type: "leaf", group: "g_pipe", title: "analyze_persian()", w: 0.6, model: "P2", src: "pipeline.py:analyze_persian", in: ["Persian answer", "Persian sources"], out: ["Report"] },
-      { id: "g_short", type: "hub", title: "shortanswer.py", w: 0.65, model: "P6", src: "shortanswer.py", in: ["question", "answer of a few words", "sources"], out: ["risk on the model's scale"] },
+      { id: "g_apers", type: "leaf", group: "g_pipe", title: "analyze_persian()", w: 0.6, model: "TG2", src: "pipeline.py:analyze_persian", in: ["Persian answer", "Persian sources"], out: ["Report"] },
+      { id: "g_short", type: "hub", title: "shortanswer.py", w: 0.65, model: "TG6", src: "shortanswer.py", in: ["question", "answer of a few words", "sources"], out: ["risk on the model's scale"] },
       { id: "g_srisk", type: "leaf", group: "g_short", title: "risk()", w: 0.7, src: "shortanswer.py:risk", in: ["Sample"], out: ["probability it does not answer"] },
       { id: "g_sapply", type: "leaf", group: "g_short", title: "apply()", w: 0.5, src: "shortanswer.py:apply", in: ["Prediction", "probability", "thresholds"], out: ["Prediction"] },
-      { id: "g_kind", type: "hub", title: "errortype.py", w: 0.65, model: "P7", src: "errortype.py", in: ["flagged claims", "question", "sources"], out: ["kind of error"] },
+      { id: "g_kind", type: "hub", title: "errortype.py", w: 0.65, model: "TG7", src: "errortype.py", in: ["flagged claims", "question", "sources"], out: ["kind of error"] },
       { id: "g_kinds", type: "leaf", group: "g_kind", title: "kinds()", w: 0.7, src: "errortype.py:kinds", in: ["Sample", "claim ranges"], out: ["four probabilities per claim"] },
       { id: "g_klabel", type: "leaf", group: "g_kind", title: "label()", w: 0.5, src: "errortype.py:label", in: ["probabilities"], out: ["evident or subtle conflict, evident or subtle baseless"] },
       { id: "g_multi", type: "hub", title: "multicheck.py", w: 0.65, src: "multicheck.py", in: ["answer in ar, zh, fr, ru, es"], out: ["signals"] },
@@ -73,7 +73,7 @@ window.TG_ARCH = {
       { id: "a_chunks", type: "hub", title: "chunks.py", w: 0.5, src: "rag/chunks.py", in: ["document"], out: ["Passage[]"] },
       { id: "a_pass", type: "leaf", group: "a_chunks", title: "passages()", w: 0.5, src: "rag/chunks.py:passages", in: ["pages"], out: ["Passage[]"] },
       { id: "a_gen", type: "hub", title: "generators.py", w: 0.8, src: "rag/generators.py", in: ["passages"], out: ["written answer"] },
-      { id: "a_local", type: "leaf", group: "a_gen", title: "LocalGenerator", w: 0.8, model: "M2", src: "rag/generators.py:LocalGenerator", in: ["messages", "images"], out: ["Written"] },
+      { id: "a_local", type: "leaf", group: "a_gen", title: "LocalGenerator", w: 0.8, model: "TG_IMAGE", src: "rag/generators.py:LocalGenerator", in: ["messages", "images"], out: ["Written"] },
       { id: "a_rep", type: "leaf", group: "a_gen", title: "repeat_starts()", w: 0.4, src: "rag/generators.py:repeat_starts", in: ["text"], out: ["cut point"] },
       { id: "a_check", type: "hub", title: "answer.py", w: 0.9, src: "rag/answer.py", in: ["written answer", "passages"], out: ["checked Answer"] },
       { id: "a_cw", type: "leaf", group: "a_check", title: "check_written()", w: 0.85, src: "rag/answer.py:check_written", in: ["answer", "passages"], out: ["verdict, citations"] },
@@ -110,14 +110,14 @@ window.TG_ARCH = {
   readers: {
     nodes: [
       { id: "m0", type: "root", title: "status()", w: 1, src: "media/status.py:status", in: ["model files", "runtimes"], out: ["state per reader"] },
-      { id: "m_sp", type: "hub", title: "speech.py", w: 0.85, model: "M1", src: "media/speech.py", in: ["recording"], out: ["timed text segments"] },
+      { id: "m_sp", type: "hub", title: "speech.py", w: 0.85, model: "TG_AUDIO", src: "media/speech.py", in: ["recording"], out: ["timed text segments"] },
       { id: "m_tr", type: "leaf", group: "m_sp", title: "transcribe()", w: 0.9, src: "media/speech.py:transcribe", in: ["sound file"], out: ["segments with language"] },
       { id: "m_dec", type: "leaf", group: "m_sp", title: "decode()", w: 0.5, src: "media/speech.py:decode", in: ["any sound format"], out: ["16 kHz samples"] },
       { id: "m_ocr", type: "hub", title: "ocr.py", w: 0.85, src: "media/ocr.py", in: ["image"], out: ["text with boxes"] },
       { id: "m_rt", type: "leaf", group: "m_ocr", title: "read_text()", w: 0.9, src: "media/ocr.py:read_text", in: ["image", "languages"], out: ["text segments"] },
       { id: "m_sw", type: "leaf", group: "m_ocr", title: "sweep()", w: 0.6, src: "media/ocr.py:sweep", in: ["image"], out: ["script"] },
       { id: "m_bs", type: "leaf", group: "m_ocr", title: "best_scale()", w: 0.4, src: "media/ocr.py:best_scale", in: ["image"], out: ["resized image"] },
-      { id: "m_vis", type: "hub", title: "vision.py", w: 0.75, model: "M2", src: "media/vision.py", in: ["image", "question"], out: ["description"] },
+      { id: "m_vis", type: "hub", title: "vision.py", w: 0.75, model: "TG_IMAGE", src: "media/vision.py", in: ["image", "question"], out: ["description"] },
       { id: "m_desc", type: "leaf", group: "m_vis", title: "describe()", w: 0.8, src: "media/vision.py:describe", in: ["image", "question"], out: ["description, or the answer to the question"] },
       { id: "m_srv", type: "leaf", group: "m_vis", title: "VisionServer", w: 0.6, src: "media/vision.py:VisionServer", in: ["model files"], out: ["llama-server process"] },
       { id: "m_ml", type: "hub", title: "multilingual.py", w: 0.65, src: "media/multilingual.py", in: ["text in other languages"], out: ["ranks", "entailment"] },
@@ -127,37 +127,37 @@ window.TG_ARCH = {
     flow: [["m0", "m_sp"], ["m0", "m_ocr"], ["m0", "m_vis"], ["m0", "m_ml"], ["m_ocr", "m_vis"], ["m_sp", "m_ml"], ["m_ocr", "m_ml"]],
   },
 
-  // The models the team trained on Kaggle (D-240), as web/lineup.py lists and loads them: P1 to P7 for the Guardian
-  // (P5, below its target, is not connected), M1 and M2 for sound and images; each with the code that runs it and,
+  // The models the team trained on Kaggle (D-240), as web/lineup.py lists and loads them: TG1 to TG7 for the Guardian
+  // (TG5 apart), TG_AUDIO and TG_IMAGE for sound and images (D-278); each with the code that runs it and,
   // as arrows, what it was trained from or what it feeds.
   trained: {
     nodes: [
       { id: "t0", type: "root", title: "parts()", w: 1, src: "web/lineup.py:parts", in: ["models folder", "local Hugging Face cache"], out: ["Part per model, in load order"] },
-      { id: "t_p1", type: "hub", title: "P1 · detector.py", w: 0.8, model: "P1", src: "detector.py", in: ["answer sentence", "evidence"], out: ["probability per token"] },
+      { id: "t_p1", type: "hub", title: "TG1 · detector.py", w: 0.8, model: "TG1", src: "detector.py", in: ["answer sentence", "evidence"], out: ["probability per token"] },
       { id: "t_p1det", type: "leaf", group: "t_p1", title: "Detector", w: 0.75, src: "detector.py:Detector", in: ["(evidence, sentence) pairs"], out: ["token probabilities"] },
       { id: "t_p1sus", type: "leaf", group: "t_p1", title: "suspects()", w: 0.5, src: "detector.py:suspects", in: ["detector rows"], out: ["suspect word ranges"] },
-      { id: "t_p2", type: "hub", title: "P2 · persian.py", w: 0.7, model: "P2", src: "persian.py", in: ["Persian answer", "Persian sources"], out: ["probability per token"] },
+      { id: "t_p2", type: "hub", title: "TG2 · persian.py", w: 0.7, model: "TG2", src: "persian.py", in: ["Persian answer", "Persian sources"], out: ["probability per token"] },
       { id: "t_p2rows", type: "leaf", group: "t_p2", title: "rows()", w: 0.7, src: "persian.py:rows", in: ["Sample", "sentences"], out: ["risk and tokens per sentence"] },
       { id: "t_p2win", type: "leaf", group: "t_p2", title: "windows()", w: 0.45, src: "persian.py:windows", in: ["question", "long sources", "sentence"], out: ["overlapping windows"] },
-      { id: "t_p3", type: "hub", title: "P3 · consistency", w: 0.85, model: "P3", src: "models.py:_p3", in: ["evidence", "sentence"], out: ["probability it is unsupported"] },
+      { id: "t_p3", type: "hub", title: "TG3 · consistency", w: 0.85, model: "TG3", src: "models.py:_p3", in: ["evidence", "sentence"], out: ["probability it is unsupported"] },
       { id: "t_p3risk", type: "leaf", group: "t_p3", title: "p3_risk()", w: 0.8, src: "models.py:p3_risk", in: ["(evidence, sentence) pairs"], out: ["probabilities"] },
       { id: "t_p3sig", type: "leaf", group: "t_p3", title: "p3()", w: 0.55, src: "signals.py:p3", in: ["Sample", "sentences"], out: ["p3_risk per sentence"] },
-      { id: "t_p4", type: "hub", title: "P4 · whole source", w: 0.85, model: "P4", src: "models.py:_p4", in: ["question", "whole sources", "whole answer"], out: ["probability per token"] },
+      { id: "t_p4", type: "hub", title: "TG4 · whole source", w: 0.85, model: "TG4", src: "models.py:_p4", in: ["question", "whole sources", "whole answer"], out: ["probability per token"] },
       { id: "t_p4tok", type: "leaf", group: "t_p4", title: "p4_tokens()", w: 0.8, src: "models.py:p4_tokens", in: ["premise", "answer"], out: ["(start, end, probability)"] },
       { id: "t_p4suit", type: "leaf", group: "t_p4", title: "p4_suits()", w: 0.45, src: "signals.py:p4_suits", in: ["Sample"], out: ["100 words or more"] },
       { id: "t_p4words", type: "leaf", group: "t_p4", title: "p4_words()", w: 0.55, src: "signals.py:p4_words", in: ["p4 rows"], out: ["suspect word ranges"] },
-      { id: "t_p6", type: "hub", title: "P6 · shortanswer.py", w: 0.7, model: "P6", src: "shortanswer.py", in: ["question", "answer of a few words", "sources"], out: ["probability it does not answer"] },
+      { id: "t_p6", type: "hub", title: "TG6 · shortanswer.py", w: 0.7, model: "TG6", src: "shortanswer.py", in: ["question", "answer of a few words", "sources"], out: ["probability it does not answer"] },
       { id: "t_p6app", type: "leaf", group: "t_p6", title: "applies()", w: 0.45, src: "shortanswer.py:applies", in: ["Sample"], out: ["a short answer the sources hold"] },
       { id: "t_p6risk", type: "leaf", group: "t_p6", title: "risk()", w: 0.75, src: "shortanswer.py:risk", in: ["Sample"], out: ["probability"] },
       { id: "t_p6on", type: "leaf", group: "t_p6", title: "on_scale()", w: 0.4, src: "shortanswer.py:on_scale", in: ["probability", "model's line"], out: ["risk on the model's scale"] },
-      { id: "t_p7", type: "hub", title: "P7 · errortype.py", w: 0.7, model: "P7", src: "errortype.py", in: ["flagged claim", "question", "sources"], out: ["kind of error"] },
+      { id: "t_p7", type: "hub", title: "TG7 · errortype.py", w: 0.7, model: "TG7", src: "errortype.py", in: ["flagged claim", "question", "sources"], out: ["kind of error"] },
       { id: "t_p7kinds", type: "leaf", group: "t_p7", title: "kinds()", w: 0.75, src: "errortype.py:kinds", in: ["Sample", "claim ranges"], out: ["four probabilities per claim"] },
       { id: "t_p7suit", type: "leaf", group: "t_p7", title: "suits()", w: 0.4, src: "errortype.py:suits", in: ["Sample"], out: ["100 words or more"] },
       { id: "t_p7label", type: "leaf", group: "t_p7", title: "label()", w: 0.5, src: "errortype.py:label", in: ["probabilities"], out: ["kind"] },
-      { id: "t_m1", type: "hub", title: "M1 · speech.py", w: 0.75, model: "M1", src: "media/speech.py", in: ["recording"], out: ["timed text with its language"] },
+      { id: "t_m1", type: "hub", title: "TG_AUDIO · speech.py", w: 0.75, model: "TG_AUDIO", src: "media/speech.py", in: ["recording"], out: ["timed text with its language"] },
       { id: "t_m1model", type: "leaf", group: "t_m1", title: "model()", w: 0.5, src: "media/speech.py:model", in: ["models/m1"], out: ["WhisperModel, int8 on the CPU"] },
       { id: "t_m1tr", type: "leaf", group: "t_m1", title: "transcribe()", w: 0.8, src: "media/speech.py:transcribe", in: ["sound file"], out: ["Reading"] },
-      { id: "t_m2", type: "hub", title: "M2 · vision.py", w: 0.75, model: "M2", src: "media/vision.py", in: ["image", "request"], out: ["description or answer"] },
+      { id: "t_m2", type: "hub", title: "TG_IMAGE · vision.py", w: 0.75, model: "TG_IMAGE", src: "media/vision.py", in: ["image", "request"], out: ["description or answer"] },
       { id: "t_m2desc", type: "leaf", group: "t_m2", title: "describe()", w: 0.8, src: "media/vision.py:describe", in: ["image", "question", "page language"], out: ["Reading"] },
       { id: "t_m2first", type: "leaf", group: "t_m2", title: "first_sentences()", w: 0.45, src: "media/vision.py:first_sentences", in: ["description"], out: ["its first two sentences"] },
       { id: "t_fus", type: "hub", title: "fusion.py", w: 0.8, src: "fusion.py", in: ["six signals per sentence"], out: ["calibrated risk"] },
@@ -184,7 +184,7 @@ window.TG_ARCH = {
       { id: "x_rad", type: "leaf", group: "x_sim", title: "radius()", w: 0.3, src: "js/arch-graph.js:radius", in: ["node"], out: ["size"] },
       { id: "x_draw", type: "hub", title: "drawing", w: 0.75, in: ["positions", "zoom"], out: ["SVG"] },
       { id: "x_paint", type: "leaf", group: "x_draw", title: "paint()", w: 0.7, src: "js/arch-graph.js:paint", in: ["positions"], out: ["SVG scene"] },
-      { id: "x_tags", type: "leaf", group: "x_draw", title: "tags()", w: 0.4, src: "js/arch-graph.js:tags", in: ["nodes with a model"], out: ["gold tags (P1 to P7, M1, M2)"] },
+      { id: "x_tags", type: "leaf", group: "x_draw", title: "tags()", w: 0.4, src: "js/arch-graph.js:tags", in: ["nodes with a model"], out: ["gold tags (TG1 to TG7, TG_AUDIO, TG_IMAGE)"] },
       { id: "x_classes", type: "leaf", group: "x_draw", title: "applyClasses()", w: 0.4, src: "js/arch-graph.js:applyClasses", in: ["hovered or chosen node"], out: ["lit and dimmed nodes"] },
       { id: "x_act", type: "hub", title: "interaction", w: 0.7, in: ["pointer", "keyboard"], out: ["side panel, code window, zoom"] },
       { id: "x_select", type: "leaf", group: "x_act", title: "select()", w: 0.6, src: "js/arch-graph.js:select", in: ["click"], out: ["code window"] },
@@ -201,7 +201,7 @@ window.TG_ARCH = {
   },
 
   // What the map lacked against the project as a whole (D-262), each in the part it belongs to: the Guardian's precise
-  // rules, the sources' agreement, P5 the agent check (gold), the signals of the base models, triage and the report's
+  // rules, the sources' agreement, TG5 the agent check (gold), the signals of the base models, triage and the report's
   // help, the site's tests of the Guardian, the chat's memory, last look and learned answers, the self-name check,
   // OpenAlex, the evidence encoder and the readers of dates and names.
   added: {
@@ -213,7 +213,7 @@ window.TG_ARCH = {
       { id: "e_encode", type: "leaf", group: "e_enc", title: "encode()", w: 0.6, src: "models.py:encode", in: ["sentences"], out: ["MiniLM embeddings"] },
       { id: "e_premises", type: "leaf", group: "e_enc", title: "premises()", w: 0.5, src: "signals.py:premises", in: ["Sample", "sentences"], out: ["the premise of each sentence"] },
       { id: "e_words", type: "leaf", group: "a_lib", title: "terms()", w: 0.4, src: "rag/words.py:terms", in: ["text in any language"], out: ["its words for BM25"] },
-      { id: "d_p5", type: "hub", title: "P5 · agentjudge.py", w: 0.75, model: "P5", src: "rag/agentjudge.py", in: ["a whole agent run"], out: ["how likely it went wrong"] },
+      { id: "d_p5", type: "hub", title: "TG5 · agentjudge.py", w: 0.75, model: "TG5", src: "rag/agentjudge.py", in: ["a whole agent run"], out: ["how likely it went wrong"] },
       { id: "d_judge", type: "leaf", group: "d_p5", title: "judge()", w: 0.7, src: "rag/agentjudge.py:judge", in: ["agent run"], out: ["RunJudgement"] },
       { id: "d_stale", type: "leaf", group: "d_p5", title: "stale.check_sample()", w: 0.5, src: "stale.py:check_sample", in: ["agent run"], out: ["values a later tool revised"] },
       { id: "d_nlim", type: "hub", title: "nli-deberta-v3-base", w: 0.7, src: "signals.py:nli", in: ["answer sentences", "their evidence"], out: ["entailment, neutral, contradiction"] },
@@ -280,16 +280,16 @@ window.TG_ARCH_FLOW = [["answers", "input"], ["online", "input"], ["input", "evi
   ["verdict", "online"], ["verdict", "detect"]];
 // What runs in each part (D-265), under the map as the Guardian's report draws its chain (index.html #arch-chain, chain
 // view in js/arch-graph.js): each part's modules as the map holds them, and the models used as they are inside them, each
-// with what it takes and gives (its node's in and out, read against the code) and, for a model the team trained, its name
-// (Truth Guardian), the model it started from and what the training improved, before and after, as NOTICE and
+// with what it takes and gives (its node's in and out, read against the code) and, for a model the team made, its TG name
+// as its tag (D-278), the model it started from and what the training improved, before and after, as NOTICE and
 // docs/MODEL_LICENSES.md give them (D-276). kind: trained (by the team on Kaggle), online (a free service), used (a model
 // used as it is), else the team's own code. A row's words are its node's (D-270).
 window.TG_ARCH_CHAIN = {
   input: [
     { node: "g_lang" },
-    { node: "m_sp", name: "Truth Guardian · speech", tag: "M1", kind: "trained", made: "from Whisper large-v3-turbo (OpenAI) · WER 0.221 → 0.092" },
+    { node: "m_sp", name: "speech", tag: "TG_AUDIO", kind: "trained", made: "from Whisper large-v3-turbo (OpenAI) · WER 0.221 → 0.092" },
     { node: "m_ocr", name: "Tesseract 5.5 OCR", kind: "used" },
-    { node: "m_vis", name: "Truth Guardian · images", tag: "M2", kind: "trained", made: "from Qwen3-VL-2B-Instruct (Qwen) · CHAIRi 0.116 → 0.072" },
+    { node: "m_vis", name: "images", tag: "TG_IMAGE", kind: "trained", made: "from Qwen3-VL-2B-Instruct (Qwen) · CHAIRi 0.116 → 0.072" },
     { node: "m0" },
   ],
   evidence: [
@@ -300,26 +300,26 @@ window.TG_ARCH_CHAIN = {
     { node: "m_ml", name: "multilingual-e5-small + mDeBERTa-v3-base-mnli-xnli", kind: "used" },
   ],
   detect: [
-    { node: "t_p1", name: "Truth Guardian · exact words", tag: "P1", kind: "trained", made: "from ModernBERT-base (Answer.AI, LightOn) · span F1 0.406 → 0.581" },
-    { node: "t_p2", name: "Truth Guardian · Persian", tag: "P2", kind: "trained", made: "from mDeBERTa-v3-base (Microsoft) · AUROC fa 0.788 → 0.885" },
-    { node: "t_p3", name: "Truth Guardian · consistency", tag: "P3", kind: "trained", made: "from nli-deberta-v3-base (cross-encoder) · fusion AUROC 0.849 → 0.884" },
-    { node: "t_p4", name: "Truth Guardian · 4096 tokens", tag: "P4", kind: "trained", made: "from ModernBERT-base (Answer.AI, LightOn) · suspect F1 0.511 → 0.603" },
-    { node: "d_p5", name: "Truth Guardian · agent runs", tag: "P5", kind: "trained", made: "Qwen3.6-35B-A3B as is · team: model+data sync, AUROC 0.647, 231 runs" },
-    { node: "t_p6", name: "Truth Guardian · short answers", tag: "P6", kind: "trained", made: "from mDeBERTa-v3-base-mnli-xnli (M. Laurer) · XQuAD AUROC 0.495 → 0.978" },
-    { node: "t_p7", name: "Truth Guardian · kind of error", tag: "P7", kind: "trained", made: "from Truth Guardian P4 · conflict accuracy 0.682 → 0.948" },
+    { node: "t_p1", name: "exact words", tag: "TG1", kind: "trained", made: "from ModernBERT-base (Answer.AI, LightOn) · span F1 0.406 → 0.581" },
+    { node: "t_p2", name: "Persian", tag: "TG2", kind: "trained", made: "from mDeBERTa-v3-base (Microsoft) · AUROC fa 0.788 → 0.885" },
+    { node: "t_p3", name: "consistency", tag: "TG3", kind: "trained", made: "from nli-deberta-v3-base (cross-encoder) · fusion AUROC 0.849 → 0.884" },
+    { node: "t_p4", name: "4096 tokens", tag: "TG4", kind: "trained", made: "from ModernBERT-base (Answer.AI, LightOn) · suspect F1 0.511 → 0.603" },
+    { node: "d_p5", name: "agent runs", tag: "TG5", kind: "trained", made: "Qwen3.6-35B-A3B as is · team: model+data sync, AUROC 0.647, 231 runs" },
+    { node: "t_p6", name: "short answers", tag: "TG6", kind: "trained", made: "from mDeBERTa-v3-base-mnli-xnli (M. Laurer) · XQuAD AUROC 0.495 → 0.978" },
+    { node: "t_p7", name: "kind of error", tag: "TG7", kind: "trained", made: "from TG4 · conflict accuracy 0.682 → 0.948" },
     { node: "g_sig" },
     { node: "d_nlim", name: "nli-deberta-v3-base", kind: "used" },
     { node: "d_hhemm", name: "Vectara HHEM · ONNX", kind: "used" },
     { node: "g_sym" },
     { node: "d_rules" },
     { node: "d_agree" },
-    { node: "g_multi" },
-    { node: "g_trace" },
+    { node: "g_multi", name: "other languages", tag: "TG_FUSION_MULTI", kind: "trained", made: "the team's own · dev AUROC es 0.849 · zh 0.844 · fr 0.814 · ar 0.770" },
+    { node: "g_trace", name: "agent steps", tag: "TG_TRACER", kind: "trained", made: "the team's own · AgentHallu dev AUROC 0.562" },
     { node: "t0" },
   ],
   verdict: [
     { node: "g_pipe" },
-    { node: "g_fus", name: "Truth Guardian · fusion model", kind: "trained", made: "the team's own: logistic regression + gradient boosting · dev AUROC 0.906" },
+    { node: "g_fus", name: "fusion model", tag: "TG_FUSION", kind: "trained", made: "the team's own: logistic regression + gradient boosting · dev AUROC 0.906" },
     { node: "g_exp" },
     { node: "g_rep" },
     { node: "g_heal" },
@@ -337,7 +337,7 @@ window.TG_ARCH_CHAIN = {
   ],
   answers: [
     { node: "a0" },
-    { node: "a_gen", name: "Truth Guardian · images", tag: "M2", kind: "trained", made: "M2 again, writing offline from the passages" },
+    { node: "a_gen", name: "answers offline", tag: "TG_IMAGE", kind: "trained", made: "TG_IMAGE again, writing offline from the passages" },
     { node: "a_check" },
     { node: "a_agent" },
     { node: "r_mem" },

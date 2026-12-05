@@ -3,42 +3,42 @@
   "start": "2026-10-21",
   "versions": {
     "20261022-082833-ensemble": {"d": "D-082"},
-    "20261127-212239-ensemble-p3": {"d": "D-229", "with": "P3"},
-    "20261128-094628-ensemble-p3-p4": {"d": "D-231", "with": "P4"}
+    "20261127-212239-ensemble-p3": {"d": "D-229", "with": "TG3"},
+    "20261128-094628-ensemble-p3-p4": {"d": "D-231", "with": "TG4"}
   },
   "lines": [
-    {"id": "guardian", "tag": "Fusion", "name": "Fusion model", "role": "html.pg.role.guardian", "metric": "html.pg.m.aurocDev", "better": "higher", "source": "fusion", "field": "auroc", "baseline": 0.674},
-    {"id": "calibration", "tag": "ECE", "name": "Fusion model", "role": "html.pg.role.calibration", "metric": "html.pg.m.eceDev", "better": "lower", "source": "fusion", "field": "ece"},
+    {"id": "guardian", "tag": "TG_FUSION", "name": "fusion model", "role": "html.pg.role.guardian", "metric": "html.pg.m.aurocDev", "better": "higher", "source": "fusion", "field": "auroc", "baseline": 0.674},
+    {"id": "calibration", "tag": "ECE", "name": "TG_FUSION", "role": "html.pg.role.calibration", "metric": "html.pg.m.eceDev", "better": "lower", "source": "fusion", "field": "ece"},
     {"id": "test", "tag": "Test", "name": "RAGTruth test", "role": "html.pg.role.test", "metric": "html.pg.m.aurocTest", "better": "higher", "steps": [
       {"date": "2026-10-24", "d": "D-109", "before": 0.687, "after": 0.859},
       {"date": "2026-11-07", "d": "D-172", "before": 0.859, "after": 0.856}
     ]},
-    {"id": "p1", "tag": "P1", "name": "ModernBERT · exact words", "role": "html.pg.role.p1", "metric": "html.pg.m.spanClaims", "better": "higher", "model": "P1", "steps": [
+    {"id": "p1", "tag": "TG1", "name": "exact words · from ModernBERT", "role": "html.pg.role.p1", "metric": "html.pg.m.spanClaims", "better": "higher", "model": "TG1", "steps": [
       {"date": "2026-10-25", "d": "D-115", "before": 0.371, "after": 0.406},
       {"date": "2026-11-27", "d": "D-228", "before": 0.406, "after": 0.409},
       {"date": "2026-11-30", "d": "D-235", "before": 0.409, "after": 0.581}
     ]},
-    {"id": "suspect", "tag": "P1 · P4", "name": "Suspect words", "role": "html.pg.role.suspect", "metric": "html.pg.m.spanSuspect", "better": "higher", "model": "P4", "steps": [
+    {"id": "suspect", "tag": "TG1 · TG4", "name": "suspect words", "role": "html.pg.role.suspect", "metric": "html.pg.m.spanSuspect", "better": "higher", "model": "TG4", "steps": [
       {"date": "2026-11-27", "d": "D-228", "before": null, "after": 0.511},
       {"date": "2026-11-28", "d": "D-231", "before": 0.511, "after": 0.603}
     ]},
-    {"id": "p2", "tag": "P2", "name": "mDeBERTa · Persian", "role": "html.pg.role.p2", "metric": "html.pg.m.aurocFa", "better": "higher", "model": "P2", "steps": [
+    {"id": "p2", "tag": "TG2", "name": "Persian · from mDeBERTa", "role": "html.pg.role.p2", "metric": "html.pg.m.aurocFa", "better": "higher", "model": "TG2", "steps": [
       {"date": "2026-11-28", "d": "D-230", "before": 0.788, "after": 0.885}
     ]},
-    {"id": "p6", "tag": "P6", "name": "mDeBERTa · short answers", "role": "html.pg.role.p6", "metric": "html.pg.m.aurocXquad", "better": "higher", "model": "P6", "steps": [
+    {"id": "p6", "tag": "TG6", "name": "short answers · from mDeBERTa", "role": "html.pg.role.p6", "metric": "html.pg.m.aurocXquad", "better": "higher", "model": "TG6", "steps": [
       {"date": "2026-11-28", "d": "D-232", "before": 0.495, "after": 0.978}
     ]},
-    {"id": "p7", "tag": "P7", "name": "ModernBERT · kind of error", "role": "html.pg.role.p7", "metric": "html.pg.m.accConflict", "better": "higher", "model": "P7", "steps": [
+    {"id": "p7", "tag": "TG7", "name": "kind of error · from TG4", "role": "html.pg.role.p7", "metric": "html.pg.m.accConflict", "better": "higher", "model": "TG7", "steps": [
       {"date": "2026-11-28", "d": "D-233", "before": 0.682, "after": 0.948}
     ]},
-    {"id": "m1", "tag": "M1", "name": "Whisper large-v3-turbo", "role": "html.pg.role.m1", "metric": "html.pg.m.wer", "better": "lower", "model": "M1", "steps": [
+    {"id": "m1", "tag": "TG_AUDIO", "name": "speech · from Whisper large-v3-turbo", "role": "html.pg.role.m1", "metric": "html.pg.m.wer", "better": "lower", "model": "TG_AUDIO", "steps": [
       {"date": "2026-11-30", "d": "D-234", "before": 0.221, "after": 0.092}
     ]},
-    {"id": "m2", "tag": "M2", "name": "Qwen3-VL-2B", "role": "html.pg.role.m2", "metric": "html.pg.m.chair", "better": "lower", "model": "M2", "steps": [
+    {"id": "m2", "tag": "TG_IMAGE", "name": "images · from Qwen3-VL-2B", "role": "html.pg.role.m2", "metric": "html.pg.m.chair", "better": "lower", "model": "TG_IMAGE", "steps": [
       {"date": "2026-11-30", "d": "D-234", "before": 0.116, "after": 0.072}
     ]},
-    {"id": "p5", "tag": "P5", "name": "Qwen3.6-35B-A3B · agent run reader (offline)", "role": "html.pg.role.p5", "metric": "html.pg.m.aurocAgent", "better": "higher", "steps": [
-      {"date": "2026-11-28", "d": "P5", "before": null, "after": 0.526, "target": 0.562},
+    {"id": "p5", "tag": "TG5", "name": "agent runs · Qwen3.6-35B-A3B as is (offline)", "role": "html.pg.role.p5", "metric": "html.pg.m.aurocAgent", "better": "higher", "steps": [
+      {"date": "2026-11-28", "d": "TG5", "before": null, "after": 0.526, "target": 0.562},
       {"date": "2026-12-01", "d": "D-248", "before": 0.526, "after": 0.721, "target": 0.60},
       {"date": "2026-12-04", "d": "D-273", "before": 0.721, "after": 0.647, "target": 0.60}
     ]}

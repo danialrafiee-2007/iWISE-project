@@ -770,7 +770,7 @@
         item.texts.forEach((text) => text.querySelectorAll("tspan").forEach((span) => span.setAttribute("y", (Number(span.getAttribute("y")) + item.dy).toFixed(1))));
       }
     }
-    // A model the team trained on Kaggle (D-240: P1 to P7, M1, M2) carries its name in gold beside its circle.
+    // A model the team trained on Kaggle (D-240) carries its TG name (D-278) in gold beside its circle.
     function tags(layer) {
       for (const s of spots) {
         if (s.kind !== "module" || !s.node.model) continue; // a function's model is in its gold ring and its panel

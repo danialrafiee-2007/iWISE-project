@@ -14,14 +14,14 @@ from pathlib import Path
 HISTORY = Path("eval") / "results" / "progress.json"
 # Where each trained model keeps the manifest written when it was built.
 MANIFESTS = {
-    "P1": "models/detector/modernbert/p1_manifest.json",
-    "P2": "models/detector/persian/p2_manifest.json",
-    "P3": "models/p3/p3_manifest.json",
-    "P4": "models/p4/p4_manifest.json",
-    "P6": "models/p6/p6_manifest.json",
-    "P7": "models/p7/p7_manifest.json",
-    "M1": "models/m1/whisper-turbo-tg-ct2/m1_manifest.json",
-    "M2": "models/m2/m2_gguf_manifest.json",
+    "TG1": "models/detector/modernbert/p1_manifest.json",
+    "TG2": "models/detector/persian/p2_manifest.json",
+    "TG3": "models/p3/p3_manifest.json",
+    "TG4": "models/p4/p4_manifest.json",
+    "TG6": "models/p6/p6_manifest.json",
+    "TG7": "models/p7/p7_manifest.json",
+    "TG_AUDIO": "models/m1/whisper-turbo-tg-ct2/m1_manifest.json",
+    "TG_IMAGE": "models/m2/m2_gguf_manifest.json",
 }
 
 
@@ -78,7 +78,7 @@ def progress(root: Path) -> dict:
                 before = v[field]
         lines.append({**{k: v for k, v in line.items() if k != "steps"}, "steps": steps})
     when = built(root)
-    stamps = [(v["date"], "Fusion") for v in versions] + [(date, tag) for tag, date in when.items()]
+    stamps = [(v["date"], "TG_FUSION") for v in versions] + [(date, tag) for tag, date in when.items()]
     last = max(stamps) if stamps else None
     return {
         "start": history.get("start"),
