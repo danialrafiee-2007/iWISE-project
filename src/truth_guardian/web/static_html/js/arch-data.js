@@ -356,4 +356,111 @@ window.TG_ARCH_CHAIN = {
     { node: "r_recall" },
     { node: "r_learn" },
   ],
+  // The map explaining itself (D-306): the seventh part, behind the map's corner button, is in the list too, so the list
+  // holds the whole map.
+  meta: [
+    { node: "x0" },
+    { node: "x_data" },
+    { node: "x_sim" },
+    { node: "x_draw" },
+    { node: "x_act" },
+    { node: "x_zoom" },
+  ],
+};
+
+// How each input goes through the project (D-306), read against the code: each step the nodes of the map that run it,
+// in the order the code runs them (several nodes: run one after the other in the same step), when it runs only in some
+// cases (html.ag.paths.when.<when>), and at the end what the person is shown. A step { path } hands the input to another
+// path (the whole check of an answer). The words of a step are its nodes' own (html.ag.<id>).
+window.TG_ARCH_PATHS = [
+  { key: "check", api: "POST /api/analyze · web/app.py check → web/engine.py analyze → pipeline.py analyze", steps: [
+    { nodes: ["g_route"] },
+    { nodes: ["i_sent"] },
+    { nodes: ["e_evid", "e_encode", "g_rrf", "g_bm25"] },
+    { nodes: ["g_check", "g_hhem", "g_detsig", "g_p3"] },
+    { nodes: ["g_p4"], when: "p4" },
+    { nodes: ["d_nlirows", "d_polar", "d_shift", "d_flip", "d_values", "d_calc"] },
+    { nodes: ["g_feat", "g_ens", "g_platt"] },
+    { nodes: ["t_p6risk"], when: "short" },
+    { nodes: ["t_p7kinds", "g_expl", "g_split"], when: "flagged" },
+    { nodes: ["d_omit", "d_conf", "d_cite"] },
+    { nodes: ["g_build"] },
+    { nodes: ["v_domain"], when: "profile" },
+    { nodes: ["v_diag", "g_conf", "v_policy", "v_card"] },
+    { nodes: ["g_apers", "t_p2rows"], when: "persian" },
+    { nodes: ["g_msig", "m_rank", "m_judge"], when: "multi" },
+    { nodes: ["v_claimmap"] },
+  ] },
+  { key: "docs", api: "POST /api/ask · rag/answer.py answer", steps: [
+    { nodes: ["r_againl"], when: "before" },
+    { nodes: ["e_words", "a_fuse", "a_pass"] },
+    { nodes: ["a_local", "a_rep"] },
+    { nodes: ["a_cw"] },
+    { path: "check" },
+    { nodes: ["a_light"], when: "nocheck" },
+    { nodes: ["g_healf", "g_attr"], when: "heal" },
+    { nodes: ["a_agree"], when: "recording" },
+    { nodes: ["r_mem"] },
+  ] },
+  { key: "online", api: "POST /api/ask/free · rag/recall.py ask_online → rag/free.py answer_free", steps: [
+    { nodes: ["r_context"] },
+    { nodes: ["r_online"] },
+    { nodes: ["a_genf"] },
+    { nodes: ["o_check"] },
+    { nodes: ["r_said"] },
+    { nodes: ["r_again"], when: "noanswer" },
+    { nodes: ["a_wiki", "a_wd", "a_tav", "a_wb", "o_scholar"] },
+    { nodes: ["a_af"] },
+    { path: "check" },
+    { nodes: ["a_st", "a_je"] },
+    { nodes: ["r_keep"], when: "grounded" },
+    { nodes: ["r_mem"] },
+  ] },
+  { key: "sound", api: "POST /api/library/documents · rag/media.py read_file", steps: [
+    { nodes: ["a_media"] },
+    { nodes: ["m_tr", "m_dec"] },
+    { nodes: ["a_hear"], when: "key" },
+    { nodes: ["a_pass", "a_library"] },
+    { path: "docs" },
+    { nodes: ["a_agree"], when: "key" },
+  ] },
+  { key: "image", api: "POST /api/library/documents · rag/media.py read_file", steps: [
+    { nodes: ["a_media"] },
+    { nodes: ["m_rt", "m_sw", "m_bs"] },
+    { nodes: ["m_desc", "m_srv"] },
+    { nodes: ["a_pass", "a_library"] },
+    { path: "docs" },
+    { nodes: ["a_cs", "a_fi"], when: "image" },
+    { nodes: ["a_look", "a_agree"], when: "key" },
+  ] },
+  { key: "agent", api: "POST /api/agent · POST /api/agent/judge · POST /api/agent/run", steps: [
+    { path: "check" },
+    { nodes: ["g_tr"] },
+    { nodes: ["g_live"] },
+    { nodes: ["d_judge", "d_stale"], when: "judge" },
+    { nodes: ["a_run", "a_calc"], when: "task" },
+  ] },
+  { key: "test", api: "POST /api/heal · POST /api/fool/check · POST /api/liar/lie", steps: [
+    { nodes: ["g_healf", "g_attr"], when: "healing" },
+    { nodes: ["v_perturb"], when: "fool" },
+    { nodes: ["v_liar"], when: "liar" },
+    { path: "check" },
+  ] },
+];
+
+// The ways between the parts (TG_ARCH_FLOW), each with the code that passes it on: a node of the map, or a file of the
+// page where the page itself decides (D-306); its words in html.ag.flows.<from>_<to>; "by" names the node.
+window.TG_ARCH_FLOWS = {
+  answers_input: { by: "a_cw" },
+  online_input: { by: "a_af" },
+  input_evidence: { by: "e_evid" },
+  evidence_detect: { by: "e_premises" },
+  detect_verdict: { by: "g_an" },
+  verdict_online: { file: "js/chat.js" },
+  verdict_detect: { by: "g_healf" },
+  input_answers: { by: "a0" },
+  evidence_answers: { by: "a_fuse" },
+  answers_online: { by: "r_online" },
+  online_answers: { by: "r_again" },
+  verdict_answers: { by: "r_keep" },
 };
