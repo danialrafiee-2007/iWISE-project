@@ -214,7 +214,8 @@
     close(async () => {
       if (kind === "runs") return window.TG?.openTab?.("tab-ab-runs");
       if (kind === "try" || kind === "see") {
-        await window.TG?.go?.("/models");
+        // A tab of this page (Progress, D-311) opens here; the others are Model performance's.
+        if (!page.contains(document.getElementById(target))) await window.TG?.go?.("/models");
         window.TG?.openTab?.(target);
         // From Offline and private (D-287): the check's offline label lights once, so the judge sees where it is said.
         if (id === "m5") setTimeout(() => { const chip = document.getElementById("check-offline"); chip?.classList.remove("flash"); void chip?.offsetWidth; chip?.classList.add("flash"); }, reduced ? 0 : 500);

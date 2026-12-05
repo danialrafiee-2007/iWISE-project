@@ -389,7 +389,6 @@
     { url: "/models", tab: "tab-report", target: "#panel-report", seconds: 10 },
     { url: "/models", tab: "tab-agent", target: "#panel-agent", seconds: 10 },
     { url: "/models", tab: "tab-fool", target: "#panel-fool" },
-    { url: "/models", tab: "tab-progress", target: "#panel-progress", seconds: 10 },
     { url: "/architecture", graph: "map", target: ".ag-graph", seconds: 12 },
     { url: "/architecture", graph: "map", target: ".ag-graph", seconds: 14 },
     { url: "/architecture", graph: "input", target: ".ag-graph", seconds: 13 },
@@ -402,6 +401,7 @@
     { url: "/architecture", target: '#arch-chain .ch-group[data-part="online"]' },
     { url: "/architecture", target: '#arch-chain .ch-group[data-part="answers"]' },
     { url: "/team", target: '.page[data-page="team"] .banner' },
+    { url: "/about", tab: "tab-progress", target: "#panel-progress", seconds: 10 }, // the About page's first tab (D-311)
     { url: "/about", target: 'section[aria-labelledby="about-engine"]', tab: "tab-ab-engine" },  // the About page's tab (D-280)
     // The locked scores and the reliability diagram, on the About page's Results since the Reliability tab went (D-304):
     // the two steps moved here from Model performance with their words, unchanged.
