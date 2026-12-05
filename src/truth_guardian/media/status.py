@@ -1,8 +1,10 @@
 """What each media reader can do on this computer, in four separate states, as the handover asks: its files are present
 (checked against runtime/multimodal/MODEL_MANIFEST.json by size), its runtime is installed, it has run on known samples
-(eval/results/media_pilot.json, written by scripts/media_pilot.py), and its quality has been evaluated on labelled data
-(eval/results/media_eval.json, written by scripts/evaluate_media.py, D-139). A model's name or the languages it lists
-never stand in for the last two.
+(eval/results/media_pilot.json, written by scripts/media_pilot.py), and its quality has been evaluated on labelled data:
+the team's own readers, TG_AUDIO and TG_IMAGE, in eval/results/media_tg.json (from their training reports, D-234, D-304),
+the text in images (Tesseract) in eval/results/media_eval.json (scripts/evaluate_media.py, D-139; the first speech and
+image readers' measures it held were removed with them, D-304). A model's name or the languages it lists never stand in
+for the last two.
 """
 
 import importlib.util
@@ -14,6 +16,7 @@ from truth_guardian.media import ROOT, llama_server, models_dir
 
 PILOT = ROOT / "eval" / "results" / "media_pilot.json"
 EVALUATION = ROOT / "eval" / "results" / "media_eval.json"
+TEAM = ROOT / "eval" / "results" / "media_tg.json"  # TG_AUDIO ("speech") and TG_IMAGE ("image", the vision reader)
 
 # name, what it does, model, folders it needs in runtime/multimodal (None: the team's trained reader in models/m1 or
 # models/m2, D-234; the downloaded ones it replaced were removed, D-237), Python modules it needs, whether it needs llama-server
@@ -54,7 +57,9 @@ def _read(path: Path) -> dict:
 
 
 def status() -> list[dict]:
-    pilot, evaluation = _read(PILOT).get("components", {}), _read(EVALUATION).get("components", {})
+    pilot, evaluation = _read(PILOT).get("components", {}), dict(_read(EVALUATION).get("components", {}))
+    team = _read(TEAM)
+    evaluation.update({name: team[key] for name, key in (("speech", "speech"), ("vision", "image")) if team.get(key)})
     rows = []
     for name, role, model, folders, modules, server in COMPONENTS:
         runtime = all(importlib.util.find_spec(m) is not None for m in modules) and (not server or llama_server().is_file())

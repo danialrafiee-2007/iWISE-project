@@ -14,6 +14,7 @@
   const modelsBox = document.getElementById("about-models-body");
   const dataBox = document.getElementById("about-data-body");
   const resultsBox = document.getElementById("about-results-body");
+  const hereBox = document.getElementById("about-here-body"); // Where it runs: this computer (D-304)
   const dialog = document.getElementById("ab-dialog");
   if (!page || !sourcesBox || !modelsBox) return;
   const tr = (key, vars) => (window.TG ? window.TG.t(key, vars) : key);
@@ -28,6 +29,9 @@
   const short = (name) => { const cut = String(name).split(/\s[(\[]|,\s/)[0].trim(); return cut.length > 34 ? `${cut.slice(0, 33)}…` : cut; };
   const few = (names) => names.slice(0, 4).map(short).join(" · ") + (names.length > 4 ? " …" : "");
   let credits = null, rows = null, failed = false, shown = null;
+  // D-304: the measures the Reliability tab showed, read live as it read them (/api/model-card: calibration.json,
+  // speed_onnx.json), and the sound and image readers' state on this computer (/api/media/status).
+  let card = null, readers = null;
   const lists = new Map(); // every card's list, by its key, drawn again with the page's language
 
   // ---- The data (D-280's table, completed in D-292): each set, what it is used for, its size as [number, unit] pairs
@@ -69,11 +73,16 @@
   // ---- The results: the locked sets (D-109, D-172), TG_PROFILES on the HaluEval answers it did not see (D-279), and,
   // since D-292, every other measure the project keeps in eval/results: the challenge's five hard cases, agents,
   // languages and short answers, sound and images, calibration with the guarantee and triage, and answers from documents. ----
+  // D-304, from the Reliability tab: LettuceDetect, the published reference, on the same locked answers; F1, precision,
+  // recall and calibration error; and RAGTruth test by task (final__*.json, lettuce__*.json, D-172).
   const LOCKED = [
-    { group: "ragtruth", name: "RAGTruth test", answers: "2,700", tg: "0.856", base: "0.687" },
-    { group: "halueval", name: "HaluEval QA", answers: "1,000", tg: "0.933", base: "0.845" },
-    { group: "halueval", name: "HaluEval dialogue", answers: "1,000", tg: "0.670", base: "0.514" },
-    { group: "halueval", name: "HaluEval summary", answers: "1,000", tg: "0.691", base: "0.642" },
+    { group: "ragtruth", name: "RAGTruth test", answers: "2,700", tg: "0.856", base: "0.687", ref: "0.827", f1: "0.717", precision: "0.671", recall: "0.771", ece: "0.069" },
+    { group: "ragtruth", name: "RAGTruth test · data2text", answers: "900", tg: "0.789" },
+    { group: "ragtruth", name: "RAGTruth test · qa", answers: "900", tg: "0.853" },
+    { group: "ragtruth", name: "RAGTruth test · summary", answers: "900", tg: "0.763" },
+    { group: "halueval", name: "HaluEval QA", answers: "1,000", tg: "0.933", base: "0.845", ref: "0.779", f1: "0.620", precision: "0.996", recall: "0.450", ece: "0.236" },
+    { group: "halueval", name: "HaluEval dialogue", answers: "1,000", tg: "0.670", base: "0.514", ref: "0.717", f1: "0.701", precision: "0.551", recall: "0.964", ece: "0.234" },
+    { group: "halueval", name: "HaluEval summary", answers: "1,000", tg: "0.691", base: "0.642", ref: "0.541", f1: "0.474", precision: "0.664", recall: "0.368", ece: "0.220" },
   ];
   const PROFILES = [
     { name: "HaluEval QA (dev)", answers: "450", before: "0.874", after: "0.912" },
@@ -163,7 +172,7 @@
     ["TG5 · AgentHallu dev", "231 runs", "AUROC 0.647 (95% CI 0.571–0.717)"],
     ["TG_TRACER · AgentHallu dev, out of fold", "231 runs", "AUROC 0.562"],
     ["TG_TRACER · the team's agent runs", "220 runs", "AUROC 0.760; the step within one of the right one in 83%"],
-    ["TG_TRACER · AgentHallu test (locked, 2026-10-24, D-109, this tracer)", "462 runs", "AUROC 0.534"],
+    ["TG_TRACER · AgentHallu test (locked, 2026-10-24, D-109, this tracer)", "462 runs", "AUROC 0.534; the exact faulty step in 32%, within one in 57% (a random step 18%)"],
   ];
   const LANGS = [
     ["TG2 · Persian (PsiloQA dev)", "164", "0.788", "0.885"],
@@ -182,9 +191,23 @@
     // the turbo it was trained from; TG_IMAGE's 0.072 is in the first two sentences the app keeps (D-234).
     ["TG_AUDIO · FLEURS test on this CPU, mean of seven languages; before: the speech model the app had", "word error rate", "0.221", "0.092"],
     ["TG_AUDIO · FLEURS test on this CPU, Persian; the same", "word error rate", "0.560", "0.131"],
+    // D-304, from the Reliability tab: every language (media_tg.json, m1_connect.md)
+    ["TG_AUDIO · Arabic", "word error rate", "0.317", "0.164"],
+    ["TG_AUDIO · Chinese", "character error rate", "0.200", "0.086"],
+    ["TG_AUDIO · French", "word error rate", "0.151", "0.084"],
+    ["TG_AUDIO · Russian", "word error rate", "0.158", "0.060"],
+    ["TG_AUDIO · Spanish", "word error rate", "0.059", "0.031"],
+    ["TG_AUDIO · English", "word error rate", "0.101", "0.091"],
     ["TG_IMAGE · 300 COCO dev images; before: the base's whole description, after: the first two sentences the app keeps", "objects named that are not there (CHAIRi)", "0.116", "0.072"],
     ["TG_IMAGE · the same images, its whole description", "CHAIRi", "0.116", "0.152"],
     ["TG_IMAGE · the same, the first two sentences", "objects there it names", "33%", "57%"],
+  ];
+  // Text in images (Tesseract 5.5, used as it is): read on labelled photos and documents (media_eval.json, D-139).
+  const OCR = [
+    ["TextVQA · English photos", "150", "92.7%", "8.7%"],
+    ["MTVQA · Arabic", "100", "100%", "4%"],
+    ["MTVQA · French", "100", "98%", "26%"],
+    ["MTVQA · Russian", "100", "100%", "20%"],
   ];
   const TRIAGE = [
     ["Hallucinated answers caught (sent to a person or blocked)", "97.4%"],
@@ -205,20 +228,114 @@
     ["Russian", "20 + 20", "85%", "100%", "90%"],
     ["Chinese", "20 + 20", "100%", "100%", "85%"],
   ];
+  // ---- The reliability diagram (D-204, from the Reliability tab, D-304): for each set, the predicted risk (its bin's
+  // average) against the share of its answers really hallucinated, with the dashed line of perfect calibration; today's
+  // TG_FUSION on development data (evaluate_calibration.py --today). A point shows its numbers under the pointer. ----
+  const fixed = (x, d = 2) => (x == null || Number.isNaN(x) ? "–" : Number(x).toFixed(d));
+  const pct = (x) => (x == null ? "–" : `${(x * 100).toFixed(x < 0.1 ? 1 : 0)}%`);
+  const calib = () => card?.calibration || null;
+  const CALIB = [
+    { key: "ragtruth_dev", label: "card.seriesDev", short: "RAGTruth dev", color: "#1f9d6a", at: [7, -10, -10, "end"] },
+    { key: "halueval_dev", label: "card.seriesHaluDev", short: "HaluEval dev", color: "#e07a4f", at: [3, 0, -12, "middle"] },
+  ];
+  const W = 560, H = 360, PAD = { left: 52, right: 20, top: 16, bottom: 48 };
+  const X = (v) => PAD.left + v * (W - PAD.left - PAD.right);
+  const Y = (v) => H - PAD.bottom - v * (H - PAD.top - PAD.bottom);
+  let calibSeries = [];
+  function calibration() {
+    const series = CALIB.filter((s) => calib()?.[s.key]).map((s) => ({ ...s, name: tr(s.label), ...calib()[s.key], bins: (calib()[s.key].bins || []).filter((b) => b.n > 0) }));
+    calibSeries = series;
+    if (!series.length) return `<p class="section-note cr-wait">${esc(failed ? tr("html.cr.error") : "…")}</p>`;
+    const ticks = [0, 0.2, 0.4, 0.6, 0.8, 1];
+    const point = (s, b) => tr("calib.point", { label: s.name, a: fixed(b.low, 1), b: fixed(b.high, 1), m: fixed(b.mean_risk, 2), o: pct(b.observed), n: b.n });
+    const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(tr("calib.aria"))}">
+      ${ticks.map((v) => `<line class="grid" x1="${X(0)}" x2="${X(1)}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tick" x="${X(0) - 8}" y="${Y(v)}" dy="0.32em" text-anchor="end">${fixed(v, 1)}</text><text class="tick" x="${X(v)}" y="${Y(0) + 18}" text-anchor="middle">${fixed(v, 1)}</text>`).join("")}
+      <text class="axis" x="${(X(0) + X(1)) / 2}" y="${H - 8}" text-anchor="middle">${esc(tr("calib.x"))}</text>
+      <text class="axis" transform="translate(14 ${(Y(0) + Y(1)) / 2}) rotate(-90)" text-anchor="middle">${esc(tr("calib.y"))}</text>
+      <line class="perfect" x1="${X(0)}" y1="${Y(0)}" x2="${X(1)}" y2="${Y(1)}"/>
+      ${series.map((s) => `<polyline points="${s.bins.map((b) => `${X(b.mean_risk)},${Y(b.observed)}`).join(" ")}" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>${s.bins.map((b) => `<circle cx="${X(b.mean_risk)}" cy="${Y(b.observed)}" r="4.5" fill="${s.color}" stroke="#fffaf3" stroke-width="2"/>`).join("")}`).join("")}
+      ${series.map((s) => { const [i, dx, dy, anchor] = s.at; const b = s.bins[Math.min(i, s.bins.length - 1)]; return b ? `<text class="name" x="${X(b.mean_risk) + dx}" y="${Y(b.observed) + dy}" text-anchor="${anchor}" fill="${s.color}">${esc(s.short)}</text>` : ""; }).join("")}
+      ${series.map((s, si) => s.bins.map((b, bi) => `<circle class="hit" cx="${X(b.mean_risk)}" cy="${Y(b.observed)}" r="12" tabindex="0" data-s="${si}" data-b="${bi}" aria-label="${esc(point(s, b))}"/>`).join("")).join("")}
+    </svg>`;
+    return `<div class="ab-calib">
+      <ul class="calib-legend" aria-label="${esc(tr("calib.legend"))}">${series.map((s) => `<li><span class="calib-dot" style="background:${s.color}"></span>${esc(tr("calib.ece", { label: s.name, v: fixed(s.ece, 3) }))}</li>`).join("")}<li><span class="calib-dash"></span>${esc(tr("calib.perfect"))}</li></ul>
+      <div class="calib-plot" dir="ltr">${svg}<div class="calib-tip" hidden></div></div>
+      <div class="calib-read"><p>${esc(tr("card.calib1"))}</p><p>${esc(tr("card.calib2"))}</p><p>${esc(tr("card.calib3"))}</p><small>${esc(tr("card.calibNote"))}</small></div>
+    </div>`;
+  }
+  function tipOn(hit) {
+    const plot = hit.closest(".calib-plot");
+    const tip = plot?.querySelector(".calib-tip");
+    const s = calibSeries[+hit.dataset.s];
+    const b = s?.bins[+hit.dataset.b];
+    if (!tip || !b) return;
+    tip.innerHTML = `<b><span class="calib-dot" style="background:${s.color}"></span>${esc(s.name)}</b><div>${esc(tr("calib.tipRisk", { a: fixed(b.low, 1), b: fixed(b.high, 1), m: fixed(b.mean_risk, 2) }))}</div><div>${esc(tr("calib.tipReal", { o: pct(b.observed) }))}</div><div>${esc(tr("calib.tipN", { n: b.n }))}</div>`;
+    const left = X(b.mean_risk) / W;
+    const shift = left < 0.3 ? "-12px" : left > 0.7 ? "calc(-100% + 12px)" : "-50%";
+    Object.assign(tip.style, { left: `${left * 100}%`, top: `${(Y(b.observed) / H) * 100}%`, transform: `translate(${shift}, calc(-100% - 14px))` });
+    tip.hidden = false;
+  }
+  const tipOff = (hit) => { const tip = hit.closest(".calib-plot")?.querySelector(".calib-tip"); if (tip) tip.hidden = true; };
+  if (dialog) {
+    for (const [on, off] of [["mouseover", "mouseout"], ["focusin", "focusout"]]) {
+      dialog.addEventListener(on, (e) => { if (e.target.classList?.contains("hit")) tipOn(e.target); });
+      dialog.addEventListener(off, (e) => { if (e.target.classList?.contains("hit")) tipOff(e.target); });
+    }
+  }
+
+  // ---- Where it runs: this computer (D-304, from the Reliability tab). A check's speed, measured again with today's
+  // Guardian (scripts/benchmark_speed.py: 20 RAGTruth dev answers from different sources, after a cold start), the sound
+  // and image readers' state here, as the Reliability tab drew it (/api/media/status: files present, runtime ready, run
+  // on known samples, quality evaluated), and the text-in-images reader's measure. ----
+  const STATES = [["files_present", "models.files"], ["runtime_ready", "models.runtime"], ["run_tested", "models.tested"], ["quality_evaluated", "models.evaluated"]];
+  function hereWindow() {
+    const s = card?.speed;
+    const speed = s ? `<div class="ab-here-stats">
+        <div class="ab-stat"><span>${esc(tr("html.ab.here.mean"))}</span><b lang="en" dir="ltr">${fixed(s.mean, 1)} s</b><small lang="en" dir="ltr">p50 ${fixed(s.p50, 1)} · p95 ${fixed(s.p95, 1)}</small></div>
+        <div class="ab-stat"><span>${esc(tr("html.ab.here.cold"))}</span><b lang="en" dir="ltr">${fixed(s.cold_start_seconds, 0)} s</b><small lang="en" dir="ltr">${esc(s.model_version || "")}</small></div>
+      </div><p class="section-note">${esc(tr("html.ab.here.speedNote", { n: s.answers, cpu: s.machine?.logical_cpus ?? "–" }))}</p>` : "";
+    const media = (readers || []).filter((row) => ["speech", "ocr", "vision"].includes(row.name)).map((row) => {
+      const p = row.pilot;
+      const seconds = p?.seconds ? Object.values(p.seconds).reduce((a, b) => a + b, 0) : 0;
+      return `<div class="media-card">
+        <span class="stage-no">${esc(tr(`models.role.${row.name}`))}</span>
+        <strong dir="ltr">${esc(row.model)}</strong>
+        <p class="section-note">${esc(tr(`models.about.${row.name}`))}</p>
+        <ul class="state-list">${STATES.map(([k, key]) => `<li class="${row[k] ? "yes" : "no"}"><span aria-hidden="true">${row[k] ? "✓" : "–"}</span>${esc(tr(key))}<span class="sr-only">${esc(tr(row[k] ? "models.yes" : "models.no"))}</span></li>`).join("")}</ul>
+        ${p?.checks != null ? `<p class="section-note">${esc(tr("models.pilot", { passed: p.passed_checks ?? 0, checks: p.checks, s: fixed(seconds, 1), mb: Math.round((p.peak_mb ?? 0) + (p.server_peak_mb ?? 0)) }))}</p>` : ""}
+      </div>`;
+    }).join("");
+    const ocr = `<div class="table-wrap"><table class="facts ab-table"><caption>${esc(tr("html.ab.here.ocr"))}</caption>
+      <thead><tr>${[th(tr("html.col.set")), th(tr("html.ab.col.questions"), true), th(tr("html.ab.col.found"), true), th(tr("html.ab.col.read"), true)].join("")}</tr></thead>
+      <tbody>${OCR.map((r) => `<tr><td>${en(r[0])}</td><td class="num">${esc(r[1])}</td><td class="num">${esc(r[2])}</td><td class="num strong">${esc(r[3])}</td></tr>`).join("")}</tbody></table></div>`;
+    return `${speed}<h3 class="ab-here-h">${esc(tr("models.title"))}</h3><p class="section-note">${esc(tr("models.note"))}</p>
+      <div class="media-models">${readers ? media : `<p class="section-note cr-wait">${esc(failed ? tr("models.error") : "…")}</p>`}</div>${ocr}`;
+  }
+  function drawHere() {
+    const s = card?.speed;
+    cards(hereBox, [{
+      key: "here:machine", tag: tr("html.ab.here.tag"), title: tr("html.ab.here.title"),
+      few: s ? tr("html.ab.here.few", { mean: fixed(s.mean, 1), cold: fixed(s.cold_start_seconds, 0) }) : "…",
+      html: hereWindow,
+    }]);
+  }
+
   function drawResults() {
     const unit = tr("html.unit.answers");
-    const head = [th(tr("html.col.set")), th(tr("html.col.answers"), true), th(tr("html.col.tg"), true), th(tr("html.col.base"), true)];
+    const head = [th(tr("html.col.set")), th(tr("html.col.answers"), true), th(tr("html.col.tg"), true), th(tr("html.col.base"), true),
+      th(tr("html.ab.col.ref"), true), th("F1", true), th(tr("html.ab.col.precision"), true), th(tr("html.ab.col.recall"), true), th(tr("html.ab.col.ece"), true)];
     const locked = (key) => LOCKED.filter((r) => r.group === key);
-    const line = (r) => `<tr><td>${en(r.name)}</td><td class="num">${esc(r.answers)}</td><td class="num strong">${esc(r.tg)}</td><td class="num">${esc(r.base)}</td></tr>`;
+    const cell = (v) => `<td class="num">${esc(v ?? "–")}</td>`;
+    const line = (r) => `<tr><td>${en(r.name)}</td><td class="num">${esc(r.answers)}</td><td class="num strong">${esc(r.tg)}</td>${[r.base, r.ref, r.f1, r.precision, r.recall, r.ece].map(cell).join("")}</tr>`;
     // A row of English figures: the first cell the name, the rest numbers unless told otherwise.
     const tableRow = (cells, plain = []) => `<tr>${cells.map((c, i) => i === 0 || plain.includes(i) ? `<td>${en(c)}</td>` : `<td class="num${i === cells.length - 1 ? " strong" : ""}">${en(c)}</td>`).join("")}</tr>`;
     const halu = locked("halueval");
     const system = tr("html.ab.note.system");
     cards(resultsBox, [
       { key: "results:ragtruth", tag: `2,700 ${unit}`, title: tr("html.ab.rg.ragtruth"), few: `${tr("html.col.tg")} 0.856 · ${tr("html.col.base")} 0.687`,
-        head, rows: locked("ragtruth").map(line), note: `${tr("html.about.resultsNote")} ${system}` },
+        head, rows: locked("ragtruth").map(line), note: `${tr("html.about.resultsNote")} ${system} ${tr("html.ab.note.ref")}` },
       { key: "results:halueval", tag: `3 × 1,000 ${unit}`, title: tr("html.ab.rg.halueval"), fewEn: true,
-        few: halu.map((r) => `${r.name.replace("HaluEval ", "")} ${r.tg}`).join(" · "), head, rows: halu.map(line), note: `${tr("html.about.resultsNote")} ${system}` },
+        few: halu.map((r) => `${r.name.replace("HaluEval ", "")} ${r.tg}`).join(" · "), head, rows: halu.map(line), note: `${tr("html.about.resultsNote")} ${system} ${tr("html.ab.note.ref")}` },
       { key: "results:profiles", tag: `3 × 450 ${unit}`, title: tr("html.ab.rg.profiles"), fewEn: true,
         few: PROFILES.map((r) => `${r.name.replace("HaluEval ", "").replace(" (dev)", "")} ${r.before} → ${r.after}`).join(" · "),
         head: [th(tr("html.col.set")), th(tr("html.col.answers"), true), th(tr("html.ab.col.without"), true), th(tr("html.ab.col.with"), true)],
@@ -238,6 +355,11 @@
         few: "word errors 0.221 → 0.092 · Persian 0.560 → 0.131 · CHAIRi 0.116 → 0.072 (the two sentences kept)",
         head: [th(tr("html.col.set")), th(tr("html.ab.col.measure")), th(tr("html.ab.col.before"), true), th(tr("html.ab.col.after"), true)],
         rows: MEDIA.map((c) => tableRow(c, [1])), note: tr("html.ab.note.lower") },
+      { key: "results:calibration", tag: "TG_FUSION", tagEn: true, title: tr("html.ab.rg.calibration"), fewEn: true,
+        few: calib() ? CALIB.filter((s) => calib()[s.key]).map((s) => `${s.short} ECE ${fixed(calib()[s.key].ece, 3)}`).join(" · ") : "…",
+        head: [th(tr("html.col.set")), th(tr("html.col.answers"), true), th(tr("html.ab.col.ece"), true)],
+        rows: CALIB.filter((s) => calib()?.[s.key]).map((s) => `<tr><td>${esc(tr(s.label))}</td><td class="num">${esc(calib()[s.key].answers.toLocaleString("en"))}</td><td class="num strong">${esc(fixed(calib()[s.key].ece, 3))}</td></tr>`),
+        html: calibration, note: tr("html.ab.note.calibration") },
       { key: "results:triage", tag: "TG_FUSION", tagEn: true, title: tr("html.ab.rg.triage"), fewEn: true,
         few: "97.4% of hallucinations caught · 6.0% among the passed · ECE 0.021",
         head: [th(tr("html.ab.col.measure")), th(tr("html.ab.col.value"), true)], rows: TRIAGE.map((c) => tableRow(c)), note: tr("html.ab.note.triage") },
@@ -281,8 +403,12 @@
     q(".code-dialog-title").textContent = g.title;
     // The models' and the sources' tables keep their own column styles (.ab-models, .cr-table).
     q("table").className = `facts ab-table${shown.startsWith("models:") ? " ab-models" : shown.startsWith("sources:") ? " cr-table" : ""}`;
-    q("thead").innerHTML = `<tr>${g.head.join("")}</tr>`;
-    q("tbody").innerHTML = g.rows.join("");
+    q("thead").innerHTML = `<tr>${(g.head || []).join("")}</tr>`;
+    q("tbody").innerHTML = (g.rows || []).join("");
+    q(".ab-main").hidden = !(g.rows || []).length;
+    const extra = q(".ab-extra");
+    extra.innerHTML = g.html ? g.html() : "";
+    extra.hidden = !g.html;
     const note = q(".ab-dialog-note");
     note.textContent = g.note || "";
     note.hidden = !g.note;
@@ -313,6 +439,7 @@
     drawData();
     drawModels();
     drawResults();
+    drawHere();
     drawSources();
     fillList();
   }
@@ -321,9 +448,11 @@
   async function read() {
     failed = false;
     const get = (url) => fetch(url, { cache: "no-store" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
-    const [c, m] = await Promise.allSettled([get("/api/credits"), get("/api/about/models")]);
+    const [c, m, k, r] = await Promise.allSettled([get("/api/credits"), get("/api/about/models"), get("/api/model-card"), get("/api/media/status")]);
     if (c.status === "fulfilled") credits = c.value;
     if (m.status === "fulfilled") rows = m.value.rows;
+    if (k.status === "fulfilled") card = k.value;
+    if (r.status === "fulfilled") readers = r.value.components || [];
     failed = c.status === "rejected" || m.status === "rejected";
     draw();
   }

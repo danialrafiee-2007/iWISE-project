@@ -278,7 +278,8 @@ is (a test fails until then).
 The locked test sets were opened twice, each time with the system as the app runs it and the thresholds chosen on RAGTruth
 dev: at the end of the Guardian's build (D-109), and after the RAG and the checks of phase 5 were added (D-172). The table
 gives the second; the fusion model is the same, only the rules around it grew. Every run is logged in `eval/locked_runs.log`
-and the reports are in `eval/results`. The web app's Reliability page reads them directly.
+and the reports are in `eval/results`. The web app's About page shows them in its Results (Model performance's Reliability
+tab, which showed them before, was removed in D-304).
 
 | Locked test set | Answers | Truth Guardian AUROC | Best baseline AUROC |
 |---|---|---|---|
@@ -303,9 +304,12 @@ home ground), scored on the same answers. On RAGTruth test it ranks answers less
 finds the wrong words better (span F1 0.395 against 0.325); on HaluEval it scores 0.779 / 0.717 / 0.541 for QA /
 dialogue / summary against our 0.933 / 0.670 / 0.691. See D-109 and D-172
 
-Calibration: a risk reads as a probability on RAGTruth (calibration error 0.034 on dev, 0.069 on the locked test;
-the Reliability page shows the reliability diagram). On HaluEval, a domain the model never saw, it is 0.188 until a domain
-profile recalibrates it (D-111).
+Calibration: a risk reads as a probability on RAGTruth (calibration error 0.034 on dev, 0.069 on the locked test, with
+the system of 2026-11-07). On HaluEval, a domain the model never saw, it is 0.188 until a domain profile recalibrates it
+(D-111). Today's TG_FUSION, its own risk before the app's routing and rules, has 0.025 on RAGTruth dev and 0.192 on
+HaluEval dev (D-304, `scripts/evaluate_calibration.py --today`, no locked set read); the About page's Results draw its
+reliability diagram. A whole check takes 8.75 seconds on average on this project's laptop CPU (p50 7.14, p95 18.32,
+35 seconds to start cold; 20 RAGTruth dev answers, `scripts/benchmark_speed.py`, D-304).
 
 The five harder cases the challenge description names were measured on 100 answers and agent runs written for them,
 each paired with a faithful version (`benchmark/challenge_cases.json`, run once, D-110):

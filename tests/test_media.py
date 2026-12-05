@@ -82,9 +82,12 @@ def test_status_keeps_installed_run_and_evaluated_apart():
     rows = status.status()
     assert [r["name"] for r in rows] == ["speech", "ocr", "vision", "retrieval", "nli"]
     evaluated = set(json.loads(status.EVALUATION.read_text(encoding="utf-8")).get("components", {})) if status.EVALUATION.is_file() else set()
+    # D-304: the team's readers' measures (media_tg.json) stand for speech and vision; media_eval.json keeps Tesseract's.
+    team = json.loads(status.TEAM.read_text(encoding="utf-8")) if status.TEAM.is_file() else {}
+    evaluated |= {name for name, key in (("speech", "speech"), ("vision", "image")) if team.get(key)}
     for row in rows:
         assert {"files_present", "runtime_ready", "run_tested", "quality_evaluated"} <= row.keys()
-        # Only what evaluate_media.py measured on labelled real media counts (D-139); the multilingual models are not there.
+        # Only what was measured on labelled data counts; the multilingual models are not there.
         assert row["quality_evaluated"] is (row["name"] in evaluated and row["name"] in ("speech", "ocr", "vision"))
 
 

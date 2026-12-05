@@ -25,26 +25,41 @@ def test_the_html_front_end_loads_nothing_from_the_internet():
         assert not re.search(r"https?://", path.read_text(encoding="utf-8")), path
 
 
-def test_the_model_card_carries_the_sound_and_image_readers_measured_quality(tmp_path):
-    """The Reliability tab reads them from /api/model-card; they come from eval/results/media_eval.json (D-139)."""
+def test_the_model_card_carries_todays_calibration_speed_and_the_teams_readers(tmp_path):
+    """D-304: the About page reads today's calibration and speed from /api/model-card; the first speech and image
+    readers' measures (D-139) are gone with them, and the team's readers' are in media_tg.json."""
     import json
 
     from truth_guardian.web.metrics import model_card
 
     results = tmp_path / "eval" / "results"
     results.mkdir(parents=True)
-    chain = {"auroc": 0.77}
-    (results / "media_eval.json").write_text(json.dumps({
-        "speech": {"en": {"recordings": 100, "error_rate": 0.08, "unit": "words", "language_right": 1.0, "chain": chain}},
-        "images": {"textvqa_en": {"questions": 150, "text_found": 0.93, "answer_read": 0.09, "chain": chain}},
-        "qwen": {"answers": 60, "right": 0.88, "chain": chain},
-        "components": {"speech": {"data": "FLEURS dev"}},
-    }), encoding="utf-8")
-    media = model_card(tmp_path)["media"]
-    assert media["speech"]["en"] == {"recordings": 100, "error_rate": 0.08, "unit": "words", "language_right": 1.0, "auroc": 0.77}
-    assert media["images"]["textvqa_en"]["answer_read"] == 0.09 and media["vision"]["right"] == 0.88
-    assert media["data"]["speech"] == "FLEURS dev"
-    assert "media" not in model_card(tmp_path / "none")  # no file, no section
+    (results / "calibration.json").write_text(json.dumps({"model": "today", "model_version": "v", "risk": "own", "bins": 10, "sets": {
+        "ragtruth_dev": {"answers": 1506, "ece": 0.025, "bins": [{"low": 0, "high": 0.1, "n": 9, "mean_risk": 0.05, "observed": 0.04}]}}}), encoding="utf-8")
+    (results / "speed_onnx.json").write_text(json.dumps({"answers": 20, "cold_start_seconds": 38.0, "model_version": "v", "machine": {"logical_cpus": 8},
+                                                         "warm_seconds": {"mean": 8.7, "p50": 6.8, "p95": 17.2}}), encoding="utf-8")
+    (results / "media_tg.json").write_text(json.dumps({"speech": {"error_rate": {"fa": [0.56, 0.131]}}, "image": {"chair_i": {"tg_two_sentences": 0.072}}}), encoding="utf-8")
+    card = model_card(tmp_path)
+    assert card["calibration"]["ragtruth_dev"]["ece"] == 0.025 and card["calibration_of"]["model"] == "today"
+    assert card["speed"]["mean"] == 8.7 and card["speed"]["p50"] == 6.8 and card["speed"]["machine"]["logical_cpus"] == 8
+    assert card["media_tg"]["speech"]["error_rate"]["fa"] == [0.56, 0.131] and "media" not in card
+    assert "media_tg" not in model_card(tmp_path / "none")  # no file, no section
+
+
+def test_the_reliability_tab_is_gone_and_what_it_alone_showed_is_on_the_about_page():
+    """D-304: Model performance keeps the Guardian's own work; the measures only the Reliability tab showed are in the
+    About page's Results (LettuceDetect, by task, F1, precision and recall, the agents' step, every language, today's
+    calibration) and Where it runs (today's speed, the readers' state here, Tesseract's measure)."""
+    page = (HTML / "index.html").read_text(encoding="utf-8")
+    assert 'id="tab-reliability"' not in page and 'id="panel-reliability"' not in page and "/js/models.js" not in page
+    assert not (HTML / "js" / "models.js").exists()
+    assert 'id="about-here-body"' in page and 'class="ab-extra"' in page
+    credits = (HTML / "js" / "credits.js").read_text(encoding="utf-8")
+    for needed in ("results:calibration", "here:machine", "/api/model-card", "/api/media/status", 'ref: "0.827"',
+                   "RAGTruth test · data2text", "the exact faulty step in 32%", "TG_AUDIO · Arabic", "TextVQA · English photos"):
+        assert needed in credits, needed
+    tour = (HTML / "js" / "ui.js").read_text(encoding="utf-8")
+    assert "tab-reliability" not in tour
 
 
 def test_the_server_shows_the_html_pages_when_asked(monkeypatch):
@@ -252,8 +267,8 @@ def test_three_lamps_soft_tabs_and_the_reliability_diagram():
     assert "html.guard.ready" in script and "/api/health" in script and "/api/media/status" in script
     pages = (HTML / "js" / "pages.js").read_text(encoding="utf-8")
     assert "from - shownHeight + next.offsetHeight" in pages and 'page.style.minHeight = ""' in pages
-    models = (HTML / "js" / "models.js").read_text(encoding="utf-8")
-    assert "calib.aria" in models and "card.calib1" in models
+    about = (HTML / "js" / "credits.js").read_text(encoding="utf-8")  # the diagram moved to the About page (D-304)
+    assert "calib.aria" in about and "card.calib1" in about
     strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
     for key in ("html.guard.ready", "calib.point", "card.calib3"):
         assert strings.count(f'"{key}"') == 7, key
@@ -340,8 +355,9 @@ def test_a_node_opens_the_code_window_and_the_page_behind_it_is_locked():
 
 def test_the_site_tour_walks_the_site_its_brain_and_every_page():
     """D-209, D-211, D-240, D-268: one button in the rail starts the tour; its 28 steps go from the site as a whole to the
-    home page, Model performance (its five tabs, Progress among them), the brain (Architecture: the map and three of its
-    parts, then what runs in each of the six parts), Team, About and Contact, in that order, each step with its words in
+    home page, Model performance (its four tabs, Progress among them), the brain (Architecture: the map and three of its
+    parts, then what runs in each of the six parts), Team, About (since D-304 also its Results: the locked scores and the
+    reliability diagram) and Contact, in that order, each step with its words in
     seven languages."""
     script = (HTML / "js" / "ui.js").read_text(encoding="utf-8")
     tour = script[script.index("const STEPS = ["):script.index("].map((step, i)")]
