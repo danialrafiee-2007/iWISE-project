@@ -115,7 +115,7 @@
         ["privacy", "no answer, document or source leaves the computer"],
         ["sound · images", "the online mode: a second reading when connected"],
       ],
-      go: [["runs"], ["map"]],
+      go: [["try", "tab-report"], ["map"]], // D-287: the check itself, offline, where a judge can try it
     },
   };
 
@@ -175,7 +175,10 @@
       if (kind === "runs") return window.TG?.openTab?.("tab-ab-runs");
       if (kind === "try") {
         await window.TG?.go?.("/models");
-        return window.TG?.openTab?.(target);
+        window.TG?.openTab?.(target);
+        // From Offline and private (D-287): the check's offline label lights once, so the judge sees where it is said.
+        if (id === "m5") setTimeout(() => { const chip = document.getElementById("check-offline"); chip?.classList.remove("flash"); void chip?.offsetWidth; chip?.classList.add("flash"); }, reduced ? 0 : 500);
+        return;
       }
       if (kind === "chat") {
         await window.TG?.go?.("/");

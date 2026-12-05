@@ -2531,6 +2531,13 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 .run-mode.online .stage-no { color: #2f5f9e; }
 .run-mode.online .run-dot { background: #78b2ff; box-shadow: 0 0 0 3px rgb(120 178 255 / 0.25); }
 .run-mode.online .stage-more { color: #2f5f9e; }
+/* Check an answer says it runs offline (D-287), in the offline card's green; it lights once when Offline and private
+   opens it. */
+.check-offline { display: inline-flex; align-items: center; gap: 8px; margin: 10px 0 0; padding: 5px 14px; border-radius: 999px;
+  background: rgb(47 179 106 / 0.1); border: 1px solid rgb(47 179 106 / 0.25); color: #1f6b52; font-size: 0.84rem; font-weight: 600; }
+.check-offline.flash { animation: check-offline-flash 1.6s var(--ease-soft) 2; }
+@keyframes check-offline-flash { 0%, 100% { box-shadow: 0 0 0 0 rgb(47 179 106 / 0); } 40% { box-shadow: 0 0 0 7px rgb(47 179 106 / 0.28); } }
+@media (prefers-reduced-motion: reduce) { .check-offline.flash { animation: none; } }
 .run-mode.online.opens:hover, .run-mode.online.opens:focus-visible { box-shadow: 0 14px 24px -14px rgb(60 120 200 / 0.6), var(--bevel-light), 0 0 0 2px rgb(120 178 255 / 0.6); }
 /* Data, Models, Results and Sources and licences as cards (D-284, D-285): each card says what it holds, its name and a few
    of its entries, at most three columns; a click opens its whole list in one window (#ab-dialog). */
