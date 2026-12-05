@@ -2636,6 +2636,46 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 /* D-269: the light boxes' white sheen (.card::after) has no place on a dark panel: on the emerald it showed as a grey
    haze at the left edge, and as a white band crossing the map and the list at the pointer. */
 .arch-chain::after, .card.section.ag-section::after { display: none; }
+/* D-306: how each input goes through the project, under the list and in its colours: the inputs as tabs, each step
+   numbered with the map's nodes that run it (their part, model, file, words, what they take and give), when it runs only
+   in some cases, and what the person is shown; then the ways between the parts. */
+.pa-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.pa-tab { padding: 7px 14px; border-radius: 999px; border: 1.4px solid rgb(201 255 224 / 0.35); background: rgb(255 255 255 / 0.05); color: #e6f2ec; font: 600 0.86rem/1.2 inherit; font-family: inherit; cursor: pointer; transition: background 200ms, box-shadow 200ms, border-color 200ms; }
+.pa-tab:hover, .pa-tab:focus-visible { border-color: #39d98a; box-shadow: 0 0 12px rgb(57 255 136 / 0.35); outline: none; }
+.pa-tab[aria-selected="true"] { border-color: #39d98a; background: rgb(57 217 138 / 0.2); color: #f1f7f3; box-shadow: 0 0 0 1px #39d98a, 0 0 16px rgb(57 255 136 / 0.35); }
+.pa-path { display: grid; gap: 12px; }
+.pa-in, .pa-shown { margin: 0; font-size: 0.95rem; line-height: 1.55; color: #e6f2ec; }
+.pa-in b, .pa-shown b { color: #9dffc4; margin-inline-end: 6px; }
+.pa-in code { margin-inline-start: 8px; font: 0.76rem ui-monospace, Consolas, monospace; color: #9fc3b4; }
+.pa-shown { padding: 10px 14px; border-radius: 12px; border: 1.4px solid #f3b27a; background: rgb(243 178 122 / 0.1); }
+.pa-steps { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; counter-reset: none; }
+.pa-step { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: start; }
+.pa-step:not(:last-child)::before { content: ""; position: absolute; top: 30px; bottom: -12px; inset-inline-start: 16px; border-inline-start: 2px dashed rgb(201 255 224 / 0.28); }
+.pa-no { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1.8px solid #39d98a; background: #0b2723; color: #9dffc4; font: 700 0.9rem ui-monospace, Consolas, monospace; }
+.pa-body { display: grid; gap: 6px; min-width: 0; }
+.pa-when { justify-self: start; padding: 2px 10px; border-radius: 999px; border: 1px solid #f3b27a; background: rgb(243 178 122 / 0.12); color: #ffd9a8; font-size: 0.78rem; font-weight: 600; }
+.pa-nodes { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+.pa-node { grid-column: auto; display: grid; gap: 3px; align-content: start; text-align: start; cursor: pointer; }
+.pa-node.tone-gold { --ch-tone: #ffd27a; --ch-face: rgb(255 210 122 / 0.14); --ch-glow: rgb(255 196 110 / 0.55); }
+.pa-node.tone-green { --ch-tone: #39d98a; --ch-face: rgb(57 217 138 / 0.14); --ch-glow: rgb(57 255 136 / 0.45); }
+.pa-node.tone-blue { --ch-tone: #8cbeff; --ch-face: rgb(140 190 255 / 0.16); --ch-glow: rgb(120 178 255 / 0.55); }
+.pa-where { display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 700; color: var(--ch-tone, #9dffc4); }
+.pa-emblem { width: 18px; height: 18px; flex: none; }
+.pa-node .ch-file { margin-inline-start: 0; }
+.pa-does { font-size: 0.8rem; line-height: 1.45; color: #d7ece2; }
+.pa-node .ch-io { font-size: 0.74rem; color: #c9e2d7; }
+.pa-handoff .pa-go { justify-self: start; padding: 7px 14px; border-radius: 10px; border: 1.4px dashed #39d98a; background: rgb(57 217 138 / 0.08); color: #9dffc4; font: 600 0.86rem/1.3 inherit; font-family: inherit; cursor: pointer; }
+.pa-handoff .pa-go:hover, .pa-handoff .pa-go:focus-visible { background: rgb(57 217 138 / 0.2); outline: none; }
+.pa-h { margin: 10px 0 0; font-family: "Fraunces TG", Georgia, serif; font-size: 1.15rem; font-weight: 600; color: #f1f7f3; }
+.pa-flows { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.pa-flow { display: grid; grid-template-columns: 170px 20px 170px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgb(201 255 224 / 0.16); background: rgb(255 255 255 / 0.04); }
+.pa-end { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 650; color: var(--ch-tone, #e6f2ec); }
+.pa-end.tone-gold { --ch-tone: #ffd27a; } .pa-end.tone-green { --ch-tone: #39d98a; } .pa-end.tone-blue { --ch-tone: #8cbeff; }
+.pa-flow-text { font-size: 0.84rem; line-height: 1.45; color: #e6f2ec; }
+.pa-code { justify-self: end; padding: 3px 8px; border-radius: 8px; border: 1px solid rgb(201 255 224 / 0.3); background: rgb(255 255 255 / 0.05); color: #9fc3b4; font: 0.72rem ui-monospace, Consolas, monospace; }
+button.pa-code { cursor: pointer; }
+button.pa-code:hover, button.pa-code:focus-visible { border-color: #39d98a; color: #f1f7f3; outline: none; }
+@media (max-width: 900px) { .pa-flow { grid-template-columns: 1fr; } .pa-flow .ch-to { display: none; } }
 .ch-lines, .ch-lit { position: absolute; z-index: 0; pointer-events: none; }
 .ch-lines { inset: 0; width: 100%; height: 100%; overflow: visible; }
 .ch-lit { top: 0; left: 0; width: 100%; height: 0; }

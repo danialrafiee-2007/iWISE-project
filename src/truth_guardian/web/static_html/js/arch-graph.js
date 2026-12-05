@@ -1324,7 +1324,7 @@
   const chainBox = document.getElementById("arch-chain");
   const CHAIN = window.TG_ARCH_CHAIN || {};
   const MAP_SIGN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="3.6" r="1.6"/><circle cx="20" cy="15.5" r="1.6"/><circle cx="4" cy="15.5" r="1.6"/><path d="M12 5.2v3.6M18.6 14.6l-3.7-1.4M5.4 14.6l3.7-1.4"/></svg>';
-  const chainParts = () => PARTS.filter((p) => !p.hidden && CHAIN[p.key])
+  const chainParts = () => PARTS.filter((p) => CHAIN[p.key]) // the map's seventh part, behind its corner button, too (D-306)
     .map((p) => ({ part: p, rows: CHAIN[p.key].filter((row) => NODES[row.node]) }));
   const rowName = (row) => row.name || NODES[row.node].title;
   const ioOf = (n) => `<span class="ch-in">${esc((n.in || ["—"]).join(", "))}</span><span class="ch-to" aria-hidden="true">→</span><span class="ch-gives">${esc((n.out || ["—"]).join(", "))}</span>`;
@@ -1503,5 +1503,63 @@
   if (chainBox) {
     new ResizeObserver(() => requestAnimationFrame(chainLines)).observe(chainBox);
     if (window.TG) window.TG.onLang(drawChain);
+  }
+
+  // ---- How each input goes through the project (D-306): under the list, the steps an input takes, in the order the
+  // code runs them (js/arch-data.js, TG_ARCH_PATHS), each step the map's own nodes with their part, file, words, what
+  // they take and give and the model they run; a step that runs only in some cases says when; at the end, what the
+  // person is shown. Then the ways between the parts (TG_ARCH_FLOW), each with the code that passes it on. A box
+  // opens its real code, as on the map. ----
+  const pathsBox = document.getElementById("arch-paths");
+  const PATHS = window.TG_ARCH_PATHS || [];
+  const FLOWS = window.TG_ARCH_FLOWS || {};
+  const partOf = (id) => PARTS.find((q) => q.modules.includes(id) || q.modules.includes(NODES[id]?.group));
+  const kindOf = (n) => (n.model ? "trained" : KIND[n.id] && KIND[n.id] !== "code" ? KIND[n.id] : partOf(n.id)?.key === "online" ? "online" : "code");
+  let pathShown = PATHS[0]?.key;
+  function pathNode(id) {
+    const n = NODES[id], part = partOf(id);
+    if (!n || !part) return "";
+    return `<button type="button" class="pa-node ch-item kind-${kindOf(n)} tone-${toneOf(part)}" data-id="${id}">`
+      + `<span class="pa-where"><svg class="pa-emblem" viewBox="-17 -17 34 34" aria-hidden="true">${emblem(part.key, 30)}</svg>${esc(tr(`html.ag.part.${part.key}.t`))}</span>`
+      + `<span class="ch-name" dir="ltr">${n.model ? `<span class="ch-tag">${esc(n.model)}</span>` : ""}<b>${esc(NAME[id] || n.title)}</b></span>`
+      + `<small class="ch-file" dir="ltr">${esc(n.src || "")}</small>`
+      + `<span class="pa-does" dir="auto">${esc(tr(`html.ag.${id}`))}</span>`
+      + `<span class="ch-io" dir="ltr">${ioOf(n)}</span></button>`;
+  }
+  function drawPaths() {
+    if (!pathsBox || !PATHS.length) return;
+    const path = PATHS.find((x) => x.key === pathShown) || PATHS[0];
+    const steps = path.steps.map((s, i) => s.path
+      ? `<li class="pa-step pa-handoff"><span class="pa-no">${i + 1}</span><button type="button" class="pa-go" data-path="${s.path}">${esc(tr("html.ag.paths.then", { t: tr(`html.ag.paths.${s.path}.t`) }))}</button></li>`
+      : `<li class="pa-step"><span class="pa-no">${i + 1}</span><div class="pa-body">${s.when ? `<span class="pa-when" dir="auto">${esc(tr(`html.ag.paths.when.${s.when}`))}</span>` : ""}`
+        + `<div class="pa-nodes">${s.nodes.map(pathNode).join("")}</div></div></li>`).join("");
+    const flows = (window.TG_ARCH_FLOW || []).map(([from, to]) => {
+      const code = FLOWS[`${from}_${to}`] || {}, n = code.by && NODES[code.by];
+      const end = (key) => `<span class="pa-end tone-${toneOf(PARTS.find((q) => q.key === key))}"><svg class="pa-emblem" viewBox="-17 -17 34 34" aria-hidden="true">${emblem(key, 30)}</svg>${esc(tr(`html.ag.part.${key}.t`))}</span>`;
+      return `<li class="pa-flow">${end(from)}<span class="ch-to" aria-hidden="true">→</span>${end(to)}`
+        + `<span class="pa-flow-text" dir="auto">${esc(tr(`html.ag.flows.${from}_${to}`))}</span>`
+        + (n ? `<button type="button" class="pa-code" data-id="${code.by}" dir="ltr">${esc(n.src)}</button>` : `<span class="pa-code" dir="ltr">${esc(code.file || "")}</span>`) + "</li>";
+    }).join("");
+    pathsBox.innerHTML = `<p class="ch-hint" dir="auto">${esc(tr("html.ag.paths.hint"))}</p>`
+      + `<div class="pa-tabs" role="tablist">${PATHS.map((x) => `<button type="button" class="pa-tab" role="tab" data-path="${x.key}" aria-selected="${x.key === path.key}">${esc(tr(`html.ag.paths.${x.key}.t`))}</button>`).join("")}</div>`
+      + `<div class="pa-path" role="tabpanel"><p class="pa-in"><b>${esc(tr("html.ag.paths.inLabel"))}</b> <span dir="auto">${esc(tr(`html.ag.paths.${path.key}.in`))}</span> <code dir="ltr">${esc(path.api)}</code></p>`
+      + `<ol class="pa-steps">${steps}</ol>`
+      + `<p class="pa-shown"><b>${esc(tr("html.ag.paths.shownLabel"))}</b> <span dir="auto">${esc(tr(`html.ag.paths.${path.key}.shown`))}</span></p></div>`
+      + `<h3 class="pa-h" dir="auto">${esc(tr("html.ag.flows.title"))}</h3><p class="ch-hint" dir="auto">${esc(tr("html.ag.flows.hint"))}</p>`
+      + `<ul class="pa-flows">${flows}</ul>`;
+    pathsBox.querySelectorAll(".pa-tab, .pa-go").forEach((b) => b.addEventListener("click", () => {
+      pathShown = b.dataset.path;
+      drawPaths();
+      window.TGLog?.log("architecture", "input path shown", pathShown);
+      pathsBox.querySelector(".pa-tab[aria-selected=\"true\"]")?.focus({ preventScroll: true });
+    }));
+    pathsBox.querySelectorAll(".pa-node[data-id], .pa-code[data-id]").forEach((b) => b.addEventListener("click", () => {
+      const n = NODES[b.dataset.id];
+      if (n) showNode({ ...n, title: NAME[n.id] && n.title === NODES[n.id]?.title ? NAME[n.id] : n.title }, () => {});
+    }));
+  }
+  if (pathsBox) {
+    drawPaths();
+    if (window.TG) window.TG.onLang(drawPaths);
   }
 })();
