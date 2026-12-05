@@ -384,24 +384,24 @@ def test_a_node_opens_the_code_window_and_the_page_behind_it_is_locked():
 
 
 def test_the_site_tour_walks_the_site_its_brain_and_every_page():
-    """D-209, D-211, D-240, D-268: one button in the rail starts the tour; its 28 steps go from the site as a whole to the
-    home page, Model performance (its four tabs, Progress among them), the brain (Architecture: the map and three of its
-    parts, then what runs in each of the six parts), Team, About (since D-304 also its Results: the locked scores and the
-    reliability diagram) and Contact, in that order, each step with its words in
-    seven languages."""
+    """D-209, D-211, D-240, D-268; D-315: one button in the rail starts the tour; its ten steps go through the project's
+    backbone only: the home page (what Truth Guardian does, the chat, the Guardian's report), Model performance (the
+    challenge's two checks), the brain (the map and its Detection part, where the team's models work), About (Progress
+    and the locked Results) and the rail, in that order, each step with its words in seven languages."""
     script = (HTML / "js" / "ui.js").read_text(encoding="utf-8")
     tour = script[script.index("const STEPS = ["):script.index("].map((step, i)")]
     urls = re.findall(r'url: "([^"]+)"', tour)
-    pages = ["/", "/models", "/architecture", "/team", "/about", "/contact"]
-    assert len(urls) == 28 and urls == sorted(urls, key=pages.index) and set(urls) == set(pages)
-    assert re.findall(r'graph: "([a-z]+)"', tour) == ["map", "map", "input", "detect", "verdict"]  # D-268: the map's parts
-    assert 'tab: "tab-progress"' in tour and tour.count("#arch-chain .ch-group") == 6
+    pages = ["/", "/models", "/architecture", "/about"]
+    assert len(urls) == 10 and urls == sorted(urls, key=pages.index) and set(urls) == set(pages)
+    assert re.findall(r'graph: "([a-z]+)"', tour) == ["map", "detect"]  # the map, then where the team's models work
+    assert re.findall(r'tab: "([\w-]+)"', tour) == ["tab-report", "tab-agent", "tab-progress", "tab-ab-results"]
     page = (HTML / "index.html").read_text(encoding="utf-8")
     assert page.count('data-tour="site"') == 1 and 'data-tour="play"' not in page and 'id="tour-menu"' not in page
     strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
-    for i in range(1, 29):
+    for i in range(1, 11):
         for part in ("t", "b"):
             assert strings.count(f'"html.tour.s{i}.{part}"') == 7, (i, part)
+    assert '"html.tour.s11.t"' not in strings  # the steps that were cut have no words left behind
 
 
 def test_the_activity_log_button_window_and_the_site_records():
