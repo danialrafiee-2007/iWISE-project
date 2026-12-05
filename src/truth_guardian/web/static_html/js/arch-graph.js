@@ -1077,11 +1077,14 @@
   if (window.TG) window.TG.onLang(() => { map?.words(); if (guideNow) fillGuide(); });
   window.TGArchMap = { show: (key) => { if (!map) map = makeGraph(stack); map.start(); map.show(key); } };
 
-  // ---- From the About page's How it works (D-282): a stage clicked there opens its part of this map with the modules
-  // that do it lit in gold, and a card beside the map tells that stage in more words than the map's own, each of its
-  // modules a button that opens its real code. The card sits in the free space on the map's starting side (its left in
-  // English, its right in Persian and Arabic), above the map where that space is too narrow, and closes with its X,
-  // with Back to How it works, when its part leaves the map or when the page changes. ----
+  // ---- From the About page (D-282): a stage of How it works, or a card of The challenge, opens its part of this map
+  // (or the whole map) with the circles that do it lit in gold, and a card beside the map tells it in more words than
+  // the map's own, each lit module a button that opens its real code. The card sits in the free space on the map's
+  // starting side (its left in English, its right in Persian and Arabic), above the map where that space is too
+  // narrow, and closes with its X, with its way back to the About page, when its part leaves the map or when the page
+  // changes. What opens it says what to tell (js/about.js): { part (a part's key, or null for the whole map), mods (the
+  // circles lit: modules, or "part:<key>" on the whole map), from, title, text and hint (functions, read again when the
+  // language changes), back: { label, tab } }. ----
   const guideBox = el("aside", "ag-guide");
   guideBox.hidden = true;
   guideBox.setAttribute("aria-live", "polite");
@@ -1094,22 +1097,24 @@
   const known = (key) => { const text = tr(key); return text === key ? "" : text; };
   const modName = (id) => known(`html.ag.skill.${id}`) || NAME[id] || NODES[id]?.title || id;
   function fillGuide() {
-    const { stage: n, mods } = guideNow;
+    const g = guideNow;
+    const mods = g.mods.filter((id) => NODES[id]);
     guideBox.innerHTML = `<button type="button" class="ag-guide-x" aria-label="${esc(tr("team.close"))}" title="${esc(tr("team.close"))}">${X_SIGN}</button>`
-      + `<p class="ag-guide-from">${esc(tr("html.gd.from"))} · 0${n} · ${esc(tr(`about.s${n}.label`))}</p>`
-      + `<h3 class="ag-guide-title">${esc(tr(`about.s${n}.title`))}</h3>`
-      + `<p class="ag-guide-text">${esc(tr(`html.gd.s${n}`))}</p>`
-      + `<p class="ag-guide-hint">${esc(tr("html.gd.hint"))}</p>`
-      + `<div class="ag-guide-mods">${mods.filter((id) => NODES[id]).map((id) => {
+      + `<p class="ag-guide-from">${esc(g.from())}</p>`
+      + `<h3 class="ag-guide-title">${esc(g.title())}</h3>`
+      + `<p class="ag-guide-text">${esc(g.text())}</p>`
+      + `<p class="ag-guide-hint">${esc(g.hint ? g.hint() : tr("html.gd.hint"))}</p>`
+      + (mods.length ? `<div class="ag-guide-mods">${mods.map((id) => {
         const name = modName(id), file = NODES[id].title;
         return `<button type="button" class="ag-guide-mod" data-id="${id}"><span dir="auto">${esc(name)}</span>${name === file ? "" : `<small dir="ltr">${esc(file)}</small>`}</button>`;
-      }).join("")}</div>`
-      + `<button type="button" class="ag-guide-back">${BACK_SIGN}<span>${esc(tr("html.gd.back"))}</span></button>`;
+      }).join("")}</div>` : "")
+      + `<button type="button" class="ag-guide-back">${BACK_SIGN}<span>${esc(g.back.label())}</span></button>`;
     guideBox.dir = window.TG?.dir ? window.TG.dir(window.TG.lang) : "auto";
     guideBox.querySelector(".ag-guide-x").addEventListener("click", closeGuide);
     guideBox.querySelector(".ag-guide-back").addEventListener("click", () => {
+      const tab = g.back.tab;
       closeGuide();
-      Promise.resolve(window.TG?.go?.("/about")).then(() => window.TG?.openTab?.("tab-ab-engine"));
+      Promise.resolve(window.TG?.go?.("/about")).then(() => window.TG?.openTab?.(tab));
     });
     guideBox.querySelectorAll(".ag-guide-mod").forEach((b) => b.addEventListener("click", () => {
       const n = NODES[b.dataset.id];
@@ -1133,11 +1138,11 @@
     guideBox.style.left = beside ? `${Math.round(rtl ? s.right - p.left + 20 : s.left - p.left - 20 - width)}px` : "";
     guideBox.style.maxHeight = beside ? `${Math.round(s.height)}px` : ""; // as tall as the map at most; longer words scroll in it
   }
-  function openGuide(stage, key, mods) {
-    window.TGLog?.log("architecture", "stage from About", stage);
-    window.TGArchMap.show(key); // first: the map's part changes, which closes an earlier stage's card
-    guideNow = { stage, part: key, mods };
-    map.guide(mods);
+  function openGuide(spec) {
+    window.TGLog?.log("architecture", "from About", spec.part || "map");
+    window.TGArchMap.show(spec.part || null); // first: the map's part changes, which closes an earlier card
+    guideNow = { ...spec, part: spec.part || null, mods: spec.mods || [] };
+    map.guide(guideNow.mods);
     fillGuide();
     guideBox.hidden = false;
     requestAnimationFrame(() => { placeGuide(); guideBox.classList.add("on"); });
@@ -1159,7 +1164,7 @@
     setTimeout(() => { if (!guideNow) guideBox.hidden = true; }, reduced ? 0 : 300);
   }
   function partShown(p) {
-    if (guideNow && p?.key !== guideNow.part) closeGuide();
+    if (guideNow && (p?.key || null) !== guideNow.part) closeGuide();
   }
   window.addEventListener("resize", () => requestAnimationFrame(placeGuide));
   window.TGArchMap.guide = openGuide;

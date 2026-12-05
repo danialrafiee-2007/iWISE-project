@@ -2508,15 +2508,16 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
    map, its modules lit in gold and a card beside the map telling the stage (js/arch-graph.js). Where it runs shows the
    two modes: the Guardian's text check offline, sound and images online. ---- */
 .page[data-page="about"] .section-text, .page[data-page="about"] .section-note { max-width: none; }
-.stage[data-ch], .stage[data-stage] {
+/* D-284: every About card that opens (.opens) does it the same way: it rises, its ring lights, a line at its foot says what opens. */
+.stage.opens {
   grid-template-rows: auto auto 1fr auto; align-content: stretch; cursor: pointer; outline: none;
   transition: transform 220ms var(--ease-soft), box-shadow 220ms var(--ease-soft);
 }
-.stage[data-ch]:hover, .stage[data-stage]:hover, .stage[data-ch]:focus-visible, .stage[data-stage]:focus-visible {
+.stage.opens:hover, .stage.opens:focus-visible {
   transform: translateY(-3px);
   box-shadow: 0 14px 24px -14px rgb(var(--emerald) / 0.55), var(--bevel-light), 0 0 0 2px rgb(118 186 168 / 0.45);
 }
-.ch-more .stage[data-ch]:hover, .ch-more .stage[data-ch]:focus-visible { box-shadow: 0 14px 24px -14px rgb(201 150 40 / 0.6), var(--bevel-light), 0 0 0 2px rgb(255 196 110 / 0.65); }
+.ch-more .stage.opens:hover, .ch-more .stage.opens:focus-visible { box-shadow: 0 14px 24px -14px rgb(201 150 40 / 0.6), var(--bevel-light), 0 0 0 2px rgb(255 196 110 / 0.65); }
 .stage-more { align-self: end; display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 0.78rem; font-weight: 600; color: #2f7a62; }
 .stage-more::after { content: "\203A"; font-size: 1.1rem; line-height: 1; transition: transform 220ms var(--ease-soft); }
 [dir="rtl"] .stage-more::after { content: "\2039"; }
@@ -2529,6 +2530,14 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 .run-mode.online { border-color: rgb(140 190 255 / 0.8); background: linear-gradient(180deg, rgb(234 243 255 / 0.96), rgb(246 240 232 / 0.82)); box-shadow: 0 6px 14px -10px rgb(60 120 200 / 0.5), var(--bevel-light); }
 .run-mode.online .stage-no { color: #2f5f9e; }
 .run-mode.online .run-dot { background: #78b2ff; box-shadow: 0 0 0 3px rgb(120 178 255 / 0.25); }
+.run-mode.online .stage-more { color: #2f5f9e; }
+.run-mode.online.opens:hover, .run-mode.online.opens:focus-visible { box-shadow: 0 14px 24px -14px rgb(60 120 200 / 0.6), var(--bevel-light), 0 0 0 2px rgb(120 178 255 / 0.6); }
+/* Sources and licences as cards (D-284): each group's name, how many it lists and its first names; a click opens the list. */
+.cr-cards { margin-top: 14px; grid-template-columns: repeat(auto-fit, minmax(max(240px, calc((100% - 24px) / 3)), 1fr)); }
+.cr-names { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; color: var(--ink-soft); overflow-wrap: anywhere; }
+[dir="rtl"] .cr-names { text-align: right; }
+.cr-dialog .table-wrap { margin-top: 6px; }
+.cr-dialog .cr-table td:first-child { min-width: 200px; }
 
 /* A challenge card's window: its tag, title and story, then its numbers and files as code, then where to see it. */
 .ch-dialog { width: min(880px, calc(100vw - 32px)); }
@@ -2546,7 +2555,7 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 /* A stage of How it works on the architecture map: the card beside the map, and the stage's modules lit in gold. */
 .page[data-page="architecture"] { position: relative; }
 .ag-guide {
-  position: absolute; z-index: 6; box-sizing: border-box; display: grid; gap: 9px; padding: 16px 18px 14px; border-radius: 18px;
+  position: absolute; z-index: 2; box-sizing: border-box; display: grid; gap: 9px; padding: 16px 18px 14px; border-radius: 18px; /* under the rail (3), so its menus open over it */
   background: linear-gradient(160deg, rgb(15 58 49 / 0.97), rgb(8 33 29 / 0.97)); border: 1px solid rgb(255 210 122 / 0.45);
   box-shadow: 0 22px 44px -18px rgb(5 25 20 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.06); color: #e6f2ec;
   opacity: 0; transform: translateY(8px); transition: opacity 280ms ease, transform 320ms ease;
