@@ -15,10 +15,12 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const en = (s) => `<span lang="en" dir="ltr">${esc(s)}</span>`;
   const link = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" lang="en" dir="ltr">${esc(text)}</a>`;
-  // Every group starts closed under its title and count (D-280: the About page's tab stays short), opens with a click and
-  // stays as the person left it while the page is drawn again.
-  const open = new Set();
-  let credits = null, rows = null, failed = false;
+  // Each group is a card, as How it works draws its stages (D-284): its name, how many it lists and its first names; a
+  // click opens its whole list, with each one's link, licence and use, in a window like the code map's (D-207).
+  const dialog = document.getElementById("cr-dialog");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const trn = (key, vars) => (window.TG ? window.TG.t(key, vars) : key);
+  let credits = null, rows = null, failed = false, shown = null;
 
   function drawModels() {
     if (!rows) {
@@ -42,28 +44,62 @@
       foot.innerHTML = "";
       return;
     }
-    body.innerHTML = credits.groups.map((g) => {
-      const uses = g.rows.some((r) => r.use);
-      const head = `<th>${esc(tr("html.cr.col.name"))}</th><th>${esc(tr("html.cr.col.licence"))}</th>${uses ? `<th>${esc(tr("html.cr.col.use"))}</th>` : ""}`;
-      const lines = g.rows.map((r) => `<tr>
-        <td>${r.url ? link(r.url, r.name) : en(r.name)}${r.where ? `<small class="cr-where">${en(r.where)}</small>` : ""}</td>
-        <td>${en(r.licence || "–")}</td>${uses ? `<td>${r.use ? en(r.use) : "–"}</td>` : ""}</tr>`).join("");
-      return `<details class="cr-group" data-group="${esc(g.key)}"${open.has(g.key) ? " open" : ""}>
-        <summary><span class="cr-group-title">${esc(known(`html.cr.g.${g.key}`, g.title))}</span><span class="cr-count">${g.rows.length}</span></summary>
-        <div class="table-wrap"><table class="facts cr-table"><thead><tr>${head}</tr></thead><tbody>${lines}</tbody></table></div>
-      </details>`;
-    }).join("");
+    const title = (g) => known(`html.cr.g.${g.key}`, g.title);
+    // A card names the group's first few by their short names, the words before any bracket or comma.
+    const short = (name) => { const cut = String(name).split(/\s[(\[]|,\s/)[0].trim(); return cut.length > 34 ? `${cut.slice(0, 33)}…` : cut; };
+    const first = (g) => g.rows.slice(0, 4).map((r) => short(r.name)).join(" · ") + (g.rows.length > 4 ? " …" : "");
+    body.innerHTML = `<ul class="stages cr-cards">${credits.groups.map((g) => `<li class="stage opens" data-cr="${esc(g.key)}" tabindex="0" role="button" aria-haspopup="dialog">
+        <span class="stage-no">${esc(trn("html.cr.items", { n: g.rows.length }))}</span>
+        <strong>${esc(title(g))}</strong>
+        <span class="cr-names" lang="en" dir="ltr">${esc(first(g))}</span>
+        <span class="stage-more">${esc(tr("html.cr.open"))}</span></li>`).join("")}</ul>`;
+    body.querySelectorAll("[data-cr]").forEach((card) => {
+      const run = () => openGroup(card.dataset.cr);
+      card.addEventListener("click", run);
+      card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); run(); } });
+    });
+    fillGroup();
     const parts = [`${esc(tr("html.cr.ai"))} ${link(credits.ai_usage, "docs/AI_USAGE.md")}`];
     if (credits.licence) parts.push(`${esc(tr("html.cr.licence"))} ${en(credits.licence.summary)}`);
     foot.innerHTML = parts.map((p) => `<span>${p}</span>`).join("");
   }
 
-  function draw() { drawModels(); drawCredits(); }
+  // A group's window: its name, how many it lists, and its table (each name a link to its maker's page where it has one).
+  function fillGroup() {
+    if (!dialog || !shown || !credits) return;
+    const g = credits.groups.find((x) => x.key === shown);
+    if (!g) return;
+    const uses = g.rows.some((r) => r.use);
+    dialog.querySelector(".ch-dialog-tag").textContent = trn("html.cr.items", { n: g.rows.length });
+    dialog.querySelector(".code-dialog-title").textContent = known(`html.cr.g.${g.key}`, g.title);
+    dialog.querySelector("thead").innerHTML = `<tr><th>${esc(tr("html.cr.col.name"))}</th><th>${esc(tr("html.cr.col.licence"))}</th>${uses ? `<th>${esc(tr("html.cr.col.use"))}</th>` : ""}</tr>`;
+    dialog.querySelector("tbody").innerHTML = g.rows.map((r) => `<tr>
+        <td>${r.url ? link(r.url, r.name) : en(r.name)}${r.where ? `<small class="cr-where">${en(r.where)}</small>` : ""}</td>
+        <td>${en(r.licence || "–")}</td>${uses ? `<td>${r.use ? en(r.use) : "–"}</td>` : ""}</tr>`).join("");
+  }
+  function openGroup(key) {
+    if (!dialog) return;
+    shown = key;
+    fillGroup();
+    window.TGLog?.log("about", "sources opened", key);
+    dialog.showModal();
+    dialog.querySelector(".code-dialog-body").scrollTop = 0;
+  }
+  // Closing fades it out softly first, as the code window does (its X, Escape or a click outside it).
+  function closeGroup() {
+    if (!dialog?.open || dialog.classList.contains("closing")) return;
+    const done = () => { dialog.close(); dialog.classList.remove("closing"); };
+    if (reduced) return done();
+    dialog.classList.add("closing");
+    setTimeout(done, 320);
+  }
+  if (dialog) {
+    dialog.querySelector(".dialog-x").addEventListener("click", closeGroup);
+    dialog.addEventListener("click", (e) => { if (e.target === dialog) closeGroup(); });
+    dialog.addEventListener("cancel", (e) => { e.preventDefault(); closeGroup(); });
+  }
 
-  body.addEventListener("toggle", (e) => {
-    const group = e.target.closest?.(".cr-group");
-    if (group) (group.open ? open.add(group.dataset.group) : open.delete(group.dataset.group));
-  }, true);
+  function draw() { drawModels(); drawCredits(); }
 
   // Read again at every visit, so a changed CREDITS.md, LICENSE, NOTICE or model shows without reloading the page.
   async function read() {

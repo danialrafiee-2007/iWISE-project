@@ -1,4 +1,5 @@
-// The About page's cards that open (D-282). A card of The challenge opens its window over the page, the window the code
+// The About page's cards that open (D-282, D-284: one standard, the class "opens"). A card of The challenge opens its
+// window over the page, the window the code
 // map opens its boxes in (D-207): what it does, told in the page's language; its numbers and files as code, in English
 // as the code and the models' cards write them; and where in the app to see it. A stage of How it works opens its part
 // of the architecture map, the modules that do it lit in gold, with a card beside the map telling the stage in more
@@ -14,8 +15,8 @@
   const wait = (ms) => new Promise((done) => setTimeout(done, reduced ? 0 : ms));
 
   // Each card's facts (a name, then what it says, measured on data the models did not learn from) and where to see it:
-  // "try" a tab of Model performance, "chat" the home page's chat, "runs" this page's Where it runs, "map" a part of the
-  // architecture map (null: the whole map). The numbers are NOTICE's and the Results tab's.
+  // "try" a tab of Model performance, "chat" the home page's chat, "runs" this page's Where it runs, "map" its place on
+  // the architecture map (ON_MAP below). The numbers are NOTICE's and the Results tab's.
   const CARDS = {
     d1: {
       facts: [
@@ -25,7 +26,7 @@
         ["HaluEval", "QA 0.933 · dialogue 0.670 · summary 0.691 (locked)"],
         ["code", "fusion.py · conformal.py · pipeline.py"],
       ],
-      go: [["try", "tab-report"], ["map", "verdict"]],
+      go: [["try", "tab-report"], ["map"]],
     },
     d2: {
       facts: [
@@ -35,7 +36,7 @@
         ["data", "trained on RAGTruth train, measured on RAGTruth dev"],
         ["code", "detector.py · signals.py · errortype.py · explain.py"],
       ],
-      go: [["try", "tab-report"], ["map", "detect"]],
+      go: [["try", "tab-report"], ["map"]],
     },
     d3: {
       facts: [
@@ -44,7 +45,7 @@
         ["each source", "supports · contradicts · unrelated"],
         ["code", "evidence.py · retrieval.py · claims.py · js/claimmap.js"],
       ],
-      go: [["try", "tab-report"], ["map", "evidence"]],
+      go: [["try", "tab-report"], ["map"]],
     },
     d4: {
       facts: [
@@ -54,7 +55,7 @@
         ["data", "all 231 AgentHallu dev runs"],
         ["code", "tracer.py · rag/agentjudge.py"],
       ],
-      go: [["try", "tab-agent"], ["map", "detect"]],
+      go: [["try", "tab-agent"], ["map"]],
     },
     d5: {
       facts: [
@@ -64,7 +65,7 @@
         ["languages", "en · fa · ar · zh · fr · ru · es"],
         ["code", "multicheck.py · shortanswer.py · language.py"],
       ],
-      go: [["try", "tab-report"], ["map", "detect"]],
+      go: [["try", "tab-report"], ["map"]],
     },
     m1: {
       facts: [
@@ -75,7 +76,7 @@
         ["Guardian", "the two readings compared sentence by sentence"],
         ["code", "media/speech.py · rag/second.py"],
       ],
-      go: [["chat"], ["map", "input"]],
+      go: [["chat"], ["map"]],
     },
     m2: {
       facts: [
@@ -86,7 +87,7 @@
         ["licence", "non-commercial research and teaching only"],
         ["code", "media/vision.py · media/ocr.py · rag/second.py"],
       ],
-      go: [["chat"], ["map", "input"]],
+      go: [["chat"], ["map"]],
     },
     m3: {
       facts: [
@@ -95,7 +96,7 @@
         ["again", "the fixed answer goes through the whole check again"],
         ["code", "heal.py · calc.py · correct.py"],
       ],
-      go: [["try", "tab-report"], ["map", "verdict"]],
+      go: [["try", "tab-report"], ["map"]],
     },
     m4: {
       facts: [
@@ -104,7 +105,7 @@
         ["score", "kept for both sides"],
         ["code", "liar.py · perturb.py · js/fool.js"],
       ],
-      go: [["try", "tab-fool"], ["map", "verdict"]],
+      go: [["try", "tab-fool"], ["map"]],
     },
     m5: {
       facts: [
@@ -114,7 +115,7 @@
         ["privacy", "no answer, document or source leaves the computer"],
         ["sound · images", "the online mode: a second reading when connected"],
       ],
-      go: [["runs"], ["map", null]],
+      go: [["runs"], ["map"]],
     },
   };
 
@@ -169,6 +170,7 @@
   }
   // A button of the window: the window closes, then the place it names opens.
   function leave(kind, target) {
+    const id = shown, tag = page.querySelector(`[data-ch="${id}"] .stage-no`)?.textContent || "";
     close(async () => {
       if (kind === "runs") return window.TG?.openTab?.("tab-ab-runs");
       if (kind === "try") {
@@ -183,7 +185,34 @@
       }
       await window.TG?.go?.("/architecture");
       await wait(900);
-      window.TGArchMap?.show(target);
+      showOnMap(id, tag);
+    });
+  }
+
+  // Where each card is on the architecture map: its part (null: the whole map) and the circles lit there, with a card
+  // beside the map telling, in the page's language, how those circles do what the card says (as a stage of How it works
+  // does, js/arch-graph.js).
+  const ON_MAP = {
+    d1: ["verdict", ["g_pipe", "g_fus", "g_rep"]],
+    d2: ["detect", ["t_p1", "t_p4", "t_p7"]],
+    d3: ["evidence", ["e_enc", "g_ret"]],
+    d4: ["detect", ["g_trace", "d_p5"]],
+    d5: ["detect", ["t_p2", "g_multi", "t_p6"]],
+    m1: ["input", ["m_sp"]],
+    m2: ["input", ["m_ocr", "m_vis"]],
+    m3: ["verdict", ["g_heal", "v_help"]],
+    m4: ["verdict", ["v_test"]],
+    m5: [null, ["part:input", "part:evidence", "part:detect", "part:verdict", "part:answers"]],
+  };
+  function showOnMap(id, tag) {
+    const [part, mods] = ON_MAP[id];
+    window.TGArchMap?.guide?.({
+      part, mods,
+      from: () => `${tr("html.gd.fromCh")} · ${tag}`,
+      title: () => tr(`html.ch.${id}.t`),
+      text: () => tr(`html.gd.${id}`),
+      hint: part ? null : () => tr("html.gd.hintParts"),
+      back: { label: () => tr("html.gd.backCh"), tab: "tab-ab-challenge" },
     });
   }
 
@@ -201,7 +230,34 @@
     window.TGLog?.log("about", "stage to the map", n);
     await window.TG?.go?.("/architecture");
     await wait(900);
-    window.TGArchMap?.guide?.(Number(n), part, mods);
+    window.TGArchMap?.guide?.({
+      part, mods,
+      from: () => `${tr("html.gd.from")} · 0${n} · ${tr(`about.s${n}.label`)}`,
+      title: () => tr(`about.s${n}.title`),
+      text: () => tr(`html.gd.s${n}`),
+      back: { label: () => tr("html.gd.back"), tab: "tab-ab-engine" },
+    });
+  }
+
+  // Where it runs (D-284): each mode opens its place on the architecture map with a card telling it, as a stage does: the
+  // text check's five offline parts on the whole map, the online mode's blue part with what it does there.
+  const RUNS = {
+    offline: [null, ["part:input", "part:evidence", "part:detect", "part:verdict", "part:answers"], "t", () => tr("html.gd.hintParts")],
+    online: ["online", ["a_sec", "a_free", "a_src", "a_lab"], "o", null],
+  };
+  async function runsToMap(mode) {
+    const [part, mods, k, hint] = RUNS[mode] || [];
+    if (!k) return;
+    window.TGLog?.log("about", "mode to the map", mode);
+    await window.TG?.go?.("/architecture");
+    await wait(900);
+    window.TGArchMap?.guide?.({
+      part, mods, hint,
+      from: () => `${tr("html.gd.fromRuns")} · ${tr(`html.runs.${k}.tag`)}`,
+      title: () => tr(`html.runs.${k}.t`),
+      text: () => tr(`html.gd.${mode}`),
+      back: { label: () => tr("html.gd.backRuns"), tab: "tab-ab-runs" },
+    });
   }
 
   // A card opens with a click, Enter or Space.
@@ -211,6 +267,7 @@
   };
   page.querySelectorAll("[data-ch]").forEach((tile) => activate(tile, () => open(tile.dataset.ch)));
   page.querySelectorAll("[data-stage]").forEach((tile) => activate(tile, () => toMap(tile.dataset.stage)));
+  page.querySelectorAll("[data-run]").forEach((tile) => activate(tile, () => runsToMap(tile.dataset.run)));
   if (dialog) {
     dialog.querySelector(".dialog-x").addEventListener("click", () => close());
     dialog.addEventListener("click", (e) => { if (e.target === dialog) close(); });
