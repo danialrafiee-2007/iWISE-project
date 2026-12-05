@@ -341,6 +341,36 @@ def test_the_code_map_comes_first_and_every_row_of_what_runs_opens_real_code():
         assert set(re.findall(r'"([^"]+)"', modules)) <= set(re.findall(r'\{ node: "([^"]+)"', block)), key
 
 
+def test_each_input_goes_through_the_map_step_by_step():
+    """D-306: under the list, each input's path names the map's own nodes in the order the code runs them, a step that
+    hands the input over names another path, every arrow between the parts names the code that passes it on, and every
+    word of the section is in the seven languages."""
+    page = (HTML / "index.html").read_text(encoding="utf-8")
+    arch = page[page.index('data-page="architecture"'):page.index('data-page="team" hidden')]
+    assert arch.index('id="arch-chain"') < arch.index('id="arch-paths"') < arch.index('id="code-dialog"')
+    data = (HTML / "js" / "arch-data.js").read_text(encoding="utf-8")
+    ids = set(re.findall(r'\{ id: "([^"]+)"', data[:data.index("window.TG_ARCH_CHAIN")]))
+    paths = data[data.index("window.TG_ARCH_PATHS"):data.index("window.TG_ARCH_FLOWS")]
+    keys = re.findall(r'\{ key: "(\w+)", api: "[^"]+", steps:', paths)
+    assert keys == ["check", "docs", "online", "sound", "image", "agent", "test"]
+    for nodes in re.findall(r"nodes: \[([^\]]+)\]", paths):
+        for node in re.findall(r'"([^"]+)"', nodes):
+            assert node in ids, node
+    assert set(re.findall(r'\{ path: "(\w+)" \}', paths)) <= set(keys)
+    flows = data[data.index("window.TG_ARCH_FLOWS"):]
+    code = dict(re.findall(r'(\w+): \{ (?:by|file): "([^"]+)" \}', flows))
+    arrows = re.findall(r'\["(\w+)", "(\w+)"\]', data[data.index("window.TG_ARCH_FLOW ="):data.index("window.TG_ARCH_CHAIN")])
+    assert len(arrows) == 12 and set(code) == {f"{a}_{b}" for a, b in arrows}
+    for value in code.values():
+        assert value in ids or (HTML / value).is_file(), value
+    strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
+    words = ["paths.title", "paths.hint", "paths.inLabel", "paths.shownLabel", "paths.then", "flows.title", "flows.hint"]
+    words += [f"paths.{k}.{w}" for k in keys for w in ("t", "in", "shown")]
+    words += [f"paths.when.{w}" for w in set(re.findall(r'when: "(\w+)"', paths))] + [f"flows.{k}" for k in code]
+    for word in words:
+        assert strings.count(f'"html.ag.{word}"') == 7, word
+
+
 def test_a_node_opens_the_code_window_and_the_page_behind_it_is_locked():
     """D-208: a node of the code map opens the same window as the stages' buttons (no side panel), with its role, what
     it does, its inputs and outputs and its whole code; while any window is open the page behind it does not scroll."""
