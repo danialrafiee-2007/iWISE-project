@@ -1556,37 +1556,63 @@
   const partOf = (id) => PARTS.find((q) => q.modules.includes(id) || q.modules.includes(NODES[id]?.group));
   const kindOf = (n) => (n.model ? "trained" : KIND[n.id] && KIND[n.id] !== "code" ? KIND[n.id] : partOf(n.id)?.key === "online" ? "online" : "code");
   let pathShown = PATHS[0]?.key;
+  // D-308: a node is one line, in its part's colour and emblem: its model's TG tag, its name, its file and what it
+  // takes and gives. Its part and what it does open beside it at the pointer or the keyboard (tellPath); a screen reader
+  // reads them on the box; a click opens its code. A part's short name is its title before the colon.
+  const partShort = (key) => tr(`html.ag.part.${key}.t`).split(/[:：]/)[0].trim();
+  const EMBLEM = (key) => `<svg class="pa-emblem" viewBox="-17 -17 34 34" aria-hidden="true">${emblem(key, 30)}</svg>`;
   function pathNode(id) {
     const n = NODES[id], part = partOf(id);
     if (!n || !part) return "";
-    return `<button type="button" class="pa-node ch-item kind-${kindOf(n)} tone-${toneOf(part)}" data-id="${id}">`
-      + `<span class="pa-where"><svg class="pa-emblem" viewBox="-17 -17 34 34" aria-hidden="true">${emblem(part.key, 30)}</svg>${esc(tr(`html.ag.part.${part.key}.t`))}</span>`
+    return `<button type="button" class="pa-node ch-item kind-${kindOf(n)} tone-${toneOf(part)}" data-id="${id}">${EMBLEM(part.key)}`
       + `<span class="ch-name" dir="ltr">${n.model ? `<span class="ch-tag">${esc(n.model)}</span>` : ""}<b>${esc(NAME[id] || n.title)}</b></span>`
-      + `<small class="ch-file" dir="ltr">${esc(n.src || "")}</small>`
-      + `<span class="pa-does" dir="auto">${esc(tr(`html.ag.${id}`))}</span>`
-      + `<span class="ch-io" dir="ltr">${ioOf(n)}</span></button>`;
+      + `<small class="ch-file" dir="ltr">${esc((n.src || "").split(":")[0])}</small>`
+      + `<span class="ch-io" dir="ltr">${ioOf(n)}</span>`
+      + `<span class="sr-only">${esc(`${tr(`html.ag.part.${part.key}.t`)}. ${tr(`html.ag.${id}`)}`)}</span></button>`;
+  }
+  // The words of a node at the pointer: its part, in its colour, and what it does; under the box, or over it when the
+  // section ends below, from the box's start on the reading side, inside the section's border (it keeps its paint).
+  function tellPath(button) {
+    const tip = pathsBox.querySelector(".pa-tip"), n = button && NODES[button.dataset.id], part = n && partOf(n.id);
+    if (!tip) return;
+    if (!part) { tip.hidden = true; return; }
+    tip.innerHTML = `<b class="pa-tip-part tone-${toneOf(part)}" dir="auto">${EMBLEM(part.key)}${esc(tr(`html.ag.part.${part.key}.t`))}</b>`
+      + `<p dir="auto">${esc(tr(`html.ag.${n.id}`))}</p>`;
+    tip.hidden = false;
+    const box = pathsBox.getBoundingClientRect(), base = { left: box.left + pathsBox.clientLeft, top: box.top + pathsBox.clientTop, width: pathsBox.clientWidth, height: pathsBox.clientHeight };
+    const r = button.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    const rtl = getComputedStyle(pathsBox).direction === "rtl";
+    const x = Math.max(8, Math.min(base.width - w - 8, (rtl ? r.right - w : r.left) - base.left));
+    const below = r.bottom - base.top + 6;
+    tip.style.left = `${x.toFixed(0)}px`;
+    tip.style.top = `${(below + h <= base.height - 8 ? below : Math.max(8, r.top - base.top - h - 6)).toFixed(0)}px`;
   }
   function drawPaths() {
     if (!pathsBox || !PATHS.length) return;
     const path = PATHS.find((x) => x.key === pathShown) || PATHS[0];
     const steps = path.steps.map((s, i) => s.path
       ? `<li class="pa-step pa-handoff"><span class="pa-no">${i + 1}</span><button type="button" class="pa-go" data-path="${s.path}">${esc(tr("html.ag.paths.then", { t: tr(`html.ag.paths.${s.path}.t`) }))}</button></li>`
-      : `<li class="pa-step"><span class="pa-no">${i + 1}</span><div class="pa-body">${s.when ? `<span class="pa-when" dir="auto">${esc(tr(`html.ag.paths.when.${s.when}`))}</span>` : ""}`
-        + `<div class="pa-nodes">${s.nodes.map(pathNode).join("")}</div></div></li>`).join("");
+      : `<li class="pa-step"><span class="pa-no">${i + 1}</span><div class="pa-nodes">${s.when ? `<span class="pa-when" dir="auto">${esc(tr(`html.ag.paths.when.${s.when}`))}</span>` : ""}`
+        + `${s.nodes.map(pathNode).join("")}</div></li>`).join("");
+    const end = (key) => `<span class="pa-end tone-${toneOf(PARTS.find((q) => q.key === key))}">${EMBLEM(key)}${esc(partShort(key))}</span>`;
     const flows = (window.TG_ARCH_FLOW || []).map(([from, to]) => {
       const code = FLOWS[`${from}_${to}`] || {}, n = code.by && NODES[code.by];
-      const end = (key) => `<span class="pa-end tone-${toneOf(PARTS.find((q) => q.key === key))}"><svg class="pa-emblem" viewBox="-17 -17 34 34" aria-hidden="true">${emblem(key, 30)}</svg>${esc(tr(`html.ag.part.${key}.t`))}</span>`;
       return `<li class="pa-flow">${end(from)}<span class="ch-to" aria-hidden="true">→</span>${end(to)}`
-        + `<span class="pa-flow-text" dir="auto">${esc(tr(`html.ag.flows.${from}_${to}`))}</span>`
-        + (n ? `<button type="button" class="pa-code" data-id="${code.by}" dir="ltr">${esc(n.src)}</button>` : `<span class="pa-code" dir="ltr">${esc(code.file || "")}</span>`) + "</li>";
+        + (n ? `<button type="button" class="pa-code" data-id="${code.by}" dir="ltr">${esc(n.src)}</button>` : `<span class="pa-code" dir="ltr">${esc(code.file || "")}</span>`)
+        + `<span class="pa-flow-text" dir="auto">${esc(tr(`html.ag.flows.${from}_${to}`))}</span></li>`;
     }).join("");
-    pathsBox.innerHTML = `<p class="ch-hint" dir="auto">${esc(tr("html.ag.paths.hint"))}</p>`
+    const legend = PARTS.map((p) => `<span class="pa-end tone-${toneOf(p)}">${EMBLEM(p.key)}${esc(partShort(p.key))}</span>`).join("");
+    pathsBox.innerHTML = `<p class="ch-hint" dir="auto">${esc(tr("html.ag.paths.hint"))}</p><div class="pa-legend">${legend}</div>`
       + `<div class="pa-tabs" role="tablist">${PATHS.map((x) => `<button type="button" class="pa-tab" role="tab" data-path="${x.key}" aria-selected="${x.key === path.key}">${esc(tr(`html.ag.paths.${x.key}.t`))}</button>`).join("")}</div>`
       + `<div class="pa-path" role="tabpanel"><p class="pa-in"><b>${esc(tr("html.ag.paths.inLabel"))}</b> <span dir="auto">${esc(tr(`html.ag.paths.${path.key}.in`))}</span> <code dir="ltr">${esc(path.api)}</code></p>`
       + `<ol class="pa-steps">${steps}</ol>`
       + `<p class="pa-shown"><b>${esc(tr("html.ag.paths.shownLabel"))}</b> <span dir="auto">${esc(tr(`html.ag.paths.${path.key}.shown`))}</span></p></div>`
       + `<h3 class="pa-h" dir="auto">${esc(tr("html.ag.flows.title"))}</h3><p class="ch-hint" dir="auto">${esc(tr("html.ag.flows.hint"))}</p>`
-      + `<ul class="pa-flows">${flows}</ul>`;
+      + `<ul class="pa-flows">${flows}</ul><div class="ch-tip pa-tip" hidden></div>`;
+    pathsBox.querySelectorAll(".pa-node[data-id]").forEach((b) => {
+      for (const come of ["mouseenter", "focus"]) b.addEventListener(come, () => tellPath(b));
+      for (const leave of ["mouseleave", "blur", "click"]) b.addEventListener(leave, () => tellPath(null));
+    });
     pathsBox.querySelectorAll(".pa-tab, .pa-go").forEach((b) => b.addEventListener("click", () => {
       pathShown = b.dataset.path;
       drawPaths();
