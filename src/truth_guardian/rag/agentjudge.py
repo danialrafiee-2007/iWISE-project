@@ -39,7 +39,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from truth_guardian.media import ROOT, llama_server
+from truth_guardian.media import ONE_MODEL, ROOT, llama_server, make_room, one_at_a_time
 from truth_guardian.schema import Sample
 
 MODEL_DIR = Path("models") / "p5-agent-judge"  # under the project's root
@@ -184,14 +184,15 @@ class JudgeServer:
         if self.process and self.process.poll() is None and self.model == model and self.healthy():
             return
         self.stop()
-        from truth_guardian.media.vision import tie_to_this_process
+        from truth_guardian.media import vision
 
+        make_room("tg5")  # the writer is never up beside it (media.ONE_MODEL): its 2 GB go before these 13 GB load
         self.log.parent.mkdir(parents=True, exist_ok=True)
         self.output = open(self.log, "ab")
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         self.process = subprocess.Popen(self.command(model), stdout=self.output, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, creationflags=flags)
         self.model = model
-        tie_to_this_process(self.process)
+        vision.tie_to_this_process(self.process)
         deadline = time.monotonic() + START_TIMEOUT
         while time.monotonic() < deadline:
             if self.process.poll() is not None:
@@ -234,8 +235,11 @@ class JudgeServer:
             self.output.close()
             self.output = None
 
+    def running(self) -> bool:
+        return bool(self.process and self.process.poll() is None)
+
     def post(self, body: dict, model: Path) -> dict:
-        with self.lock:
+        with ONE_MODEL, self.lock:
             self.start(model)
             self.used = time.monotonic()
             req = urllib.request.Request(f"{self.url}/v1/chat/completions", data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
@@ -252,6 +256,20 @@ _server = JudgeServer()
 def stop() -> None:
     """The web app calls it when it shuts down (without waiting for a run being read: that one then fails)."""
     _server.stop()
+
+
+def release() -> None:
+    """Its server stopped to free its memory once no run is being read: the writer calls it before it starts
+    (media.ONE_MODEL), so the two models are never up together."""
+    with _server.lock:
+        _server.stop()
+
+
+def running() -> bool:
+    return _server.running()
+
+
+one_at_a_time("tg5", release)
 
 
 _cache: dict[str, RunJudgement] = {}

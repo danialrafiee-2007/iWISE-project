@@ -175,6 +175,31 @@ def test_going_round_in_circles_ends_early_with_the_ordinary_answer(shelf):
     assert len(writer.asked) == 4
 
 
+def test_a_repeated_call_after_finding_passages_leaves_only_finish_for_the_next_turn(shelf):
+    """Seen on the owner's app (2026-12-06): the agent's thoughts named the team's guide, yet it searched the same words
+    twice more and the run fell back. Once it repeats a call with passages in hand, its next turn may only finish (the
+    local model's grammar holds it to that), and the answer gets the Guardian's check as any other."""
+    found, writer = run(
+        shelf,
+        move("search", "Riverside Museum opened"),
+        move("search", "Riverside Museum opened", thought="The search shows when it opened."),
+        move("finish", "It opened in 1950 [1]."),
+    )
+    assert found.status == "checked" and found.text == "It opened in 1950 [1]." and FELL_BACK not in found.notes
+    assert writer.schema["properties"]["tool"]["enum"] == ["finish"] and "finish now" in writer.asked[2][1][0]["content"]
+
+
+def test_a_forced_finish_that_finds_no_answer_still_gets_the_ordinary_answer(shelf):
+    found, writer = run(shelf, move("search", "Riverside Museum opened"), move("search", "Riverside Museum opened"), move("finish", "NOT_IN_DOCUMENTS"), "It opened in 1950 [1].")
+    assert found.status == "checked" and found.text == "It opened in 1950 [1]." and FELL_BACK in found.notes
+
+
+def test_the_last_turn_may_only_finish():
+    from truth_guardian.rag.agent import MOVE_FINISH
+
+    assert MOVE_FINISH["properties"]["tool"]["enum"] == ["finish"] and MOVE["properties"]["tool"]["enum"] != ["finish"]
+
+
 def test_the_same_thought_said_again_is_not_a_new_step(shelf):
     found, _ = run(shelf, move("search", "Riverside Museum opened"), move("search", "Riverside Museum ticket"), move("finish", "It opened in 1950 [1]."))
     assert sum(s.kind == "thought" for s in found.steps) == 1
@@ -253,6 +278,49 @@ def test_the_api_streams_each_step_and_validates_what_it_is_asked(shelf):
         assert c.post("/api/agent/run", json={"task": ""}).status_code == 422
         assert c.post("/api/agent/run", json={"task": "x", "generator": "other"}).status_code == 422
         assert c.post("/api/agent/run", json={"task": "x", "policy": "anything"}).status_code == 422
+
+
+def test_a_live_run_is_read_whole_by_tg_tracer_and_tg5_as_the_page_sends_it(shelf, monkeypatch, tmp_path):
+    """The live run's own log, shaped as the page shapes it (js/agent.js forCheck: the Guardian's own steps left out,
+    numbered from 1, no tool names, each part cut at 5,000 characters), goes to TG_TRACER through /api/agent and to TG5
+    through /api/agent/judge, the answer the run ended with beside it."""
+    from truth_guardian.rag import agentjudge
+
+    model = tmp_path / "judge.gguf"
+    model.write_bytes(b"")
+    asked = {}
+
+    def post(body, path):
+        asked["text"] = body["messages"][0]["content"]
+        return {"choices": [{"logprobs": {"content": [{"top_logprobs": [{"token": "No", "logprob": -0.1}, {"token": "Yes", "logprob": -2.5}]}]}}], "usage": {"prompt_tokens": 300}}
+
+    monkeypatch.setenv("TG_AGENT_JUDGE", "1")
+    monkeypatch.setattr(agentjudge, "model_file", lambda root: model)
+    monkeypatch.setattr(agentjudge, "llama_server", lambda: model)
+    monkeypatch.setattr(agentjudge._server, "post", post)
+    monkeypatch.setattr(agentjudge, "_cache", {})
+
+    class Reading(AnsweringEngine):
+        def analyze(self, sample, *args, **kwargs):
+            self.calls.append((sample,))
+            return super().analyze(sample, *args, **kwargs)
+
+    engine = Reading()
+    writer = Script(move("search", "Riverside Museum opened"), move("finish", "It opened in 1999 [1]."), move("finish", "It opened in 1950 [1]."))
+    with TestClient(create_app(engine, ExampleStore(ROOT), load=False, library=shelf, generators={"local": writer})) as c:
+        run = events(c.post("/api/agent/run", json={"task": TASK, "collections": ["mine"]}))[-1]["answer"]
+        steps = [{"step": s["step"] + 1, "kind": s["kind"], "content": s["content"][:5000], **({"observation": s["observation"][:5000]} if s.get("observation") else {})}
+                 for s in run["steps"] if s["kind"] != "guardian"]
+        body = {"question": TASK, "steps": steps, "answer": run["text"], "policy": "strict"}
+        read = events(c.post("/api/agent", json=body))
+        judged = c.post("/api/agent/judge", json=body).json()
+    assert run["status"] == "checked" and any(s["kind"] == "guardian" for s in run["steps"])
+    assert [s["step"] for s in steps] == list(range(1, len(steps) + 1)) and [s["kind"] for s in steps] == ["thought", "action", "answer", "answer"]
+    assert read[-1]["type"] == "result" and read[-1]["report"]["verdict"] == "grounded"
+    sample = engine.calls[-1][0]
+    assert [(s.step, s.kind) for s in sample.agent_log] == [(s["step"], s["kind"]) for s in steps] and sample.answer == run["text"]
+    assert judged["state"] == "answered" and judged["went_wrong"] is False and judged["probability"] < 0.5
+    assert "It opened in 1999" in asked["text"] and "It opened in 1950" in asked["text"] and "Question: " + TASK in asked["text"]
 
 
 def test_the_api_waits_for_the_guardian_before_running(shelf):

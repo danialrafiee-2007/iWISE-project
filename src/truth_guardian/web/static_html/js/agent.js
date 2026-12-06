@@ -107,14 +107,7 @@
     return { question: question || null, steps, answer: answer.content };
   }
 
-  // Tasks for the live agent that the project's own documents can answer (README, the decisions, the credits), one
-  // they cannot, and one in Persian.
-  const TASKS = [
-    "Who is the team's teacher and guide?",
-    "Which base model is TG_AUDIO built from, and what is its licence?",
-    "راهنمای تیم Truth Guardian کیست؟",
-    "How much does the Truth Guardian app cost?",
-  ];
+  // The live way has no sample tasks (the owner, D-330): the person writes their own.
   // The note the agent leaves when it could not finish by itself (rag/agent.py FELL_BACK).
   const FELL_BACK = "the agent could not finish by itself";
   // The note when the answer came from the offline encyclopedia (rag/agent.py ENCYCLOPEDIA_NOTE).
@@ -153,6 +146,10 @@
   let useEncyclopedia = true;
   const withEncyclopedia = () => !!encyclopedia?.installed && useEncyclopedia;
   let localReady = null; // whether the local model can run on this computer (/api/ask/generators)
+  // This computer (/api/device): on a strong one TG5 reads each run by itself; on one like the team's laptop it is asked
+  // on a button with the time it takes there; without its model it answers at once that it is not here.
+  let device = null;
+  const judgeByItself = () => !!device && (device.strong || device.judge?.present === false);
   let clock = 0;
 
   // The path's marks, drawn for this site: the shield (its outline as on the rail's logo) with a tick, a bar, "!" or a
@@ -218,12 +215,15 @@
     playing = false;
     judged = null;
     judgeAsk += 1;
+    const ask = judgeAsk; // a Reset while the check runs drops its result
     draw();
     try {
       const result = await stream("/api/agent", { ...body, policy });
-      run = { question, steps, answer, report: result.report };
+      if (ask !== judgeAsk) return;
+      run = { question, steps, answer, report: result.report, body };
       playing = true;
-      askJudge(body, (got) => { judged = got; });
+      if (judgeByItself()) askJudge(body, (got) => { judged = got; });
+      else judged = { state: "offer" };
       tick();
     } catch (e) {
       error = e.message;
@@ -254,11 +254,23 @@
 
   const modelName = (m) => String(m || "Qwen3.6-35B-A3B").replace(/\s*\(.*\)\s*$/, "");
 
+  // What this computer has and how TG5 is asked on it (/api/device).
+  function deviceHTML() {
+    if (!device) return "";
+    const graphics = (device.graphics || []).length ? ` ${tr("agent.device.graphics", { name: device.graphics.join(", ") })}` : "";
+    const how = device.strong
+      ? tr("agent.device.strong", { s: int(device.judge?.seconds ?? 0) })
+      : tr("agent.device.weak", { s: int(device.judge?.seconds ?? 0), m: int(device.measured?.seconds ?? 0), c: int(device.measured?.cores ?? 0), r: int(device.measured?.ram_gb ?? 0) });
+    return `<p class="rp-small agent-device">${esc(tr("agent.device.line", { c: int(device.cores ?? 0), r: num(device.ram_gb, 0) }))}${esc(graphics)} ${esc(how)}</p>`;
+  }
+
   function judgeHTML(j) {
     if (!j) return "";
     const m = modelName(j.model);
     let body;
-    if (j.state === "asking") {
+    if (j.state === "offer") {
+      body = `<button type="button" class="btn-ghost" data-act="judge">${esc(tr("agent.judgeAsk"))}</button>${deviceHTML()}`;
+    } else if (j.state === "asking") {
       body = `<p class="rp-small">${esc(tr("agent.judgeAsking", { model: m }))}</p>`;
     } else if (j.state === "answered") {
       const k = j.measured || {};
@@ -268,7 +280,8 @@
         ${j.first_wrong_step != null ? `<p class="rp-small">${esc(tr("agent.judgeStep", { i: int(j.first_wrong_step) }))}</p>` : ""}
         ${j.reason ? `<p class="rp-small"><span>${esc(tr("agent.judgeReason", { reason: "" }))}</span><span dir="ltr">${esc(j.reason)}</span></p>` : ""}
         <p class="rp-small">${esc(tr("agent.judgeNote", { model: m, s: num(j.seconds, 0) }))}</p>
-        <p class="rp-small">${esc(tr("agent.judgeMeasured", { n: int(k.runs ?? 0), a: num(k.auroc, 3), t: num(k.tracer, 3), c: int(k.caught ?? 0), h: int(k.hallucinated ?? 0), f: int(k.false_alarms ?? 0), g: int(k.faithful ?? 0) }))}</p>`;
+        <p class="rp-small">${esc(tr("agent.judgeMeasured", { n: int(k.runs ?? 0), a: num(k.auroc, 3), t: num(k.tracer, 3), c: int(k.caught ?? 0), h: int(k.hallucinated ?? 0), f: int(k.false_alarms ?? 0), g: int(k.faithful ?? 0) }))}
+          ${(k.ci95 || []).length === 2 ? esc(tr("agent.judgeInterval", { lo: num(k.ci95[0], 3), hi: num(k.ci95[1], 3) })) : ""}</p>`;
     } else {
       const key = j.state === "no_model" ? "agent.judgeNoModel" : j.state === "off" ? "agent.judgeOff" : "agent.judgeFailed";
       body = `<p class="rp-small">${esc(tr(key, { detail: j.detail || "" }))}</p>`;
@@ -277,9 +290,23 @@
   }
 
   // TG_TRACER's suspicion for every step, the step it suspects first.
+  // TG_TRACER's measures exactly as the Architecture map's list gives them (arch-data.js, g_trace; tests/test_html_ui.py
+  // holds the two together): one set of numbers on the site.
+  const TRACER_MEASURED = {
+    dev: { runs: 231, auroc: 0.562 },
+    team: { runs: 220, auroc: 0.76, within: 0.83 },
+    locked: { runs: 462, date: "2026-10-24", auroc: 0.534, exact: 0.32, within: 0.57, random: 0.18 },
+  };
+  const tracerMeasured = () => {
+    const { dev, team, locked } = TRACER_MEASURED;
+    const date = new Intl.DateTimeFormat(loc(), { dateStyle: "medium" }).format(new Date(`${locked.date}T12:00:00`));
+    return tr("agent.tracerMeasured", { n: int(dev.runs), a: num(dev.auroc, 3), tn: int(team.runs), ta: num(team.auroc, 3), tw: pct(team.within),
+      ln: int(locked.runs), date, la: num(locked.auroc, 3), le: pct(locked.exact), lw: pct(locked.within), lr: pct(locked.random) });
+  };
   const tracerHTML = (a) => `<div class="rp-card"><h4>${esc(tr("agent.tracerTitle"))}</h4>
     ${a.steps.map((s) => `<div class="tracer-row"><span class="mono">${esc(tr("agent.step", { i: int(s.step) }))}</span><div class="bar ${s.step === a.suspected_step ? "warn" : "none"}"><span style="width:${Math.max(2, s.suspicion * 100).toFixed(0)}%"></span></div><span class="mono">${num(s.suspicion)}</span></div>`).join("")}
-    <span class="rp-small">${esc(tr("agent.tracerNote"))}</span></div>`;
+    <span class="rp-small">${esc(tr("agent.tracerNote"))}</span>
+    <p class="rp-small">${esc(tracerMeasured())}</p></div>`;
 
   const agent = () => run?.report?.agent;
   const stopIndex = () => {
@@ -401,36 +428,72 @@
     if (!words || live?.controller) return;
     clearInterval(clock);
     const controller = new AbortController();
-    live = { task: words, steps: [], stage: "think", stageAt: performance.now(), startedAt: performance.now(), endedAt: 0, text: "", result: null, error: null, cancelled: false, controller, reading: null };
+    // This run's own record: Reset may drop it mid-run, and then nothing of it is drawn again.
+    const mine = { task: words, steps: [], stage: "think", stageAt: performance.now(), startedAt: performance.now(), endedAt: 0, text: "", result: null, error: null, cancelled: false, controller, reading: null };
+    live = mine;
     window.TGLog?.log("agent", "live run", words);
     draw();
     clock = setInterval(tickClock, 250);
     try {
       const result = await stream("/api/agent/run", { task: words, collections: [...docs], policy, language: lang(), ...(withEncyclopedia() ? { encyclopedia: true } : {}) }, (e) => {
+        if (live !== mine) return;
         if (e.type === "stage") {
-          live.stage = e.stage;
-          live.stageAt = performance.now();
+          mine.stage = e.stage;
+          mine.stageAt = performance.now();
           tickClock();
         } else if (e.type === "step") {
-          live.steps.push(e.step);
+          mine.steps.push(e.step);
           draw();
         } else if (e.type === "text") {
-          live.text += e.text;
+          mine.text += e.text;
           const box = root.querySelector(".agent-writing");
-          if (box) box.textContent = live.text;
+          if (box) box.textContent = mine.text;
           else draw();
         }
       }, controller.signal);
-      live.result = result?.answer || null;
+      mine.result = result?.answer || null;
     } catch (e) {
-      if (controller.signal.aborted) live.cancelled = true;
-      else live.error = e.message;
+      if (controller.signal.aborted) mine.cancelled = true;
+      else mine.error = e.message;
     } finally {
-      live.endedAt = performance.now();
-      live.controller = null;
-      clearInterval(clock);
-      draw();
+      mine.endedAt = performance.now();
+      mine.controller = null;
+      if (live === mine) {
+        clearInterval(clock);
+        draw();
+      }
     }
+    // A strong computer reads the run by itself (TG_TRACER, then TG5); elsewhere it waits for the button.
+    if (live === mine && judgeByItself() && mine.result?.text && forCheck(mine.steps).length) readLive();
+  }
+
+  // Reset (the owner's word, D-330): the way shown is cleared, to check again with new text. A live run still going is
+  // cancelled; documents already added stay in Your documents. A ready run's box is emptied for a run of one's own.
+  function reset() {
+    if (mode === "live") {
+      live?.controller?.abort();
+      clearInterval(clock);
+      live = null;
+      task = "";
+      uploads.length = 0;
+    } else {
+      clearTimeout(timer);
+      judgeAsk += 1;
+      run = null;
+      current = null;
+      shown = 0;
+      drawnShown = 0;
+      playing = false;
+      judged = null;
+      error = null;
+      custom = "";
+      ownNote = "";
+      ownError = "";
+      ownOpen = true;
+    }
+    window.TGLog?.log("agent", "reset", mode);
+    draw();
+    root.querySelector(mode === "live" ? "#agent-task" : "#agent-own")?.focus();
   }
 
   // The whole run read after it ends: TG_TRACER's suspicion for each step (through /api/agent), then TG5's word.
@@ -570,6 +633,24 @@
       ` : ""}`;
   }
 
+  // Under the lenient policy, what no document and no encyclopedia article holds: the model's own answer and TG3's
+  // word on whether its answers agree (rag/unsourced.py). Never checked against a source, so never "checked".
+  function memoryHTML(m) {
+    if (!m.text) return `<div class="rp-card agent-memory"><h4>${esc(tr("agent.memory.title"))}</h4><p class="rp-small">${esc(tr("agent.memory.unknown"))}</p></div>`;
+    const samples = m.samples || [];
+    const word = m.agree == null ? tr("agent.memory.noScore") : tr(m.agree ? "agent.memory.agree" : "agent.memory.disagree", { n: int(samples.length + 1), r: num(m.risk) });
+    const scored = (m.sentences || []).filter((s) => s.risk != null);
+    return `<div class="rp-card agent-memory">
+        <h4>${esc(tr("agent.memory.title"))} <span class="pill ${m.agree === false ? "contradicted" : "contested"}">${esc(tr("agent.memory.pill"))}</span></h4>
+        <p class="rp-text" dir="auto">${esc(m.text)}</p>
+        <p class="rp-small">${esc(word)}</p>
+        <p class="rp-small">${esc(tr("agent.memory.note"))}</p>
+        ${samples.length ? `<details><summary>${esc(tr("agent.memory.samples"))}</summary>
+          ${samples.map((s) => `<p class="rp-small" dir="auto">${esc(s)}</p>`).join("")}
+          ${scored.map((s) => `<p class="rp-small"><span class="mono">${num(s.risk)}</span> <span dir="auto">${esc(s.text)}</span></p>`).join("")}</details>` : ""}
+      </div>`;
+  }
+
   function liveHTML() {
     const running = !!live?.controller;
     const r = live?.result;
@@ -586,7 +667,6 @@
         <p class="rp-small">${esc(tr("agent.live.intro"))}</p>
         <label class="agent-task-label" for="agent-task">${esc(tr("agent.live.task"))}</label>
         <textarea id="agent-task" class="agent-task" rows="2" dir="auto" maxlength="1000" placeholder="${esc(tr("agent.live.placeholder"))}" ${running ? "disabled" : ""}>${esc(task)}</textarea>
-        <div class="chips"><span class="rp-small">${esc(tr("agent.live.samples"))}</span>${TASKS.map((t) => `<button type="button" class="chip" data-task="${esc(t)}" dir="auto" ${running ? "disabled" : ""}>${esc(t)}</button>`).join("")}</div>
         <div class="chips"><span class="rp-small">${esc(tr("agent.live.docs"))}</span>${["mine", "project", "learned"].map((d) => `<button type="button" class="chip" data-doc="${d}" aria-pressed="${docs.has(d)}" ${running ? "disabled" : ""}>${esc(tr(`agent.docs.${d}`))}</button>`).join("")}<button type="button" class="chip" data-encyclopedia aria-pressed="${withEncyclopedia()}" ${running || !encyclopedia?.installed ? "disabled" : ""}>${esc(tr("agent.docs.encyclopedia"))}</button></div>
         ${encyclopedia && !encyclopedia.installed ? `<p class="rp-small">${esc(tr("agent.live.noEncyclopedia"))}</p>` : ""}
         <div class="chips agent-add">
@@ -626,10 +706,11 @@
           </div>
           ${r.text ? `<div class="rp-card"><h4>${esc(tr("agent.finalTitle"))}</h4><div id="agent-final"></div>
             ${(r.citations || []).length ? `<h5 class="agent-cites-h">${esc(tr("agent.citations"))}</h5><ol class="agent-cites">${r.citations.map((c) => `<li><span class="mono">[${int(c.n)}]</span> <b dir="ltr">${esc(c.document)}${c.page ? ` · ${int(c.page)}` : ""}</b> <span dir="auto">${esc(short(c.text || "", 220))}</span></li>`).join("")}</ol>` : ""}</div>` : ""}
+          ${r.unsourced ? memoryHTML(r.unsourced) : ""}
           <div class="rp-card agent-read">
             ${!r.text ? `<p class="rp-small">${esc(tr("agent.read.noAnswer"))}</p>`
               : !took ? `<p class="rp-small">${esc(tr("agent.read.noSteps"))}</p>`
-              : !reading || reading.state === "failed" ? `<button type="button" class="btn-ghost" data-act="read">${esc(tr("agent.read.button"))}</button><p class="rp-small">${esc(tr("agent.read.note"))}</p>${reading?.state === "failed" ? `<p class="rp-warn">${esc(tr("agent.failed", { error: reading.detail || "" }))}</p>` : ""}`
+              : !reading || reading.state === "failed" ? `<button type="button" class="btn-ghost" data-act="read">${esc(tr("agent.read.button"))}</button><p class="rp-small">${esc(tr("agent.read.note"))}</p>${deviceHTML()}${reading?.state === "failed" ? `<p class="rp-warn">${esc(tr("agent.failed", { error: reading.detail || "" }))}</p>` : ""}`
               : reading.state === "refused" ? `<p class="rp-small">${esc(reading.detail)}</p>`
               : reading.state === "tracing" ? `<p class="rp-small">${esc(tr("agent.read.tracing"))}</p>` : ""}
           </div>
@@ -641,7 +722,8 @@
 
   function draw() {
     root.innerHTML = `
-      <div class="rp-card agent-ways">${seg(mode, [["ready", "agent.mode.ready"], ["live", "agent.mode.live"]])}</div>
+      <div class="rp-card agent-ways">${seg(mode, [["ready", "agent.mode.ready"], ["live", "agent.mode.live"]])}
+        <button type="button" class="btn-ghost agent-reset" data-act="reset" title="${esc(tr("agent.resetTitle"))}">${esc(tr("agent.reset"))}</button></div>
       ${mode === "live" ? liveHTML() : readyHTML()}`;
 
     root.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => { mode = b.dataset.mode; drawnShown = 0; draw(); }));
@@ -658,7 +740,6 @@
       const go = root.querySelector('[data-act="live"]');
       if (go) go.disabled = !!live?.controller || localReady === false || !task.trim();
     });
-    root.querySelectorAll("[data-task]").forEach((b) => b.addEventListener("click", () => { task = b.dataset.task; draw(); root.querySelector("#agent-task")?.focus(); }));
     root.querySelector("[data-encyclopedia]")?.addEventListener("click", () => { useEncyclopedia = !useEncyclopedia; draw(); });
     root.querySelectorAll("[data-doc]").forEach((b) => b.addEventListener("click", () => {
       const d = b.dataset.doc;
@@ -667,11 +748,13 @@
     }));
     root.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", () => {
       const act = b.dataset.act;
+      if (act === "reset") return reset();
       if (act === "live") return runLive();
       if (act === "cancel") return live?.controller?.abort();
       if (act === "open-run") return root.querySelector("#agent-own-file")?.click();
       if (act === "add-doc") return root.querySelector("#agent-doc-file")?.click();
       if (act === "read") return readLive();
+      if (act === "judge" && run?.body) return askJudge(run.body, (got) => { judged = got; });
       if (act === "play") { playing = !playing; tick(); }
       if (act === "next") { playing = false; shown = Math.min(run.steps.length, shown + 1); }
       if (act === "replay") { shown = 0; playing = true; tick(); }
@@ -690,6 +773,7 @@
   fetch("/api/examples").then((r) => r.json()).then((e) => { examples = e.agents || []; draw(); }).catch(() => {});
   fetch("/api/model-card").then((r) => r.json()).then((c) => { card = c; draw(); }).catch(() => {});
   fetch("/api/ask/generators").then((r) => r.json()).then((g) => { localReady = !!g.local; draw(); }).catch(() => { localReady = false; draw(); });
+  fetch("/api/device").then((r) => r.json()).then((d) => { device = d; draw(); }).catch(() => {});
   // The document types and the size the library reads (web/documents.py), for the live way's Add your own document.
   fetch("/api/encyclopedia").then((r) => r.json()).then((e) => { encyclopedia = e; if (mode === "live") draw(); }).catch(() => { encyclopedia = { installed: false }; });
   fetch("/api/library").then((r) => r.json()).then((l) => {

@@ -14,9 +14,30 @@ folder) and the one program they need, llama.cpp's server for the image model, i
 """
 
 import os
+import threading
+from collections.abc import Callable
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+
+# One large llama.cpp model at a time: the writer (TG_IMAGE's model, about 2 GB, vision.py) and TG5's reader (13 GB, in
+# the app's agent page) never run together. Each request to either holds this lock, and each, before it starts its own
+# server, stops the others (make_room; Check an agent's device fit, the owner's word 2026-12-06). Reentrant, since a
+# request starts its server while holding it.
+ONE_MODEL = threading.RLock()
+_servers: dict[str, Callable[[], None]] = {}
+
+
+def one_at_a_time(name: str, stop: Callable[[], None]) -> None:
+    """A large model's server, named, with what stops it when another one starts."""
+    _servers[name] = stop
+
+
+def make_room(name: str) -> None:
+    """Every other large model's server stopped before `name` starts its own (called with ONE_MODEL held)."""
+    for other, stop in list(_servers.items()):
+        if other != name:
+            stop()
 
 
 def models_dir() -> Path:

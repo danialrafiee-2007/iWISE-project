@@ -21,7 +21,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from truth_guardian.media import ROOT, llama_server
+from truth_guardian.media import ONE_MODEL, ROOT, llama_server, make_room, one_at_a_time
 from truth_guardian.media.contract import Place, Reading, Segment
 
 # M2 (D-234): Qwen3-VL-2B with its language and vision parts trained on Kaggle (LoRA, merged, GGUF Q4_K_M with its vision
@@ -141,11 +141,15 @@ class VisionServer:
         except (OSError, ValueError):
             return False
 
+    def running(self) -> bool:
+        return bool(self.process and self.process.poll() is None)
+
     def start(self) -> None:
-        with self.lock:
+        with ONE_MODEL, self.lock:
             if self.process and self.process.poll() is None and self.healthy():
                 return
             self.stop()
+            make_room("writer")  # TG5's reader is never up beside it (media.ONE_MODEL): its 13 GB go before these 2 GB load
             self.log.parent.mkdir(parents=True, exist_ok=True)
             flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
             self.output = open(self.log, "ab")
@@ -176,6 +180,10 @@ class VisionServer:
     def ask(self, image_png: bytes, prompt: str | None = PROMPT, max_tokens: int = 256, system: str | None = None) -> str:
         """With a system prompt (M2), the person's message is the image and then the request, as M2 was trained;
         without one (the base model), the prompt and then the image."""
+        with ONE_MODEL:
+            return self._ask(image_png, prompt, max_tokens, system)
+
+    def _ask(self, image_png: bytes, prompt: str | None, max_tokens: int, system: str | None) -> str:
         self.start()
         image = {"type": "image_url", "image_url": {"url": "data:image/png;base64," + base64.b64encode(image_png).decode()}}
         if system is not None:
@@ -189,6 +197,7 @@ class VisionServer:
 
 
 _server = VisionServer()
+one_at_a_time("writer", lambda: _server.stop())
 
 
 def server() -> VisionServer:

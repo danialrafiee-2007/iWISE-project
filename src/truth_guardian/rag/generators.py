@@ -60,9 +60,11 @@ class Generator(Protocol):
 
     def available(self) -> bool: ...
 
-    def write(self, system: str, messages: list[dict], on_text: OnText | None = None, images: Sequence[bytes] = (), schema: dict | None = None) -> Written:
+    def write(self, system: str, messages: list[dict], on_text: OnText | None = None, images: Sequence[bytes] = (), schema: dict | None = None,
+              temperature: float = 0.0, seed: int | None = None) -> Written:
         """images: PNG pictures the model may look at along with the last message. schema: the JSON the reply must be, held to
-        by the local model's grammar; the system prompt should ask for it too."""
+        by the local model's grammar; the system prompt should ask for it too. temperature and seed: 0 writes the same
+        reply each time; above 0 the reply is sampled, the same seed drawing the same one (rag/unsourced.py)."""
         ...
 
 
@@ -85,19 +87,24 @@ class LocalGenerator:
 
         return vision.files_present()
 
-    def write(self, system: str, messages: list[dict], on_text: OnText | None = None, images: Sequence[bytes] = (), schema: dict | None = None) -> Written:
+    def write(self, system: str, messages: list[dict], on_text: OnText | None = None, images: Sequence[bytes] = (), schema: dict | None = None,
+              temperature: float = 0.0, seed: int | None = None) -> Written:
         """One at a time: llama-server is started with one slot, and a second request would only wait for it."""
         from truth_guardian.media import vision
 
         if not self.available():
             raise NotAvailable("the local model is not on this computer; run TruthGuardian.bat setup once with internet")
         parts = [{"type": "image_url", "image_url": {"url": "data:image/png;base64," + base64.b64encode(image).decode()}} for image in images]
-        body = {"model": vision.ALIAS, "temperature": 0, "max_tokens": LOCAL_MAX_TOKENS, "stream": True, "messages": [{"role": "system", "content": system}, *_with_images(messages, parts)]}
+        body = {"model": vision.ALIAS, "temperature": temperature, "max_tokens": LOCAL_MAX_TOKENS, "stream": True, "messages": [{"role": "system", "content": system}, *_with_images(messages, parts)]}
+        if seed is not None:
+            body["seed"] = seed
         if schema:
             body["response_format"] = {"type": "json_schema", "json_schema": {"name": "reply", "schema": schema}}
         written, cut_off = "", False
+        from truth_guardian.media import ONE_MODEL
+
         try:
-            with self._lock:
+            with ONE_MODEL, self._lock:
                 server = vision.server()
                 server.start()
                 request = urllib.request.Request(f"{server.url}/v1/chat/completions", data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
