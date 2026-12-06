@@ -239,7 +239,10 @@ def detector(sample: Sample, sentences: list[Sentence]) -> list[dict]:
     model = shipped()
     if model is None or not sentences:
         return [{"det_max": 0.0, "det_tokens": []} for _ in sentences]
-    tokens = model.tokens(list(zip(premises(sample, sentences), (s.text for s in sentences))))
+    # Kept per (evidence, sentence) like the other models' outputs (D-322): an answer checked again, or a healing round
+    # that leaves most sentences as they were, reads only what changed.
+    pairs = list(zip(premises(sample, sentences), (s.text for s in sentences)))
+    tokens = models.cached_rows("detector", pairs, model.tokens)
     return [
         {"det_max": max((p for *_, p in t), default=0.0), "det_tokens": [[s.start + a, s.start + b, round(p, 4)] for a, b, p in t]}
         for s, t in zip(sentences, tokens)
