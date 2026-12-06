@@ -120,4 +120,12 @@ Models used as they are, under their own licences
   HHEM-2.1-Open (Vectara, Apache-2.0), exported to ONNX by the team.
   Qwen3.6-35B-A3B (Qwen team, Alibaba Cloud, Apache-2.0), as GGUF IQ2_M by bartowski, unchanged: TG5's reader.
 
+Content and programs used as they are, under their own licences
+
+  English Wikipedia (CC BY-SA 4.0), in two ZIM files by Kiwix/openZIM, unchanged: the offline encyclopedia of Check an
+  agent, also kept in the team's Hugging Face repository (encyclopedia/).
+  kiwix-serve (Kiwix, GPL-3.0-or-later), a separate program fetched from Kiwix by setup: it serves those files on this
+  computer only, and none of it is part of Truth Guardian.
+
+
 Every other library, model and dataset, with its licence, is listed in docs/CREDITS.md.

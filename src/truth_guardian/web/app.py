@@ -216,6 +216,7 @@ class AgentRunIn(_Strict):
     generator: Literal["local"] = "local"
     policy: Literal["strict", "lenient"] = "strict"
     language: str | None = Field(default=None, pattern=r"^[A-Za-z]{2,3}([_-][A-Za-z]{2,8})?$", description="the interface's language, for a task too short to tell its own")
+    encyclopedia: bool = Field(default=False, description="also the offline encyclopedia, when setup has put it on this computer (rag/encyclopedia.py)")
 
 
 def _stream(work: Callable[[Callable[[dict], None], threading.Event], dict], log: activity.ActivityLog | None = None, kind: str = "", head: str = "") -> StreamingResponse:
@@ -932,10 +933,19 @@ def create_app(
         from truth_guardian.rag.agent import run_agent
 
         def work(emit, cancelled) -> dict:
-            found = run_agent(body.task, books, engine, writer, tuple(body.collections), body.policy, body.language, emit, cancelled)
+            found = run_agent(body.task, books, engine, writer, tuple(body.collections), body.policy, body.language, emit, cancelled, encyclopedia=body.encyclopedia)
             return {"answer": found.model_dump(mode="json")}
 
         return _stream(work, log, "agent", body.task)
+
+    @app.get("/api/encyclopedia")
+    def encyclopedia_status() -> dict:
+        """Whether the offline encyclopedia is on this computer (setup puts kiwix-serve and the two files in runtime\\),
+        for Check an agent's choice; nothing is started here."""
+        from truth_guardian.rag import encyclopedia
+
+        book = encyclopedia.shared()
+        return {"installed": book.installed(), "server": book.server.exists(), "files": {name: (book.folder / name).exists() for name in book.files}}
 
     class Watched:
         """The engine, with each step of its check told as a stage (D-254): the activity log shows which of the project's

@@ -55,7 +55,10 @@ the team's Hugging Face repository.
 Software, models, datasets and other resources made by others keep their own licences, listed in docs/CREDITS.md,
 before and after the Change Date; this licence takes nothing from them and adds nothing to them. That includes the
 models the app uses as they are, such as P5's reader Qwen3.6-35B-A3B and HHEM (both Apache-2.0), and every base model
-the team's models started from. A model of the team trained on data whose licence forbids commercial use stays limited
+the team's models started from; and the offline encyclopedia: English Wikipedia's text in Kiwix's ZIM files (CC BY-SA
+4.0), which the team's Hugging Face repository holds unchanged, and kiwix-serve (GPL-3.0-or-later), Kiwix's program, which
+runs beside Truth Guardian as a separate program, is fetched from Kiwix and is not passed on by the team. A model of the
+team trained on data whose licence forbids commercial use stays limited
 to non-commercial use after the Change Date too, as docs/MODEL_LICENSES.md states for that model.
 
 
