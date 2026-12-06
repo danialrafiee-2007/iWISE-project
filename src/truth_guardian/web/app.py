@@ -522,6 +522,11 @@ def create_app(
             fits[answer_id] = [kind for kind in TRICKS if fitting(fool[answer_id], kind, pool)]
         return {"answer_id": answer_id, "kinds": fits[answer_id]}
 
+    def duel_score() -> dict:
+        """The duel against today's Guardian only (D-321); before its models are loaded it has no version yet, so no
+        round counts and every kept one is earlier."""
+        return rounds.score(engine.version if engine.state == "ready" else "")
+
     @app.post("/api/fool/check")
     def fool_check(body: FoolIn) -> StreamingResponse:
         ready()
@@ -556,7 +561,7 @@ def create_app(
                     "outcome": liar.outcome(caught, located, cautioned), "caught": caught, "located": located, "cautioned": cautioned,
                     "risk": round(report.risk, 4), "threshold": round(report.response_threshold, 4),
                 })
-                result["duel"] = rounds.score()
+                result["duel"] = duel_score()
             return result
 
         return _stream(work, log, "fool")
@@ -590,8 +595,9 @@ def create_app(
 
     @app.get("/api/liar/score")
     def liar_score() -> dict:
-        """The duel's score: the Liar's rounds played on this computer, by outcome and by kind of lie."""
-        return rounds.score()
+        """The duel's score: the Liar's rounds played on this computer against today's Guardian (its model version, D-321),
+        by outcome and by kind of lie, with how many earlier rounds are left out."""
+        return duel_score()
 
     @app.get("/api/documents")
     def document_types() -> dict:

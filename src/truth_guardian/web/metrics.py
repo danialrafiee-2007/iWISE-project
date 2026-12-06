@@ -11,7 +11,10 @@ from pathlib import Path
 FINAL = "final__ragtruth_dev.json"
 BASELINES = {"B1 lexical overlap": "B1-lexical__ragtruth_dev.json", "B2 embedding similarity": "B2-embedding__ragtruth_dev.json", "B3 NLI": "B3-nli__ragtruth_dev.json"}
 ANALYSIS = "analysis__ensemble-lexical+symbolic+dense+hhem-nostructure.json"
-SUITE = "perturbations__ensemble-lexical+symbolic+dense+hhem-nostructure-polarity-shifts-flips.json"
+# Fool the Guardian's suite checked by today's Guardian through the app, as the game checks a try (D-321,
+# scripts/fool_suite_live.py); the October 2026 measure of a model trained on four signals only when it is missing.
+SUITE = "fool_suite_today.json"
+SUITE_BEFORE = "perturbations__ensemble-lexical+symbolic+dense+hhem-nostructure-polarity-shifts-flips.json"
 LOCKED = "final__ragtruth_test.json"
 LOCKED_HALUEVAL = {"qa": "final__halueval_qa.json", "dialogue": "final__halueval_dialogue.json", "summary": "final__halueval_summary.json"}
 LOCKED_AGENT = "tracer_learned__agenthallu_test.json"
@@ -60,10 +63,11 @@ def model_card(root: Path) -> dict:
         full = analysis["full"]
         card["halueval"] = {"qa": full["xdev_qa_auroc"], "dialogue": full["xdev_dialogue_auroc"], "summary": full["xdev_summary_auroc"], "answers_per_task": analysis["xdev_samples"]["xdev_qa_auroc"]}
         card["train"] = {"answers": analysis["train_samples"], "out_of_fold_auroc": full["oof_response_auroc"]}
-    if suite := use(SUITE):
+    if suite := use(SUITE) or use(SUITE_BEFORE):
         card["fool_the_guardian"] = {
             "controls_flagged": suite["control_false_alarm_rate"],
             "edits": {k: {"n": v["n"], "detected": v["detected"], "auroc": v["auroc_vs_controls"], "located": v["located"], "cautioned": v.get("cautioned")} for k, v in suite["by_edit"].items()},
+            "model_version": suite.get("model_version"), "measured": suite.get("measured"),
         }
     if profiles := use(PROFILES):
         card["profiles"] = {"labelled": profiles["labelled"], "domains": {p["title"]: {k: p[k] for k in ("held_out_answers", "auroc", "ece", "verdict_accuracy")} for p in profiles["profiles"].values()}}

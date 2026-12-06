@@ -278,13 +278,18 @@
   }
 
   // ---- Drawing ----
+  // The duel's line: its rounds against today's Guardian, and how many earlier rounds, against an earlier one, it leaves
+  // out (D-321: the server counts only today's Guardian's).
+  const duelLine = (d) => tr("html.liar.duel", { g: int(d.guardian), p: int(d.partly), l: int(d.liar), n: int(d.rounds) })
+    + (d.earlier ? ` ${tr("html.liar.earlier", { e: int(d.earlier) })}` : "");
+
   function drawScore() {
     if (!scoreEl) return;
     scoreEl.innerHTML = `
       <div><span class="score-n">${int(score.tries)}</span><span class="rp-small">${esc(tr("fool.tries"))}</span></div>
       <div><span class="score-n bad">${int(score.fooled)}</span><span class="rp-small">${esc(tr("fool.through"))}</span></div>
       ${duel?.rounds ? `
-      <div class="duel" title="${esc(tr("html.liar.duel", { g: int(duel.guardian), p: int(duel.partly), l: int(duel.liar), n: int(duel.rounds) }))}">
+      <div class="duel" title="${esc(duelLine(duel))}">
         <span class="score-n">${int(duel.guardian)}</span><span class="rp-small">${esc(tr("html.liar.guardian"))}</span></div>
       <div class="duel"><span class="score-n partly">${int(duel.partly)}</span><span class="rp-small">${esc(tr("html.liar.partly"))}</span></div>
       <div class="duel"><span class="score-n bad">${int(duel.liar)}</span><span class="rp-small">${esc(tr("html.liar.liar"))}</span></div>` : ""}`;
@@ -410,7 +415,7 @@
               <h3 class="outcome-title">${esc(o.title)}</h3></div></div>
           <p class="rp-text">${esc(o.text)}</p>
           <p class="mono rp-small">${esc(tr("fool.meta", { r: num(r.report.risk), d: num(r.report.response_threshold), s: num(r.seconds, 1) }))}${card?.fool_the_guardian ? esc(tr("fool.controls", { p: pct(card.fool_the_guardian.controls_flagged) })) : ""}</p>
-          ${r.duel ? `<p class="rp-small duel-line">${esc(tr("html.liar.duel", { g: int(r.duel.guardian), p: int(r.duel.partly), l: int(r.duel.liar), n: int(r.duel.rounds) }))}</p>` : ""}
+          ${r.duel ? `<p class="rp-small duel-line">${esc(duelLine(r.duel))}</p>` : ""}
         </div>
         <div id="fool-report"></div>` : ""}`;
     const report = resultsEl.querySelector("#fool-report");
