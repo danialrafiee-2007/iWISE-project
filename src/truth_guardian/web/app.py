@@ -40,6 +40,7 @@ from truth_guardian.perturb import KINDS as TRICKS
 from truth_guardian.pipeline import NO_WORDS, make_sample
 from truth_guardian.rag.media import MEDIA_KINDS, Kept, concerns, kind_of, shown
 from truth_guardian.schema import Sample
+from truth_guardian.tasks import guess_task
 from truth_guardian.text import split_sentences
 from truth_guardian.web import activity, contact
 from truth_guardian.web.engine import ROOT, Cancelled, Engine, NotChecked
@@ -95,7 +96,10 @@ class CheckIn(_Strict):
     sources: Annotated[list[Annotated[str, Field(max_length=MAX_SOURCE)]], Field(max_length=MAX_SOURCES)] = []
     source_names: Annotated[list[Annotated[str, Field(max_length=255)] | None], Field(max_length=MAX_SOURCES)] = []
     answer: str | None = Field(default=None, max_length=MAX_ANSWER)
-    task: Task = "other"
+    # D-339: told from the texts when not given (tasks.py): a question means question answering, data in a source data
+    # to text, otherwise a summary. The Check page no longer asks.
+    task: Task | None = None
+    # D-339: an example's own profile when not given (the profiles it was measured with); none for one's own texts.
     profile: str | None = None
     language: str | None = Field(default=None, pattern=r"^[A-Za-z]{2,3}([_-][A-Za-z]{2,8})?$", description="the language a media reader found in the sources, used when the texts are too short to tell")
 
@@ -403,15 +407,16 @@ def create_app(
             started = time.perf_counter()
             own = example_id is not None and profile == (store.find(example_id).profile if store.find(example_id) else None)
             cached = store.cached(example_id, engine.version) if own and policy == "strict" else None
+            how = {"task": sample.meta.task, "profile": profile}  # what the check was told or found (D-339)
             if cached is not None:
-                return {"report": cached.model_dump(mode="json"), "seconds": 0.0, "cached": True}
+                return {"report": cached.model_dump(mode="json"), "seconds": 0.0, "cached": True, **how}
             if engine.busy():
                 emit({"type": "queued"})
             stage = lambda name: emit({"type": "stage", "stage": name, "t": round(time.perf_counter() - started, 2)})
             report = engine.analyze(sample, profile, policy, stage, cancelled, hint)
             if own and policy == "strict":
                 store.store(example_id, engine.version, report)
-            return {"report": report.model_dump(mode="json"), "seconds": round(time.perf_counter() - started, 2), "cached": False}
+            return {"report": report.model_dump(mode="json"), "seconds": round(time.perf_counter() - started, 2), "cached": False, **how}
 
         return _stream(work, log, "check")
 
@@ -423,7 +428,16 @@ def create_app(
         if not any(s.strip() for s in body.sources) and not (body.question or "").strip():
             raise HTTPException(422, "give at least one source (or a question) to check the answer against")
         sample = make_sample(body.answer, body.sources, body.question or None, origins=body.source_names)
-        return sample.model_copy(update={"meta": sample.meta.model_copy(update={"task": body.task})}), None
+        task = body.task or guess_task(body.question, body.sources)
+        return sample.model_copy(update={"meta": sample.meta.model_copy(update={"task": task})}), None
+
+    def profile_of(body: CheckIn) -> str | None:
+        """The profile asked for, or an example's own when none is (D-339): a card of the HaluEval queue is checked with
+        the profile it was measured with, as its ready-made report was."""
+        if body.profile or not body.example_id:
+            return body.profile
+        found = store.find(body.example_id)
+        return found.profile if found and found.profile in getattr(engine, "profiles", {}) else None
 
     @app.get("/api/health")
     def health() -> dict:
@@ -457,7 +471,7 @@ def create_app(
     @app.post("/api/analyze")
     def analyze(body: CheckIn) -> StreamingResponse:
         sample, example_id = sample_from(body)
-        return check(sample, body.profile, example_id=example_id, hint=body.language)
+        return check(sample, profile_of(body), example_id=example_id, hint=body.language)
 
     @app.post("/api/heal")
     def heal(body: CheckIn) -> StreamingResponse:
@@ -469,7 +483,7 @@ def create_app(
             started = time.perf_counter()
             if engine.busy():
                 emit({"type": "queued"})
-            healing = engine.heal(sample, body.profile, lambda i: emit({"type": "check", "round": i, "t": round(time.perf_counter() - started, 2)}), cancelled, body.language)
+            healing = engine.heal(sample, profile_of(body), lambda i: emit({"type": "check", "round": i, "t": round(time.perf_counter() - started, 2)}), cancelled, body.language)
             answers = [sample.answer]
             for changes in healing.changes:
                 answers.append(apply_changes(answers[-1], changes))
