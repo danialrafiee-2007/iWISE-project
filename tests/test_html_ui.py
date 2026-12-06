@@ -245,6 +245,40 @@ def test_the_live_agent_offers_the_offline_encyclopedia_once_it_is_on_this_compu
     assert '@app.get("/api/encyclopedia")' in server and "encyclopedia=body.encyclopedia" in server
 
 
+def test_check_an_agent_offline_answers_from_memory_fits_the_device_and_tells_one_set_of_numbers():
+    """The owner's word (2026-12-06): the live way has no sample tasks (the person writes their own); under the lenient
+    policy a task nothing holds gets the model's own answer with TG3's word on whether its answers agree, never "checked"
+    (rag/unsourced.py); /api/device says what this computer has, TG5 reads by itself on a strong one and waits for a
+    button elsewhere; TG_TRACER's and TG5's measures in the tab are the Architecture map's. Every word seven times."""
+    agent = (HTML / "js" / "agent.js").read_text(encoding="utf-8")
+    i18n = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
+    assert "data-task" not in agent and "TASKS" not in agent and '"agent.live.samples":' not in i18n
+    # Reset clears the way shown to check again with new text; a live run still going is cancelled and never drawn again.
+    assert "function reset(" in agent and 'data-act="reset"' in agent and 'if (act === "reset") return reset();' in agent
+    assert "live?.controller?.abort();" in agent and "if (live !== mine) return;" in agent and "if (ask !== judgeAsk) return;" in agent
+    assert "function memoryHTML(" in agent and "r.unsourced ? memoryHTML(r.unsourced)" in agent
+    assert 'fetch("/api/device")' in agent and "function deviceHTML(" in agent and 'state: "offer"' in agent and "judgeByItself()" in agent
+    keys = {f"agent.memory.{k}" for k in ("title", "pill", "note", "agree", "disagree", "noScore", "unknown", "samples")}
+    keys |= {"agent.stage.memory", "agent.stage.agreement", "agent.judgeAsk", "agent.tracerMeasured", "agent.judgeInterval", "agent.reset", "agent.resetTitle"}
+    keys |= {f"agent.device.{k}" for k in ("line", "graphics", "weak", "strong")}
+    for key in keys:
+        assert i18n.count(f'"{key}":') == 7, key
+    server = (ROOT / "src" / "truth_guardian" / "web" / "app.py").read_text(encoding="utf-8")
+    assert '@app.get("/api/device")' in server
+    # One set of numbers: the tab's TG_TRACER and TG5 measures are the map's (arch-data.js g_trace and d_p5).
+    data = (HTML / "js" / "arch-data.js").read_text(encoding="utf-8")
+    trace = next(line for line in data.splitlines() if '{ node: "g_trace"' in line)
+    for said in ("AUROC out of fold 0.562 (231 runs)", "(220): AUROC 0.760", "within one of the right one in 83%", "462 runs, 2026-10-24",
+                 "AUROC 0.534", "exact faulty step in 32%", "within one in 57%", "random step 18%"):
+        assert said in trace, said
+    assert "dev: { runs: 231, auroc: 0.562 }" in agent and "team: { runs: 220, auroc: 0.76, within: 0.83 }" in agent
+    assert 'locked: { runs: 462, date: "2026-10-24", auroc: 0.534, exact: 0.32, within: 0.57, random: 0.18 }' in agent
+    from truth_guardian.rag.agentjudge import MEASURED
+
+    p5 = next(line for line in data.splitlines() if '{ node: "d_p5"' in line)
+    assert f"all {MEASURED['runs']} runs, AUROC {MEASURED['auroc']} (95% CI {MEASURED['ci95'][0]}–{MEASURED['ci95'][1]}); TG_TRACER {MEASURED['tracer']}" in p5
+
+
 def test_the_chat_goes_to_the_free_online_answer_and_shows_the_full_report_below():
     """D-191: no Claude in the chat's online answer; "Truth Guardian check" shows the full report under the chat."""
     chat = (HTML / "js" / "chat.js").read_text(encoding="utf-8")

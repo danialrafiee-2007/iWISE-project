@@ -938,6 +938,14 @@ def create_app(
 
         return _stream(work, log, "agent", body.task)
 
+    @app.get("/api/device")
+    def device_report() -> dict:
+        """What this computer has (web/device.py): cores, memory, graphics card, and whether TG5's reader and
+        the writer are here and up; Check an agent asks TG5 by itself on a strong one and offers a button otherwise."""
+        from truth_guardian.web import device
+
+        return device.report(root)
+
     @app.get("/api/encyclopedia")
     def encyclopedia_status() -> dict:
         """Whether the offline encyclopedia is on this computer (setup puts kiwix-serve and the two files in runtime\\),

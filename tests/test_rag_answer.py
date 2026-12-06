@@ -39,9 +39,10 @@ class Script:
     def available(self) -> bool:
         return True
 
-    def write(self, system, messages, on_text=None, images=(), schema=None) -> Written:
+    def write(self, system, messages, on_text=None, images=(), schema=None, temperature=0.0, seed=None) -> Written:
         self.asked.append((system, messages))
         self.images, self.schema = list(images), schema
+        self.sampled = [*getattr(self, "sampled", []), (temperature, seed)]
         reply = self.replies.pop(0)
         if isinstance(reply, Exception):
             raise reply

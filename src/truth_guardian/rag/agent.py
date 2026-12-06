@@ -32,7 +32,8 @@ from truth_guardian.multicheck import _DIGITS
 from truth_guardian.pipeline import make_sample
 from truth_guardian.rag.answer import NO_ANSWER, NOT_IN_DOCUMENTS, OPINION_NOTE, Answer, _tidy_citations, _where, answer, check_written
 from truth_guardian.rag import encyclopedia as _encyclopedia
-from truth_guardian.rag.generators import Generator
+from truth_guardian.rag import unsourced as _unsourced
+from truth_guardian.rag.generators import Generator, NotAvailable
 from truth_guardian.rag.library import LEARNED, MINE, PROJECT, Hit, Library
 from truth_guardian.schema import AgentStep
 from truth_guardian.web.engine import _proceed
@@ -68,6 +69,10 @@ SYSTEM = (
     "five sentences."
 )
 MOVE_ENCYCLOPEDIA = {**MOVE, "properties": {**MOVE["properties"], "tool": {"type": "string", "enum": list(ENCYCLOPEDIA_TOOLS)}}}
+# A turn that may only finish: the last one, and the one after a call repeated with passages in hand. On the owner's app
+# (2026-12-06) the local model's thoughts named the answer while it searched the same words again and again, and the
+# run fell back; the grammar now holds that turn to finish.
+MOVE_FINISH = {**MOVE, "properties": {**MOVE["properties"], "tool": {"type": "string", "enum": ["finish"]}}}
 SYSTEM_ENCYCLOPEDIA = SYSTEM.replace(
     "one thing at a time; documents lists",
     "one thing at a time; encyclopedia searches an English encyclopedia on this computer for general facts the documents "
@@ -91,6 +96,8 @@ class StepView(BaseModel):
 class AgentRun(Answer):
     steps: list[StepView] = Field(default_factory=list)
     corrections: int = 0
+    # Under the lenient policy, a task nothing holds: the model's own answer, never checked (rag/unsourced.py).
+    unsourced: _unsourced.Unsourced | None = None
 
 
 def calculate(expression: str) -> str:
@@ -237,6 +244,18 @@ def run_agent(
     system = f"{base} The task is in {name}: write the final answer in {name}." if name else base
 
     def done(**fields) -> AgentRun:
+        """The run's answer. Under the lenient policy, a task neither the documents nor the encyclopedia hold also gets
+        the model's own answer from memory, labelled and never checked; the status stays what it was."""
+        if policy == "lenient" and fields.get("status") in ("not_in_documents", "no_answer"):
+            try:
+                _proceed(cancelled)
+                memory = _unsourced.remember(task, generator, name, stage=stage)
+            except NotAvailable:
+                memory = None
+            if memory is not None:
+                fields["unsourced"] = memory
+                if memory.text:
+                    fields["notes"] = [*fields.get("notes", []), _unsourced.NOTE]
         return AgentRun(question=task, searched_for=task, generator=generator.name, cost_usd=round(spent, 4), seconds=round(time.perf_counter() - started, 2), steps=views, corrections=corrections, **fields)
 
     def show(view: StepView) -> StepView:
@@ -295,12 +314,15 @@ def run_agent(
         fields["notes"] = [*found.notes, FELL_BACK]
         return done(**fields)
 
+    finish_now = False
     for turn in range(MAX_TURNS):
         if idle >= MAX_IDLE_TURNS:
             return fall_back()
         _proceed(cancelled)
         stage("think")
-        reply = generator.write(system, [{"role": "user", "content": _so_far(task, turns, turn == MAX_TURNS - 1)}], schema=schema)
+        last_turn = turn == MAX_TURNS - 1
+        forced, finish_now = finish_now or last_turn, False
+        reply = generator.write(system, [{"role": "user", "content": _so_far(task, turns, last_turn)}], schema=MOVE_FINISH if forced else schema)
         spent += reply.cost_usd
         move = _read_move(reply.text)
         if move is None:
@@ -316,6 +338,9 @@ def run_agent(
         if move["tool"] == "finish":
             words = move["input"].strip()
             if NO_ANSWER in words or not words:
+                # Held to finish, it may say no answer where the ordinary answer still finds one in the passages.
+                if forced:
+                    return fall_back()
                 return from_encyclopedia() or done(status="not_in_documents", text=fixed)
             if not tools.hits:
                 idle += 1
@@ -347,7 +372,11 @@ def run_agent(
         call = (move["tool"], move["input"].strip())
         if call in seen_calls:
             idle += 1
-            turns.append(("guardian", "You already did that. Do something else, or finish."))
+            if tools.hits:
+                finish_now = True
+                turns.append(("guardian", f"You already did that. Use what the tools returned: finish now with the answer, or with {NO_ANSWER} if it is not there."))
+            else:
+                turns.append(("guardian", "You already did that. Do something else, or finish."))
             continue
         idle = 0
         seen_calls.add(call)
