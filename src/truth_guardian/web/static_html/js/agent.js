@@ -1,5 +1,5 @@
 // Check an agent, as on the previous site's agent page (pages/Agent.tsx), with two ways in (D-320):
-// 1. A ready run: pick a ready-made agent run or paste one's steps, choose how strict the live Guardian is, and watch
+// 1. A ready run: pick a ready-made agent run or write one by hand in plain lines (D-323), choose how strict the live Guardian is, and watch
 //    the steps arrive one by one; each is checked only against the question and the tool outputs before it, and the
 //    Guardian stops the run at the step where it would have stepped in.
 // 2. Our agent, live: the project's own agent (rag/agent.py, /api/agent/run) does a task from the documents now. Each
@@ -38,6 +38,75 @@
       { step: 4, kind: "answer", content: "The Marlow Public Library opened in 1932; its building was designed by Helen Ward." },
     ],
   };
+  // A run written by hand (D-323): one line per step, each beginning with its label (in English, or in Persian); a line
+  // without one goes on with the line above, so a long observation can take several lines.
+  const LABELS = [
+    [/^(?:final answer|answer|پاسخ نهایی|پاسخ|جواب)$/i, "answer"],
+    [/^(?:question|task|پرسش|سوال|سؤال)$/i, "question"],
+    [/^(?:thought|thinking|reasoning|فکر|اندیشه)$/i, "thought"],
+    [/^(?:action|tool call|act|کنش|اقدام)$/i, "action"],
+    [/^(?:observation|tool output|result|مشاهده|نتیجه|خروجی ابزار)$/i, "observation"],
+  ];
+  const HEAD = /^(?:[-*•]\s*|\d+[.)]\s*)?([^:：]{1,24}?)\s*[:：]\s?(.*)$/;
+  const LIMITS = { steps: 30, step: 5000, question: 1000 }; // as /api/agent takes them (web/app.py MAX_STEPS, MAX_STEP, MAX_QUESTION)
+  const RUN_FILES = ".txt,.text,.md,.markdown,.log";
+  const MAX_RUN_FILE = 200_000;
+
+  function plainRun(r) {
+    const lines = r.question ? [`Question: ${r.question}`] : [];
+    r.steps.forEach((x) => {
+      lines.push(`${x.kind === "action" ? "Action" : x.kind === "answer" ? "Answer" : "Thought"}: ${x.content}`);
+      if (x.observation) lines.push(`Observation: ${x.observation}`);
+    });
+    return lines.join("\n");
+  }
+
+  // { question, steps, answer } from the lines, or an Error telling the person which line to mend.
+  function parseRun(text) {
+    let question = "";
+    const steps = [];
+    let more = null; // what a line without a label goes on with
+    String(text).replace(/\r\n?/g, "\n").split("\n").forEach((raw, i) => {
+      const line = raw.trim();
+      if (!line) return;
+      const head = line.match(HEAD);
+      const kind = head ? LABELS.find(([label]) => label.test(head[1].trim()))?.[1] : null;
+      if (!kind) {
+        if (!more) throw new Error(tr("agent.own.unlabelled", { n: i + 1 }));
+        more(line);
+        return;
+      }
+      const words = head[2].trim();
+      if (kind === "question") {
+        question = words;
+        more = (t) => { question += `\n${t}`; };
+      } else if (kind === "observation") {
+        const last = steps[steps.length - 1];
+        if (!last || last.kind !== "action" || last.observation != null) throw new Error(tr("agent.own.orphan", { n: i + 1 }));
+        last.observation = words;
+        more = (t) => { last.observation += `\n${t}`; };
+      } else {
+        const step = { step: steps.length + 1, kind, content: words };
+        steps.push(step);
+        more = (t) => { step.content += `\n${t}`; };
+      }
+    });
+    if (!steps.length) throw new Error(tr("agent.own.noSteps"));
+    if (steps.length > LIMITS.steps) throw new Error(tr("agent.own.tooMany", { n: LIMITS.steps }));
+    question = question.trim();
+    if (question.length > LIMITS.question) throw new Error(tr("agent.own.longQuestion", { n: LIMITS.question }));
+    steps.forEach((x) => {
+      x.content = x.content.trim();
+      if (x.observation != null) x.observation = x.observation.trim();
+      if (!x.content) throw new Error(tr("agent.own.empty", { n: x.step }));
+      if (x.content.length > LIMITS.step || (x.observation || "").length > LIMITS.step) throw new Error(tr("agent.own.tooLong", { n: x.step, max: LIMITS.step }));
+      if (x.observation === "") delete x.observation;
+    });
+    const answer = [...steps].reverse().find((x) => x.kind === "answer");
+    if (!answer) throw new Error(tr("agent.own.noAnswer"));
+    return { question: question || null, steps, answer: answer.content };
+  }
+
   // Tasks for the live agent that the project's own documents can answer (README, the decisions, the credits), one
   // they cannot, and one in Persian.
   const TASKS = [
@@ -60,14 +129,22 @@
   let busy = false;
   let error = null;
   let card = null;
-  let custom = JSON.stringify(SAMPLE, null, 2);
+  let custom = plainRun(SAMPLE); // the run written by hand (D-323)
+  let ownOpen = false; // whether its box is open, kept across drawings
+  let ownNote = ""; // the file just opened into it
+  let ownError = ""; // which line of it to mend, told under the box (not as a run that failed)
   let drawnShown = 0; // how many steps the last drawing showed: the ones after it are the steps just reached
   let judged = null; // TG5's word on the ready run: { state: "asking" } until it answers
   let judgeAsk = 0; // which run the reader's answer belongs to: an answer for an earlier run is dropped
   // The live run: { task, steps, stage, stageAt, startedAt, endedAt, text, result, error, cancelled, controller,
   // reading: { state, agent, judged } }
   let live = null;
-  let task = TASKS[0];
+  let task = ""; // the live task: empty, so it is plain that the person writes their own (D-323)
+  // The person's own documents added from this tab (D-323): { name, state: busy | ok | bad, pct, error }; the types and
+  // the size the library reads, from /api/library (a JSON file is left out here, as runs are no longer written in JSON).
+  const uploads = [];
+  let docTypes = [".pdf", ".docx", ".txt", ".md", ".markdown", ".html", ".htm", ".csv", ".log"];
+  let maxDoc = 10_000_000;
   const docs = new Set(["mine", "project", "learned"]);
   let localReady = null; // whether the local model can run on this computer (/api/ask/generators)
   let clock = 0;
@@ -230,15 +307,66 @@
 
   function runCustom() {
     try {
-      const parsed = JSON.parse(custom);
-      if (!Array.isArray(parsed.steps) || !parsed.steps.length) throw new Error(tr("agent.stepsError"));
+      const parsed = parseRun(custom);
       current = null;
-      const answer = parsed.answer ?? [...parsed.steps].reverse().find((s) => s.kind === "answer")?.content ?? "";
-      start({ question: parsed.question ?? null, steps: parsed.steps, answer: parsed.answer ?? null }, parsed.steps, parsed.question ?? "", answer);
+      ownNote = "";
+      ownError = "";
+      start({ question: parsed.question, steps: parsed.steps, answer: parsed.answer }, parsed.steps, parsed.question || "", parsed.answer);
     } catch (e) {
-      error = e.message;
+      ownError = e.message;
       draw();
     }
+  }
+
+  async function openRun(file) {
+    if (!file) return;
+    if (file.size > MAX_RUN_FILE) {
+      ownError = tr("agent.own.tooBig", { name: file.name, kb: Math.round(MAX_RUN_FILE / 1000) });
+      return draw();
+    }
+    try {
+      custom = await file.text();
+      ownNote = tr("agent.own.loaded", { name: file.name });
+      ownError = "";
+      ownOpen = true;
+    } catch (e) {
+      ownError = e.message;
+    }
+    draw();
+  }
+
+  // ---- The person's own documents, added from the live way (D-323), read and embedded on this computer ----
+  const base64 = (file) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+    reader.onerror = () => reject(reader.error || new Error(file.name));
+    reader.readAsDataURL(file);
+  });
+
+  async function addDoc(file) {
+    const entry = { name: file.name, state: "busy", pct: null, error: "" };
+    uploads.push(entry);
+    const at = uploads.length - 1;
+    const ext = `.${file.name.split(".").pop().toLowerCase()}`;
+    if (!docTypes.includes(ext)) Object.assign(entry, { state: "bad", error: docTypes.join(" ") });
+    else if (file.size > maxDoc) Object.assign(entry, { state: "bad", error: `> ${Math.round(maxDoc / 1e6)} MB` });
+    draw();
+    if (entry.state === "bad") return;
+    try {
+      const data = await base64(file);
+      await stream("/api/library/documents", { name: file.name, data, describe: false }, (e) => {
+        if (e.stage !== "embedding" || !e.total) return;
+        entry.pct = Math.round((100 * e.done) / e.total);
+        const mark = root.querySelector(`[data-up="${at}"] .mono`);
+        if (mark) mark.textContent = `${entry.pct}%`;
+      });
+      entry.state = "ok";
+      docs.add("mine");
+      window.TGLog?.log("agent", "document added", `${file.name} (${Math.round(file.size / 1024)} KB)`);
+    } catch (e) {
+      Object.assign(entry, { state: "bad", error: e.message });
+    }
+    draw();
   }
 
   // ---- 2. Our agent, live (D-320) ----
@@ -393,9 +521,16 @@
         <div class="chips">${examples.map((e) => `<button type="button" class="chip" data-example="${esc(e.id)}" aria-pressed="${current === e.id}" ${busy ? "disabled" : ""}>${esc(exampleTitle(e))}</button>`).join("")}</div>
         ${current ? `<p class="rp-small">${esc(exampleAbout(examples.find((e) => e.id === current) || {}))}</p>` : ""}
         ${policyChips()}
-        <details class="own"><summary>${esc(tr("agent.own"))}</summary>
-          <textarea class="code" id="agent-json" dir="ltr" spellcheck="false" aria-label="${esc(tr("agent.json"))}">${esc(custom)}</textarea>
-          <button type="button" class="btn-primary" id="agent-run" ${busy ? "disabled" : ""}>${esc(tr("agent.run"))}</button>
+        <details class="own" ${ownOpen ? "open" : ""}><summary>${esc(tr("agent.own"))}</summary>
+          <p class="rp-small">${esc(tr("agent.own.help"))}</p>
+          <textarea class="agent-task agent-own" id="agent-own" rows="9" dir="auto" spellcheck="false" aria-label="${esc(tr("agent.own.label"))}">${esc(custom)}</textarea>
+          <div class="chips">
+            <button type="button" class="btn-primary" id="agent-run" ${busy ? "disabled" : ""}>${esc(tr("agent.run"))}</button>
+            <button type="button" class="btn-ghost" data-act="open-run" ${busy ? "disabled" : ""}>${esc(tr("agent.own.open"))}</button>
+            <input type="file" id="agent-own-file" accept="${RUN_FILES}" hidden>
+          </div>
+          ${ownNote ? `<p class="rp-small">${esc(ownNote)}</p>` : ""}
+          ${ownError ? `<p class="rp-warn" role="alert">${esc(ownError)}</p>` : ""}
         </details>
       </div>
       ${busy ? `<div class="rp-card"><h4>${esc(tr("agent.preparing"))}</h4><p class="rp-small">${esc(tr("agent.preparingText"))}</p></div>` : ""}
@@ -446,6 +581,14 @@
         <textarea id="agent-task" class="agent-task" rows="2" dir="auto" maxlength="1000" placeholder="${esc(tr("agent.live.placeholder"))}" ${running ? "disabled" : ""}>${esc(task)}</textarea>
         <div class="chips"><span class="rp-small">${esc(tr("agent.live.samples"))}</span>${TASKS.map((t) => `<button type="button" class="chip" data-task="${esc(t)}" dir="auto" ${running ? "disabled" : ""}>${esc(t)}</button>`).join("")}</div>
         <div class="chips"><span class="rp-small">${esc(tr("agent.live.docs"))}</span>${["mine", "project", "learned"].map((d) => `<button type="button" class="chip" data-doc="${d}" aria-pressed="${docs.has(d)}" ${running ? "disabled" : ""}>${esc(tr(`agent.docs.${d}`))}</button>`).join("")}</div>
+        <div class="chips agent-add">
+          <button type="button" class="btn-ghost" data-act="add-doc" ${running ? "disabled" : ""}>${esc(tr("agent.live.add"))}</button>
+          <input type="file" id="agent-doc-file" multiple accept="${esc(docTypes.join(","))}" hidden>
+          <span class="rp-small">${esc(tr("agent.live.addNote", { types: docTypes.join(" "), mb: Math.round(maxDoc / 1e6) }))}</span>
+        </div>
+        ${uploads.length ? `<ul class="agent-files">${uploads.map((u, i) => `<li class="${u.state}" data-up="${i}"><span dir="auto">${esc(u.name)}</span>
+          <span class="mono">${u.state === "busy" ? (u.pct == null ? "…" : `${u.pct}%`) : u.state === "ok" ? "✓" : "!"}</span>
+          ${u.state === "ok" ? `<span class="rp-small">${esc(tr("agent.live.added"))}</span>` : u.state === "bad" ? `<span class="rp-small bad">${esc(tr("agent.live.addFailed", { error: u.error }))}</span>` : ""}</li>`).join("")}</ul>` : ""}
         ${policyChips()}
         ${localReady === false ? `<p class="rp-warn">${esc(tr("agent.live.noModel"))}</p>` : ""}
         <div class="chips">
@@ -495,7 +638,10 @@
     root.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => { mode = b.dataset.mode; drawnShown = 0; draw(); }));
     root.querySelectorAll("[data-example]").forEach((b) => b.addEventListener("click", () => pick(b.dataset.example)));
     root.querySelectorAll("[data-policy]").forEach((b) => b.addEventListener("click", () => { policy = b.dataset.policy; draw(); }));
-    root.querySelector("#agent-json")?.addEventListener("input", (e) => { custom = e.target.value; });
+    root.querySelector("#agent-own")?.addEventListener("input", (e) => { custom = e.target.value; });
+    root.querySelector("details.own")?.addEventListener("toggle", (e) => { ownOpen = e.target.open; });
+    root.querySelector("#agent-own-file")?.addEventListener("change", (e) => { openRun(e.target.files[0]); e.target.value = ""; });
+    root.querySelector("#agent-doc-file")?.addEventListener("change", (e) => { [...e.target.files].forEach(addDoc); e.target.value = ""; });
     root.querySelector("#agent-run")?.addEventListener("click", runCustom);
     const taskBox = root.querySelector("#agent-task");
     taskBox?.addEventListener("input", (e) => {
@@ -513,6 +659,8 @@
       const act = b.dataset.act;
       if (act === "live") return runLive();
       if (act === "cancel") return live?.controller?.abort();
+      if (act === "open-run") return root.querySelector("#agent-own-file")?.click();
+      if (act === "add-doc") return root.querySelector("#agent-doc-file")?.click();
       if (act === "read") return readLive();
       if (act === "play") { playing = !playing; tick(); }
       if (act === "next") { playing = false; shown = Math.min(run.steps.length, shown + 1); }
@@ -532,6 +680,12 @@
   fetch("/api/examples").then((r) => r.json()).then((e) => { examples = e.agents || []; draw(); }).catch(() => {});
   fetch("/api/model-card").then((r) => r.json()).then((c) => { card = c; draw(); }).catch(() => {});
   fetch("/api/ask/generators").then((r) => r.json()).then((g) => { localReady = !!g.local; draw(); }).catch(() => { localReady = false; draw(); });
+  // The document types and the size the library reads (web/documents.py), for the live way's Add your own document.
+  fetch("/api/library").then((r) => r.json()).then((l) => {
+    if (Array.isArray(l.types) && l.types.length) docTypes = l.types.filter((t) => t !== ".json");
+    if (l.max_bytes) maxDoc = l.max_bytes;
+    if (mode === "live") draw();
+  }).catch(() => {});
   if (window.TG) window.TG.onLang(draw);
   draw();
 })();
