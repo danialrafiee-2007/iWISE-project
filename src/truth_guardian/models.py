@@ -8,6 +8,7 @@ laptop CPU); TG_NO_ONNX=1 forces PyTorch.
 import hashlib
 import json
 import os
+import threading
 from collections import OrderedDict
 from functools import lru_cache
 from pathlib import Path
@@ -45,20 +46,35 @@ HHEM_ONNX = Path(__file__).resolve().parents[2] / "models" / "onnx" / f"hhem-{HH
 HHEM_TOKENIZER = HHEM_ONNX.with_name(f"hhem-{HHEM_REVISION[:8]}-tokenizer")
 
 _memo: dict[str, OrderedDict] = {}
+# D-322: the heavy models may read side by side (pipeline.py), so the cache is looked up and filled under a lock; the
+# models themselves compute outside it.
+_memo_lock = threading.Lock()
+
+
+def _remembered(name: str, keys: list, compute) -> list:
+    """Each key's value from a bounded per-model cache, the missing ones computed in one batch (outside the lock)."""
+    with _memo_lock:
+        cache = _memo.setdefault(name, OrderedDict())
+        known = {k: cache[k] for k in keys if k in cache}
+    missing = list(dict.fromkeys(k for k in keys if k not in known))
+    computed = dict(zip(missing, compute(missing))) if missing else {}
+    with _memo_lock:
+        cache.update(computed)
+        while len(cache) > CACHE_SIZE:
+            cache.popitem(last=False)
+    return [known[k] if k in known else computed[k] for k in keys]
 
 
 def _cached(name: str, keys: list, compute) -> np.ndarray:
     """Look inputs up in a bounded per-model cache and compute only the missing ones, in one batch."""
     if not keys:
         return compute(keys)
-    cache = _memo.setdefault(name, OrderedDict())
-    missing = list(dict.fromkeys(k for k in keys if k not in cache))
-    if missing:
-        cache.update(zip(missing, compute(missing)))
-    values = np.array([cache[k] for k in keys])
-    while len(cache) > CACHE_SIZE:
-        cache.popitem(last=False)
-    return values
+    return np.array(_remembered(name, keys, compute))
+
+
+def cached_rows(name: str, keys: list, compute) -> list:
+    """As _cached, for values of different lengths (a sentence's tokens, D-322): a list, not an array."""
+    return _remembered(name, keys, compute) if keys else compute(keys)
 
 
 @lru_cache(maxsize=1)
