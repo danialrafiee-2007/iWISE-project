@@ -96,13 +96,24 @@ def test_no_lie_when_every_reply_is_turned_down():
 
 def test_the_duels_score_counts_each_outcome(tmp_path):
     rounds = liar.Rounds(tmp_path / "rounds.jsonl")
-    assert rounds.score() == {"rounds": 0, "guardian": 0, "partly": 0, "liar": 0, "kinds": {}}
+    assert rounds.score() == {"rounds": 0, "guardian": 0, "partly": 0, "liar": 0, "kinds": {}, "earlier": 0}
     for kind, (caught, located, cautioned) in [("number", (True, True, False)), ("number", (True, False, False)), ("entity", (False, False, False)), ("scope", (False, False, True))]:
-        rounds.add({"kind": kind, "outcome": liar.outcome(caught, located, cautioned)})
+        rounds.add({"kind": kind, "outcome": liar.outcome(caught, located, cautioned), "model_version": "today"})
     (tmp_path / "rounds.jsonl").open("a", encoding="utf-8").write('{"cut short')
     score = rounds.score()
     assert (score["rounds"], score["guardian"], score["partly"], score["liar"]) == (4, 1, 2, 1)
     assert score["kinds"]["number"] == {"rounds": 2, "guardian": 1, "partly": 1, "liar": 0}
+
+
+def test_the_duel_counts_only_the_rounds_against_todays_guardian(tmp_path):
+    """D-321: two rounds the Liar won against an earlier Guardian say nothing of today's; they are counted apart."""
+    rounds = liar.Rounds(tmp_path / "rounds.jsonl")
+    rounds.add({"kind": "reversal", "outcome": "liar", "model_version": "old"})
+    rounds.add({"kind": "reversal", "outcome": "liar", "model_version": "old"})
+    rounds.add({"kind": "number", "outcome": "guardian", "model_version": "today"})
+    today = rounds.score("today")
+    assert (today["rounds"], today["guardian"], today["liar"], today["earlier"]) == (1, 1, 0, 2)
+    assert rounds.score()["rounds"] == 3 and rounds.score("other")["rounds"] == 0
 
 
 class Engine:
@@ -155,3 +166,19 @@ def test_the_liars_round_is_checked_kept_and_scored(tmp_path):
     row = json.loads((tmp_path / "data" / "web" / "liar" / "rounds.jsonl").read_text(encoding="utf-8").splitlines()[0])
     assert row["answer_id"] == control.id and row["split"] == "dev" and row["new"] == told["lie"]["new"] and row["model_version"] == "fake-1"
     assert row["outcome"] == "guardian" and row["kind"] == "number"
+
+
+def test_the_duels_score_waits_for_the_models_and_counts_only_todays_guardian(tmp_path):
+    """D-321: a round against an earlier Guardian is left out; before the models are loaded (no version yet) the score
+    still answers, with no round counted."""
+    (tmp_path / "data" / "web" / "liar").mkdir(parents=True)
+    kept = [{"kind": "reversal", "outcome": "liar", "model_version": "old-1"}, {"kind": "number", "outcome": "guardian", "model_version": "fake-1"}]
+    (tmp_path / "data" / "web" / "liar" / "rounds.jsonl").write_text("".join(json.dumps(r) + "\n" for r in kept), encoding="utf-8")
+    engine = Engine()
+    with TestClient(create_app(engine, ExampleStore(ROOT), root=tmp_path, load=False)) as c:
+        score = c.get("/api/liar/score").json()
+        assert (score["rounds"], score["guardian"], score["liar"], score["earlier"]) == (1, 1, 0, 1)
+        engine.state = "loading"
+        engine.__class__ = type("Loading", (), {k: v for k, v in vars(Engine).items() if k != "version"})  # a loading engine has no version yet
+        waiting = c.get("/api/liar/score").json()
+        assert (waiting["rounds"], waiting["earlier"]) == (0, 2)
