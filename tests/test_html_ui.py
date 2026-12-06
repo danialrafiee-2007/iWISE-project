@@ -185,6 +185,28 @@ def test_check_an_agent_draws_its_steps_as_the_guardians_path():
     assert ".ag-" not in block and ".step-text" not in css
 
 
+def test_check_an_agent_has_two_ways_in_a_ready_run_or_our_agent_live():
+    """D-320: Run our agent and Check an agent are one tab with two ways in. The live way streams the project's own
+    agent (/api/agent/run) onto the same rail, a step of the Guardian's own (sending the agent back) in its own colour,
+    with a clock per stage and a Cancel; the run then goes to the same after-panel as a ready run: TG_TRACER through
+    /api/agent (the Guardian's own steps left out) and TG5 through /api/agent/judge. Every word in all seven languages."""
+    agent = (HTML / "js" / "agent.js").read_text(encoding="utf-8")
+    assert '"/api/agent/run"' in agent and "AbortController" in agent and "controller?.abort()" in agent
+    assert '["ready", "agent.mode.ready"]' in agent and '["live", "agent.mode.live"]' in agent
+    assert 's.kind === "guardian" ? "guard"' in agent and 'filter((s) => s.kind !== "guardian")' in agent
+    assert '"/api/agent/judge"' in agent and "function readLive(" in agent and "function tickClock(" in agent
+    css = (HTML / "css" / "style.css").read_text(encoding="utf-8")
+    assert ".gp-shield.guard .gp-shield-body" in css and ".gp-step.is-guard .gp-card" in css and ".agent-modes {" in css
+    i18n = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
+    used = set(re.findall(r'tr\("(agent\.(?:mode|live|docs|end|read|kind|stage)\.[A-Za-z]+|agent\.titleGuardian|agent\.citations)"', agent))
+    stages = {f"agent.stage.{s}" for s in ("think", "search", "documents", "calculate", "write", "check", "heal", "recall", "sources")} | {"agent.kind.guardian"}
+    assert len(used) >= 20
+    for key in used | stages:
+        assert i18n.count(f'"{key}":') == 7, key
+    server = (ROOT / "src" / "truth_guardian" / "web" / "app.py").read_text(encoding="utf-8")
+    assert '"/api/agent/run"' in server
+
+
 def test_the_chat_goes_to_the_free_online_answer_and_shows_the_full_report_below():
     """D-191: no Claude in the chat's online answer; "Truth Guardian check" shows the full report under the chat."""
     chat = (HTML / "js" / "chat.js").read_text(encoding="utf-8")

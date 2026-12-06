@@ -1,16 +1,20 @@
-// Check an agent, as on the previous site's agent page (pages/Agent.tsx): pick a ready-made agent run or paste one's
-// steps, choose how strict the live Guardian is, and watch the steps arrive one by one; each is checked only against the
-// question and the tool outputs before it, and the Guardian stops the run at the step where it would have stepped in.
-// Then the tracer's suspicion for every step, the final answer's report, and how the stopping was measured.
-// The steps are drawn as the Guardian's path (D-220): a rail down the steps with a shield on each step it has checked,
-// green where the step passed, amber for a warning, red where it stopped the run, the rail cut under the stop; the
-// step just reached lands on the rail as the rail fills down to it.
-// TG5's detection (D-273): once the check is back, the whole run is read by a large open model on this computer
-// (Qwen3.6-35B-A3B, 13 GB, in models/p5-agent-judge) that says how likely it went wrong; nothing is sent anywhere. It
-// takes from half a minute to a few minutes (longer the first time, while the model loads), so the steps play meanwhile
-// and its card fills in when it answers. Without the model it says how to get it, and the tracer's reading stands alone.
+// Check an agent, as on the previous site's agent page (pages/Agent.tsx), with two ways in (D-320):
+// 1. A ready run: pick a ready-made agent run or paste one's steps, choose how strict the live Guardian is, and watch
+//    the steps arrive one by one; each is checked only against the question and the tool outputs before it, and the
+//    Guardian stops the run at the step where it would have stepped in.
+// 2. Our agent, live: the project's own agent (rag/agent.py, /api/agent/run) does a task from the documents now. Each
+//    turn it says what it will do and uses a tool that only reads (search the documents, list them, calculate); the
+//    Guardian reads each step as it comes, and when a step states what no tool returned it sends the agent back once;
+//    a second stop ends the run with nothing unsupported shown. The final answer gets the Guardian's whole check. If
+//    the agent cannot finish, the ordinary answer from the documents is given, written word by word, its steps still
+//    shown. A clock tells each stage; the run can be cancelled.
+// Both are drawn as the Guardian's path (D-220): a rail down the steps with a shield on each step it has checked,
+// green where the step passed, amber for a warning, red where it stopped, dark emerald where it sent the live agent
+// back; and both end the same way: TG_TRACER's suspicion for every step, TG5's word on the whole run (D-273: a large
+// open model on this computer, Qwen3.6-35B-A3B, 13 GB; nothing is sent anywhere), and the final answer's report. For a
+// ready run these come at once; for a live run they come on a button, since on a slow processor they take minutes.
 // Server: /api/examples (the agents), /api/examples/{id}, /api/agent (streamed, its result is the report),
-// /api/agent/judge (the offline reader's word on the run).
+// /api/agent/judge (TG5's word on the run), /api/ask/generators (whether the local model can run), /api/agent/run.
 
 (() => {
   const root = document.getElementById("agent-tab");
@@ -34,7 +38,18 @@
       { step: 4, kind: "answer", content: "The Marlow Public Library opened in 1932; its building was designed by Helen Ward." },
     ],
   };
+  // Tasks for the live agent that the project's own documents can answer (README, the decisions, the credits), one
+  // they cannot, and one in Persian.
+  const TASKS = [
+    "Who is the team's teacher and guide?",
+    "Which base model is TG_AUDIO built from, and what is its licence?",
+    "راهنمای تیم Truth Guardian کیست؟",
+    "How much does the Truth Guardian app cost?",
+  ];
+  // The note the agent leaves when it could not finish by itself (rag/agent.py FELL_BACK).
+  const FELL_BACK = "the agent could not finish by itself";
 
+  let mode = "ready"; // "ready": a ready-made or pasted run; "live": our agent, run now (D-320)
   let examples = [];
   let current = null; // the chosen example's id
   let policy = "strict";
@@ -47,18 +62,29 @@
   let card = null;
   let custom = JSON.stringify(SAMPLE, null, 2);
   let drawnShown = 0; // how many steps the last drawing showed: the ones after it are the steps just reached
-  let judged = null; // the online reader's word on the run: { state: "asking" } until it answers
+  let judged = null; // TG5's word on the ready run: { state: "asking" } until it answers
   let judgeAsk = 0; // which run the reader's answer belongs to: an answer for an earlier run is dropped
+  // The live run: { task, steps, stage, stageAt, startedAt, endedAt, text, result, error, cancelled, controller,
+  // reading: { state, agent, judged } }
+  let live = null;
+  let task = TASKS[0];
+  const docs = new Set(["mine", "project", "learned"]);
+  let localReady = null; // whether the local model can run on this computer (/api/ask/generators)
+  let clock = 0;
 
-  // The path's marks, drawn for this site: the shield (its outline as on the rail's logo) with a tick, a bar or "!",
-  // and a small sign for each kind of step.
+  // The path's marks, drawn for this site: the shield (its outline as on the rail's logo) with a tick, a bar, "!" or a
+  // turning arrow (the Guardian sent the live agent back), and a small sign for each kind of step.
   const SHIELD = '<path class="gp-shield-body" d="M12 2.6l7.4 3.1v5.4c0 4.7-3.1 8.6-7.4 10.4-4.3-1.8-7.4-5.7-7.4-10.4V5.7z"/>';
-  const MARK = { pass: '<path d="M8.6 12.1l2.4 2.4 4.4-4.8"/>', warn: '<path d="M12 7.6v5.2M12 15.9v.2"/>', stop: '<path d="M8.6 11.9h6.8"/>' };
+  const MARK = {
+    pass: '<path d="M8.6 12.1l2.4 2.4 4.4-4.8"/>', warn: '<path d="M12 7.6v5.2M12 15.9v.2"/>', stop: '<path d="M8.6 11.9h6.8"/>',
+    guard: '<path d="M15.4 10.2a3.6 3.6 0 1 0 .6 2.9"/><path d="M15.8 7.6v2.8H13"/>',
+  };
   const KIND = {
     action: '<path d="M14.5 4.5a4.5 4.5 0 0 0-4.2 6.1L4.5 16.4l3.1 3.1 5.8-5.8a4.5 4.5 0 0 0 6.1-4.2l-2.6 1.1-2.4-.8-.8-2.4z"/>',
     thought: '<path d="M4.5 6.5h15v9.5h-8.5l-4 3.2V16h-2.5z"/><path d="M8.5 11.2h.1M12 11.2h.1M15.5 11.2h.1"/>',
     answer: '<path d="M6.5 20.5v-16M6.5 5h11l-2.2 3.8 2.2 3.8h-11"/>',
     observation: '<path d="M2.8 12s3.4-5.8 9.2-5.8 9.2 5.8 9.2 5.8-3.4 5.8-9.2 5.8S2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.4"/>',
+    guardian: '<path d="M12 3.5l6.5 2.7v4.7c0 4-2.7 7.4-6.5 9-3.8-1.6-6.5-5-6.5-9V6.2z"/>',
   };
   const icon = (paths, cls) => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
 
@@ -66,24 +92,39 @@
   const exampleTitle = (e) => (has(`example.${e.id}.title`) ? tr(`example.${e.id}.title`) : e.title);
   const exampleAbout = (e) => (has(`example.${e.id}.about`) ? tr(`example.${e.id}.about`) : e.about);
 
-  async function stream(url, payload) {
-    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  // The server's streamed answers, one JSON event per line, read as they come; the last is "result" or "error".
+  async function stream(url, payload, onEvent = () => {}, signal = undefined) {
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), signal });
     if (!res.ok) {
       let detail = `HTTP ${res.status}`;
       try { detail = (await res.json()).detail || detail; } catch { /* not JSON */ }
-      throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+      const err = new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+      if (detail && typeof detail === "object") err.info = detail;
+      throw err;
     }
-    const text = await res.text();
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
     let result = null;
-    for (const line of text.split("\n")) {
-      if (!line.trim()) continue;
-      const event = JSON.parse(line);
-      if (event.type === "error") throw new Error(event.message);
-      if (event.type === "result") result = event;
+    for (;;) {
+      const { value, done } = await reader.read();
+      buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+      let at;
+      while ((at = buffer.indexOf("\n")) >= 0) {
+        const line = buffer.slice(0, at).trim();
+        buffer = buffer.slice(at + 1);
+        if (!line) continue;
+        const event = JSON.parse(line);
+        if (event.type === "error") throw new Error(event.message);
+        if (event.type === "result") result = event;
+        else onEvent(event);
+      }
+      if (done) break;
     }
     return result;
   }
 
+  // ---- 1. A ready run ----
   async function start(body, steps, question, answer) {
     clearTimeout(timer);
     busy = true;
@@ -99,7 +140,7 @@
       const result = await stream("/api/agent", { ...body, policy });
       run = { question, steps, answer, report: result.report };
       playing = true;
-      judge(body);
+      askJudge(body, (got) => { judged = got; });
       tick();
     } catch (e) {
       error = e.message;
@@ -109,10 +150,12 @@
     }
   }
 
-  // TG5's detection: the offline reader's word on the whole run, asked once the check is back.
-  async function judge(body) {
+  // TG5's detection: the offline reader's word on the whole run. `put` keeps it where it belongs (the ready run or the
+  // live one); an answer for an earlier run is dropped.
+  async function askJudge(body, put) {
     const ask = ++judgeAsk;
-    judged = { state: "asking" };
+    put({ state: "asking" });
+    draw();
     let got;
     try {
       const res = await fetch("/api/agent/judge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -122,14 +165,13 @@
       got = { state: "failed", detail: e.message };
     }
     if (ask !== judgeAsk) return;
-    judged = got;
+    put(got);
     draw();
   }
 
   const modelName = (m) => String(m || "Qwen3.6-35B-A3B").replace(/\s*\(.*\)\s*$/, "");
 
-  function judgeHTML() {
-    const j = judged;
+  function judgeHTML(j) {
     if (!j) return "";
     const m = modelName(j.model);
     let body;
@@ -150,6 +192,11 @@
     }
     return `<div class="rp-card agent-judge ${esc(j.state)}" aria-live="polite"><h4>${esc(tr("agent.judgeTitle"))}</h4>${body}</div>`;
   }
+
+  // TG_TRACER's suspicion for every step, the step it suspects first.
+  const tracerHTML = (a) => `<div class="rp-card"><h4>${esc(tr("agent.tracerTitle"))}</h4>
+    ${a.steps.map((s) => `<div class="tracer-row"><span class="mono">${esc(tr("agent.step", { i: int(s.step) }))}</span><div class="bar ${s.step === a.suspected_step ? "warn" : "none"}"><span style="width:${Math.max(2, s.suspicion * 100).toFixed(0)}%"></span></div><span class="mono">${num(s.suspicion)}</span></div>`).join("")}
+    <span class="rp-small">${esc(tr("agent.tracerNote"))}</span></div>`;
 
   const agent = () => run?.report?.agent;
   const stopIndex = () => {
@@ -194,65 +241,158 @@
     }
   }
 
-  // The Guardian's path: one row per step, the rail and its mark on the inline start, the step's card beside it.
-  function pathHTML(a, stop, finished) {
-    const alertFor = (step) => a?.alerts?.find((x) => x.step === step);
-    const n = run.steps.length;
+  // ---- 2. Our agent, live (D-320) ----
+  // A live step in the check's terms (the steps /api/agent and TG5 read): its thought, its tool call with what the tool
+  // returned, its answer; the Guardian's own words to the agent are left out. Numbered from 1, as on the rail.
+  const forCheck = (steps) => steps.filter((s) => s.kind !== "guardian")
+    .map((s) => ({ step: s.step + 1, kind: s.kind, content: s.content.slice(0, 5000), ...(s.observation ? { observation: s.observation.slice(0, 5000) } : {}) }));
+  const liveBody = () => ({ question: live.task, steps: forCheck(live.steps).slice(0, 30), answer: live.result?.text || null, policy });
+
+  function seconds() {
+    if (!live) return 0;
+    return ((live.endedAt || performance.now()) - live.startedAt) / 1000;
+  }
+  // Only the clock's words change every quarter second, not the page.
+  function tickClock() {
+    const el = root.querySelector(".agent-clock");
+    if (!el || !live) return;
+    const stageFor = (performance.now() - live.stageAt) / 1000;
+    el.textContent = live.endedAt
+      ? tr("agent.live.total", { s: num(seconds(), 1) })
+      : `${tr("agent.live.clock", { stage: has(`agent.stage.${live.stage}`) ? tr(`agent.stage.${live.stage}`) : live.stage, s: num(stageFor, 0) })} · ${tr("agent.live.total", { s: num(seconds(), 0) })}`;
+  }
+
+  async function runLive() {
+    const words = task.trim();
+    if (!words || live?.controller) return;
+    clearInterval(clock);
+    const controller = new AbortController();
+    live = { task: words, steps: [], stage: "think", stageAt: performance.now(), startedAt: performance.now(), endedAt: 0, text: "", result: null, error: null, cancelled: false, controller, reading: null };
+    window.TGLog?.log("agent", "live run", words);
+    draw();
+    clock = setInterval(tickClock, 250);
+    try {
+      const result = await stream("/api/agent/run", { task: words, collections: [...docs], policy, language: lang() }, (e) => {
+        if (e.type === "stage") {
+          live.stage = e.stage;
+          live.stageAt = performance.now();
+          tickClock();
+        } else if (e.type === "step") {
+          live.steps.push(e.step);
+          draw();
+        } else if (e.type === "text") {
+          live.text += e.text;
+          const box = root.querySelector(".agent-writing");
+          if (box) box.textContent = live.text;
+          else draw();
+        }
+      }, controller.signal);
+      live.result = result?.answer || null;
+    } catch (e) {
+      if (controller.signal.aborted) live.cancelled = true;
+      else live.error = e.message;
+    } finally {
+      live.endedAt = performance.now();
+      live.controller = null;
+      clearInterval(clock);
+      draw();
+    }
+  }
+
+  // The whole run read after it ends: TG_TRACER's suspicion for each step (through /api/agent), then TG5's word.
+  async function readLive() {
+    if (!live?.result?.text || !forCheck(live.steps).length || live.reading?.state === "tracing") return;
+    const body = liveBody();
+    live.reading = { state: "tracing", agent: null, judged: null };
+    draw();
+    const mine = live;
+    try {
+      const result = await stream("/api/agent", body);
+      if (live !== mine) return;
+      live.reading.agent = result?.report?.agent || null;
+      live.reading.state = "judging";
+      await askJudge(body, (got) => { if (live === mine) live.reading.judged = got; });
+      if (live === mine) live.reading.state = "done";
+    } catch (e) {
+      // The check reads an answer with documents in its own language (English with the multilingual ones, Persian with
+      // Persian): a Persian answer from English documents is refused before any stream starts, so it is told, not retried.
+      const info = e.info;
+      if (live === mine && info?.code === "language") {
+        const codes = [...new Set((info.sources || []).filter(Boolean))].map((c) => c.toUpperCase()).join(", ") || "?";
+        live.reading = { state: "refused", detail: tr("agent.read.language", { a: String(info.language || "?").toUpperCase(), s: codes }), agent: null, judged: null };
+      } else if (live === mine) live.reading = { state: "failed", detail: e.message, agent: live.reading?.agent || null, judged: null };
+    }
+    draw();
+  }
+
+  // ---- The Guardian's path: one row per step, the rail and its mark on the inline start, the step's card beside it ----
+  // view: { steps, alertFor(step) → { level, reason } | null, shown, stop (the index it halts at, or -1), finished,
+  // playing, suspected (TG_TRACER's step, once read), live }
+  function pathHTML(view) {
+    const { steps, alertFor, stop, finished } = view;
+    const n = steps.length;
     const titleOf = (s, alert) => {
-      if (alert) return tr(alert.level === "stop" ? "agent.titleStop" : "agent.titleWarn");
+      if (s.kind === "guardian") return tr("agent.titleGuardian");
+      if (alert) return tr(alert.level === "stop" ? (view.live ? "agent.titleGuardian" : "agent.titleStop") : "agent.titleWarn");
       if (s.kind === "action") return tr("agent.titleAction");
       if (s.kind === "answer") return tr("agent.titleAnswer");
       if (s.kind === "thought") return tr("agent.titleReason");
       return kindName(s.kind);
     };
-    return `<ol class="gp-path">${run.steps.map((s, i) => {
-      const alert = alertFor(s.step);
-      const reached = i < shown;
+    return `<ol class="gp-path">${steps.map((s, i) => {
+      const alert = alertFor(s);
+      const reached = i < view.shown;
       const skipped = stop >= 0 && i > stop;
-      const state = !reached ? "ahead" : skipped ? "skipped" : alert?.level === "stop" ? "stop" : alert?.level === "warning" ? "warn" : "pass";
+      const state = !reached ? "ahead" : skipped ? "skipped" : s.kind === "guardian" ? "guard" : alert?.level === "stop" ? "stop" : alert?.level === "warning" ? "warn" : "pass";
       // The rail under this step: walked (both ends reached), being walked (the Guardian heads for the next step), cut
-      // under a stop, or not yet.
-      const line = i === n - 1 ? "" : state === "stop" ? "line-cut" : reached && i + 1 < shown && !skipped ? "line-done"
-        : reached && !skipped && playing && i === shown - 1 ? "line-next" : "line-ahead";
+      // under a stop that halts the run, or not yet. A live run is not halted by a stop: the agent is sent back.
+      const cut = state === "stop" && !view.live;
+      const line = i === n - 1 ? "" : cut ? "line-cut" : reached && i + 1 < view.shown && !skipped ? "line-done"
+        : reached && !skipped && view.playing && i === view.shown - 1 ? "line-next" : "line-ahead";
       const fresh = reached && i >= drawnShown;
-      const filling = i + 1 < shown && i + 1 >= drawnShown && line === "line-done";
-      const front = reached && i === shown - 1 && !finished && (playing || state === "stop");
+      const filling = i + 1 < view.shown && i + 1 >= drawnShown && line === "line-done";
+      const front = reached && i === view.shown - 1 && !finished && (view.playing || state === "stop");
       const tag = !reached ? tr("agent.notYet") : skipped ? tr("agent.wouldNot")
-        : alert ? tr(alert.level === "stop" ? "agent.stoppedAt" : "agent.warningAt", { i: int(s.step) }) : "";
+        : s.kind === "guardian" ? "" : alert ? tr(alert.level === "stop" ? "agent.stoppedAt" : "agent.warningAt", { i: int(view.live ? s.step + 1 : s.step) }) : "";
       const mark = state === "ahead" || state === "skipped" ? '<span class="gp-dot"></span>' : icon(SHIELD + MARK[state], `gp-shield ${state}`);
+      // A live run's steps count from 0 on the server: shown from 1; the Guardian's own words carry no number.
+      const number = view.live ? s.step + 1 : s.step;
       return `<li class="gp-step is-${state} ${line}${fresh ? " fresh" : ""}${filling ? " filling" : ""}${front ? " is-front" : ""}">
         <div class="gp-rail" aria-hidden="true"><span class="gp-line"></span><span class="gp-node">${mark}</span></div>
         <div class="gp-card">
           <div class="gp-head">
-            <span class="gp-num" dir="ltr">${String(s.step).padStart(2, "0")}</span>
+            ${s.kind === "guardian" ? "" : `<span class="gp-num" dir="ltr">${String(number).padStart(2, "0")}</span>`}
             <span class="gp-kind">${icon(KIND[s.kind] || KIND.thought, "gp-kind-icon")}${esc(kindName(s.kind))}</span>
-            ${finished && a.suspected_step === s.step ? `<span class="pill contested">${esc(tr("agent.origin"))}</span>` : ""}
+            ${finished && view.suspected === number && s.kind !== "guardian" ? `<span class="pill contested">${esc(tr("agent.origin"))}</span>` : ""}
             ${tag ? `<span class="gp-tag">${esc(tag)}</span>` : ""}
           </div>
           ${reached ? `
             <h5 class="gp-title">${esc(titleOf(s, skipped ? null : alert))}</h5>
             <p class="gp-text" dir="auto">${esc(short(s.content))}</p>
             ${s.observation ? `<div class="gp-tool">${icon(KIND.observation, "gp-tool-icon")}<span dir="auto">${esc(short(s.observation))}</span></div>` : ""}
-            ${alert && !skipped ? `<p class="gp-alert ${alert.level}">${esc(alert.level === "stop" ? tr("agent.alertStop", { reason: alert.reason }) : tr("agent.alertWarning", { reason: alert.reason }))}</p>` : ""}` : ""}
+            ${alert && !skipped && s.kind !== "guardian" ? `<p class="gp-alert ${alert.level}">${esc(alert.level === "stop" ? tr("agent.alertStop", { reason: alert.reason }) : tr("agent.alertWarning", { reason: alert.reason }))}</p>` : ""}` : ""}
         </div>
       </li>`;
     }).join("")}</ol>`;
   }
 
-  function draw() {
+  // ---- The page ----
+  const seg = (now, items) => `<div class="agent-modes" role="group">${items.map(([v, key]) => `<button type="button" class="chip" data-mode="${v}" aria-pressed="${now === v}">${esc(tr(key))}</button>`).join("")}</div>`;
+  const policyChips = () => `<div class="chips" role="radiogroup" aria-label="${esc(tr("agent.policyLabel"))}"><span class="rp-small">${esc(tr("agent.policy"))}</span>
+    ${["strict", "lenient"].map((p) => `<button type="button" class="chip" role="radio" data-policy="${p}" aria-checked="${policy === p}" aria-pressed="${policy === p}">${esc(tr(`agent.${p}`))}</button>`).join("")}</div>`;
+
+  function readyHTML() {
     const a = agent();
     const stop = stopIndex();
     const halted = stop >= 0 && run && shown > stop;
     const finished = run && shown >= run.steps.length;
     const tg = card?.guardian;
-
-    root.innerHTML = `
+    return `
       <div class="rp-card">
         <h4>${esc(tr("agent.pick"))}</h4>
         <div class="chips">${examples.map((e) => `<button type="button" class="chip" data-example="${esc(e.id)}" aria-pressed="${current === e.id}" ${busy ? "disabled" : ""}>${esc(exampleTitle(e))}</button>`).join("")}</div>
         ${current ? `<p class="rp-small">${esc(exampleAbout(examples.find((e) => e.id === current) || {}))}</p>` : ""}
-        <div class="chips" role="radiogroup" aria-label="${esc(tr("agent.policyLabel"))}"><span class="rp-small">${esc(tr("agent.policy"))}</span>
-          ${["strict", "lenient"].map((p) => `<button type="button" class="chip" role="radio" data-policy="${p}" aria-checked="${policy === p}" aria-pressed="${policy === p}">${esc(tr(`agent.${p}`))}</button>`).join("")}</div>
+        ${policyChips()}
         <details class="own"><summary>${esc(tr("agent.own"))}</summary>
           <textarea class="code" id="agent-json" dir="ltr" spellcheck="false" aria-label="${esc(tr("agent.json"))}">${esc(custom)}</textarea>
           <button type="button" class="btn-primary" id="agent-run" ${busy ? "disabled" : ""}>${esc(tr("agent.run"))}</button>
@@ -272,14 +412,14 @@
             ${halted && !finished ? `<button type="button" class="btn-ghost" data-act="rest">${esc(tr("agent.wouldHave"))}</button>` : ""}
           </div>
         </div>
-        <div class="rp-card gp-trail"><h4>${esc(tr("agent.trajectory"))}</h4>${pathHTML(a, stop, finished)}</div>
-        ${finished || halted ? judgeHTML() : ""}
+        <div class="rp-card gp-trail"><h4>${esc(tr("agent.trajectory"))}</h4>${pathHTML({
+          steps: run.steps, alertFor: (s) => a?.alerts?.find((x) => x.step === s.step) || null, shown, stop, finished, playing, suspected: a.suspected_step, live: false,
+        })}</div>
+        ${finished || halted ? judgeHTML(judged) : ""}
         ${finished ? `
           <div class="rp-grid">
             <div class="rp-main">
-              <div class="rp-card"><h4>${esc(tr("agent.tracerTitle"))}</h4>
-                ${a.steps.map((s) => `<div class="tracer-row"><span class="mono">${esc(tr("agent.step", { i: int(s.step) }))}</span><div class="bar ${s.step === a.suspected_step ? "warn" : "none"}"><span style="width:${Math.max(2, s.suspicion * 100).toFixed(0)}%"></span></div><span class="mono">${num(s.suspicion)}</span></div>`).join("")}
-                <span class="rp-small">${esc(tr("agent.tracerNote"))}</span></div>
+              ${tracerHTML(a)}
               <div class="rp-card"><h4>${esc(tr("agent.finalTitle"))}</h4><div id="agent-final"></div></div>
             </div>
             <aside class="rp-side">
@@ -287,13 +427,93 @@
             </aside>
           </div>` : ""}
       ` : ""}`;
+  }
 
+  function liveHTML() {
+    const running = !!live?.controller;
+    const r = live?.result;
+    const fellBack = (r?.notes || []).some((n) => n.startsWith(FELL_BACK));
+    const took = live ? forCheck(live.steps).length : 0; // the agent's own steps, the ones TG_TRACER and TG5 can read
+    // Times the Guardian sent the agent back: a thought it stopped, and each answer it refused (a step of its own); the
+    // server's corrections count the answers alone.
+    const sentBack = (live?.steps || []).filter((x) => x.kind === "guardian" || (x.kind === "thought" && x.alert === "stop")).length;
+    const reading = live?.reading;
+    const steps = live?.steps || [];
+    return `
+      <div class="rp-card agent-live-start">
+        <p class="rp-small">${esc(tr("agent.live.intro"))}</p>
+        <label class="agent-task-label" for="agent-task">${esc(tr("agent.live.task"))}</label>
+        <textarea id="agent-task" class="agent-task" rows="2" dir="auto" maxlength="1000" placeholder="${esc(tr("agent.live.placeholder"))}" ${running ? "disabled" : ""}>${esc(task)}</textarea>
+        <div class="chips"><span class="rp-small">${esc(tr("agent.live.samples"))}</span>${TASKS.map((t) => `<button type="button" class="chip" data-task="${esc(t)}" dir="auto" ${running ? "disabled" : ""}>${esc(t)}</button>`).join("")}</div>
+        <div class="chips"><span class="rp-small">${esc(tr("agent.live.docs"))}</span>${["mine", "project", "learned"].map((d) => `<button type="button" class="chip" data-doc="${d}" aria-pressed="${docs.has(d)}" ${running ? "disabled" : ""}>${esc(tr(`agent.docs.${d}`))}</button>`).join("")}</div>
+        ${policyChips()}
+        ${localReady === false ? `<p class="rp-warn">${esc(tr("agent.live.noModel"))}</p>` : ""}
+        <div class="chips">
+          <button type="button" class="btn-primary" data-act="live" ${running || localReady === false || !task.trim() ? "disabled" : ""}>${esc(tr("agent.live.run"))}</button>
+          ${running ? `<button type="button" class="btn-ghost" data-act="cancel">${esc(tr("agent.live.cancel"))}</button>` : ""}
+        </div>
+      </div>
+      ${live ? `
+        <p class="rp-text"><span class="rp-small">${esc(tr("agent.task"))}</span> <span dir="auto">${esc(live.task)}</span></p>
+        <div class="agent-head rp-card" aria-live="polite">
+          <span class="agent-state">${esc(running ? tr("agent.watching") : live.cancelled ? tr("agent.end.cancelled") : live.error ? tr("agent.failed", { error: live.error }) : tr("agent.finished"))}</span>
+          <span class="rp-small agent-clock"></span>
+        </div>
+        ${steps.length ? `<div class="rp-card gp-trail"><h4>${esc(tr("agent.trajectory"))}</h4>${pathHTML({
+          steps, alertFor: (s) => (s.alert ? { level: s.alert, reason: s.reason || "" } : null), shown: steps.length, stop: -1, finished: !running,
+          playing: running, suspected: reading?.agent?.suspected_step, live: true,
+        })}</div>` : ""}
+        ${live.text && !r ? `<div class="rp-card"><h4>${esc(tr("agent.live.writing"))}</h4><p class="rp-text agent-writing" dir="auto">${esc(live.text)}</p></div>` : ""}
+        ${r ? `
+          <div class="rp-card agent-end">
+            <h4>${esc(tr("agent.end.title"))}</h4>
+            <p><span class="pill ${r.status === "stopped" ? "contradicted" : r.status === "not_in_documents" ? "insufficient_evidence" : "supported"}">${esc(has(`ask.status.${r.status}`) ? tr(`ask.status.${r.status}`) : r.status)}</span>
+              <span class="rp-small">${esc(tr("agent.live.summary", { n: int(steps.filter((s) => s.kind !== "guardian").length), c: int(sentBack), s: num(r.seconds, 1) }))}</span></p>
+            ${fellBack ? `<p class="rp-small">${esc(tr(took ? "agent.end.fellBack" : "agent.end.fellBackNone"))}</p>` : ""}
+            ${r.status === "stopped" ? `<p class="rp-small">${esc(tr("agent.end.stopped"))}</p>${(r.notes || []).map((n) => `<p class="rp-small" dir="ltr">${esc(n)}</p>`).join("")}` : ""}
+          </div>
+          ${r.text ? `<div class="rp-card"><h4>${esc(tr("agent.finalTitle"))}</h4><div id="agent-final"></div>
+            ${(r.citations || []).length ? `<h5 class="agent-cites-h">${esc(tr("agent.citations"))}</h5><ol class="agent-cites">${r.citations.map((c) => `<li><span class="mono">[${int(c.n)}]</span> <b dir="ltr">${esc(c.document)}${c.page ? ` · ${int(c.page)}` : ""}</b> <span dir="auto">${esc(short(c.text || "", 220))}</span></li>`).join("")}</ol>` : ""}</div>` : ""}
+          <div class="rp-card agent-read">
+            ${!r.text ? `<p class="rp-small">${esc(tr("agent.read.noAnswer"))}</p>`
+              : !took ? `<p class="rp-small">${esc(tr("agent.read.noSteps"))}</p>`
+              : !reading || reading.state === "failed" ? `<button type="button" class="btn-ghost" data-act="read">${esc(tr("agent.read.button"))}</button><p class="rp-small">${esc(tr("agent.read.note"))}</p>${reading?.state === "failed" ? `<p class="rp-warn">${esc(tr("agent.failed", { error: reading.detail || "" }))}</p>` : ""}`
+              : reading.state === "refused" ? `<p class="rp-small">${esc(reading.detail)}</p>`
+              : reading.state === "tracing" ? `<p class="rp-small">${esc(tr("agent.read.tracing"))}</p>` : ""}
+          </div>
+          ${reading?.agent ? tracerHTML(reading.agent) : ""}
+          ${reading?.judged ? judgeHTML(reading.judged) : ""}
+        ` : ""}
+      ` : ""}`;
+  }
+
+  function draw() {
+    root.innerHTML = `
+      <div class="rp-card agent-ways">${seg(mode, [["ready", "agent.mode.ready"], ["live", "agent.mode.live"]])}</div>
+      ${mode === "live" ? liveHTML() : readyHTML()}`;
+
+    root.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => { mode = b.dataset.mode; drawnShown = 0; draw(); }));
     root.querySelectorAll("[data-example]").forEach((b) => b.addEventListener("click", () => pick(b.dataset.example)));
     root.querySelectorAll("[data-policy]").forEach((b) => b.addEventListener("click", () => { policy = b.dataset.policy; draw(); }));
     root.querySelector("#agent-json")?.addEventListener("input", (e) => { custom = e.target.value; });
     root.querySelector("#agent-run")?.addEventListener("click", runCustom);
+    const taskBox = root.querySelector("#agent-task");
+    taskBox?.addEventListener("input", (e) => {
+      task = e.target.value;
+      const go = root.querySelector('[data-act="live"]');
+      if (go) go.disabled = !!live?.controller || localReady === false || !task.trim();
+    });
+    root.querySelectorAll("[data-task]").forEach((b) => b.addEventListener("click", () => { task = b.dataset.task; draw(); root.querySelector("#agent-task")?.focus(); }));
+    root.querySelectorAll("[data-doc]").forEach((b) => b.addEventListener("click", () => {
+      const d = b.dataset.doc;
+      if (docs.has(d) && docs.size > 1) docs.delete(d); else docs.add(d); // one kind of document stays chosen
+      draw();
+    }));
     root.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", () => {
       const act = b.dataset.act;
+      if (act === "live") return runLive();
+      if (act === "cancel") return live?.controller?.abort();
+      if (act === "read") return readLive();
       if (act === "play") { playing = !playing; tick(); }
       if (act === "next") { playing = false; shown = Math.min(run.steps.length, shown + 1); }
       if (act === "replay") { shown = 0; playing = true; tick(); }
@@ -301,12 +521,17 @@
       draw();
     }));
     const final = root.querySelector("#agent-final");
-    if (final && window.TGReport && run) window.TGReport.render(final, { text: run.answer, report: run.report }, { compact: true });
-    drawnShown = shown;
+    if (final && window.TGReport) {
+      if (mode === "live" && live?.result) window.TGReport.render(final, { text: live.result.text, report: live.result.report }, { compact: true });
+      else if (run) window.TGReport.render(final, { text: run.answer, report: run.report }, { compact: true });
+    }
+    drawnShown = mode === "live" ? (live?.steps.length || 0) : shown;
+    tickClock();
   }
 
   fetch("/api/examples").then((r) => r.json()).then((e) => { examples = e.agents || []; draw(); }).catch(() => {});
   fetch("/api/model-card").then((r) => r.json()).then((c) => { card = c; draw(); }).catch(() => {});
+  fetch("/api/ask/generators").then((r) => r.json()).then((g) => { localReady = !!g.local; draw(); }).catch(() => { localReady = false; draw(); });
   if (window.TG) window.TG.onLang(draw);
   draw();
 })();
