@@ -44,6 +44,7 @@
     [/^the calculation does not hold: (?<d>.*)$/s, "calc"],
     [/^the sources disagree: (?<a>.+?) says "(?<x>.*)", (?<b>.+?) says "(?<y>.*)"; the answer follows (?<c>.+)$/s, "disagree"],
     [/^cites document (?<a>.+), but the passage that matches this claim is in document (?<b>.+)$/, "cites"],
+    [/^a source sentence it nearly repeats says otherwise: "(?<x>.*)"$/s, "nearly"],
     [/^the sources share almost no words with the answer; they may not be about this question$/, "noWords"],
     [/^the answer leaves out a condition stated in the sources: "(?<x>.*)"$/s, "leavesOut"],
     [/^no single claim is flagged; the answer's risk comes mostly from "(?<x>.*)" \(\+(?<v>[\d.]+)\)$/s, "spread"],

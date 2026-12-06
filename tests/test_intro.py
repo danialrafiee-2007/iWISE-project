@@ -51,7 +51,7 @@ def test_less_motion_shows_the_finished_opening():
 
 def test_every_file_of_the_page_is_asked_for_in_the_same_version():
     versions = set(re.findall(r"\?v=(\d+)", HTML))
-    assert versions == {"189"}
+    assert versions == {"190"}
 
 
 def test_current_runs_along_each_trace_toward_the_guard_and_its_pad_flashes():

@@ -159,6 +159,22 @@ def polarity(sample: Sample, sentences: list[Sentence]) -> list[dict]:
     ]
 
 
+def nearly(sample: Sample, sentences: list[Sentence]) -> list[dict]:
+    """A sentence that nearly repeats a source sentence with a word or two changed, which the source contradicts
+    (nearly.py, D-331): a caution on the claim, no change to the risk."""
+    from truth_guardian.nearly import check_sample as nearly_check
+
+    return [
+        {
+            "near_candidate": int(c.candidate),
+            "near_confirmed": int(c.confirmed),
+            "near_contradiction": c.contradiction if c.contradiction is not None else 0.0,
+            "near_evidence": c.evidence if c.confirmed else "",
+        }
+        for c in nearly_check(sample, sentences)
+    ]
+
+
 def shifts(sample: Sample, sentences: list[Sentence]) -> list[dict]:
     from truth_guardian.shifts import check_sample as shift_check
 
@@ -318,5 +334,6 @@ SIGNALS: dict[str, tuple[str, Callable]] = {
     "values": (_value_version(), values),
     "calc": (_calc_version(), calc),
     "detector": (_detector_version(), detector),
+    "nearly": (f"v1:{models.NLI_MODEL}:shared0.6:new3:confirm0.9", nearly),
     "multilingual": (multicheck.version(), multicheck.signal),
 }
