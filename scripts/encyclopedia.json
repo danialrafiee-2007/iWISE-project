@@ -1,0 +1,46 @@
+{
+ "about": "The offline encyclopedia for Check an agent (rag/encyclopedia.py): kiwix-serve, Kiwix's own server (GPL-3.0-or-later, run as a separate program, from Kiwix's release site), and two English Wikipedia ZIM files (CC BY-SA 4.0 text) from the project's Hugging Face repository when they are there, else from Kiwix. scripts/fetch_encyclopedia.py reads this list.",
+ "hf_repo": "Majid1511360/truth-guardian",
+ "hf_folder": "encyclopedia",
+ "files": [
+  {
+   "name": "kiwix-tools_win-x86_64-3.8.1.zip",
+   "folder": "kiwix",
+   "unzip": true,
+   "needs": "kiwix-serve.exe",
+   "windows_only": true,
+   "check": "md5",
+   "urls": [
+    "https://download.kiwix.org/release/kiwix-tools/kiwix-tools_win-x86_64-3.8.1.zip"
+   ]
+  },
+  {
+   "name": "wikipedia_en_top_nopic_2026-09.zim",
+   "folder": "encyclopedia",
+   "bytes": 2745850723,
+   "check": "sha256",
+   "hf": true,
+   "urls": [
+    "https://download.kiwix.org/zim/wikipedia/wikipedia_en_top_nopic_2026-09.zim",
+    "https://master.download.kiwix.org/zim/wikipedia/wikipedia_en_top_nopic_2026-09.zim",
+    "https://mirrors.dotsrc.org/kiwix/zim/wikipedia/wikipedia_en_top_nopic_2026-09.zim",
+    "https://ftp.fau.de/kiwix/zim/wikipedia/wikipedia_en_top_nopic_2026-09.zim"
+   ],
+   "sha256": "8369b95b6b2179051b56ebed0d43fd3646020d03367eb03d7fc34d84090c501b"
+  },
+  {
+   "name": "wikipedia_en_all_mini_2026-09.zim",
+   "folder": "encyclopedia",
+   "bytes": 14386799064,
+   "check": "sha256",
+   "hf": true,
+   "urls": [
+    "https://download.kiwix.org/zim/wikipedia/wikipedia_en_all_mini_2026-09.zim",
+    "https://master.download.kiwix.org/zim/wikipedia/wikipedia_en_all_mini_2026-09.zim",
+    "https://mirrors.dotsrc.org/kiwix/zim/wikipedia/wikipedia_en_all_mini_2026-09.zim",
+    "https://ftp.fau.de/kiwix/zim/wikipedia/wikipedia_en_all_mini_2026-09.zim"
+   ],
+   "sha256": "350d8956ee3d7abe2839c464c3a983f93d6934a16c7f04b10715b49439dfd349"
+  }
+ ]
+}

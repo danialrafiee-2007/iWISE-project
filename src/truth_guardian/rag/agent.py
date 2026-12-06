@@ -9,6 +9,9 @@ answer from the library (rag/answer.py), with its steps still shown.
 
 Its tools only read: search the library, list the documents, and do arithmetic, so nothing a document says can make it write,
 send or reach outside this computer. Everything tools return is given to the model as data, not as instructions.
+When the person allows it and setup has put it on this computer, a fifth tool reads the offline encyclopedia (English
+Wikipedia from Kiwix, rag/encyclopedia.py), and a task the documents cannot answer is then answered from its articles,
+checked against them like any other: all offline (the owner's choice, 2026-12-06).
 """
 
 import ast
@@ -28,6 +31,7 @@ from truth_guardian.language import detect, write_in
 from truth_guardian.multicheck import _DIGITS
 from truth_guardian.pipeline import make_sample
 from truth_guardian.rag.answer import NO_ANSWER, NOT_IN_DOCUMENTS, OPINION_NOTE, Answer, _tidy_citations, _where, answer, check_written
+from truth_guardian.rag import encyclopedia as _encyclopedia
 from truth_guardian.rag.generators import Generator
 from truth_guardian.rag.library import LEARNED, MINE, PROJECT, Hit, Library
 from truth_guardian.schema import AgentStep
@@ -37,6 +41,8 @@ MAX_TURNS = 7
 MAX_CORRECTIONS = 1
 MAX_IDLE_TURNS = 2
 FELL_BACK = "the agent could not finish by itself, so this is the answer without its steps"
+ENCYCLOPEDIA = "encyclopedia"  # the collection an encyclopedia article is told as
+ENCYCLOPEDIA_NOTE = "the documents did not hold it, so the answer was written from the offline encyclopedia (English Wikipedia on this computer) and checked against its articles"
 SEARCH_HITS = 3
 # What the local model's 4,096 tokens can hold of what the tools said: the latest in full, the older ones shortened.
 FULL_OBSERVATIONS = 2
@@ -44,6 +50,7 @@ FULL_CHARS, SHORT_CHARS = 1_800, 250
 MAX_EXPRESSION = 100
 MAX_POWER = 64
 TOOLS = ("search", "documents", "calculate", "finish")
+ENCYCLOPEDIA_TOOLS = ("search", "encyclopedia", "documents", "calculate", "finish")
 MOVE = {
     "type": "object",
     "additionalProperties": False,
@@ -60,6 +67,13 @@ SYSTEM = (
     "search finds nothing, finish. Never state anything a tool did not return. Answer in the language of the task, in at most "
     "five sentences."
 )
+MOVE_ENCYCLOPEDIA = {**MOVE, "properties": {**MOVE["properties"], "tool": {"type": "string", "enum": list(ENCYCLOPEDIA_TOOLS)}}}
+SYSTEM_ENCYCLOPEDIA = SYSTEM.replace(
+    "one thing at a time; documents lists",
+    "one thing at a time; encyclopedia searches an English encyclopedia on this computer for general facts the documents "
+    "do not hold, and input is what to look for in English, one thing at a time; documents lists",
+).replace("If a search finds nothing, finish.", "If search finds nothing in the documents, or what it finds does not answer the task, use "
+         "encyclopedia; if that finds nothing too, finish.")
 _OPERATORS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv, ast.Pow: operator.pow, ast.Mod: operator.mod, ast.USub: operator.neg, ast.UAdd: operator.pos}
 
 
@@ -107,9 +121,25 @@ def calculate(expression: str) -> str:
 class _Tools:
     """The tools of one run. Passages keep one number each for the whole run, so a citation means the same at every step."""
 
-    def __init__(self, library: Library, collections: tuple[str, ...]):
-        self.library, self.collections = library, collections
+    def __init__(self, library: Library, collections: tuple[str, ...], book: "_encyclopedia.Encyclopedia | None" = None):
+        self.library, self.collections, self.book = library, collections, book
         self.hits: list[Hit] = []
+
+    def articles(self, query: str) -> list[Hit]:
+        """The encyclopedia's first articles for the query, as passages of this run (an article keeps its number)."""
+        hits = []
+        for page in self.book.search(query, SEARCH_HITS):
+            name = f"Wikipedia: {page.title}"
+            hit = next((h for h in self.hits if h.collection == ENCYCLOPEDIA and h.document == name), None)
+            if hit is None:
+                hit = Hit(-len(self.hits) - 1, 0, name, ENCYCLOPEDIA, None, page.text, 1.0, 1.0, "offline encyclopedia")
+                self.hits.append(hit)
+            hits.append(hit)
+        return hits
+
+    def encyclopedia(self, query: str) -> str:
+        lines = [f"[{self.hits.index(hit) + 1}] ({hit.document})\n{hit.text}" for hit in self.articles(query)]
+        return "\n\n".join(lines) or "Nothing close to this is in the offline encyclopedia."
 
     def search(self, query: str) -> str:
         found = self.library.search(query, self.collections, SEARCH_HITS)
@@ -135,10 +165,14 @@ class _Tools:
                 return (self.search(text), False) if text.strip() else ("search needs something to look for", True)
             if tool == "documents":
                 return self.documents(), False
+            if tool == "encyclopedia" and self.book is not None:
+                return (self.encyclopedia(text), False) if text.strip() else ("encyclopedia needs something to look for", True)
             if tool == "calculate":
                 return calculate(text), False
         except ValueError as e:
             return str(e), True
+        except (OSError, RuntimeError) as e:  # kiwix-serve missing, not started, or not answering
+            return f"the offline encyclopedia could not be read: {e}", True
         return f"there is no tool called {tool}", True
 
 
@@ -165,6 +199,10 @@ def _so_far(task: str, turns: list[str], last_turn: bool) -> str:
     return f"Task: {task}\n\nSo far:\n" + ("\n".join(shown) or "(nothing yet)") + closing
 
 
+def _hallucinated(found: Answer) -> bool:
+    return found.report is not None and found.report.verdict == "hallucinated"
+
+
 def run_agent(
     task: str,
     library: Library,
@@ -175,12 +213,18 @@ def run_agent(
     language: str | None = None,
     emit: Callable[[dict], None] | None = None,
     cancelled: threading.Event | None = None,
+    encyclopedia: bool = False,
 ) -> AgentRun:
+    """encyclopedia: also offer the offline encyclopedia, when setup has put it here, and answer from it a task the
+    documents do not hold."""
     started = time.perf_counter()
     emit = emit or (lambda event: None)
     stage = lambda name: emit({"type": "stage", "stage": name, "t": round(time.perf_counter() - started, 2)})
     guardian = AgentGuardian(task, policy)
-    tools = _Tools(library, collections)
+    book = _encyclopedia.shared() if encyclopedia else None
+    book = book if book is not None and book.installed() else None
+    tools = _Tools(library, collections, book)
+    names, schema = (ENCYCLOPEDIA_TOOLS, MOVE_ENCYCLOPEDIA) if book else (TOOLS, MOVE)
     views: list[StepView] = []
     log: list[dict] = []
     turns: list[tuple[str, str]] = []
@@ -189,7 +233,8 @@ def run_agent(
     fixed = NOT_IN_DOCUMENTS.get(code, NOT_IN_DOCUMENTS["en"])
     # Any of the seven languages told surely is named, as in the chat (language.write_in, D-256).
     name = write_in(task)
-    system = f"{SYSTEM} The task is in {name}: write the final answer in {name}." if name else SYSTEM
+    base = SYSTEM_ENCYCLOPEDIA if book else SYSTEM
+    system = f"{base} The task is in {name}: write the final answer in {name}." if name else base
 
     def done(**fields) -> AgentRun:
         return AgentRun(question=task, searched_for=task, generator=generator.name, cost_usd=round(spent, 4), seconds=round(time.perf_counter() - started, 2), steps=views, corrections=corrections, **fields)
@@ -211,13 +256,43 @@ def run_agent(
             refused.update(atom.text.casefold() for atom in trace.unsupported)
         return show(StepView(step=number, kind=kind, content=content, tool=tool, observation=observation, failed=failed, alert=alert.level if alert else None, reason=alert.reason if alert else None))
 
-    def fall_back() -> AgentRun:
-        """The ordinary answer, whose gate and whose model's own refusal also end a question the documents cannot answer."""
-        found = answer(task, library, engine, generator, collections, language=language, emit=emit, cancelled=cancelled)
-        fields = found.model_dump(exclude={"seconds", "cost_usd", "generator", "question", "searched_for"})
-        fields["notes"] = [*found.notes, FELL_BACK]
+    def from_encyclopedia(*notes: str) -> AgentRun | None:
+        """A task the documents do not hold, answered from the encyclopedia's first articles for it (given to the ordinary
+        answer as its passages) and checked against them. None when it is not here or has nothing close."""
+        if book is None:
+            return None
+        stage(ENCYCLOPEDIA)
+        try:
+            articles = tools.articles(task)
+        except (OSError, RuntimeError):
+            return None
+        if not articles:
+            return None
+        found = answer(task, library, engine, generator, collections, language=language, emit=emit, cancelled=cancelled, remembered=articles)
+        if found.status in ("not_in_documents", "no_answer"):
+            return None
         nonlocal spent
         spent += found.cost_usd
+        fields = found.model_dump(exclude={"seconds", "cost_usd", "generator", "question", "searched_for"})
+        fields["notes"] = [*found.notes, *notes, ENCYCLOPEDIA_NOTE]
+        return done(**fields)
+
+    def fall_back() -> AgentRun:
+        """The ordinary answer, whose gate and whose model's own refusal also end a question the documents cannot answer.
+        With the encyclopedia allowed, a question the documents cannot answer, or whose answer from them the Guardian
+        finds hallucinated (passages close to the words but not answering, e.g. the project's own notes naming the
+        Eiffel Tower, and the model writing from memory), is answered again from its articles; that answer is shown when
+        the Guardian does not find it hallucinated, else the documents' answer stays with its verdict."""
+        nonlocal spent
+        found = answer(task, library, engine, generator, collections, language=language, emit=emit, cancelled=cancelled)
+        spent += found.cost_usd
+        nothing = found.status in ("not_in_documents", "no_answer")
+        if nothing or _hallucinated(found):
+            read = from_encyclopedia(FELL_BACK)
+            if read is not None and (nothing or not _hallucinated(read)):
+                return read
+        fields = found.model_dump(exclude={"seconds", "cost_usd", "generator", "question", "searched_for"})
+        fields["notes"] = [*found.notes, FELL_BACK]
         return done(**fields)
 
     for turn in range(MAX_TURNS):
@@ -225,7 +300,7 @@ def run_agent(
             return fall_back()
         _proceed(cancelled)
         stage("think")
-        reply = generator.write(system, [{"role": "user", "content": _so_far(task, turns, turn == MAX_TURNS - 1)}], schema=MOVE)
+        reply = generator.write(system, [{"role": "user", "content": _so_far(task, turns, turn == MAX_TURNS - 1)}], schema=schema)
         spent += reply.cost_usd
         move = _read_move(reply.text)
         if move is None:
@@ -241,7 +316,7 @@ def run_agent(
         if move["tool"] == "finish":
             words = move["input"].strip()
             if NO_ANSWER in words or not words:
-                return done(status="not_in_documents", text=fixed)
+                return from_encyclopedia() or done(status="not_in_documents", text=fixed)
             if not tools.hits:
                 idle += 1
                 turns.append(("guardian", "Search the documents before you finish."))
@@ -276,7 +351,7 @@ def run_agent(
             continue
         idle = 0
         seen_calls.add(call)
-        stage(move["tool"] if move["tool"] in TOOLS else "think")
+        stage(move["tool"] if move["tool"] in names else "think")
         output, failed = tools.run(*call)
         watch("action", f"{call[0]}: {call[1]}", call[0], output, failed)
         turns.append(("action", f"{call[0]}: {call[1]}"))
