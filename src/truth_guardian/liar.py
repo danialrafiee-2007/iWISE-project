@@ -1,7 +1,7 @@
 """The Liar (C3): the project's own local model slips one subtle lie into a grounded answer, and the Guardian has to
 find it.
 
-Fool the Guardian's eight tricks are rules (perturb.py): they change a number, swap a name, add a "not", and what they
+Fool the Guardian's twenty tricks are rules (perturb.py): they change a number, swap a name, add a "not", and what they
 write can read like an edit. The Liar is the local model the RAG writes with (Qwen3-VL-2B through llama-server,
 rag/generators.py), told to change one fact of one sentence so that the sentence still reads naturally and the sources
 no longer back it: closer to the errors a real model makes. Which sentence it lies in and which kind of lie it tells
