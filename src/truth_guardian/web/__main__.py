@@ -30,7 +30,7 @@ def main() -> None:
         os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
     from truth_guardian.web.browser import open_page
-    from truth_guardian.web.engine import ROOT
+    from truth_guardian.web.engine import ROOT, TIMELINE
 
     if args.open:
         open_page(f"http://127.0.0.1:{args.port}", ROOT)
@@ -47,7 +47,7 @@ def main() -> None:
         from truth_guardian.media import models_dir, multilingual
         from truth_guardian.rag.library import open_library
 
-        engine = Engine(ROOT, say=console)
+        engine = Engine(ROOT, say=console, timeline=TIMELINE)
         try:
             prepare(engine, ExampleStore(ROOT), every_model=True)
             added = open_library(ROOT).ensure_project(ROOT) if (models_dir() / multilingual.E5).is_dir() else 0
@@ -72,7 +72,8 @@ def main() -> None:
         threading.Timer(1.5, open_page, [url, ROOT]).start()  # full screen (D-238)
     print(f"Truth Guardian: {url}  (Ctrl+C to stop)", flush=True)
     # Every model loads at the start, one line each in this window; the readers of sound and images follow once the Guardian is ready.
-    uvicorn.run(create_app(Engine(ROOT, say=console, readers=True)), host=args.host, port=args.port, log_level="warning")
+    # Each load's seconds are kept for the next start's countdown beside the Guardian's lamp (D-338).
+    uvicorn.run(create_app(Engine(ROOT, say=console, readers=True, timeline=TIMELINE)), host=args.host, port=args.port, log_level="warning")
 
 
 if __name__ == "__main__":

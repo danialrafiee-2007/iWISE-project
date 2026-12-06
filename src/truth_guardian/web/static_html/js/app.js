@@ -85,16 +85,103 @@ async function pollOnline() {
 }
 
 // ---- 3. The Guardian: the models that check every answer, loaded and warmed up on the server (/api/health) ----
+// While they load, its chip counts down the seconds left (D-338), so whoever watches sees the start is alive: the
+// server's estimate (the last load timed on this computer, at this load's pace) ticking on the page every second. Red
+// while the models load, amber once they are nearly loaded, green from 3. The number never climbs: when the server
+// expects longer it slows instead, it holds at 1 until the Guardian is ready, and then it fades away.
+const countEl = document.getElementById("guard-count");
+const count = { shown: null, target: 0, at: 0, last: 0, expected: 0, warming: false, timer: null, n: null };
+
+// The countdown is a small LED clock, minutes and seconds (70 s reads 1:10): each figure a 5 × 7 grid of dots, the lit
+// ones in the clock's colour, the others faint, as on a dot-matrix display; its colon breathes once a second.
+const DOTS = {
+  0: ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+  1: ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
+  2: ["01110", "10001", "00001", "00010", "00100", "01000", "11111"],
+  3: ["11111", "00010", "00100", "00010", "00001", "10001", "01110"],
+  4: ["00010", "00110", "01010", "10010", "11111", "00010", "00010"],
+  5: ["11111", "10000", "11110", "00001", "00001", "10001", "01110"],
+  6: ["00110", "01000", "10000", "11110", "10001", "10001", "01110"],
+  7: ["11111", "00001", "00010", "00100", "01000", "01000", "01000"],
+  8: ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
+  9: ["01110", "10001", "10001", "01111", "00001", "00010", "01100"],
+  ":": ["0", "0", "1", "0", "1", "0", "0"],
+};
+const PITCH = 3; // one dot's cell; a figure is 5 cells wide, with one empty cell after it
+
+function clock(seconds) {
+  const text = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  let x = 0;
+  const dots = [];
+  for (const ch of text) {
+    const rows = DOTS[ch];
+    rows.forEach((row, r) => [...row].forEach((bit, c) => {
+      const look = bit !== "1" ? ' opacity="0.13"' : ch === ":" ? ' class="colon"' : "";
+      dots.push(`<circle${look} cx="${x + c * PITCH + 1.5}" cy="${r * PITCH + 1.5}" r="1.15"/>`);
+    }));
+    x += (rows[0].length + 1) * PITCH;
+  }
+  const width = x - PITCH;
+  return `<svg viewBox="0 0 ${width} ${7 * PITCH}" width="${width}" height="${7 * PITCH}" fill="currentColor" aria-hidden="true">${dots.join("")}</svg>`;
+}
+
+function countTo(load, state) {
+  const now = performance.now();
+  Object.assign(count, { target: load.left, at: now, expected: load.expected, warming: state === "warming" });
+  if (!countEl || count.timer) return;
+  if (count.shown == null) count.shown = load.left;
+  count.last = now;
+  countEl.hidden = false;
+  countEl.classList.remove("done");
+  count.timer = setInterval(countTick, 200);
+  countTick();
+}
+
+function countTick() {
+  const now = performance.now();
+  const dt = (now - count.last) / 1000;
+  const target = count.target - (now - count.at) / 1000;
+  count.last = now;
+  // Down with the server's estimate (at most three times as fast, to catch up); when it expects longer, slower.
+  count.shown = target <= count.shown ? Math.max(target, count.shown - dt * 3) : count.shown - dt * Math.max(0.25, count.shown / target);
+  count.shown = Math.max(1, count.shown);
+  const n = Math.ceil(count.shown - 1e-6);
+  const tone = n <= 3 ? "green" : count.warming || n <= Math.max(10, 0.3 * count.expected) ? "amber" : "red";
+  countEl.dataset.tone = tone;
+  if (n === count.n) return;
+  count.n = n;
+  countEl.innerHTML = clock(n);
+  countEl.classList.remove("tick");
+  void countEl.offsetWidth; // the soft step of each second starts again
+  countEl.classList.add("tick");
+}
+
+function endCount() {
+  if (!countEl || !count.timer) return;
+  clearInterval(count.timer);
+  Object.assign(count, { timer: null, shown: null, n: null });
+  countEl.classList.add("done");
+  setTimeout(() => { if (!count.timer) countEl.hidden = true; }, 700);
+}
+
 async function pollGuard() {
   try {
     const h = await json("/api/health");
-    if (h.state === "ready") return guard.show("html.guard.ready", "ok", h.model_version || "");
-    if (h.state === "error" || h.state === "failed") return guard.show("html.guard.failed", "bad", h.error || "");
+    if (h.state === "ready") {
+      endCount();
+      return guard.show("html.guard.ready", "ok", h.model_version || "");
+    }
+    if (h.state === "error" || h.state === "failed") {
+      endCount();
+      return guard.show("html.guard.failed", "bad", h.error || "");
+    }
     guard.show("html.guard.loading", "wait");
+    if (h.countdown) countTo(h.countdown, h.state);
   } catch {
+    endCount();
     guard.show("engine.unreachable", "bad");
   }
-  setTimeout(pollGuard, 2000);
+  setTimeout(pollGuard, 1000);
 }
 
 if (window.TG) window.TG.onLang(() => { local.again(); onlineLamp.again(); guard.again(); });

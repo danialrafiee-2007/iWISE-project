@@ -258,11 +258,13 @@
                 available.</p>
             </div>
             <div class="banner-side">
-              <!-- Three lamps: the local (offline) models, the free online models (D-202) and the Guardian (D-204), js/app.js. -->
+              <!-- Three lamps: the local (offline) models, the free online models (D-202) and the Guardian (D-204), js/app.js.
+                   While the Guardian loads, a small LED clock in its chip counts down the time left (minutes:seconds), red,
+                   then amber, green from 0:03 (D-338). -->
               <div class="status-stack">
                 <span class="status-chip" aria-live="polite"><span class="lamp" id="chip-lamp" aria-hidden="true"></span><span id="state">Connecting…</span></span>
                 <span class="status-chip" id="online-chip" aria-live="polite"><span class="lamp" id="online-lamp" aria-hidden="true"></span><span id="online-state">online · checking…</span></span>
-                <span class="status-chip" id="guard-chip" aria-live="polite"><span class="lamp" id="guard-lamp" aria-hidden="true"></span><span id="guard-state">Guardian · loading…</span></span>
+                <span class="status-chip" id="guard-chip" aria-live="polite"><span class="lamp" id="guard-lamp" aria-hidden="true"></span><span id="guard-state">Guardian · loading…</span><span class="countdown" id="guard-count" aria-hidden="true" hidden></span></span>
               </div>
             </div>
           </section>
