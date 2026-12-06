@@ -1,7 +1,7 @@
 """D-324: Fool the Guardian's answers are the grounded answers of Check an answer's queue of questions (RAGTruth dev and
 HaluEval summary dev), twenty at a time in the queue's fixed order, every one checked without a domain profile; the
-suite's 60 answers stay the names the name trick draws from, and the game's answers where the queue is not on this
-computer."""
+suite's 60 answers stay the game's answers where the queue is not on this computer (the name trick's names are
+perturb.NAMES since D-327)."""
 
 import json
 
@@ -12,7 +12,7 @@ from truth_guardian.pipeline import make_sample
 from truth_guardian.report import ClaimReport, Report
 from truth_guardian.web.app import FOOL_SETS, create_app
 from truth_guardian.web.engine import ROOT
-from truth_guardian.web.examples import QUEUE_SETS, ExampleStore, fool_answers
+from truth_guardian.web.examples import QUEUE_SETS, ExampleStore
 
 HAVE_DATA = all((ROOT / "data" / "processed" / name).exists() for name, _, _ in QUEUE_SETS.values())
 needs_data = pytest.mark.skipif(not HAVE_DATA, reason="the development sets are not on this computer")
@@ -23,7 +23,6 @@ class FakeEngine:
 
     def __init__(self):
         self.calls = []
-        self.pools = []
         self.profiles = {}
 
     def load(self):
@@ -40,8 +39,7 @@ class FakeEngine:
         claim = ClaimReport(start=0, end=len(sample.answer), text=sample.answer, status="supported", risk=0.1, explanation="x", action="keep")
         return Report(id=sample.id, verdict="grounded", risk=0.1, response_threshold=0.4, sentence_threshold=0.3, claims=[claim])
 
-    def edit(self, sample, kind, seed, pool_from):
-        self.pools.append([s.id for s in pool_from])
+    def edit(self, sample, kind, seed):
         return None
 
 
@@ -93,7 +91,7 @@ def test_only_the_games_answers_can_be_tricked_or_checked(game):
 
 
 @needs_data
-def test_every_answer_is_checked_without_a_profile_and_the_names_still_come_from_the_suite(game):
+def test_every_answer_is_checked_without_a_profile(game):
     pool = pool_of(game.store)
     summary = next(e for e in pool if e.queue == "halueval-summary")
     game.engine.profiles = {summary.profile: object()}  # the profile is there, and still not used
@@ -103,8 +101,6 @@ def test_every_answer_is_checked_without_a_profile_and_the_names_still_come_from
     assert game.engine.calls[-1][1] is None and game.engine.calls[-1][0].answer == edited
     assert "profile" not in game.get("/api/fool/answers").json()["items"][0]
     assert game.post("/api/fool/edit", json={"answer_id": summary.id, "kind": "number"}).status_code == 422
-    controls = [s.id for s in fool_answers(ROOT)]
-    assert game.engine.pools[-1] == controls or (not controls and game.engine.pools[-1])
 
 
 def test_without_the_queue_the_game_plays_the_suites_answers(tmp_path):

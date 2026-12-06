@@ -6,7 +6,10 @@ and the span note keeps what the text said before ("Original: ..."), so Fix-it c
 
 import random
 import re
+from functools import lru_cache
 from typing import NamedTuple
+
+from spacy.lang.en.stop_words import STOP_WORDS
 
 from truth_guardian.schema import HallucinationType, Labels, Sample, Span
 from truth_guardian.symbolic import _ner, _numbers_in, normalize_number
@@ -14,6 +17,45 @@ from truth_guardian.text import split_sentences
 
 KINDS = ("number", "entity", "negation", "antonym", "addition", "role_swap", "quantifier", "certainty")
 ENTITY_LABELS = ("PERSON", "ORG", "GPE", "NORP", "LOC")
+# D-327: the names Fool the Guardian's name trick puts in, by kind: real, ordinary names of one, two and three words,
+# so an edit reads like a lie and not like nonsense. The names taken from other answers (entity_pool) were often a
+# business, an address or a dish the name finder mislabelled ("Wilson" became "Szechuan", "Stephen Curry" "Perdido St").
+NAMES = {
+    "PERSON": [
+        "Miller", "Thompson", "Nakamura", "Okafor", "Fischer", "Rossi", "Kowalski", "Haddad", "Novak", "Larsen",
+        "Bennett", "Moreau", "Petrov", "Alvarez", "Lindqvist",
+        "Daniel Brooks", "Maria Santos", "Kenji Watanabe", "Amina Yusuf", "Peter Lindqvist", "Laura Bennett",
+        "Omar Haddad", "Sophie Laurent", "Carlos Mendes", "Hannah Weber", "James Carter", "Elena Petrova",
+        "David Okafor", "Grace Liu", "Thomas Becker",
+        "Mary Ann Collins", "Juan Carlos Ortega", "Anna Maria Rossi", "John Paul Hayes", "Sarah Jane Porter",
+    ],
+    "GPE": [
+        "Denver", "Toronto", "Lyon", "Osaka", "Nairobi", "Lisbon", "Portugal", "Chile", "Norway", "Ohio", "Texas",
+        "Manila", "Glasgow", "Seville", "Krakow", "Peru", "Vietnam", "Oregon",
+        "San Diego", "New Jersey", "South Africa", "Hong Kong", "Buenos Aires", "Los Angeles", "New Zealand",
+        "Saudi Arabia", "North Carolina", "Cape Town",
+        "Rio de Janeiro", "Salt Lake City", "United Arab Emirates", "Papua New Guinea",
+    ],
+    "ORG": [
+        "Reuters", "Microsoft", "Toyota", "UNICEF", "Siemens", "NASA", "Interpol", "Unilever", "Heineken", "Samsung",
+        "Greenpeace", "FIFA", "Oxfam", "Boeing", "Pfizer",
+        "Harvard University", "Red Cross", "Credit Suisse", "Rolls Royce", "Deutsche Bank", "Amnesty International",
+        "Stanford University", "Goldman Sachs", "Morgan Stanley", "Scotland Yard",
+        "the United Nations", "the European Union", "Bank of America", "Ford Motor Company", "the Red Cross",
+    ],
+    "NORP": [
+        "German", "Canadian", "Brazilian", "Japanese", "Swedish", "Mexican", "Nigerian", "Egyptian", "Turkish",
+        "Polish", "Dutch", "Korean", "Irish", "Greek", "Portuguese",
+        "Germans", "Canadians", "Brazilians", "Swedes", "Mexicans", "Nigerians", "Egyptians", "Turks", "Poles",
+        "Koreans", "Greeks",
+    ],
+    "LOC": [
+        "Scandinavia", "Siberia", "Patagonia", "Antarctica", "Mesopotamia",
+        "the Alps", "the Pacific", "Central Asia", "the Sahara", "the Andes", "Lake Victoria", "the Balkans",
+        "East Africa", "the Caribbean", "Western Europe",
+        "the Indian Ocean", "the Ural Mountains", "the Persian Gulf", "the Black Sea", "the Gobi Desert",
+    ],
+}
 
 _AUXILIARY = re.compile(r"\b(is|are|was|were|has|have|had|can|will|does|did|should|could|would)\b(?!\s+not\b)", re.IGNORECASE)
 _ANTONYMS = {
@@ -95,18 +137,47 @@ def _edit_number(sample: Sample, rng: random.Random) -> Edit | None:
 
 def _named(text: str) -> bool:
     """A name has a capitalised word: the name finder also tags common words ("gel polish" as a nationality, "garlic
-    powder" as a person), and a trick that swaps them writes nonsense, not a lie (D-321)."""
-    return any(word[:1].isupper() for word in text.split())
+    powder" as a person), and a trick that swaps them writes nonsense, not a lie (D-321). Nor is it only common words
+    that happen to be capitalised (D-327): a sentence's first word ("Glad I could help", "Discard the marinade"), a
+    dish or a menu's heading the finder took for a person or a company ("Salad", "Seafood", "Plaza Cafe", "Key Lime
+    Pie")."""
+    if not any(word[:1].isupper() for word in text.split()):
+        return False
+    words = [w for w in re.findall(r"[A-Za-z]+", text) if w.lower() not in STOP_WORDS]
+    return bool(words) and not all(_only_a_word(w) for w in words)
+
+
+@lru_cache(maxsize=8192)
+def _only_a_word(word: str) -> bool:
+    """WordNet has the word, and only in lower case: "glad", "salad", "seafood", "twitter"; not "Boston", "Wilson",
+    "Jordan" or "Cook", which it also has as names, nor a word it does not have at all ("Mercedes", "Farouq")."""
+    from truth_guardian.polarity import _wordnet
+
+    wordnet = _wordnet()
+    low = word.lower()
+    forms = {low, wordnet.morphy(low) or low}
+    names = [lemma.name() for synset in wordnet.synsets(low) for lemma in synset.lemmas() if lemma.name().lower() in forms]
+    return bool(names) and not any(name[:1].isupper() for name in names)
 
 
 def _edit_entity(sample: Sample, rng: random.Random, pool: dict[str, list[str]]) -> Edit | None:
     sources = " ".join(d.text for d in sample.documents).lower()
-    entities = [e for e in _ner()(sample.answer).ents if e.label_ in ENTITY_LABELS and _named(e.text)]
+    # Not an address or a figure the name finder took for a name ("5764 Hollister Ave"), D-327.
+    entities = [e for e in _ner()(sample.answer).ents if e.label_ in ENTITY_LABELS and _named(e.text) and not re.search(r"\d", e.text)]
     rng.shuffle(entities)
     for e in entities:
         choices = [p for p in pool.get(e.label_, []) if _named(p) and p.lower() not in sources and p.lower() != e.text.lower()]
+        if e.label_ == "NORP":  # "Cubans" by "Germans", "Cuban" by "German"
+            plural = lambda name: name.endswith("s") and not name.endswith("ss")
+            choices = [p for p in choices if plural(p) == plural(e.text)]
+        # A name of as many words reads most like the one it replaces ("Wilson" by "Bennett"); any other name of its
+        # kind when none has as many (D-327).
+        alike = [p for p in choices if len(p.split()) == len(e.text.split())]
         if choices:
-            return Edit(e.start_char, e.end_char, e.text, rng.choice(sorted(choices)), "entity")
+            new = rng.choice(sorted(alike or choices))
+            if new.startswith("the ") and re.search(r"(^|[.!?:]\s+|\n\s*)$", sample.answer[: e.start_char]):
+                new = "The" + new[3:]  # at a sentence's start
+            return Edit(e.start_char, e.end_char, e.text, new, "entity")
     return None
 
 

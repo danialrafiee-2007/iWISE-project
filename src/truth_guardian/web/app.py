@@ -311,8 +311,8 @@ def create_app(
     limit = contact.RateLimit()
     media_lock = threading.Lock()
     store = store or ExampleStore(root)
-    # The suite's 60 grounded answers (data/processed/perturb_dev.jsonl): the names the name trick draws from, and the
-    # game's answers where the queue of questions is not on this computer.
+    # The suite's 60 grounded answers (data/processed/perturb_dev.jsonl): the game's answers where the queue of questions
+    # is not on this computer.
     fool = {s.id: s for s in fool_answers(root)}
 
     # D-324: the game's answers are the grounded answers of Check an answer's queue of questions (RAGTruth dev and HaluEval
@@ -528,16 +528,12 @@ def create_app(
             } for s, e in items],
         }
 
-    def names_from() -> list[Sample]:
-        """The answers the name trick draws new names from: the suite's 60, else (without them) the game's first 200."""
-        return list(fool.values()) or [e.sample() for e in fool_pool()[:200]]
-
     @app.post("/api/fool/edit")
     def fool_edit(body: EditIn) -> dict:
         ready()
         sample = fool_answer(body.answer_id)
         try:
-            edited = engine.edit(sample, body.kind, body.seed, names_from())
+            edited = engine.edit(sample, body.kind, body.seed)
         except KeyError as e:
             raise HTTPException(422, str(e).strip("'\"")) from None
         if edited is None:
@@ -550,9 +546,9 @@ def create_app(
     # only picks where), kept once worked out. The page marks the other tricks so none ends in "does not apply".
     fits: dict[str, list[str]] = {}
 
-    def fitting(sample: Sample, kind: str, pool: list[Sample]) -> bool:
+    def fitting(sample: Sample, kind: str) -> bool:
         try:
-            return engine.edit(sample, kind, 0, pool) is not None
+            return engine.edit(sample, kind, 0) is not None
         except KeyError:
             return False
 
@@ -561,8 +557,7 @@ def create_app(
         ready()
         sample = fool_answer(answer_id)
         if answer_id not in fits:
-            pool = names_from()
-            fits[answer_id] = [kind for kind in TRICKS if fitting(sample, kind, pool)]
+            fits[answer_id] = [kind for kind in TRICKS if fitting(sample, kind)]
         return {"answer_id": answer_id, "kinds": fits[answer_id]}
 
     archived = threading.Event()
