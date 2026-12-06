@@ -116,6 +116,35 @@ def test_the_duel_counts_only_the_rounds_against_todays_guardian(tmp_path):
     assert rounds.score()["rounds"] == 3 and rounds.score("other")["rounds"] == 0
 
 
+def test_the_duels_score_counts_only_the_rounds_since_the_given_time(tmp_path):
+    """D-338: given since, only the rounds played from then on; the earlier ones stay in the file, counted apart."""
+    rounds = liar.Rounds(tmp_path / "rounds.jsonl")
+    for time, outcome in [("2026-12-07T08:00:00+00:00", "liar"), ("2026-12-07T09:00:00+00:00", "partly"), ("2026-12-07T09:30:00+00:00", "guardian")]:
+        with rounds.path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"time": time, "kind": "number", "outcome": outcome, "model_version": "today"}) + "\n")
+    since = rounds.score("today", since="2026-12-07T09:00:00+00:00")
+    assert (since["rounds"], since["guardian"], since["partly"], since["liar"], since["earlier"]) == (2, 1, 1, 0, 1)
+    assert rounds.score("today")["rounds"] == 3 and len(rounds.rows()) == 3
+
+
+def test_the_duels_board_starts_at_zero_each_time_the_app_starts(tmp_path, monkeypatch):
+    """D-338: the board is shown live to the judges, so a start of the app opens it at 0 for 0: the rounds played
+    before, even against today's Guardian, are left out and kept in the file; a round played after counts."""
+    folder = tmp_path / "data" / "web" / "liar"
+    folder.mkdir(parents=True)
+    before = [{"time": "2026-12-07T08:00:00+00:00", "kind": "number", "outcome": outcome, "model_version": "fake-1"} for outcome in ("guardian", "partly", "liar")]
+    (folder / "rounds.jsonl").write_text("".join(json.dumps(r) + "\n" for r in before), encoding="utf-8")
+    monkeypatch.setattr(liar, "now", lambda: "2026-12-07T09:00:00+00:00")
+    with TestClient(create_app(Engine(), ExampleStore(ROOT), root=tmp_path, load=False)) as c:
+        score = c.get("/api/liar/score").json()
+        assert (score["rounds"], score["guardian"], score["partly"], score["liar"], score["earlier"]) == (0, 0, 0, 0, 3)
+        monkeypatch.setattr(liar, "now", lambda: "2026-12-07T09:05:00+00:00")
+        liar.Rounds(folder / "rounds.jsonl").add({"kind": "number", "outcome": "guardian", "model_version": "fake-1"})
+        score = c.get("/api/liar/score").json()
+        assert (score["rounds"], score["guardian"]) == (1, 1)
+    assert len((folder / "rounds.jsonl").read_text(encoding="utf-8").splitlines()) == 4
+
+
 class Engine:
     """The real routing is not needed: a fake that flags any answer with 1936 in it, on that sentence."""
 
@@ -168,11 +197,13 @@ def test_the_liars_round_is_checked_kept_and_scored(tmp_path):
     assert row["outcome"] == "guardian" and row["kind"] == "number"
 
 
-def test_the_duels_score_waits_for_the_models_and_counts_only_todays_guardian(tmp_path):
+def test_the_duels_score_waits_for_the_models_and_counts_only_todays_guardian(tmp_path, monkeypatch):
     """D-321: a round against an earlier Guardian is left out (D-325: moved to the archive beside the file); before the
     models are loaded (no version yet) the score still answers, with no round counted."""
     (tmp_path / "data" / "web" / "liar").mkdir(parents=True)
-    kept = [{"kind": "reversal", "outcome": "liar", "model_version": "old-1"}, {"kind": "number", "outcome": "guardian", "model_version": "fake-1"}]
+    monkeypatch.setattr(liar, "now", lambda: "2026-12-07T09:00:00+00:00")  # the app's start, before both rounds (D-338)
+    after = "2026-12-07T10:00:00+00:00"
+    kept = [{"kind": "reversal", "outcome": "liar", "model_version": "old-1", "time": after}, {"kind": "number", "outcome": "guardian", "model_version": "fake-1", "time": after}]
     (tmp_path / "data" / "web" / "liar" / "rounds.jsonl").write_text("".join(json.dumps(r) + "\n" for r in kept), encoding="utf-8")
     engine = Engine()
     with TestClient(create_app(engine, ExampleStore(ROOT), root=tmp_path, load=False)) as c:

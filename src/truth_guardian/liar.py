@@ -336,11 +336,13 @@ class Rounds:
             kept.replace(self.path)
             return len(earlier)
 
-    def score(self, version: str | None = None) -> dict:
+    def score(self, version: str | None = None, since: str | None = None) -> dict:
         """The tally; given the Guardian's model version, only the rounds played against that Guardian (D-321): a round
-        against an earlier one says nothing of today's, and is counted apart as earlier."""
+        against an earlier one says nothing of today's, and is counted apart as earlier. Given since (a now() time), only
+        the rounds played from then on: the app gives its own start, so the board shows 0 each time it is started (D-338);
+        the earlier rounds stay in the file."""
         every = self.rows()
-        rows = [r for r in every if version is None or r.get("model_version") == version]
+        rows = [r for r in every if (version is None or r.get("model_version") == version) and (since is None or r.get("time", "") >= since)]
         tally = Counter(r.get("outcome") for r in rows)
         kinds = {}
         for r in rows:

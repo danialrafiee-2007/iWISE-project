@@ -73,10 +73,13 @@ class ReadyEngine:
         return {"state": self.state, "model_version": self.version}
 
 
-def test_the_app_archives_the_earlier_rounds_once_its_guardian_is_ready(tmp_path):
+def test_the_app_archives_the_earlier_rounds_once_its_guardian_is_ready(tmp_path, monkeypatch):
     folder = tmp_path / "data" / "web" / "liar"
     folder.mkdir(parents=True)
-    rows = [{"model_version": "old", "outcome": "liar"}, {"model_version": "today", "outcome": "guardian"}]
+    # Both rounds played after the app started (D-338: the board counts from the start).
+    monkeypatch.setattr(liar, "now", lambda: "2026-12-07T09:00:00+00:00")
+    rows = [{"model_version": "old", "outcome": "liar", "time": "2026-12-07T10:00:00+00:00"},
+            {"model_version": "today", "outcome": "guardian", "time": "2026-12-07T10:00:00+00:00"}]
     (folder / "rounds.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
     engine = ReadyEngine()
     with TestClient(create_app(engine, ExampleStore(tmp_path), root=tmp_path, load=False)) as c:
