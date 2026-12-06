@@ -23,7 +23,7 @@ from truth_guardian.report import UNCERTAIN_BAND
 ROOT = Path(__file__).resolve().parents[1]
 LANGUAGES = ("en", "es", "ar", "ru", "zh")
 D172 = {"en": 0.495, "es": 0.5331, "ar": 0.4789, "ru": 0.5408, "zh": 0.5175}
-KAGGLE = Path("C:/iWISE_Truth Guardian/training/p6-short-answers/out/kaggle_p6_output/scores_e2.jsonl")
+KAGGLE = ROOT.parent / "training" / "p6-short-answers" / "out" / "kaggle_p6_output" / "scores_e2.jsonl"  # beside the project (D-333)
 
 
 def main() -> None:
