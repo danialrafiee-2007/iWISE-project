@@ -16,6 +16,8 @@
 // answers" brings the next twenty, and a line under the title says which set an answer is from and where it stands.
 // D-325: an answer just checked is not checked again until it changes ("Checked" on its button): the same words give
 // the same verdict, and each check counted again in the visit's score.
+// D-328: the outcome follows the report's verdict (amber when it is uncertain), the edited words marked are never red,
+// and on an answer flagged before any edit a catch elsewhere is amber, not a win; only red counts as "got through".
 // Server: /api/health, /api/fool/answers?start&count, /api/fool/tricks/{id} (the tricks that fit an answer), /api/fool/edit (a trick
 // on an answer), /api/fool/check (streamed), /api/model-card, /api/liar/lie (streamed), /api/liar/score,
 // /api/ask/generators (whether the local model is here).
@@ -271,7 +273,7 @@
       }, controller.signal);
       check.result = { ...result, text };
       if (result.edit) {
-        score = { tries: score.tries + 1, fooled: score.fooled + (result.caught ? 0 : 1) };
+        score = { tries: score.tries + 1, fooled: score.fooled + (outcome(result).signal === "red" ? 1 : 0) };
       }
       if (result.duel) duel = result.duel;
     } catch (e) {
@@ -289,7 +291,10 @@
   function outcome(result) {
     if (!result.edit) return { signal: "amber", title: tr("fool.noneTitle"), text: tr("fool.noneText") };
     if (result.caught && result.located) return { signal: "green", title: tr("fool.locatedTitle"), text: tr("fool.locatedText") };
+    if (result.flagged_before) return { signal: "amber", title: tr("fool.beforeTitle"), text: tr("fool.beforeText") };
     if (result.caught) return { signal: "amber", title: tr("fool.flaggedTitle"), text: tr("fool.flaggedText") };
+    if (result.located) return { signal: "amber", title: tr("fool.placedTitle"), text: tr("fool.placedText") };
+    if (result.unsure) return { signal: "amber", title: tr("fool.unsureTitle"), text: tr("fool.unsureText") };
     if (result.cautioned) return { signal: "amber", title: tr("fool.cautionedTitle"), text: tr("fool.cautionedText") };
     return { signal: "red", title: tr("fool.fooledTitle"), text: tr("fool.fooledText") };
   }
