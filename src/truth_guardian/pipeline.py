@@ -11,7 +11,9 @@ This is what the web app and API call. Signals are computed on the fly (nothing 
 so any question, sources and answer can be checked.
 """
 
+import os
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 
 from truth_guardian import calc, citations, completeness, conflicts, diagnosis, errortype, models, multicheck, persian, shortanswer, values
 from truth_guardian.card import build_card
@@ -37,6 +39,14 @@ from truth_guardian.tracer import LearnedTracer
 
 SignalFn = Callable[[Sample, list], list[dict]]
 NO_WORDS = "the answer has no words to check"
+# D-322: the check's three heavy models and HHEM, each reading the answer with its own weights, run side by side
+# (D-319 timed TG4, TG3 and TG1 at 73% of a check, one after another); the rest one after another as before.
+# TG_PARALLEL_SIGNALS=0 runs them all one after another.
+SIDE_BY_SIDE = ("p4", "p3", "detector", "hhem")
+
+
+def _side_by_side() -> bool:
+    return os.environ.get("TG_PARALLEL_SIGNALS", "1") != "0"
 
 
 def make_sample(
@@ -137,10 +147,24 @@ def analyze(
     overrides += ["calc"] if use_calc else []
     overrides += ["detector"] if use_detector and detector_available() else []
     signal_fns = signal_fns or {name: SIGNALS[name][1] for name in [*model.signals, *overrides]}
+    # D-322: when P4 reads the answer, it gives the suspect words and TG1 (the detector) only the exact words of a
+    # flagged claim (report.claim_report); TG1 then runs after the score, and only when a sentence is flagged or a
+    # contradiction is confirmed. Over shorter sources (no P4) its words are the suspect words, so it runs as before.
+    later = "detector" if "detector" in signal_fns and "p4" in signal_fns else None
+    names = [name for name in signal_fns if name != later]
+    heavy = [name for name in names if name in SIDE_BY_SIDE] if _side_by_side() else []
     per_signal = {}
-    for name in signal_fns:
-        progress(name)
-        per_signal[name] = [{"start": s.start, "end": s.end, **row} for s, row in zip(sentences, signal_fns[name](sample, sentences))]
+    with ThreadPoolExecutor(max_workers=max(1, len(heavy))) as pool:
+        if len(heavy) > 1:
+            if any(signal_fns[name] is SIGNALS[name][1] for name in heavy if name in ("p3", "hhem", "detector")):
+                premises(sample, sentences)  # the evidence found once, before the models that read it start side by side
+            running = {name: pool.submit(signal_fns[name], sample, sentences) for name in heavy}
+        else:
+            running = {}
+        for name in names:
+            progress(name)
+            rows = running[name].result() if name in running else signal_fns[name](sample, sentences)
+            per_signal[name] = [{"start": s.start, "end": s.end, **row} for s, row in zip(sentences, rows)]
     progress("score")
     table = build_table([sample], {name: {sample.id: per_signal[name]} for name in model.signals}, model.signals, model.structure)
     prediction = model.predictions([sample], table)[0]
@@ -157,6 +181,11 @@ def analyze(
     short = shortanswer.risk(sample) if use_short and shortanswer.applies(sample) else None
     if short is not None:  # an answer of a few words with a question: the short-answer check decides (D-232)
         prediction = shortanswer.apply(prediction, short, model.thresholds)
+    if later is not None:
+        needed = any(s.score >= model.thresholds["sentence"] for s in prediction.sentences) or any(r.get("pol_confirmed") for r in per_signal.get("polarity", []))
+        if needed:
+            progress(later)
+            per_signal[later] = [{"start": s.start, "end": s.end, **row} for s, row in zip(sentences, signal_fns[later](sample, sentences))]
     if "detector" in per_signal:
         prediction = with_words(prediction, per_signal["detector"])
 
