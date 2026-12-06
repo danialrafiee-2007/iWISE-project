@@ -160,10 +160,33 @@ def _only_a_word(word: str) -> bool:
     return bool(names) and not any(name[:1].isupper() for name in names)
 
 
+@lru_cache(maxsize=8192)
+def _also_a_word(word: str) -> bool:
+    """WordNet has the word in lower case, whatever else it has: "cook", "moon", "wilson" no."""
+    from truth_guardian.polarity import _wordnet
+
+    wordnet = _wordnet()
+    low = word.lower()
+    forms = {low, wordnet.morphy(low) or low}
+    return any(lemma.name() in forms for synset in wordnet.synsets(low) for lemma in synset.lemmas())
+
+
+def _not_a_name_here(text: str, start: int, label: str) -> bool:
+    """D-328: where the place says a capitalised word is no name: one word at a sentence's start that is also a common
+    word ("Cook the tuna steaks", where the word is capitalised only because it comes first), or a "person" after
+    "the" ("the Moon")."""
+    before = text[:start]
+    at_start = re.search(r"(^|[.!?:]\s+|\n\s*)[\"'“(]*$", before) is not None
+    word = text[start:].split(maxsplit=1)[0] if text[start:].strip() else ""
+    one_word = re.fullmatch(r"[A-Za-z]+", word) is not None
+    return (at_start and one_word and _also_a_word(word)) or (label == "PERSON" and re.search(r"\bthe\s+$", before) is not None)
+
+
 def _edit_entity(sample: Sample, rng: random.Random, pool: dict[str, list[str]]) -> Edit | None:
     sources = " ".join(d.text for d in sample.documents).lower()
     # Not an address or a figure the name finder took for a name ("5764 Hollister Ave"), D-327.
-    entities = [e for e in _ner()(sample.answer).ents if e.label_ in ENTITY_LABELS and _named(e.text) and not re.search(r"\d", e.text)]
+    entities = [e for e in _ner()(sample.answer).ents if e.label_ in ENTITY_LABELS and _named(e.text) and not re.search(r"\d", e.text)
+                and not (len(e.text.split()) == 1 and _not_a_name_here(sample.answer, e.start_char, e.label_))]
     rng.shuffle(entities)
     for e in entities:
         choices = [p for p in pool.get(e.label_, []) if _named(p) and p.lower() not in sources and p.lower() != e.text.lower()]
@@ -230,17 +253,56 @@ def _recase(phrase: str, determiner: bool, sentence_start: bool) -> str:
     return phrase[0].upper() + phrase[1:] if sentence_start else phrase[0].lower() + phrase[1:]
 
 
+AGENT_LABELS = {"PERSON", "ORG", "GPE", "NORP"}
+
+
+@lru_cache(maxsize=8192)
+def _agent_noun(lemma: str) -> bool:
+    """WordNet's first sense of the noun is a person or a social group: "baby", "police", "company", "team"; not "feed",
+    "feathers", "rhinoplasty" or "cancer" (whose second sense is a person born under the sign)."""
+    from truth_guardian.polarity import _wordnet
+
+    wordnet = _wordnet()
+    targets = {wordnet.synset("person.n.01"), wordnet.synset("social_group.n.01")}
+    for synset in wordnet.synsets(lemma, pos="n")[:1]:
+        if targets & set(synset.closure(lambda s: s.hypernyms() + s.instance_hypernyms())) or synset in targets:
+            return True
+    return False
+
+
+def _agent(token, names: list[tuple[int, int, str]]) -> bool:
+    """Who can do the verb's deed: a named person, organisation, place or people the name finder found in the sentence
+    (names: its (start, end, label) there) or a proper noun it missed, neither only a common word ("Rhinoplasty"), or a
+    noun for a person or a group."""
+    if any(a <= token.idx < b and label in AGENT_LABELS for a, b, label in names) and not _only_a_word(token.text):
+        return True
+    if token.pos_ == "PROPN" and not _only_a_word(token.text):  # a name the finder missed ("Miep Gies")
+        return True
+    if token.pos_ != "NOUN":
+        return False
+    from truth_guardian.polarity import _wordnet
+
+    word = token.text.lower()
+    return _agent_noun(_wordnet().morphy(word, "n") or word)
+
+
 def _edit_role_swap(sample: Sample, rng: random.Random) -> Edit | None:
-    """Exchange the subject and object of an active verb ("Germany beat Brazil" -> "Brazil beat Germany")."""
+    """Exchange the subject and object of an active verb ("Germany beat Brazil" -> "Brazil beat Germany"), only when
+    both can act (D-328): "a night-time feed no longer needs the baby" is nonsense, not a lie."""
     from truth_guardian.polarity import lemmas
     from truth_guardian.shifts import SYMMETRIC_VERBS, _parser
 
     options = []
     for sentence in split_sentences(sample.answer):
+        names = None
         for verb in _parser()(sentence.text):
             subject = next((c for c in verb.children if c.dep_ == "nsubj"), None)
             obj = next((c for c in verb.children if c.dep_ == "dobj"), None)
             if verb.pos_ != "VERB" or subject is None or obj is None or lemmas(verb.text) & SYMMETRIC_VERBS:
+                continue
+            if names is None:
+                names = [(e.start_char, e.end_char, e.label_) for e in _ner()(sentence.text).ents]
+            if not (_agent(subject, names) and _agent(obj, names)):
                 continue
             first, second = _participant(subject), _participant(obj)
             if not first or not second or first[1] > second[0]:
