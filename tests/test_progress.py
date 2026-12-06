@@ -70,6 +70,14 @@ def test_the_project_history_and_the_tab():
     assert keys and all(strings.count(f'"{key}"') == 7 for key in keys), [k for k in keys if strings.count(f'"{k}"') != 7]
 
 
+def test_the_list_keeps_its_place_and_brings_a_chosen_model_up():
+    """D-336: drawn again (a click, a new read, another language), the list stays where it was, and a model chosen in it
+    moves up to the list's top instead of falling out of sight; a day's name the plot's edge would cut is left out."""
+    script = (HTML / "js" / "progress.js").read_text(encoding="utf-8")
+    assert "market.scrollTop = keep" in script and "draw(); lift();" in script
+    assert 'querySelectorAll("text.pg-xl.day")' in script
+
+
 def test_every_measured_name_of_the_map_has_its_line(tmp_path):
     """D-309: each TG name the Architecture map gives a measure has its line, with the measures taken with a step and
     what changed at it; a model with no manifest of its own (TG_PROFILES) gives the day it was fitted, the tracer and the
@@ -82,6 +90,11 @@ def test_every_measured_name_of_the_map_has_its_line(tmp_path):
     lines = {line["id"]: line for line in found["lines"]}
     assert [a["after"] for a in lines["multi"]["steps"][0]["also"]] == [0.844, 0.814, 0.77]
     assert lines["p5"]["steps"][-1]["note"] == "html.pg.note.offline"
+    # D-336: TG5 is offline only, as the owner ruled (D-273): its line holds its offline readers, so it no longer drops
+    # from the removed online Nemotron's 0.721, and no line is left for that online reader.
+    p5 = lines["p5"]["steps"]
+    assert [s["after"] for s in p5] == [0.526, 0.647] and p5[-1]["before"] == p5[0]["after"]
+    assert not [s for line in found["lines"] for s in line["steps"] if s["d"] == "D-248"]
     assert next(s for s in lines["guardian"]["steps"] if s["d"] == "D-231")["note"] == "html.pg.note.rebuilt"
     assert found["built"]["TG_PROFILES"] == "2026-12-05" and found["last"]["model"] == "TG_PROFILES"
     root = _project(tmp_path, [("v1", "2026-10-22T08:00:00+00:00", 0.845, 0.033)])

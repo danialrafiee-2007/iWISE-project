@@ -71,6 +71,7 @@
   // ---- The screen: the ticker, the chart and the list ----
   function draw() {
     if (!data) return;
+    const keep = body.querySelector(".pg-market")?.scrollTop || 0; // the list stays where it was over a redraw (D-336)
     const line = chosen();
     if (lastBox) lastBox.innerHTML = lastLines();
     const last = line.steps[line.steps.length - 1], g = growth(line, last.after), k = grows(line) ? (g > 0 ? "up" : g < 0 ? "down" : "first") : "first";
@@ -102,6 +103,17 @@
       </div></div>`;
     paint();
     stamp();
+    const market = body.querySelector(".pg-market");
+    if (market) market.scrollTop = keep;
+  }
+  // A model chosen in the list moves up softly to the list's top, under its head, so it stays in sight (D-336): drawn
+  // again, the list used to start from its top and a model chosen low in it fell out of sight.
+  function lift() {
+    const market = body.querySelector(".pg-market"), coin = market?.querySelector('.pg-coin[aria-selected="true"]');
+    if (!coin) return;
+    const head = market.querySelector(".pg-market-head")?.offsetHeight || 0;
+    const top = market.scrollTop + coin.getBoundingClientRect().top - market.getBoundingClientRect().top - head;
+    market.scrollTo({ top: Math.max(0, top), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
 
   // The chart, drawn at the canvas's own size so its lines and words stay crisp; as tall as the window leaves under it.
@@ -155,7 +167,7 @@
     // The grid: the scale's lines and words on the right, a faint line a week, the days under the plot.
     out += scale.out.map((v) => `<line class="pg-grid" x1="${LEFT}" x2="${plotR}" y1="${crisp(Y(v))}" y2="${crisp(Y(v))}"/><text class="pg-yl" x="${plotR + 8}" y="${(Y(v) + 4).toFixed(1)}">${esc(label(v))}</text>`).join("");
     for (let t = Math.ceil(start / 864e5) * 864e5; t <= end; t += week * 864e5) {
-      out += `<line class="pg-grid v" x1="${crisp(X(t))}" x2="${crisp(X(t))}" y1="${TOP}" y2="${volB}"/><text class="pg-xl" x="${X(t).toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(dayText(t))}</text>`;
+      out += `<line class="pg-grid v" x1="${crisp(X(t))}" x2="${crisp(X(t))}" y1="${TOP}" y2="${volB}"/><text class="pg-xl day" x="${X(t).toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(dayText(t))}</text>`;
     }
     out += `<line class="pg-sep" x1="${LEFT}" x2="${W}" y1="${crisp(volT - 3)}" y2="${crisp(volT - 3)}"/><line class="pg-sep" x1="${crisp(plotR)}" x2="${crisp(plotR)}" y1="0" y2="${H}"/>`;
     const now = X(Date.now());
@@ -225,6 +237,11 @@
       + `<rect class="pg-pill" y="${H - AXIS + 2}" height="20" rx="4"/><text class="pg-pill-text" y="${H - AXIS + 16}" text-anchor="middle"></text></g>`
       + `<rect class="pg-touch" x="${LEFT}" y="${TOP}" width="${plotR - LEFT}" height="${volB - TOP}" tabindex="0" aria-label="${esc(tr("html.pg.pick"))}"/>`;
     svg.innerHTML = out;
+    // A day's name that would be cut by the plot's edge is left out, its line kept (the first day's was cut in half).
+    for (const name of svg.querySelectorAll("text.pg-xl.day")) {
+      const box = name.getBBox();
+      if (box.x < 0 || box.x + box.width > plotR) name.remove();
+    }
     fresh = false;
     const days = mode === "value" ? line.steps.map((s) => day(s.date)) : [...sideBy.keys()];
     geo = { X, Y, lo, hi, priceB, volB, plotR, line, label, days: [...new Set(days)].sort((a, b) => a - b), sideBy };
@@ -293,7 +310,7 @@
   // ---- The ticker's switches and the list ----
   body.addEventListener("click", (e) => {
     const coin = e.target.closest?.(".pg-coin"), m = e.target.closest?.("[data-mode]"), v = e.target.closest?.("[data-look]");
-    if (coin) { pick = coin.dataset.id; fresh = true; draw(); body.querySelector(`.pg-coin[data-id="${CSS.escape(pick)}"]`)?.focus({ preventScroll: true }); }
+    if (coin) { pick = coin.dataset.id; fresh = true; draw(); lift(); body.querySelector(`.pg-coin[data-id="${CSS.escape(pick)}"]`)?.focus({ preventScroll: true }); }
     else if (m) { mode = m.dataset.mode; fresh = true; draw(); body.querySelector(`[data-mode="${mode}"]`)?.focus({ preventScroll: true }); }
     else if (v) { look = v.dataset.look; draw(); body.querySelector(`[data-look="${look}"]`)?.focus({ preventScroll: true }); }
   });
