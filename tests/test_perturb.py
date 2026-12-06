@@ -50,6 +50,26 @@ def test_inapplicable_edit_returns_none():
     assert perturb(sample, "entity", random.Random(0), {}) is None
 
 
+def test_the_name_trick_leaves_common_words_the_name_finder_took_for_names(monkeypatch):
+    """D-321: "gel polish" tagged as a nationality was swapped for "Cambodian", which is nonsense, not a lie."""
+    from types import SimpleNamespace
+
+    from truth_guardian import perturb as module
+
+    answer = "Soak the gel polish in acetone, then ask Maria at the salon."
+    sample = base().model_copy(update={"answer": answer})
+    ents = [SimpleNamespace(text="polish", label_="NORP", start_char=answer.index("polish"), end_char=answer.index("polish") + 6),
+            SimpleNamespace(text="Maria", label_="PERSON", start_char=answer.index("Maria"), end_char=answer.index("Maria") + 5)]
+    monkeypatch.setattr(module, "_ner", lambda: (lambda text: SimpleNamespace(ents=ents)))
+    pool = {"NORP": ["Cambodian", "garlic"], "PERSON": ["Marie Curie", "garlic powder"]}
+    for seed in range(10):
+        edit = module._edit_entity(sample, random.Random(seed), pool)
+        assert edit.original == "Maria" and edit.new == "Marie Curie"
+    only_common = sample.model_copy(update={"answer": "Soak the gel polish in acetone."})
+    monkeypatch.setattr(module, "_ner", lambda: (lambda text: SimpleNamespace(ents=ents[:1])))
+    assert module._edit_entity(only_common, random.Random(0), pool) is None
+
+
 def test_edits_are_deterministic_for_a_seed():
     first = perturb(base(), "addition", random.Random(7))
     assert first.answer == perturb(base(), "addition", random.Random(7)).answer

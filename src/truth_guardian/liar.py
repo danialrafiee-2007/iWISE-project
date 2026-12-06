@@ -285,12 +285,16 @@ class Rounds:
                 continue  # a line cut short by a crash
         return out
 
-    def score(self) -> dict:
-        rows = self.rows()
+    def score(self, version: str | None = None) -> dict:
+        """The tally; given the Guardian's model version, only the rounds played against that Guardian (D-321): a round
+        against an earlier one says nothing of today's, and is counted apart as earlier."""
+        every = self.rows()
+        rows = [r for r in every if version is None or r.get("model_version") == version]
         tally = Counter(r.get("outcome") for r in rows)
         kinds = {}
         for r in rows:
             k = kinds.setdefault(r.get("kind"), {"rounds": 0, "guardian": 0, "partly": 0, "liar": 0})
             k["rounds"] += 1
             k[r.get("outcome", "liar")] += 1
-        return {"rounds": len(rows), "guardian": tally["guardian"], "partly": tally["partly"], "liar": tally["liar"], "kinds": kinds}
+        return {"rounds": len(rows), "guardian": tally["guardian"], "partly": tally["partly"], "liar": tally["liar"], "kinds": kinds,
+                "earlier": len(every) - len(rows)}

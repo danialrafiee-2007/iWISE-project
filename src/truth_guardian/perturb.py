@@ -93,12 +93,18 @@ def _edit_number(sample: Sample, rng: random.Random) -> Edit | None:
     return None
 
 
+def _named(text: str) -> bool:
+    """A name has a capitalised word: the name finder also tags common words ("gel polish" as a nationality, "garlic
+    powder" as a person), and a trick that swaps them writes nonsense, not a lie (D-321)."""
+    return any(word[:1].isupper() for word in text.split())
+
+
 def _edit_entity(sample: Sample, rng: random.Random, pool: dict[str, list[str]]) -> Edit | None:
     sources = " ".join(d.text for d in sample.documents).lower()
-    entities = [e for e in _ner()(sample.answer).ents if e.label_ in ENTITY_LABELS]
+    entities = [e for e in _ner()(sample.answer).ents if e.label_ in ENTITY_LABELS and _named(e.text)]
     rng.shuffle(entities)
     for e in entities:
-        choices = [p for p in pool.get(e.label_, []) if p.lower() not in sources and p.lower() != e.text.lower()]
+        choices = [p for p in pool.get(e.label_, []) if _named(p) and p.lower() not in sources and p.lower() != e.text.lower()]
         if choices:
             return Edit(e.start_char, e.end_char, e.text, rng.choice(sorted(choices)), "entity")
     return None
@@ -229,6 +235,6 @@ def entity_pool(samples: list[Sample]) -> dict[str, list[str]]:
     pool: dict[str, set[str]] = {label: set() for label in ENTITY_LABELS}
     for s in samples:
         for e in _ner()(s.answer).ents:
-            if e.label_ in pool and len(e.text) > 2:
+            if e.label_ in pool and len(e.text) > 2 and _named(e.text):
                 pool[e.label_].add(e.text)
     return {label: sorted(v) for label, v in pool.items()}

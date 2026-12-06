@@ -1,0 +1,76 @@
+{
+  "how": "each answer of the suite checked by the running app (/api/analyze), scored as /api/fool/check scores a try",
+  "model_version": "20261128-094628-ensemble-p3-p4",
+  "measured": "2026-12-06",
+  "answers": 432,
+  "edits": 372,
+  "controls": 60,
+  "control_false_alarm_rate": 0.16666666666666666,
+  "control_caution_rate": 0.0,
+  "mean_seconds": 9.552708333333335,
+  "by_edit": {
+    "number": {
+      "n": 53,
+      "detected": 0.9433962264150944,
+      "located": 0.7735849056603774,
+      "cautioned": 0.0,
+      "auroc_vs_controls": 0.9330188679245283
+    },
+    "entity": {
+      "n": 51,
+      "detected": 0.7647058823529411,
+      "located": 0.45098039215686275,
+      "cautioned": 0.0,
+      "auroc_vs_controls": 0.8805555555555555
+    },
+    "negation": {
+      "n": 58,
+      "detected": 0.6206896551724138,
+      "located": 0.43103448275862066,
+      "cautioned": 0.0,
+      "auroc_vs_controls": 0.8839080459770114
+    },
+    "antonym": {
+      "n": 49,
+      "detected": 0.42857142857142855,
+      "located": 0.30612244897959184,
+      "cautioned": 0.0,
+      "auroc_vs_controls": 0.8115646258503402
+    },
+    "addition": {
+      "n": 60,
+      "detected": 1.0,
+      "located": 1.0,
+      "cautioned": 0.0,
+      "auroc_vs_controls": 0.9806944444444444
+    },
+    "role_swap": {
+      "n": 41,
+      "detected": 0.5121951219512195,
+      "located": 0.34146341463414637,
+      "cautioned": 0.0,
+      "auroc_vs_controls": 0.8378048780487806
+    },
+    "quantifier": {
+      "n": 30,
+      "detected": 0.5,
+      "located": 0.3,
+      "cautioned": 0.0,
+      "auroc_vs_controls": 0.8455555555555556
+    },
+    "certainty": {
+      "n": 30,
+      "detected": 0.4,
+      "located": 0.13333333333333333,
+      "cautioned": 0.0,
+      "auroc_vs_controls": 0.7902777777777777
+    }
+  },
+  "entity_names_only": {
+    "n": 46,
+    "detected": 0.782608695652174,
+    "located": 0.45652173913043476,
+    "cautioned": 0.0,
+    "auroc_vs_controls": 0.8826086956521739
+  }
+}
