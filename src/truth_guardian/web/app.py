@@ -334,6 +334,9 @@ def create_app(
     # The Liar's turns not yet checked (the latest MAX_LIES), and the rounds played on this computer (C3, D-227).
     lies: dict[str, tuple[str, liar.Lie]] = {}
     rounds = liar.Rounds(root / "data" / "web" / "liar" / "rounds.jsonl")
+    # The duel's board counts from this start (D-338): it is shown live to the judges, so each start of the app opens it
+    # at 0 for 0; the rounds played before stay in the file.
+    board_from = liar.now()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -566,13 +569,14 @@ def create_app(
     def duel_score() -> dict:
         """The duel against today's Guardian only (D-321); before its models are loaded it has no version yet, so no
         round counts. Once they are, the rounds played against an earlier Guardian are moved once to
-        rounds-archive.jsonl beside them (D-325), so the duel shows today's alone."""
+        rounds-archive.jsonl beside them (D-325), so the duel shows today's alone; of those, only the rounds played since
+        the app started (D-338)."""
         if engine.state != "ready":
             return rounds.score("")
         if not archived.is_set():
             rounds.archive(engine.version)
             archived.set()
-        return rounds.score(engine.version)
+        return rounds.score(engine.version, since=board_from)
 
     # D-328: whether each game answer, unedited, is already flagged (checked once, only when an edit of it is flagged):
     # a catch on an answer flagged before any edit says nothing of the edit unless the Guardian marked the changed words.

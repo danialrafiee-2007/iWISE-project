@@ -5,6 +5,7 @@ instead of competing. A check whose client has gone away (its `cancelled` event 
 so quick clicks never leave a backlog. `FakeEngine`-style test doubles only need the same methods.
 """
 
+import json
 import random
 import threading
 import time
@@ -24,6 +25,12 @@ from truth_guardian.signals import P4_MIN_WORDS, p4_suits
 from truth_guardian.web import lineup
 
 ROOT = Path(__file__).resolve().parents[3]
+# The countdown beside the Guardian's lamp (D-338) expects the last load timed on this computer (TIMELINE, kept by the
+# app; data/web is not in git). On a computer that has timed none, the judges' first start, it expects the team laptop's
+# load (FIRST_LOAD, in git), at this computer's pace once its first models are in; with neither, FIRST_GUESS seconds.
+TIMELINE = ROOT / "data" / "web" / "guardian-load.json"
+FIRST_LOAD = Path(__file__).with_name("first-load.json")
+FIRST_GUESS = 90.0
 WARM_UP = make_sample(
     "Anne Frank died in 1945 at Bergen-Belsen.",
     ["Anne Frank died of typhus in February 1945 at the Bergen-Belsen concentration camp."],
@@ -57,10 +64,15 @@ def _proceed(cancelled: threading.Event | None) -> None:
 
 
 class Engine:
-    def __init__(self, root: Path = ROOT, say: Callable[[str], None] | None = None, readers: bool = False):
+    def __init__(self, root: Path = ROOT, say: Callable[[str], None] | None = None, readers: bool = False, timeline: Path | None = None):
         """say: where each model's line goes while it loads (the console, D-236); readers: also load the readers of
-        sound and images once the Guardian is ready (the app does; tests and setup do not)."""
+        sound and images once the Guardian is ready (the app does; tests and setup do not); timeline: the file that keeps
+        when each model was loaded, from one start to the next, so the page counts down the next load (D-338)."""
         self.root = root
+        self.timeline = timeline
+        self.before = self._timeline(timeline) or self._timeline(FIRST_LOAD if timeline else None)  # the last load timed: its seconds and each model's
+        self.started: float | None = None
+        self.marks: dict[str, float] = {}  # this load: the seconds from its start at which each model was ready
         self.state = "loading"
         self.error: str | None = None
         self.warm_seconds: float | None = None
@@ -72,6 +84,8 @@ class Engine:
     def _said(self, name: str, started: float, detail: str | None = None) -> None:
         """One loaded model's line: the seconds it took, its name and its version."""
         self.loaded.append(name)
+        if self.started is not None:
+            self.marks[name] = time.perf_counter() - self.started
         self.say(f"  ok {time.perf_counter() - started:6.1f} s  {name}" + (f"  [{detail}]" if detail else ""))
 
     def _load(self, part: lineup.Part) -> None:
@@ -91,7 +105,8 @@ class Engine:
         """Load every saved model and calibration, then run one check so later checks are warm. Each model is loaded
         here, not on first use, and says its line (D-236); the readers of sound and images follow once the Guardian is ready."""
         try:
-            started = time.perf_counter()
+            started = self.started = time.perf_counter()
+            self.marks = {}
             self.say("Loading the models, one line each (seconds, model, version):")
             # The latest fusion model, or an earlier one when this computer lacks the P3 or P4 model it reads (D-229, D-231).
             fusion_dir = self.root / "models" / "fusion"
@@ -148,7 +163,9 @@ class Engine:
                 self.analyze(WARM_UP_FA)
             self.say(f"  ok {time.perf_counter() - step:6.1f} s  warm-up: " + ("an English and a Persian answer checked" if self.persian else "an English answer checked"))
             self.warm_seconds = time.perf_counter() - started
+            self.marks["warm-up"] = self.warm_seconds
             self.state = "ready"
+            self._keep_timeline()
             self.say(f"Guardian ready in {self.warm_seconds:.0f} s with {len(self.loaded)} models; the page can check answers now.")
         except Exception as e:
             self.state, self.error = "failed", f"{type(e).__name__}: {e}"
@@ -169,6 +186,43 @@ class Engine:
                 self.say(f"  --          {part.name}: not on this computer")
         self.say(f"All models loaded: {len(self.loaded)} in all ({len(self.loaded) - before} readers in {time.perf_counter() - started:.0f} s).")
 
+    @staticmethod
+    def _timeline(path: Path | None) -> dict:
+        """The load kept in a timeline file, or {} when there is none or it cannot be read."""
+        try:
+            saved = json.loads(path.read_text(encoding="utf-8"))
+            return {"seconds": float(saved["seconds"]), "marks": {str(k): float(v) for k, v in saved.get("marks", {}).items()}}
+        except (AttributeError, OSError, ValueError, KeyError, TypeError):
+            return {}
+
+    def _keep_timeline(self) -> None:
+        """This load's seconds, for the next start's countdown; a file that cannot be written only leaves the next guess."""
+        if self.timeline is None:
+            return
+        try:
+            self.timeline.parent.mkdir(parents=True, exist_ok=True)
+            row = {"seconds": round(self.warm_seconds, 1), "marks": {name: round(at, 1) for name, at in self.marks.items()}}
+            self.timeline.write_text(json.dumps(row, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+        except OSError:
+            pass
+
+    def countdown(self) -> dict | None:
+        """While the Guardian loads, the page's countdown beside its lamp (D-338): the seconds since the load began, those
+        it is expected to take in all, and those left. The expectation is the last load timed on this computer, at the
+        pace of this one: the model loaded latest is compared with when it was ready last time, so a slower or faster
+        start moves the end with it. None once the Guardian is ready or has failed."""
+        if self.state not in ("loading", "warming"):
+            return None
+        elapsed = time.perf_counter() - self.started if self.started is not None else 0.0
+        total = self.before.get("seconds") or FIRST_GUESS
+        last = self.before.get("marks", {})
+        timed = [(name, at) for name, at in list(self.marks.items()) if last.get(name, 0.0) >= 0.5]  # copied: the load adds to it meanwhile
+        if timed:
+            name, at = timed[-1]
+            pace = min(4.0, max(0.3, at / last[name]))
+            total = at + max(0.0, total - last[name]) * pace
+        return {"elapsed": round(elapsed, 1), "expected": round(total, 1), "left": round(max(0.0, total - elapsed), 1)}
+
     def busy(self) -> bool:
         return self._lock.locked()
 
@@ -178,6 +232,7 @@ class Engine:
             "state": self.state,
             "error": self.error,
             "warm_seconds": self.warm_seconds,
+            "countdown": self.countdown(),
             "model_version": self.version if ready else None,
             "tracer_version": self.tracer_manifest["version"] if ready else None,
             "multilingual_version": self.multilingual_manifest["version"] if ready and self.multilingual_manifest else None,

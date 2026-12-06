@@ -1,0 +1,23 @@
+{
+ "seconds": 38.0,
+ "marks": {
+  "fusion model, the judge over every signal": 0.0,
+  "fusion model for sources under 100 words": 0.1,
+  "tracer, the check of agent runs": 0.1,
+  "domain profiles (3)": 0.1,
+  "fusion model for other languages": 0.1,
+  "sentence encoder (all-MiniLM-L6-v2)": 7.0,
+  "NLI model (nli-deberta-v3-base)": 8.5,
+  "HHEM consistency model (fast ONNX)": 10.1,
+  "spaCy English model (en_core_web_sm)": 11.3,
+  "TG1 exact-word detector (ModernBERT, trained on Kaggle)": 12.4,
+  "TG3 consistency model (TG_FUSION's fifth signal)": 14.5,
+  "TG4 long-context detector (the sixth signal and the suspect words)": 15.4,
+  "TG6 short-answer check (a question and an answer of a few words)": 19.1,
+  "TG7 kind-of-error check (conflict or baseless)": 20.2,
+  "TG2 Persian check (detector trained for Persian)": 24.2,
+  "other languages: retrieval (multilingual-e5-small)": 27.3,
+  "other languages: entailment (mDeBERTa-v3-base-mnli-xnli)": 31.2,
+  "warm-up": 38.0
+ }
+}

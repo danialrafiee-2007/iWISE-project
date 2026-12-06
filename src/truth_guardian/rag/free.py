@@ -297,15 +297,38 @@ def who(service: Service) -> tuple[str, str | None, str]:
     return name, maker, PROVIDERS[service.name]["service"]
 
 
+# Truth Guardian's record of itself (D-338): how it was trained and how it works, from the About page and the README. The
+# online model gives it in short when asked its name, and an answer that calls itself Truth Guardian is checked against it,
+# in Persian for a Persian answer (the Persian check reads Persian sources only). It names no model or maker
+# (rag/selfname.py would take such a name, said of itself, as another model's).
+ABOUT = (
+    "Truth Guardian is a team's entry to the iWISE 2026 AI Challenge 4 on hallucination detection: it checks an AI's answer "
+    "against its sources before anyone relies on it. The team trained its own models, TG1 to TG7, on a Kaggle GPU with "
+    "public hallucination data such as RAGTruth, PsiloQA for Persian and SQuAD, and its own readers of speech and images, "
+    "TG_AUDIO and TG_IMAGE. It works in five stages on the computer it runs on: it finds the best evidence for each "
+    "sentence, measures independent signals, combines them into one calibrated risk, applies rules for difficult cases, "
+    "and writes a report that marks the exact words at fault, says why, and corrects them from the sources."
+)
+ABOUT_FA = (
+    "Truth Guardian طرح یک تیم برای چالش ۴ مسابقهٔ هوش مصنوعی iWISE 2026 دربارهٔ تشخیص توهم است: پاسخ یک هوش مصنوعی را "
+    "پیش از آنکه کسی به آن تکیه کند با منابعش می‌سنجد. تیم مدل‌های خودش، TG1 تا TG7، را روی GPU کگل با داده‌های عمومی "
+    "توهم مانند RAGTruth، PsiloQA برای فارسی و SQuAD آموزش داد و خواننده‌های گفتار و تصویرش، TG_AUDIO و TG_IMAGE، را هم. "
+    "در پنج مرحله روی همان رایانه کار می‌کند: برای هر جمله بهترین شاهد را پیدا می‌کند، نشانه‌های مستقل را می‌سنجد، آن‌ها را "
+    "به یک ریسک کالیبره‌شده تبدیل می‌کند، برای موارد دشوار قاعده به کار می‌برد و گزارشی می‌نویسد که کلمات نادرست را نشان "
+    "می‌دهد، دلیلش را می‌گوید و آن‌ها را از روی منابع اصلاح می‌کند."
+)
+
+
 def introduce(service: Service) -> str:
     """What the model is told of itself (D-251, D-253): it speaks as Truth Guardian, the assistant the person talks to, and
-    the page names under each answer the model that wrote it; asked who it is, it says Truth Guardian and may name that
-    model, never another."""
+    the page names under each answer the model that wrote it; asked who it is, it says Truth Guardian, says in short how
+    it was trained and how it works (ABOUT, D-338) and may name that model, never another."""
     name, maker, via = who(service)
     made = f" by {maker}" if maker else ""
     return (f"You are Truth Guardian, an assistant whose every answer is checked for hallucinations before it is shown. This "
             f"answer is written by the model {name}{made} through {via}. If you are asked who or what you are, or your name, "
-            f"say that you are Truth Guardian; you may add that this answer was written by {name}{made}. Never call yourself "
+            "say that you are Truth Guardian and add, in two or three short sentences, how it was trained and how it works, "
+            f"from this record: {ABOUT} You may add that this answer was written by {name}{made}. Never call yourself "
             "ChatGPT or any other model or product.")
 
 
@@ -994,6 +1017,11 @@ def answer_free(
         sources.append({"title": f"World Bank: {name}", "url": url, "text": sentence, "opened": True, "state": "ok", "found_by": "guardian"})
     for name, url, sentence in on_works:
         sources.append({"title": f"OpenAlex: {name}", "url": url, "text": sentence, "opened": True, "state": "ok", "found_by": "guardian"})
+    # An answer that calls itself Truth Guardian is checked against the record the model was given of it (D-338), so its
+    # words on how it was trained and how it works are judged by what is true of it, not by pages found for "your name".
+    if "Truth Guardian" in selfname.names_in(text):
+        about = ABOUT_FA if (detect(text).code or "").split("-")[0].lower() == "fa" else ABOUT
+        sources.append({"title": "Truth Guardian: how it was trained and how it works", "url": "", "text": about, "opened": True, "state": "ok", "found_by": "guardian"})
 
     # What each source is before any check: a page that does not exist, one that could not be read, one with nothing on
     # the answer, or one to check against.
