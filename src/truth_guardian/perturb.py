@@ -6,6 +6,7 @@ and the span note keeps what the text said before ("Original: ..."), so Fix-it c
 
 import random
 import re
+from collections import Counter, defaultdict
 from functools import lru_cache
 from typing import NamedTuple
 
@@ -182,15 +183,57 @@ def _not_a_name_here(text: str, start: int, label: str) -> bool:
     return (at_start and one_word and _also_a_word(word)) or (label == "PERSON" and re.search(r"\bthe\s+$", before) is not None)
 
 
+SAME_KIND = 0.6  # the share of a name's mentions that must agree on its kind (D-329)
+_SENTENCE_START = re.compile(r"(^|[.!?:]\s+|\n\s*)[\"'“(]*$")
+
+
+def _kinds(sample: Sample) -> dict[str, Counter]:
+    """The kinds the name finder gives each name, over every mention in the answer and its sources (D-329)."""
+    votes: dict[str, Counter] = defaultdict(Counter)
+    for text in [sample.answer, *(d.text for d in sample.documents)]:
+        for e in _ner()(text).ents:
+            votes[" ".join(e.text.split())][e.label_] += 1
+    return votes
+
+
+def _named_in_sources(word: str, sample: Sample) -> bool:
+    """A source writes the word capitalised where nothing else capitalises it: inside a sentence (D-329)."""
+    for d in sample.documents:
+        for m in re.finditer(rf"\b{re.escape(word)}\b", d.text):
+            if not _SENTENCE_START.search(d.text[: m.start()]):
+                return True
+    return False
+
+
+def _kind_of(e, sample: Sample, votes: dict[str, Counter]) -> str | None:
+    """The kind the name is swapped as, or None to leave it (D-329): the kind most of its mentions in the answer and the
+    sources agree on (one mention can be wrong: "Wilson" a company once, a person everywhere else); not a common word
+    unless a source writes it capitalised inside a sentence ("the sun" is no name, "The Sun" newspaper is); not a word
+    in capitals as a person, place or people ("JSON" read as a city)."""
+    kind, n = votes[" ".join(e.text.split())].most_common(1)[0]
+    if kind not in ENTITY_LABELS or n < SAME_KIND * sum(votes[" ".join(e.text.split())].values()):
+        return None
+    words = e.text.split()
+    if len(words) == 1 and _also_a_word(words[0]) and not _named_in_sources(words[0], sample):
+        return None
+    if e.text.isupper() and len(e.text) > 1 and kind in {"PERSON", "GPE", "LOC", "NORP"}:
+        return None
+    return kind
+
+
 def _edit_entity(sample: Sample, rng: random.Random, pool: dict[str, list[str]]) -> Edit | None:
     sources = " ".join(d.text for d in sample.documents).lower()
     # Not an address or a figure the name finder took for a name ("5764 Hollister Ave"), D-327.
     entities = [e for e in _ner()(sample.answer).ents if e.label_ in ENTITY_LABELS and _named(e.text) and not re.search(r"\d", e.text)
                 and not (len(e.text.split()) == 1 and _not_a_name_here(sample.answer, e.start_char, e.label_))]
     rng.shuffle(entities)
+    votes = _kinds(sample) if entities else {}
     for e in entities:
-        choices = [p for p in pool.get(e.label_, []) if _named(p) and p.lower() not in sources and p.lower() != e.text.lower()]
-        if e.label_ == "NORP":  # "Cubans" by "Germans", "Cuban" by "German"
+        kind = _kind_of(e, sample, votes)
+        if kind is None:
+            continue
+        choices = [p for p in pool.get(kind, []) if _named(p) and p.lower() not in sources and p.lower() != e.text.lower()]
+        if kind == "NORP":  # "Cubans" by "Germans", "Cuban" by "German"
             plural = lambda name: name.endswith("s") and not name.endswith("ss")
             choices = [p for p in choices if plural(p) == plural(e.text)]
         # A name of as many words reads most like the one it replaces ("Wilson" by "Bennett"); any other name of its

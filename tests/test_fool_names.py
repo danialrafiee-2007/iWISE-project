@@ -51,3 +51,26 @@ def test_the_game_edits_with_the_ready_names():
     edited = engine.edit(s, "entity", 0)
     span = edited.labels.spans[0]
     assert span.text in perturb.NAMES["PERSON"] and "Stephen Curry" not in edited.answer
+
+
+def test_a_names_kind_is_the_one_most_of_its_mentions_agree_on():
+    """D-329: one mention can be wrong ("Wilson" a company once, a person everywhere else); a split vote leaves the name."""
+    from collections import Counter
+    from types import SimpleNamespace
+
+    s = sample("Wilson took medical advice.", "Wilson is a midfielder. Wilson said he was fine.")
+    assert perturb._kind_of(SimpleNamespace(text="Wilson"), s, {"Wilson": Counter(PERSON=3, ORG=1)}) == "PERSON"
+    assert perturb._kind_of(SimpleNamespace(text="Wilson"), s, {"Wilson": Counter(PERSON=1, ORG=1)}) is None
+    assert perturb._kind_of(SimpleNamespace(text="NASA"), s, {"NASA": Counter(ORG=2)}) == "ORG"
+    assert perturb._kind_of(SimpleNamespace(text="JSON"), s, {"JSON": Counter(GPE=1)}) is None  # capitals as a place
+
+
+def test_a_common_word_is_a_name_only_where_a_source_capitalises_it_inside_a_sentence():
+    from collections import Counter
+    from types import SimpleNamespace
+
+    votes = {"Sun": Counter(ORG=2)}
+    plain = sample("They read the Sun every morning.", "The sun rose early. Sun was everywhere.")
+    paper = sample("They read the Sun every morning.", "A column in The Sun said so. He wrote for the Sun.")
+    assert perturb._kind_of(SimpleNamespace(text="Sun"), plain, votes) is None
+    assert perturb._kind_of(SimpleNamespace(text="Sun"), paper, votes) == "ORG"
