@@ -207,6 +207,27 @@ def test_check_an_agent_has_two_ways_in_a_ready_run_or_our_agent_live():
     assert '"/api/agent/run"' in server
 
 
+def test_a_run_is_written_by_hand_in_plain_lines_and_the_person_adds_their_own_documents():
+    """D-323: no JSON to write. A run is written one line per step with its label (Question, Thought, Action,
+    Observation, Answer, in English or Persian), or opened from a text file, and read in the page with the limits
+    /api/agent takes; the live way adds the person's own documents to the library (/api/library/documents) from the tab,
+    and its task box starts empty. Every word in all seven languages."""
+    agent = (HTML / "js" / "agent.js").read_text(encoding="utf-8")
+    assert "function parseRun(" in agent and "function plainRun(" in agent and "JSON.parse(custom)" not in agent and "agent-json" not in agent
+    assert 'RUN_FILES = ".txt,.text,.md,.markdown,.log"' in agent and "file.text()" in agent
+    assert "LIMITS = { steps: 30, step: 5000, question: 1000 }" in agent
+    server = (ROOT / "src" / "truth_guardian" / "web" / "app.py").read_text(encoding="utf-8")
+    assert "MAX_QUESTION, MAX_ANSWER, MAX_SOURCE, MAX_SOURCES = 1_000," in server and "MAX_STEPS, MAX_STEP = 30, 5_000" in server
+    assert '"/api/library/documents"' in agent and "function addDoc(" in agent and 'docs.add("mine")' in agent
+    assert 'let task = "";' in agent and 'filter((t) => t !== ".json")' in agent
+    i18n = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
+    used = set(re.findall(r'tr\("(agent\.own(?:\.[A-Za-z]+)?|agent\.run|agent\.live\.add[A-Za-z]*)"', agent))
+    assert len(used) >= 19
+    for key in used:
+        assert i18n.count(f'"{key}":') == 7, key
+    assert '"agent.json":' not in i18n and '"agent.stepsError":' not in i18n
+
+
 def test_the_chat_goes_to_the_free_online_answer_and_shows_the_full_report_below():
     """D-191: no Claude in the chat's online answer; "Truth Guardian check" shows the full report under the chat."""
     chat = (HTML / "js" / "chat.js").read_text(encoding="utf-8")
