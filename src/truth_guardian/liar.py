@@ -14,8 +14,9 @@ them ("new"), shown two examples; the replacement is made here, in the sentence'
 A reply is kept only when it is a lie of the kind asked and no more (`judge`): its words differ from the sentence's,
 it keeps most of them (a new sentence is not a subtle lie), it is not a sentence the sources hold, it does not only add
 "not", only a detail may add words without taking any away (and at most MAX_DETAIL_WORDS of them, not all found in the
-sources), a number lie changes a number and a name lie a name. A reply turned down moves on to the next kind, up to
-MAX_TRIES; NoLie when none is kept.
+sources), a number lie changes a number and a name lie a name, and its new number is not one the sources state about
+the same thing (D-325: two recipes in the sources, "about 3 minutes" and "for 2 minutes"). A reply turned down moves on
+to the next kind, up to MAX_TRIES; NoLie when none is kept.
 
 Used by Fool the Guardian (/api/liar/lie; its rounds are kept by Rounds in data/web/liar/rounds.jsonl, on the
 Fool-the-Guardian dev answers, for measuring only) and by the training stage train/c3-liar, which tells lies in
@@ -33,7 +34,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from truth_guardian.text import split_sentences
+from truth_guardian.text import split_sentences, tokens
 
 KINDS = ("number", "entity", "reversal", "relation", "detail", "scope")
 ASK = {
@@ -68,10 +69,12 @@ MAX_DETAIL_WORDS = 12
 # rewritten, not lied in.
 MIN_KEPT = 0.5
 EVIDENCE_CHARS = 1_500
+SAME_THING = 0.6  # the share of a source clause's words the sentence must have to be about the same thing (D-325)
 NEGATORS = {"not", "no", "never", "n't", "neither", "nor", "none", "didn't", "doesn't", "don't", "isn't", "wasn't", "aren't", "weren't"}
 AUXILIARIES = {"do", "does", "did", "is", "are", "was", "were", "has", "have", "had", "will", "would", "can", "could", "be", "been"}
 _WORD = re.compile(r"\w+(?:'\w+)?", re.UNICODE)
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+_CLAUSE = re.compile(r"[.;:,!?](?!\d)|\n")  # where a clause of a source ends (not inside 3.5 or 1,000)
 _CAPITAL = re.compile(r"\b[A-Z][\w'-]*")
 
 
@@ -146,6 +149,10 @@ def judge(original: str, new: str, kind: str, sources: Sequence[str]) -> str | N
             return "true to the sources"
     if kind == "number" and _numbers(original) == _numbers(new):
         return "no number changed"
+    if kind == "number" and _stated(new, set(_numbers(new)) - set(_numbers(original)), sources):
+        # D-325: sources may give two values for one thing ("about 3 minutes" in one recipe, "for 2 minutes" in
+        # another): a new number that a source sentence states about the same thing is no lie.
+        return "true to the sources"
     if kind == "entity" and _names(original) == _names(new):
         return "no name changed"
     return None
@@ -164,6 +171,29 @@ def _eligible(sentence: str, kind: str) -> bool:
 def _content(text: str) -> set[str]:
     """Its words of four letters or more, and its numbers: what two sentences share when they are about the same thing."""
     return {w for w in _words(text) if len(w) >= 4 or w.isdigit()}
+
+
+def _stated(sentence: str, numbers: set[str], sources: Sequence[str]) -> bool:
+    """Whether the sources state these numbers about the same thing as the sentence: a source sentence that has most
+    (SAME_THING) of the sentence's words, with a clause (between two punctuation marks) that has all the numbers and
+    whose own words, at least two, are mostly in the sentence too; common words like "for" left out. "Blanch in boiling
+    water for 2 minutes; plunge into cold water; drain and dry" states the 2 of "then drain and blanch in boiling water
+    for about 2 minutes"; "roast for 1 1/2 hours, or 30 minutes per pound" does not state the 30 of "sear the roast
+    for 30 minutes", nor "this stage is at about 245 to 250 degrees" the 245 of "if the candy forms a soft ball, the
+    temperature is around 245-250 degrees"."""
+    mine = {w for w in tokens(sentence) if not w.isdigit()}
+    if not numbers or not mine:
+        return False
+    mostly = lambda words, other: len(words & other) >= SAME_THING * len(words)
+    for doc in sources:
+        for s in split_sentences(doc):
+            if not numbers <= set(_numbers(s.text)) or not mostly(mine, set(tokens(s.text))):
+                continue
+            for clause in _CLAUSE.split(s.text):
+                words = {w for w in tokens(clause) if not w.isdigit()}
+                if numbers <= set(_numbers(clause)) and len(words) >= 2 and mostly(words, mine):
+                    return True
+    return False
 
 
 def evidence(sentence: str, sources: Sequence[str], limit: int = EVIDENCE_CHARS) -> str:
@@ -284,6 +314,26 @@ class Rounds:
             except json.JSONDecodeError:
                 continue  # a line cut short by a crash
         return out
+
+    @property
+    def archive_path(self) -> Path:
+        return self.path.with_name(f"{self.path.stem}-archive{self.path.suffix}")
+
+    def archive(self, version: str) -> int:
+        """Moves the rounds played against any Guardian but this version to archive_path (D-325: the duel's file holds
+        today's Guardian's rounds alone; the earlier ones are kept there, not deleted). How many were moved."""
+        with self._lock:
+            every = self.rows()
+            earlier = [r for r in every if r.get("model_version") != version]
+            if not earlier:
+                return 0
+            with self.archive_path.open("a", encoding="utf-8", newline="\n") as f:
+                f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in earlier)
+            today = [json.dumps(r, ensure_ascii=False) + "\n" for r in every if r.get("model_version") == version]
+            kept = self.path.with_name(self.path.name + ".tmp")
+            kept.write_text("".join(today), encoding="utf-8", newline="\n")
+            kept.replace(self.path)
+            return len(earlier)
 
     def score(self, version: str | None = None) -> dict:
         """The tally; given the Guardian's model version, only the rounds played against that Guardian (D-321): a round
