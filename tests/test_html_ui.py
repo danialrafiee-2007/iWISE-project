@@ -228,6 +228,23 @@ def test_a_run_is_written_by_hand_in_plain_lines_and_the_person_adds_their_own_d
     assert '"agent.json":' not in i18n and '"agent.stepsError":' not in i18n
 
 
+def test_the_live_agent_offers_the_offline_encyclopedia_once_it_is_on_this_computer():
+    """Phase 2 of the offline agent: the live way offers the offline encyclopedia (English Wikipedia, kiwix-serve on
+    127.0.0.1) beside the documents once setup has put it here (/api/encyclopedia), sends the choice with the run, and
+    the end card says when the answer came from it. Its words in all seven languages."""
+    agent = (HTML / "js" / "agent.js").read_text(encoding="utf-8")
+    assert 'fetch("/api/encyclopedia")' in agent and "withEncyclopedia() ? { encyclopedia: true } : {}" in agent and "data-encyclopedia" in agent
+    assert 'FROM_ENCYCLOPEDIA = "the documents did not hold it, so the answer was written from the offline encyclopedia"' in agent
+    from truth_guardian.rag.agent import ENCYCLOPEDIA_NOTE
+
+    assert ENCYCLOPEDIA_NOTE.startswith("the documents did not hold it, so the answer was written from the offline encyclopedia")
+    i18n = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
+    for key in ("agent.docs.encyclopedia", "agent.live.noEncyclopedia", "agent.stage.encyclopedia", "agent.end.fromEncyclopedia"):
+        assert i18n.count(f'"{key}":') == 7, key
+    server = (ROOT / "src" / "truth_guardian" / "web" / "app.py").read_text(encoding="utf-8")
+    assert '@app.get("/api/encyclopedia")' in server and "encyclopedia=body.encyclopedia" in server
+
+
 def test_the_chat_goes_to_the_free_online_answer_and_shows_the_full_report_below():
     """D-191: no Claude in the chat's online answer; "Truth Guardian check" shows the full report under the chat."""
     chat = (HTML / "js" / "chat.js").read_text(encoding="utf-8")

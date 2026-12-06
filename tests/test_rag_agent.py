@@ -262,3 +262,164 @@ def test_the_api_waits_for_the_guardian_before_running(shelf):
     with TestClient(create_app(engine, ExampleStore(ROOT), load=False, library=shelf, generators={"local": writer})) as c:
         assert c.post("/api/agent/run", json={"task": TASK}).status_code == 503
     assert writer.asked == []
+
+
+# ---- The offline encyclopedia (phase 2 of the offline agent): a fifth tool, and the answer for what the documents lack ----
+class Book:
+    """Stands in for the offline encyclopedia (rag/encyclopedia.py): no kiwix-serve, no files."""
+
+    def __init__(self, installed=True, pages=None):
+        from truth_guardian.rag.encyclopedia import Page
+
+        self._installed, self.asked = installed, []
+        self.pages = pages if pages is not None else [Page("Riverside Museum", "/content/top/Riverside_Museum", "top", "The Riverside Museum was founded by Ada Byron in 1950.")]
+
+    def installed(self):
+        return self._installed
+
+    def search(self, query, k=3, lead=1500):
+        self.asked.append(query)
+        return self.pages[:k]
+
+
+def with_book(monkeypatch, book):
+    monkeypatch.setattr("truth_guardian.rag.encyclopedia.shared", lambda: book)
+    return book
+
+
+def test_the_encyclopedia_is_a_tool_when_allowed_and_installed_and_its_article_is_cited(shelf, monkeypatch):
+    from truth_guardian.rag.agent import ENCYCLOPEDIA, MOVE_ENCYCLOPEDIA
+
+    book = with_book(monkeypatch, Book())
+    found, writer = run(shelf, move("encyclopedia", "Riverside Museum founder"), move("finish", "Ada Byron founded it [1]."), encyclopedia=True)
+    assert writer.schema == MOVE_ENCYCLOPEDIA and "encyclopedia searches an English encyclopedia" in writer.asked[0][0]
+    step = next(s for s in found.steps if s.kind == "action")
+    assert step.tool == "encyclopedia" and "[1] (Wikipedia: Riverside Museum)" in step.observation and book.asked == ["Riverside Museum founder"]
+    assert found.status == "checked" and [(c.collection, c.document) for c in found.citations] == [(ENCYCLOPEDIA, "Wikipedia: Riverside Museum")]
+
+
+def test_no_encyclopedia_tool_unless_allowed_and_installed(shelf, monkeypatch):
+    with_book(monkeypatch, Book(installed=False))
+    found, writer = run(shelf, move("search", "Riverside Museum opened"), move("finish", "It opened in 1950 [1]."), encyclopedia=True)
+    assert writer.schema == MOVE and "encyclopedia" not in writer.asked[0][0]
+    book = with_book(monkeypatch, Book())
+    found, writer = run(shelf, move("encyclopedia", "Riverside"), move("search", "Riverside Museum opened"), move("finish", "It opened in 1950 [1]."))
+    assert writer.schema == MOVE and "there is no tool called encyclopedia" in found.steps[1].observation and book.asked == []
+
+
+def test_what_the_documents_lack_is_answered_from_the_encyclopedia_and_checked(shelf, monkeypatch):
+    from truth_guardian.rag.agent import ENCYCLOPEDIA_NOTE
+
+    guardian = Checker()
+    book = with_book(monkeypatch, Book())
+    found, writer = run(shelf, move("search", "Riverside Museum founder"), move("finish", "NOT_IN_DOCUMENTS"), "Ada Byron founded it [1].", guardian=guardian, encyclopedia=True)
+    assert found.status == "checked" and found.text == "Ada Byron founded it [1]." and found.notes[-1] == ENCYCLOPEDIA_NOTE and found.steps
+    assert book.asked == [TASK] and any("Ada Byron" in d.text for d in guardian.samples[-1].documents)
+    assert "Wikipedia: Riverside Museum" in writer.asked[-1][1][-1]["content"]
+    plain, _ = run(shelf, move("search", "Riverside Museum founder"), move("finish", "NOT_IN_DOCUMENTS"))
+    assert plain.status == "not_in_documents"
+
+
+def test_nothing_in_the_encyclopedia_keeps_the_documents_answer(shelf, monkeypatch):
+    with_book(monkeypatch, Book(pages=[]))
+    found, _ = run(shelf, move("search", "Riverside Museum founder"), move("finish", "NOT_IN_DOCUMENTS"), encyclopedia=True)
+    assert found.status == "not_in_documents" and found.text == "The documents do not say."
+
+
+def test_a_run_that_falls_back_reads_the_encyclopedia_when_the_documents_do_not_hold_it(shelf, monkeypatch):
+    from truth_guardian.rag.agent import ENCYCLOPEDIA_NOTE
+
+    with_book(monkeypatch, Book())
+    writer = Script(move("search", "Riverside"), move("search", "Riverside"), move("search", "Riverside"), "NOT_IN_DOCUMENTS", "Ada Byron founded it [1].")
+    found = run_agent(TASK, shelf, Checker(), writer, (MINE,), encyclopedia=True)
+    assert found.status == "checked" and found.notes[-2:] == [FELL_BACK, ENCYCLOPEDIA_NOTE]
+
+
+def test_an_encyclopedia_that_cannot_be_read_is_a_failed_step_not_a_crash(shelf, monkeypatch):
+    class Broken(Book):
+        def search(self, query, k=3, lead=1500):
+            raise RuntimeError("kiwix-serve did not start")
+
+    with_book(monkeypatch, Broken())
+    found, _ = run(shelf, move("encyclopedia", "Riverside"), move("search", "Riverside Museum opened"), move("finish", "It opened in 1950 [1]."), encyclopedia=True)
+    assert found.steps[1].failed and "could not be read" in found.steps[1].observation and found.status == "checked"
+
+
+def test_the_api_says_whether_the_encyclopedia_is_here_and_passes_the_choice_to_the_agent(shelf, monkeypatch, tmp_path):
+    from truth_guardian.rag import encyclopedia
+    from truth_guardian.rag.agent import AgentRun
+
+    book = encyclopedia.Encyclopedia(folder=tmp_path, server=tmp_path / "kiwix-serve.exe")
+    monkeypatch.setattr("truth_guardian.rag.encyclopedia.shared", lambda: book)
+    seen = {}
+
+    def fake_run(task, books, engine, writer, collections, policy, language, emit, cancelled, encyclopedia=False):
+        seen["encyclopedia"] = encyclopedia
+        return AgentRun(question=task, searched_for=task, status="not_in_documents", text="The documents do not say.")
+
+    monkeypatch.setattr("truth_guardian.rag.agent.run_agent", fake_run)
+    with TestClient(create_app(FakeEngine(), ExampleStore(ROOT), load=False, library=shelf, generators={"local": Script()})) as c:
+        assert c.get("/api/encyclopedia").json() == {"installed": False, "server": False, "files": {name: False for name in encyclopedia.FILES}}
+        (tmp_path / "kiwix-serve.exe").write_bytes(b"")
+        for name in encyclopedia.FILES:
+            (tmp_path / name).write_bytes(b"")
+        assert c.get("/api/encyclopedia").json()["installed"] is True
+        c.post("/api/agent/run", json={"task": TASK, "encyclopedia": True})
+        assert seen == {"encyclopedia": True}
+        c.post("/api/agent/run", json={"task": TASK})
+        assert seen == {"encyclopedia": False}
+
+
+class Judge:
+    """Stands in for the Guardian: grounded when a source holds the answer's name, hallucinated otherwise (as when the
+    project's notes name the Eiffel Tower but say nothing of who built it, and the model writes from memory)."""
+
+    def __init__(self, name="Ada Byron"):
+        self.name, self.samples = name, []
+
+    def analyze(self, sample, cancelled=None):
+        from test_rag_answer import report
+
+        self.samples.append(sample)
+        held = any(self.name in d.text for d in sample.documents) and self.name in sample.answer
+        return report("grounded", 0.04) if held else report("hallucinated", 0.95)
+
+    def heal(self, sample, cancelled=None):
+        from truth_guardian.heal import Healing
+        from test_rag_answer import report
+
+        return Healing(sample.answer, [report("hallucinated", 0.95), report("hallucinated", 0.95)], [])
+
+
+def test_a_documents_answer_found_hallucinated_is_answered_again_from_the_encyclopedia(shelf, monkeypatch):
+    from truth_guardian.rag.agent import ENCYCLOPEDIA_NOTE
+
+    with_book(monkeypatch, Book())
+    writer = Script(move("search", "Riverside"), move("search", "Riverside"), move("search", "Riverside"),
+                    "It was founded by Gustave Eiffel [1].", "Ada Byron founded it [1].")
+    found = run_agent(TASK, shelf, Judge(), writer, (MINE,), encyclopedia=True)
+    assert found.text == "Ada Byron founded it [1]." and found.report.verdict == "grounded" and found.notes[-2:] == [FELL_BACK, ENCYCLOPEDIA_NOTE]
+
+
+def test_when_the_encyclopedia_answer_is_hallucinated_too_the_documents_answer_stays_with_its_verdict(shelf, monkeypatch):
+    from truth_guardian.rag.agent import ENCYCLOPEDIA_NOTE
+
+    with_book(monkeypatch, Book())
+    writer = Script(move("search", "Riverside"), move("search", "Riverside"), move("search", "Riverside"),
+                    "It was founded by Gustave Eiffel [1].", "It was founded by Isambard Brunel [1].")
+    found = run_agent(TASK, shelf, Judge(), writer, (MINE,), encyclopedia=True)
+    assert found.text == "It was founded by Gustave Eiffel [1]." and found.report.verdict == "hallucinated"
+    assert found.notes[-1] == FELL_BACK and ENCYCLOPEDIA_NOTE not in found.notes
+
+
+def test_a_grounded_documents_answer_does_not_ask_the_encyclopedia(shelf, monkeypatch):
+    book = with_book(monkeypatch, Book())
+    writer = Script(move("search", "Riverside"), move("search", "Riverside"), move("search", "Riverside"), "It opened in 1950 [1].")
+    found = run_agent(TASK, shelf, Checker(), writer, (MINE,), encyclopedia=True)
+    assert found.status == "checked" and found.notes[-1] == FELL_BACK and book.asked == []
+
+
+def test_the_agent_is_told_to_use_the_encyclopedia_when_the_documents_found_do_not_answer():
+    from truth_guardian.rag.agent import SYSTEM_ENCYCLOPEDIA
+
+    assert "or what it finds does not answer the task, use encyclopedia" in SYSTEM_ENCYCLOPEDIA

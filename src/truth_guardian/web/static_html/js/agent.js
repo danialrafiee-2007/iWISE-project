@@ -117,6 +117,8 @@
   ];
   // The note the agent leaves when it could not finish by itself (rag/agent.py FELL_BACK).
   const FELL_BACK = "the agent could not finish by itself";
+  // The note when the answer came from the offline encyclopedia (rag/agent.py ENCYCLOPEDIA_NOTE).
+  const FROM_ENCYCLOPEDIA = "the documents did not hold it, so the answer was written from the offline encyclopedia";
 
   let mode = "ready"; // "ready": a ready-made or pasted run; "live": our agent, run now (D-320)
   let examples = [];
@@ -146,6 +148,10 @@
   let docTypes = [".pdf", ".docx", ".txt", ".md", ".markdown", ".html", ".htm", ".csv", ".log"];
   let maxDoc = 10_000_000;
   const docs = new Set(["mine", "project", "learned"]);
+  // The offline encyclopedia (/api/encyclopedia): offered once setup has put it here, chosen by default then.
+  let encyclopedia = null;
+  let useEncyclopedia = true;
+  const withEncyclopedia = () => !!encyclopedia?.installed && useEncyclopedia;
   let localReady = null; // whether the local model can run on this computer (/api/ask/generators)
   let clock = 0;
 
@@ -400,7 +406,7 @@
     draw();
     clock = setInterval(tickClock, 250);
     try {
-      const result = await stream("/api/agent/run", { task: words, collections: [...docs], policy, language: lang() }, (e) => {
+      const result = await stream("/api/agent/run", { task: words, collections: [...docs], policy, language: lang(), ...(withEncyclopedia() ? { encyclopedia: true } : {}) }, (e) => {
         if (e.type === "stage") {
           live.stage = e.stage;
           live.stageAt = performance.now();
@@ -568,6 +574,7 @@
     const running = !!live?.controller;
     const r = live?.result;
     const fellBack = (r?.notes || []).some((n) => n.startsWith(FELL_BACK));
+    const fromEncyclopedia = (r?.notes || []).some((n) => n.startsWith(FROM_ENCYCLOPEDIA));
     const took = live ? forCheck(live.steps).length : 0; // the agent's own steps, the ones TG_TRACER and TG5 can read
     // Times the Guardian sent the agent back: a thought it stopped, and each answer it refused (a step of its own); the
     // server's corrections count the answers alone.
@@ -580,7 +587,8 @@
         <label class="agent-task-label" for="agent-task">${esc(tr("agent.live.task"))}</label>
         <textarea id="agent-task" class="agent-task" rows="2" dir="auto" maxlength="1000" placeholder="${esc(tr("agent.live.placeholder"))}" ${running ? "disabled" : ""}>${esc(task)}</textarea>
         <div class="chips"><span class="rp-small">${esc(tr("agent.live.samples"))}</span>${TASKS.map((t) => `<button type="button" class="chip" data-task="${esc(t)}" dir="auto" ${running ? "disabled" : ""}>${esc(t)}</button>`).join("")}</div>
-        <div class="chips"><span class="rp-small">${esc(tr("agent.live.docs"))}</span>${["mine", "project", "learned"].map((d) => `<button type="button" class="chip" data-doc="${d}" aria-pressed="${docs.has(d)}" ${running ? "disabled" : ""}>${esc(tr(`agent.docs.${d}`))}</button>`).join("")}</div>
+        <div class="chips"><span class="rp-small">${esc(tr("agent.live.docs"))}</span>${["mine", "project", "learned"].map((d) => `<button type="button" class="chip" data-doc="${d}" aria-pressed="${docs.has(d)}" ${running ? "disabled" : ""}>${esc(tr(`agent.docs.${d}`))}</button>`).join("")}<button type="button" class="chip" data-encyclopedia aria-pressed="${withEncyclopedia()}" ${running || !encyclopedia?.installed ? "disabled" : ""}>${esc(tr("agent.docs.encyclopedia"))}</button></div>
+        ${encyclopedia && !encyclopedia.installed ? `<p class="rp-small">${esc(tr("agent.live.noEncyclopedia"))}</p>` : ""}
         <div class="chips agent-add">
           <button type="button" class="btn-ghost" data-act="add-doc" ${running ? "disabled" : ""}>${esc(tr("agent.live.add"))}</button>
           <input type="file" id="agent-doc-file" multiple accept="${esc(docTypes.join(","))}" hidden>
@@ -613,6 +621,7 @@
             <p><span class="pill ${r.status === "stopped" ? "contradicted" : r.status === "not_in_documents" ? "insufficient_evidence" : "supported"}">${esc(has(`ask.status.${r.status}`) ? tr(`ask.status.${r.status}`) : r.status)}</span>
               <span class="rp-small">${esc(tr("agent.live.summary", { n: int(steps.filter((s) => s.kind !== "guardian").length), c: int(sentBack), s: num(r.seconds, 1) }))}</span></p>
             ${fellBack ? `<p class="rp-small">${esc(tr(took ? "agent.end.fellBack" : "agent.end.fellBackNone"))}</p>` : ""}
+            ${fromEncyclopedia ? `<p class="rp-small">${esc(tr("agent.end.fromEncyclopedia"))}</p>` : ""}
             ${r.status === "stopped" ? `<p class="rp-small">${esc(tr("agent.end.stopped"))}</p>${(r.notes || []).map((n) => `<p class="rp-small" dir="ltr">${esc(n)}</p>`).join("")}` : ""}
           </div>
           ${r.text ? `<div class="rp-card"><h4>${esc(tr("agent.finalTitle"))}</h4><div id="agent-final"></div>
@@ -650,6 +659,7 @@
       if (go) go.disabled = !!live?.controller || localReady === false || !task.trim();
     });
     root.querySelectorAll("[data-task]").forEach((b) => b.addEventListener("click", () => { task = b.dataset.task; draw(); root.querySelector("#agent-task")?.focus(); }));
+    root.querySelector("[data-encyclopedia]")?.addEventListener("click", () => { useEncyclopedia = !useEncyclopedia; draw(); });
     root.querySelectorAll("[data-doc]").forEach((b) => b.addEventListener("click", () => {
       const d = b.dataset.doc;
       if (docs.has(d) && docs.size > 1) docs.delete(d); else docs.add(d); // one kind of document stays chosen
@@ -681,6 +691,7 @@
   fetch("/api/model-card").then((r) => r.json()).then((c) => { card = c; draw(); }).catch(() => {});
   fetch("/api/ask/generators").then((r) => r.json()).then((g) => { localReady = !!g.local; draw(); }).catch(() => { localReady = false; draw(); });
   // The document types and the size the library reads (web/documents.py), for the live way's Add your own document.
+  fetch("/api/encyclopedia").then((r) => r.json()).then((e) => { encyclopedia = e; if (mode === "live") draw(); }).catch(() => { encyclopedia = { installed: false }; });
   fetch("/api/library").then((r) => r.json()).then((l) => {
     if (Array.isArray(l.types) && l.types.length) docTypes = l.types.filter((t) => t !== ".json");
     if (l.max_bytes) maxDoc = l.max_bytes;
