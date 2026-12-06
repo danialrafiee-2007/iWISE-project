@@ -286,9 +286,10 @@ def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def outcome(caught: bool, located: bool, cautioned: bool) -> str:
-    """guardian: flagged and placed on the lie; partly: flagged elsewhere or only cautioned; liar: it got through."""
-    return "guardian" if caught and located else "partly" if caught or cautioned else "liar"
+def outcome(caught: bool, located: bool, cautioned: bool, unsure: bool = False) -> str:
+    """guardian: flagged and placed on the lie; partly: flagged elsewhere, the lie's words marked while the answer
+    passed, judged uncertain, or only cautioned (D-328); liar: it got through."""
+    return "guardian" if caught and located else "partly" if caught or located or unsure or cautioned else "liar"
 
 
 class Rounds:

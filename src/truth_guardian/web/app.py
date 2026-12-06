@@ -573,6 +573,15 @@ def create_app(
             archived.set()
         return rounds.score(engine.version)
 
+    # D-328: whether each game answer, unedited, is already flagged (checked once, only when an edit of it is flagged):
+    # a catch on an answer flagged before any edit says nothing of the edit unless the Guardian marked the changed words.
+    flagged_before: dict[str, bool] = {}
+
+    def was_flagged(answer_id: str, original: Sample, cancelled) -> bool:
+        if answer_id not in flagged_before:
+            flagged_before[answer_id] = engine.analyze(original, cancelled=cancelled).verdict != "grounded"
+        return flagged_before[answer_id]
+
     @app.post("/api/fool/check")
     def fool_check(body: FoolIn) -> StreamingResponse:
         ready()
@@ -591,18 +600,24 @@ def create_app(
                 emit({"type": "queued"})
             report = engine.analyze(edited, progress=lambda stage: emit({"type": "stage", "stage": stage, "t": round(time.perf_counter() - started, 2)}), cancelled=cancelled)
             hit = lambda c: changed is not None and c.start < changed[1] and changed[0] < c.end
-            caught = report.risk >= report.response_threshold
+            # D-328: the game's word follows the report's verdict, so the two never disagree: caught when it says
+            # hallucinated, unsure when it says uncertain (the risk at the line, or only weak evidence flagged).
+            caught = report.verdict == "hallucinated"
+            unsure = report.verdict == "uncertain"
             located = any(hit(c) and c.status != "supported" for c in report.claims)
             cautioned = any(hit(c) and c.cautions for c in report.claims)
+            before = was_flagged(body.answer_id, original, cancelled) if changed is not None and (caught or unsure) and not located else None
             result = {
-                "report": report.model_dump(mode="json"), "edit": changed, "caught": caught,
-                "located": located, "cautioned": cautioned, "seconds": round(time.perf_counter() - started, 2),
+                "report": report.model_dump(mode="json"), "edit": changed, "caught": caught, "unsure": unsure,
+                "located": located, "cautioned": cautioned, "flagged_before": before,
+                "seconds": round(time.perf_counter() - started, 2),
             }
             if told is not None and lies.pop(body.lie_id, None) is not None:
                 rounds.add({
                     "answer_id": body.answer_id, "split": "dev", "kind": told.kind, "original": told.original, "new": told.new,
                     "note": told.note, "liar_model": told.model, "model_version": engine.version,
-                    "outcome": liar.outcome(caught, located, cautioned), "caught": caught, "located": located, "cautioned": cautioned,
+                    "outcome": liar.outcome(caught, located, cautioned, unsure), "caught": caught, "located": located,
+                    "cautioned": cautioned, "unsure": unsure,
                     "risk": round(report.risk, 4), "threshold": round(report.response_threshold, 4),
                 })
                 result["duel"] = duel_score()
