@@ -2,7 +2,7 @@
 
 Per claim (sentence): status, risk, error type, exact words, evidence, a plain-language explanation,
 a suggested action, Fix-it replacements, the atomic claim that carries the error, cautions (overclaims, wrong
-citations) and whether the sources disagree about it. Per answer: verdict, calibrated risk, who is to blame
+citations, a source sentence nearly repeated that says otherwise) and whether the sources disagree about it. Per answer: verdict, calibrated risk, who is to blame
 (retriever, generator or conflicting sources), which key evidence it leaves out, conflicts between sources, the
 conformal guarantee, the reliability card and warnings. "Insufficient evidence" and "contested" are kept apart from
 "contradicted" and "unsupported", and an answer whose risk sits close to the decision threshold is reported as
@@ -251,6 +251,10 @@ def best_evidence(sample: Sample, sentence: Sentence) -> Evidence | None:
 
 def _cautions(row: dict, citation: CitationCheck | None) -> list[str]:
     cautions = []
+    if row.get("near_confirmed") and row.get("near_evidence"):  # D-331: shown, the risk unchanged
+        from truth_guardian.nearly import caution
+
+        cautions.append(caution(row["near_evidence"]))
     if citation is not None and citation.wrong:
         cited = ", ".join(str(n) for n in citation.cited)
         cautions.append(f"cites document {cited}, but the passage that matches this claim is in document {citation.best_other}")
@@ -294,6 +298,8 @@ def claim_report(
         evidence = Evidence(text=row["val_evidence"])
     elif row.get("calc_wrong") and row.get("calc_evidence"):
         evidence = Evidence(text=row["calc_evidence"])
+    elif row.get("near_confirmed") and row.get("near_evidence"):  # the source sentence it nearly repeats (D-331)
+        evidence = Evidence(text=row["near_evidence"])
     elif row.get("m_evidence"):  # the multilingual check's closest passage: word matching fails across languages
         evidence = Evidence(text=row["m_evidence"])
     else:
