@@ -1490,6 +1490,14 @@ textarea.code.plain { min-height: 120px; font: inherit; font-size: 0.95rem; line
 .agent-cites-h { margin: 12px 0 4px; font-size: 0.86rem; }
 .agent-cites { display: grid; gap: 6px; margin: 0; padding-inline-start: 0; list-style: none; font-size: 0.84rem; line-height: 1.5; color: var(--ink-soft); }
 .agent-read .btn-ghost, .agent-live-start .btn-primary { justify-self: start; }
+/* A run written by hand, and the person's own documents (D-323). */
+.own .agent-own { min-height: 190px; margin: 6px 0 8px; font: 0.86rem/1.6 ui-monospace, Consolas, monospace; }
+.agent-add { align-items: center; }
+.agent-files { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 0.86rem; }
+.agent-files li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 6px 10px; border-radius: 10px; background: rgb(var(--emerald) / 0.05); overflow-wrap: anywhere; }
+.agent-files li.ok .mono { color: #17603b; }
+.agent-files li.bad { background: rgb(210 60 60 / 0.07); }
+.agent-files li.bad .mono { color: #a02424; }
 .agent-cites li { padding: 6px 10px; border-radius: 10px; background: rgb(var(--emerald) / 0.04); overflow-wrap: anywhere; }
 .tracer-row { display: grid; grid-template-columns: 70px 1fr 48px; align-items: center; gap: 10px; font-size: 0.82rem; }
 .tracer-row.judge-row { grid-template-columns: auto 1fr 48px; margin-bottom: 6px; }
