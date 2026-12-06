@@ -3,6 +3,7 @@ import random
 import pytest
 
 from truth_guardian.perturb import KINDS, perturb
+from truth_guardian.pipeline import make_sample
 from truth_guardian.schema import Sample
 
 SOURCE = "Anne Frank died in 1945 in Bergen-Belsen. The museum is open and attendance increased. Otto Frank thanked Miep Gies. Some visitors may return."
@@ -57,7 +58,9 @@ def test_the_name_trick_leaves_common_words_the_name_finder_took_for_names(monke
     from truth_guardian import perturb as module
 
     answer = "Soak the gel polish in acetone, then ask Maria at the salon."
-    sample = base().model_copy(update={"answer": answer})
+    # D-329: a name that is also a word ("maria", the moon's seas) is a name where a source writes it inside a sentence,
+    # as a grounded answer's sources do.
+    sample = make_sample(answer, ["Soak it in acetone. The salon is run by Maria, who removes it in minutes."], "How?", sample_id="polish")
     ents = [SimpleNamespace(text="polish", label_="NORP", start_char=answer.index("polish"), end_char=answer.index("polish") + 6),
             SimpleNamespace(text="Maria", label_="PERSON", start_char=answer.index("Maria"), end_char=answer.index("Maria") + 5)]
     monkeypatch.setattr(module, "_ner", lambda: (lambda text: SimpleNamespace(ents=ents)))
