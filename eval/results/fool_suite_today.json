@@ -1,13 +1,17 @@
 {
   "how": "each answer of the suite checked by the running app (/api/analyze), scored as /api/fool/check scores a try",
   "model_version": "20261128-094628-ensemble-p3-p4",
-  "measured": "2026-12-06",
-  "answers": 432,
-  "edits": 372,
+  "measured": "2026-12-07",
+  "answers": 759,
+  "edits": 699,
   "controls": 60,
+  "refused": {
+    "perturb-cause-ragtruth-8250": "language",
+    "perturb-time-ragtruth-9306": "language"
+  },
   "control_false_alarm_rate": 0.16666666666666666,
   "control_caution_rate": 0.0,
-  "mean_seconds": 9.552708333333335,
+  "mean_seconds": 7.641106719367589,
   "by_edit": {
     "number": {
       "n": 53,
@@ -64,6 +68,90 @@
       "located": 0.13333333333333333,
       "cautioned": 0.0,
       "auroc_vs_controls": 0.7902777777777777
+    },
+    "date": {
+      "n": 30,
+      "detected": 0.8333333333333334,
+      "located": 0.6666666666666666,
+      "cautioned": 0.06666666666666667,
+      "auroc_vs_controls": 0.8844444444444445
+    },
+    "time": {
+      "n": 29,
+      "detected": 0.1724137931034483,
+      "located": 0.0,
+      "cautioned": 0.0,
+      "auroc_vs_controls": 0.7298850574712643
+    },
+    "unit": {
+      "n": 30,
+      "detected": 0.36666666666666664,
+      "located": 0.23333333333333334,
+      "cautioned": 0.16666666666666666,
+      "auroc_vs_controls": 0.711388888888889
+    },
+    "scale": {
+      "n": 10,
+      "detected": 0.0,
+      "located": 0.0,
+      "cautioned": 0.2,
+      "auroc_vs_controls": 0.7366666666666667
+    },
+    "swap_numbers": {
+      "n": 25,
+      "detected": 0.16,
+      "located": 0.12,
+      "cautioned": 0.2,
+      "auroc_vs_controls": 0.5873333333333333
+    },
+    "swap_names": {
+      "n": 30,
+      "detected": 0.26666666666666666,
+      "located": 0.1,
+      "cautioned": 0.0,
+      "auroc_vs_controls": 0.7186111111111111
+    },
+    "job": {
+      "n": 30,
+      "detected": 0.26666666666666666,
+      "located": 0.03333333333333333,
+      "cautioned": 0.13333333333333333,
+      "auroc_vs_controls": 0.7133333333333334
+    },
+    "family": {
+      "n": 24,
+      "detected": 0.25,
+      "located": 0.041666666666666664,
+      "cautioned": 0.041666666666666664,
+      "auroc_vs_controls": 0.7402777777777778
+    },
+    "gender": {
+      "n": 30,
+      "detected": 0.3,
+      "located": 0.1,
+      "cautioned": 0.13333333333333333,
+      "auroc_vs_controls": 0.7291666666666667
+    },
+    "direction": {
+      "n": 30,
+      "detected": 0.5,
+      "located": 0.16666666666666666,
+      "cautioned": 0.13333333333333333,
+      "auroc_vs_controls": 0.7816666666666666
+    },
+    "bound": {
+      "n": 30,
+      "detected": 0.2,
+      "located": 0.03333333333333333,
+      "cautioned": 0.06666666666666667,
+      "auroc_vs_controls": 0.6627777777777778
+    },
+    "cause": {
+      "n": 29,
+      "detected": 0.13793103448275862,
+      "located": 0.034482758620689655,
+      "cautioned": 0.06896551724137931,
+      "auroc_vs_controls": 0.6433908045977011
     }
   },
   "entity_names_only": {

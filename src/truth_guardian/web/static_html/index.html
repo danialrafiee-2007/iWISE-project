@@ -500,8 +500,8 @@
           </section>
 
           <div class="tabs card" role="tablist" aria-label="About Truth Guardian" data-i18n-aria="about.title">
-            <button type="button" class="tab" role="tab" id="tab-progress" aria-controls="panel-progress" aria-selected="false" data-i18n="html.pg.tab">Progress</button>
-            <button type="button" class="tab" role="tab" id="tab-ab-challenge" aria-controls="panel-ab-challenge" aria-selected="true" data-i18n="about.challengeTitle">The challenge</button>
+            <button type="button" class="tab" role="tab" id="tab-progress" aria-controls="panel-progress" aria-selected="true" data-i18n="html.pg.tab">Progress</button>
+            <button type="button" class="tab" role="tab" id="tab-ab-challenge" aria-controls="panel-ab-challenge" aria-selected="false" data-i18n="about.challengeTitle">The challenge</button>
             <button type="button" class="tab" role="tab" id="tab-ab-engine" aria-controls="panel-ab-engine" aria-selected="false" data-i18n="html.ab.tab.engine">How it works</button>
             <button type="button" class="tab" role="tab" id="tab-ab-runs" aria-controls="panel-ab-runs" aria-selected="false" data-i18n="html.ab.tab.runs">Where it runs</button>
             <button type="button" class="tab" role="tab" id="tab-ab-credits" aria-controls="panel-ab-credits" aria-selected="false" data-i18n="html.cr.title">Sources and licences</button>
@@ -513,8 +513,8 @@
           <!-- Progress (D-247; on the About page, before The challenge, D-311, js/progress.js): every measured step of the
                models from the first day to the last training, as each model's growth from its first measure on a market
                chart, a candle per measure, its line between and the scale on the right, a chip per model under it; read
-               live from /api/progress while the tab is shown. -->
-          <section class="card section tab-panel" role="tabpanel" id="panel-progress" aria-labelledby="tab-progress" hidden>
+               live from /api/progress while the tab is shown. The About page opens on it (D-337). -->
+          <section class="card section tab-panel" role="tabpanel" id="panel-progress" aria-labelledby="tab-progress">
             <!-- D-313: one short head, so the chart below shows with no scrolling. -->
             <div class="pg-head">
               <div class="pg-head-text">
@@ -526,7 +526,7 @@
             <div class="pg-body" id="progress-body"><p class="section-note" data-i18n="html.m.loading"></p></div>
           </section>
 
-          <section class="card section tab-panel" role="tabpanel" id="panel-ab-challenge" aria-labelledby="about-challenge">
+          <section class="card section tab-panel" role="tabpanel" id="panel-ab-challenge" aria-labelledby="about-challenge" hidden>
             <h2 class="section-title" id="about-challenge" data-i18n="about.challengeTitle">The challenge</h2>
             <!-- What Challenge 4 asks, in its own terms (its official text, D-143), what Truth Guardian gives for it, and, in
                  gold, what the project adds beyond it, sound and images first: the challenge names text only (D-052, D-140).
