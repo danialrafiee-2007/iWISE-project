@@ -4,7 +4,7 @@
 // Guardian's report in full (js/report.js), downloadable, and "Heal this answer": its fixes applied round by round, each
 // round checked again, with what changed and why and the risk after each round.
 // "Truth Guardian check" under the chat brings the chat's last answer here with its report (TGCheck.showChat).
-// Server: /api/examples, /api/examples/{id}, /api/health (profiles), /api/documents, /api/analyze, /api/heal, /api/model-card.
+// Server: /api/examples, /api/examples/{id}, /api/health, /api/documents, /api/analyze, /api/heal, /api/model-card.
 
 (() => {
   const root = document.getElementById("check-tab");
@@ -28,7 +28,9 @@
   const exampleTitle = (e) => (has(`example.${e.id}.title`) ? tr(`example.${e.id}.title`) : e.title);
   const exampleAbout = (e) => (has(`example.${e.id}.about`) ? tr(`example.${e.id}.about`) : e.about);
 
-  const blank = () => ({ question: "", sources: [""], names: [null], answer: "", task: "qa", profile: "", exampleId: null });
+  // D-339: no kind of task nor domain profile is asked: the server tells the kind from the texts and gives an example its
+  // own profile; an example's task and profile stay with it while it is edited.
+  const blank = () => ({ question: "", sources: [""], names: [null], answer: "", task: "", profile: "", exampleId: null });
   let examples = [];
   // D-318: the cards are the ready-made examples and the first questions of the queue (about 2,200 development answers
   // people labelled, /api/examples/queue); "New questions" puts the next twenty of the queue on the cards, round to its
@@ -41,7 +43,6 @@
   let example = null; // the picked example in full (its annotators' verdict is shown with the report)
   let view = null; // { report, seconds, cached, input, gold, chat }
   let ready = false;
-  let profiles = [];
   let card = null;
   let check = { running: false, queued: false, stages: [], error: null, abort: null };
   let heal = { running: false, queued: false, checks: 0, result: null, error: null, abort: null, round: 0 };
@@ -85,7 +86,7 @@
       sources: kept.map((s) => s.text),
       source_names: kept.map((s) => s.name),
       answer: value.answer,
-      task: value.task,
+      ...(value.task ? { task: value.task } : {}),
       profile: value.profile || null,
     };
   }
@@ -109,7 +110,7 @@
         if (e.type === "stage") { check.queued = false; check.stages.push({ stage: e.stage, t: e.t ?? (performance.now() - started) / 1000 }); }
         drawProgress();
       }, controller.signal);
-      view = { report: result.report, seconds: result.seconds ?? (performance.now() - started) / 1000, cached: !!result.cached, input: { ...value, sources: [...value.sources] }, gold, chat: null };
+      view = { report: result.report, seconds: result.seconds ?? (performance.now() - started) / 1000, cached: !!result.cached, input: { ...value, sources: [...value.sources] }, gold, chat: null, how: { task: result.task, profile: result.profile } };
     } catch (e) {
       if (controller.signal.aborted) return;
       check.error = e.message;
@@ -297,7 +298,14 @@
     }
   }
 
+  // D-339: an empty box under the last filled one, while there is room, is how a source is added by hand; files come
+  // with the one button beside it or by a drop.
+  function room() {
+    if (input.sources.length < MAX_SOURCES && input.sources[input.sources.length - 1].trim()) { input.sources.push(""); input.names.push(null); }
+  }
+
   function formHTML() {
+    room();
     const busy = check.running || heal.running;
     const ok = input.answer.trim() && (input.sources.some((s) => s.trim()) || input.question.trim());
     const total = input.sources.reduce((n, s) => n + s.length, 0);
@@ -315,10 +323,9 @@
                 ${input.names[i] ? `<span class="rp-small mono" dir="auto">${esc(tr("form.from", { name: input.names[i] }))}</span>` : ""}
                 <textarea data-source="${i}" dir="auto" rows="3" maxlength="20000" aria-label="${esc(tr("form.source", { i: int(i + 1) }))}" placeholder="${esc(tr("form.sourcePlaceholder"))}">${esc(s)}</textarea>
               </div>
-              ${input.sources.length > 1 ? `<button type="button" class="ck-remove" data-remove="${i}" aria-label="${esc(tr("form.remove", { i: int(i + 1) }))}">×</button>` : ""}
+              ${input.sources.length > 1 && (s.trim() || i < input.sources.length - 1) ? `<button type="button" class="ck-remove" data-remove="${i}" aria-label="${esc(tr("form.remove", { i: int(i + 1) }))}">×</button>` : ""}
             </div>`).join("")}
           <div class="chips ck-indent">
-            ${input.sources.length < MAX_SOURCES ? `<button type="button" class="chip" id="ck-add">${esc(tr("form.add"))}</button>` : ""}
             <input type="file" id="ck-files" multiple accept="${ACCEPT}" hidden>
             <label for="ck-files" class="chip file-btn${reading ? " off" : ""}">${esc(reading ? tr("form.reading") : tr("form.addFiles"))}</label>
             <span class="rp-small">${esc(tr("form.fileTypes"))}</span>
@@ -330,12 +337,6 @@
           <textarea id="ck-answer" dir="auto" rows="5" maxlength="5000" placeholder="${esc(tr("form.answerPlaceholder"))}">${esc(input.answer)}</textarea>
         </label>
         <div class="ck-foot">
-          <label class="field">${esc(tr("form.task"))}
-            <select id="ck-task">${["qa", "summary", "data2text", "other"].map((t) => `<option value="${t}"${input.task === t ? " selected" : ""}>${esc(label("task", t))}</option>`).join("")}</select>
-          </label>
-          ${profiles.length ? `<label class="field">${esc(tr("form.profile"))}
-            <select id="ck-profile"><option value="">${esc(tr("form.profileDefault"))}</option>${profiles.map((p) => `<option value="${esc(p)}"${input.profile === p ? " selected" : ""}>${esc(p)}</option>`).join("")}</select>
-          </label>` : ""}
           <button type="submit" class="btn-primary ck-submit" ${!ok || busy || !ready ? "disabled" : ""}>${esc(ready ? tr("analyze.submit") : tr("common.loadingModels"))}</button>
         </div>
         <span class="rp-small">${esc(tr("form.hint"))}</span>
@@ -436,7 +437,7 @@
       <div class="ck-view${check.running ? " dim" : ""}" aria-busy="${check.running}">
         ${view.chat ? `<p class="section-note">${esc(tr("html.c.fromChat", { q: view.chat }))}</p>` : ""}
         <div class="ck-bar">
-          <span class="mono rp-small">${esc(view.chat ? (view.report.model_version ? `model ${view.report.model_version}` : "") : tr("analyze.model", { state, v: view.report.model_version ?? "" }))}</span>
+          <span class="mono rp-small">${esc(view.chat ? (view.report.model_version ? `model ${view.report.model_version}` : "") : tr("analyze.model", { state, v: view.report.model_version ?? "" }))}${!view.chat && view.how?.task ? `<br>${esc(view.how.profile ? tr("analyze.checkedAsProfile", { task: label("task", view.how.task), profile: view.how.profile }) : tr("analyze.checkedAs", { task: label("task", view.how.task) }))}` : ""}</span>
           <div class="chips">
             ${heal.result ? `<button type="button" class="btn-ghost" data-act="back">${esc(tr("heal.showReport"))}</button>` : `
               <button type="button" class="btn-ghost" data-act="json">${esc(tr("analyze.download"))}</button>
@@ -500,7 +501,12 @@
     const edit = () => { input.exampleId = null; refreshSubmit(); };
     root.querySelector("#ck-question")?.addEventListener("input", (e) => { input.question = e.target.value; edit(); });
     root.querySelector("#ck-answer")?.addEventListener("input", (e) => { input.answer = e.target.value; edit(); });
-    root.querySelectorAll("[data-source]").forEach((t) => t.addEventListener("input", (e) => { input.sources[Number(t.dataset.source)] = e.target.value; edit(); }));
+    root.querySelectorAll("[data-source]").forEach((t) => t.addEventListener("input", (e) => {
+      const i = Number(t.dataset.source);
+      input.sources[i] = e.target.value;
+      edit();
+      if (i === input.sources.length - 1 && e.target.value.trim() && input.sources.length < MAX_SOURCES) draw(); // an empty box under it (D-339)
+    }));
     root.querySelectorAll("[data-remove]").forEach((b) => b.addEventListener("click", () => {
       const i = Number(b.dataset.remove);
       input.sources.splice(i, 1);
@@ -508,10 +514,7 @@
       input.exampleId = null;
       draw();
     }));
-    root.querySelector("#ck-add")?.addEventListener("click", () => { input.sources.push(""); input.names.push(null); input.exampleId = null; draw(); });
     root.querySelector("#ck-files")?.addEventListener("change", (e) => addFiles([...(e.target.files || [])]));
-    root.querySelector("#ck-task")?.addEventListener("change", (e) => { input.task = e.target.value; input.exampleId = null; });
-    root.querySelector("#ck-profile")?.addEventListener("change", (e) => { input.profile = e.target.value; input.exampleId = null; });
     const sources = root.querySelector("#ck-sources");
     sources?.addEventListener("dragover", (e) => { if (e.dataTransfer?.types.includes("Files")) { e.preventDefault(); sources.classList.add("drop"); } });
     sources?.addEventListener("dragleave", (e) => { if (!sources.contains(e.relatedTarget)) sources.classList.remove("drop"); });
@@ -547,11 +550,10 @@
   }
   window.TGCheck = { showChat };
 
-  // The models' state: the check waits until they are ready, and the domain profiles come with it.
+  // The models' state: the check waits until they are ready.
   async function poll() {
     try {
       const h = await (await fetch("/api/health", { cache: "no-store" })).json();
-      profiles = h.profiles || [];
       if (h.state === "ready") { ready = true; draw(); return; }
     } catch { /* not up yet */ }
     setTimeout(poll, 2000);
