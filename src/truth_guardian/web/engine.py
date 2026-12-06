@@ -16,7 +16,7 @@ from truth_guardian.heal import Healing
 from truth_guardian.heal import heal as heal_answer
 from truth_guardian.media import models_dir, multilingual
 from truth_guardian.multicheck import MEASURED
-from truth_guardian.perturb import KINDS, entity_pool, perturb
+from truth_guardian.perturb import KINDS, NAMES, perturb
 from truth_guardian.pipeline import analyze, analyze_multilingual, analyze_persian, make_sample
 from truth_guardian.report import LanguageReport, Report
 from truth_guardian.schema import Sample, read_jsonl
@@ -68,7 +68,6 @@ class Engine:
         self.say = say or (lambda line: None)
         self.readers = readers
         self._lock = threading.Lock()
-        self._pool: dict[str, list[str]] | None = None
 
     def _said(self, name: str, started: float, detail: str | None = None) -> None:
         """One loaded model's line: the seconds it took, its name and its version."""
@@ -257,14 +256,12 @@ class Engine:
             self._options(profile, "strict")  # an unknown profile is refused before any check
             return heal_answer(sample, check)
 
-    def edit(self, sample: Sample, kind: str, seed: int, pool_from: list[Sample]) -> Sample | None:
-        """One Fool-the-Guardian edit of a grounded answer; entity swaps draw names from the other answers."""
+    def edit(self, sample: Sample, kind: str, seed: int) -> Sample | None:
+        """One Fool-the-Guardian edit of a grounded answer; the name trick puts in one of perturb.NAMES (D-327)."""
         if kind not in KINDS:
             raise KeyError(f"unknown edit kind {kind!r}")
         with self._lock:
-            if self._pool is None:
-                self._pool = entity_pool(pool_from)
-            return perturb(sample, kind, random.Random(f"{sample.id}:{kind}:{seed}"), self._pool)
+            return perturb(sample, kind, random.Random(f"{sample.id}:{kind}:{seed}"), NAMES)
 
 
 def read_samples(path: Path) -> list[Sample]:

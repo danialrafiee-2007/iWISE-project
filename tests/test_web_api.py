@@ -48,7 +48,7 @@ class FakeEngine:
         on_check and on_check(1)
         return Healing(fixed, [first, self.analyze(sample.model_copy(update={"answer": fixed}))], [[Change(12, 16, "2022", "1945", "replaced with the value in the sources")]])
 
-    def edit(self, sample, kind, seed, pool_from):
+    def edit(self, sample, kind, seed):
         if kind == "number":
             return None
         raise KeyError(f"unknown edit kind {kind!r}")
