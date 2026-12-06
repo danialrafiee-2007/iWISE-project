@@ -124,6 +124,7 @@ def analyze(
     use_short: bool = True,
     use_kind: bool = True,
     use_detector: bool = True,
+    use_nearly: bool = True,
     classify=None,
     calibration: Calibration | None = None,
     alpha: float = 0.1,
@@ -146,6 +147,7 @@ def analyze(
     overrides += ["values"] if use_values else []
     overrides += ["calc"] if use_calc else []
     overrides += ["detector"] if use_detector and detector_available() else []
+    overrides += ["nearly"] if use_nearly else []  # a caution only: it changes no score (D-331)
     signal_fns = signal_fns or {name: SIGNALS[name][1] for name in [*model.signals, *overrides]}
     # D-322: when P4 reads the answer, it gives the suspect words and TG1 (the detector) only the exact words of a
     # flagged claim (report.claim_report); TG1 then runs after the score, and only when a sentence is flagged or a
