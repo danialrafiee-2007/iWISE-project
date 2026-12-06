@@ -1517,6 +1517,9 @@ textarea.code.plain { min-height: 120px; font: inherit; font-size: 0.95rem; line
 #fool-deck { display: flex; flex: 1; flex-direction: column; } /* the tricks as tall as the answer beside them (D-219) */
 .fool-grid > .rp-card, .rp-grid .rp-card { align-content: start; align-self: start; }
 .fool-answer textarea.code.plain { min-height: 180px; }
+/* Which set the answer is from, and where it stands in the queue of questions (D-324). */
+.fool-answer-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin: -4px 0 0; color: var(--ink-soft); }
+.fool-answer-meta .fool-count { font-variant-numeric: tabular-nums; }
 /* The answer's sources, always in view: each one a few lines until a click opens it in full; its words can be selected. */
 .fool-sources { display: grid; gap: 6px; }
 .fool-sources-title { margin: 0; font-size: 0.86rem; font-weight: 600; color: #2f6b56; }

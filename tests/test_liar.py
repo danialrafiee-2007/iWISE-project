@@ -169,16 +169,17 @@ def test_the_liars_round_is_checked_kept_and_scored(tmp_path):
 
 
 def test_the_duels_score_waits_for_the_models_and_counts_only_todays_guardian(tmp_path):
-    """D-321: a round against an earlier Guardian is left out; before the models are loaded (no version yet) the score
-    still answers, with no round counted."""
+    """D-321: a round against an earlier Guardian is left out (D-325: moved to the archive beside the file); before the
+    models are loaded (no version yet) the score still answers, with no round counted."""
     (tmp_path / "data" / "web" / "liar").mkdir(parents=True)
     kept = [{"kind": "reversal", "outcome": "liar", "model_version": "old-1"}, {"kind": "number", "outcome": "guardian", "model_version": "fake-1"}]
     (tmp_path / "data" / "web" / "liar" / "rounds.jsonl").write_text("".join(json.dumps(r) + "\n" for r in kept), encoding="utf-8")
     engine = Engine()
     with TestClient(create_app(engine, ExampleStore(ROOT), root=tmp_path, load=False)) as c:
         score = c.get("/api/liar/score").json()
-        assert (score["rounds"], score["guardian"], score["liar"], score["earlier"]) == (1, 1, 0, 1)
+        assert (score["rounds"], score["guardian"], score["liar"], score["earlier"]) == (1, 1, 0, 0)
+        assert '"old-1"' in (tmp_path / "data" / "web" / "liar" / "rounds-archive.jsonl").read_text(encoding="utf-8")
         engine.state = "loading"
         engine.__class__ = type("Loading", (), {k: v for k, v in vars(Engine).items() if k != "version"})  # a loading engine has no version yet
         waiting = c.get("/api/liar/score").json()
-        assert (waiting["rounds"], waiting["earlier"]) == (0, 2)
+        assert (waiting["rounds"], waiting["earlier"]) == (0, 1)

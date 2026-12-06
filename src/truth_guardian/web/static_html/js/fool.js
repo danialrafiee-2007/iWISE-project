@@ -11,7 +11,12 @@
 // The Liar (C3, D-227): "The Liar's turn" lets the project's own local model slip one subtle lie into the answer
 // (liar.py), shows what it changed and checks it at once; the round is kept on this computer and the duel's score
 // (Guardian, partly, Liar) is shown beside the visit's. An answer edited after the Liar wrote it is no longer its round.
-// Server: /api/health, /api/fool/answers, /api/fool/tricks/{id} (the tricks that fit an answer), /api/fool/edit (a trick
+// The answers (D-324) are the grounded ones of Check an answer's queue of questions (RAGTruth dev and HaluEval summary
+// dev, checked without a domain profile), in its fixed order: the same twenty first each time the site opens, "New
+// answers" brings the next twenty, and a line under the title says which set an answer is from and where it stands.
+// D-325: an answer just checked is not checked again until it changes ("Checked" on its button): the same words give
+// the same verdict, and each check counted again in the visit's score.
+// Server: /api/health, /api/fool/answers?start&count, /api/fool/tricks/{id} (the tricks that fit an answer), /api/fool/edit (a trick
 // on an answer), /api/fool/check (streamed), /api/model-card, /api/liar/lie (streamed), /api/liar/score,
 // /api/ask/generators (whether the local model is here).
 
@@ -39,8 +44,10 @@
     certainty: "linear-gradient(150deg,#a21caf,#701a75 55%,#24062a)",
   };
 
+  const FOOL_PAGE = 20; // the answers one page of the game holds
   let answers = [];
   let index = 0;
+  let batch = { total: 0, from: 0 }; // the queue's length and where this page of answers starts in it
   let text = "";
   let trick = 0;
   let edit = null; // { original, new } from the last trick
@@ -56,6 +63,7 @@
   let duel = null; // the duel's score kept on this computer (/api/liar/score)
 
   const current = () => answers[index];
+  const checkedAlready = () => !!check.result && check.result.text === text;
   const kindName = (k) => tr(`kind.${k}`);
 
   // The page's parts, each drawn on its own so typing in the answer never redraws the deck or loses the caret. The
@@ -140,6 +148,34 @@
     loadFits();
   }
 
+  async function loadAnswers(start) {
+    const res = await fetch(`/api/fool/answers?start=${start}&count=${FOOL_PAGE}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const got = await res.json();
+    if (Array.isArray(got)) { answers = got; batch = { total: got.length, from: 0 }; return; } // an app from before D-324
+    answers = got.items || [];
+    batch = { total: got.total || answers.length, from: got.start || 0 };
+  }
+
+  // "New answers": the next twenty of the queue (from its start again after its end).
+  async function moreAnswers() {
+    if (!batch.total || check.running || liar.running) return;
+    const next = batch.from + answers.length;
+    try {
+      await loadAnswers(next >= batch.total ? 0 : next);
+      if (!answers.length) return;
+      showAnswer(0);
+      window.TGLog?.log("fool", "new answers", `${batch.from + 1}-${batch.from + answers.length} of ${batch.total}`);
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  function countLine() {
+    const last = batch.from + answers.length;
+    return tr("fool.count", { i: int(index + 1), k: int(answers.length), a: int(batch.from + 1), b: int(last > batch.total ? last - batch.total : last), n: int(batch.total) });
+  }
+
   // The next answer, after the current one, that the chosen trick can change.
   async function findAnswer() {
     if (finding || !answers.length) return;
@@ -217,7 +253,7 @@
 
   async function run() {
     const c = current();
-    if (!c || !text.trim() || !ready || check.running) return;
+    if (!c || !text.trim() || !ready || check.running || checkedAlready()) return;
     resetCheck();
     const controller = new AbortController();
     check.running = true;
@@ -310,7 +346,7 @@
         label: tr("fool.trickOf", { i: int(i + 1), n: int(KINDS.length), label: kindName(k) }),
         fill: FILL[k],
         html: `
-          <span class="tk-top"><span class="tk-chip" dir="ltr">${esc(tr("fool.cardCount", { i: int(i + 1, 2), n }))}</span><span class="tk-rate">${rates?.[k] ? esc(tr("fool.caughtRate", { p: pct(rates[k].detected) })) : ""}</span></span>
+          <span class="tk-top"><span class="tk-chip" dir="ltr">${esc(tr("fool.cardCount", { i: int(i + 1, 2), n }))}</span><span class="tk-rate"${rates?.[k] ? ` title="${esc(tr("fool.suite", { n: int(rates[k].n), c: pct(rates[k].detected), l: pct(rates[k].located) }))}"` : ""}>${rates?.[k] ? esc(tr("fool.caughtRate", { p: pct(rates[k].detected) })) : ""}</span></span>
           <span class="tk-unfit">${esc(tr("html.f.unfit"))}</span>
           <span class="tk-text">
             <span class="tk-kicker">${esc(tr("fool.trick", { i: int(i + 1, 2) }))}</span>
@@ -351,6 +387,7 @@
     }
     answerEl.innerHTML = `
       <h4>${esc(tr("fool.answerTitle"))}</h4>
+      <p class="rp-small fool-answer-meta"><span dir="auto">${esc([c.task ? tr(`task.${c.task}`) : "", c.origin || ""].filter(Boolean).join(" · "))}</span><span class="fool-count">${esc(countLine())}</span></p>
       ${c.question ? `<p class="rp-text"><span class="rp-small">${esc(tr("fool.question"))}</span> <span dir="auto">${esc(c.question)}</span></p>` : ""}
       <div class="fool-sources">
         <h5 class="fool-sources-title">${esc(tr("fool.sources", { n: int(c.sources.length) }))}</h5>
@@ -389,16 +426,18 @@
     const busy = check.running || liar.running;
     const liarLabel = liar.running ? (liar.trying ? tr("html.liar.trying", { kind: tr(`html.liar.kind.${liar.trying}`) }) : tr("html.liar.writing")) : tr("html.liar.btn");
     box.innerHTML = `
-      <button type="button" class="btn-primary" data-act="check" ${!ready || busy || !text.trim() ? "disabled" : ""}>${esc(check.running ? tr("fool.checking") : ready ? tr("fool.check") : tr("common.loadingModels"))}</button>
+      <button type="button" class="btn-primary" data-act="check" ${checkedAlready() ? `title="${esc(tr("fool.checkedHint"))}"` : ""} ${!ready || busy || !text.trim() || checkedAlready() ? "disabled" : ""}>${esc(check.running ? tr("fool.checking") : !ready ? tr("common.loadingModels") : checkedAlready() ? tr("fool.checked") : tr("fool.check"))}</button>
       <button type="button" class="btn-primary liar-btn" data-act="liar" ${!ready || busy || !liar.here ? "disabled" : ""}>${esc(liarLabel)}</button>
       <button type="button" class="btn-ghost" data-act="undo" ${busy || text === c.answer ? "disabled" : ""}>${esc(tr("fool.undo"))}</button>
       <button type="button" class="btn-ghost" data-act="another" ${busy || answers.length < 2 ? "disabled" : ""}>${esc(tr("fool.another"))}</button>
+      <button type="button" class="btn-ghost" data-act="more" title="${esc(tr("fool.moreHint", { k: int(FOOL_PAGE) }))}" ${busy || batch.total <= answers.length ? "disabled" : ""}>${esc(tr("fool.more"))}</button>
       <p class="rp-small liar-lead">${esc(liar.here ? tr("html.liar.lead") : tr("html.liar.off"))}</p>`;
     box.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", () => {
       if (b.dataset.act === "check") run();
       if (b.dataset.act === "liar") liarTurn();
       if (b.dataset.act === "undo") { text = c.answer; edit = null; liar.lie = null; resetCheck(); drawAnswer(); drawResults(); }
       if (b.dataset.act === "another") showAnswer((index + 1) % answers.length);
+      if (b.dataset.act === "more") moreAnswers();
     }));
   }
 
@@ -446,9 +485,8 @@
     setTimeout(poll, 2000);
   }
 
-  fetch("/api/fool/answers").then((r) => r.json()).then((list) => {
-    answers = list || [];
-    index = Math.floor(Math.random() * Math.max(1, answers.length));
+  loadAnswers(0).then(() => {
+    index = 0;
     text = current()?.answer || "";
     drawApply();
     drawAnswer();

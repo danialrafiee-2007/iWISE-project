@@ -161,9 +161,9 @@ def test_agent_needs_steps_and_an_answer(client):
 
 
 def test_fool_edit_errors_are_explained(client):
-    answers = client.get("/api/fool/answers").json()
+    answers = client.get("/api/fool/answers").json()["items"]
     if not answers:
-        pytest.skip("the Fool-the-Guardian controls are not built")
+        pytest.skip("neither the queue of questions nor the Fool-the-Guardian controls are here")
     first = answers[0]["id"]
     assert "does not apply" in client.post("/api/fool/edit", json={"answer_id": first, "kind": "number"}).json()["detail"]
     assert client.post("/api/fool/edit", json={"answer_id": first, "kind": "bogus"}).status_code == 422
@@ -171,9 +171,9 @@ def test_fool_edit_errors_are_explained(client):
 
 def test_fool_tricks_lists_only_the_tricks_that_can_change_the_answer(client):
     """D-188: the fake engine fits no trick (number gives None, the rest are unknown to it), so none is listed."""
-    answers = client.get("/api/fool/answers").json()
+    answers = client.get("/api/fool/answers").json()["items"]
     if not answers:
-        pytest.skip("the Fool-the-Guardian controls are not built")
+        pytest.skip("neither the queue of questions nor the Fool-the-Guardian controls are here")
     found = client.get(f"/api/fool/tricks/{answers[0]['id']}").json()
     assert found == {"answer_id": answers[0]["id"], "kinds": []}
     assert client.get("/api/fool/tricks/nope").status_code == 404

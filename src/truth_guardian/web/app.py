@@ -61,6 +61,11 @@ MAX_QUESTION, MAX_ANSWER, MAX_SOURCE, MAX_SOURCES = 1_000, 5_000, 20_000, 10
 MAX_STEPS, MAX_STEP = 30, 5_000
 MAX_MEDIA_BYTES = 25_000_000
 MAX_LIES = 64  # the Liar's turns kept until they are checked (C3)
+# D-324: the sets of the queue of questions whose grounded answers Fool the Guardian plays with, and the most answers
+# one page of the game asks for. Not HaluEval QA (a few words, too short for most tricks) nor HaluEval dialogue (the
+# Guardian flags 15 of 20 of its grounded answers before any edit, so a trick caught there says little).
+FOOL_SETS = ("ragtruth", "halueval-summary")
+FOOL_PAGE = 40
 HOSTS =["127.0.0.1", "localhost", "testserver"]
 ACCESS_PROMPT = 'Basic realm="Truth Guardian", charset="UTF-8"'
 Task = Literal["qa", "summary", "data2text", "other"]
@@ -306,7 +311,25 @@ def create_app(
     limit = contact.RateLimit()
     media_lock = threading.Lock()
     store = store or ExampleStore(root)
+    # The suite's 60 grounded answers (data/processed/perturb_dev.jsonl): the names the name trick draws from, and the
+    # game's answers where the queue of questions is not on this computer.
     fool = {s.id: s for s in fool_answers(root)}
+
+    # D-324: the game's answers are the grounded answers of Check an answer's queue of questions (RAGTruth dev and HaluEval
+    # summary dev, FOOL_SETS), in the queue's fixed order, twenty at a time. Every answer is checked without a domain
+    # profile, as the suite measured the tricks: the HaluEval summary profile read an obvious changed number as grounded
+    # (risk 0.89 made 0.26), so the game said "caught" beside a report that said "grounded".
+    def fool_pool() -> list[Example]:
+        return [e for e in store.queue() if e.gold == "grounded" and e.queue in FOOL_SETS]
+
+    def fool_answer(answer_id: str) -> Sample:
+        """The answer; 404 for an answer that is not the game's."""
+        if answer_id in fool:
+            return fool[answer_id]
+        found = store.find(answer_id)
+        if found is None or found.gold != "grounded" or found.queue not in FOOL_SETS:
+            raise HTTPException(404, f"no answer {answer_id!r}")
+        return found.sample()
     # The Liar's turns not yet checked (the latest MAX_LIES), and the rounds played on this computer (C3, D-227).
     lies: dict[str, tuple[str, liar.Lie]] = {}
     rounds = liar.Rounds(root / "data" / "web" / "liar" / "rounds.jsonl")
@@ -484,16 +507,37 @@ def create_app(
         return found.model_dump()
 
     @app.get("/api/fool/answers")
-    def fool_list() -> list[dict]:
-        return [{"id": s.id, "question": s.question, "answer": s.answer, "sources": [d.text for d in s.documents], "task": s.meta.task} for s in fool.values()]
+    def fool_list(start: int = 0, count: int = 20) -> dict:
+        """Answers start..start+count of the game's queue (wrapping round its end), in its fixed order: the same twenty
+        first on every start, the next twenty for "New answers"."""
+        count = max(1, min(count, FOOL_PAGE))
+        pool = fool_pool()
+        if pool:
+            start %= len(pool)
+            items = [(e.sample(), e) for e in (pool[(start + i) % len(pool)] for i in range(min(count, len(pool))))]
+        else:
+            answers = list(fool.values())
+            start = start % len(answers) if answers else 0
+            items = [(answers[(start + i) % len(answers)], None) for i in range(min(count, len(answers)))]
+        return {
+            "total": len(pool) or len(fool), "start": start,
+            "items": [{
+                "id": s.id, "question": s.question, "answer": s.answer, "sources": [d.text for d in s.documents],
+                "task": s.meta.task, "origin": e.origin if e else "Fool-the-Guardian suite (dev)",
+                "queue": e.queue if e else None,
+            } for s, e in items],
+        }
+
+    def names_from() -> list[Sample]:
+        """The answers the name trick draws new names from: the suite's 60, else (without them) the game's first 200."""
+        return list(fool.values()) or [e.sample() for e in fool_pool()[:200]]
 
     @app.post("/api/fool/edit")
     def fool_edit(body: EditIn) -> dict:
         ready()
-        if body.answer_id not in fool:
-            raise HTTPException(404, f"no answer {body.answer_id!r}")
+        sample = fool_answer(body.answer_id)
         try:
-            edited = engine.edit(fool[body.answer_id], body.kind, body.seed, list(fool.values()))
+            edited = engine.edit(sample, body.kind, body.seed, names_from())
         except KeyError as e:
             raise HTTPException(422, str(e).strip("'\"")) from None
         if edited is None:
@@ -515,26 +559,31 @@ def create_app(
     @app.get("/api/fool/tricks/{answer_id}")
     def fool_tricks(answer_id: str) -> dict:
         ready()
-        if answer_id not in fool:
-            raise HTTPException(404, f"no answer {answer_id!r}")
+        sample = fool_answer(answer_id)
         if answer_id not in fits:
-            pool = list(fool.values())
-            fits[answer_id] = [kind for kind in TRICKS if fitting(fool[answer_id], kind, pool)]
+            pool = names_from()
+            fits[answer_id] = [kind for kind in TRICKS if fitting(sample, kind, pool)]
         return {"answer_id": answer_id, "kinds": fits[answer_id]}
+
+    archived = threading.Event()
 
     def duel_score() -> dict:
         """The duel against today's Guardian only (D-321); before its models are loaded it has no version yet, so no
-        round counts and every kept one is earlier."""
-        return rounds.score(engine.version if engine.state == "ready" else "")
+        round counts. Once they are, the rounds played against an earlier Guardian are moved once to
+        rounds-archive.jsonl beside them (D-325), so the duel shows today's alone."""
+        if engine.state != "ready":
+            return rounds.score("")
+        if not archived.is_set():
+            rounds.archive(engine.version)
+            archived.set()
+        return rounds.score(engine.version)
 
     @app.post("/api/fool/check")
     def fool_check(body: FoolIn) -> StreamingResponse:
         ready()
-        if body.answer_id not in fool:
-            raise HTTPException(404, f"no answer {body.answer_id!r}")
+        original = fool_answer(body.answer_id)
         if not split_sentences(body.answer):
             raise HTTPException(422, NO_WORDS)
-        original = fool[body.answer_id]
         edited = original.model_copy(update={"id": "fool-input", "answer": body.answer, "labels": None})
         changed = _changed_range(original.answer, body.answer)
         # The Liar's round: only the answer exactly as it wrote it, for the answer it was written in, counted once.
@@ -572,14 +621,12 @@ def create_app(
         streamed as it starts. The page checks the lie through /api/fool/check with the lie_id it gets, which keeps the
         round. The answers are the dev suite's: these rounds measure, they are never trained on."""
         ready()
-        if body.answer_id not in fool:
-            raise HTTPException(404, f"no answer {body.answer_id!r}")
+        sample = fool_answer(body.answer_id)
         if body.kind is not None and body.kind not in liar.KINDS:
             raise HTTPException(422, f"unknown lie kind {body.kind!r}")
         writer = writers()["local"]
         if not writer.available():
             raise HTTPException(503, "the Liar is the local model, which is not on this computer yet; TruthGuardian.bat setup fetches it")
-        sample = fool[body.answer_id]
 
         def work(emit, cancelled) -> dict:
             started = time.perf_counter()
