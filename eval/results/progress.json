@@ -65,9 +65,8 @@
       {"date": "2026-10-25", "d": "D-116", "before": null, "after": 0.562}
     ]},
     {"id": "p5", "tag": "TG5", "name": "agent runs · Qwen3.6-35B-A3B as is (offline)", "role": "html.pg.role.p5", "metric": "html.pg.m.aurocAgent", "better": "higher", "steps": [
-      {"date": "2026-11-28", "d": "TG5", "before": null, "after": 0.526, "target": 0.562},
-      {"date": "2026-12-01", "d": "D-248", "before": 0.526, "after": 0.721, "target": 0.60},
-      {"date": "2026-12-04", "d": "D-273", "before": 0.721, "after": 0.647, "target": 0.60, "note": "html.pg.note.offline"}
+      {"date": "2026-11-28", "d": "TG5", "before": null, "after": 0.526, "target": 0.562, "note": "html.pg.note.p5own"},
+      {"date": "2026-12-04", "d": "D-273", "before": 0.526, "after": 0.647, "target": 0.60, "note": "html.pg.note.offline"}
     ]},
     {"id": "calc", "tag": "TG_CALC", "name": "calculations · the team's own code", "role": "html.pg.role.calc", "metric": "html.pg.m.calcCaught", "better": "higher", "steps": [
       {"date": "2026-11-27", "d": "D-225", "before": null, "after": 0.933}
