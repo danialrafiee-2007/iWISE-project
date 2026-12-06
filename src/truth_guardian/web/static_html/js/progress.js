@@ -16,6 +16,10 @@
   const lastBox = document.getElementById("pg-last");
   const panel = document.getElementById("panel-progress");
   if (!body || !panel) return;
+  // The About page opens on this tab (D-337), so the tab can be chosen while its page is hidden: the chart is read and
+  // drawn when both are shown, the page as well as the tab.
+  const page = panel.closest(".page") || panel;
+  const visible = () => !panel.hidden && !page.hidden; // not "shown": paint() has its own
   const tr = (key, vars) => (window.TG ? window.TG.t(key, vars) : key);
   const lang = () => (window.TG ? window.TG.lang : "en");
   const loc = () => ({ fa: "fa-IR", ar: "ar-u-nu-latn" })[lang()] || lang();
@@ -119,7 +123,7 @@
   // The chart, drawn at the canvas's own size so its lines and words stay crisp; as tall as the window leaves under it.
   function paint() {
     const canvas = body.querySelector(".pg-canvas"), svg = canvas?.querySelector("svg");
-    if (!svg || !data || panel.hidden) return;
+    if (!svg || !data || !visible()) return;
     const top = canvas.getBoundingClientRect().top + window.scrollY;
     const height = Math.round(Math.max(230, Math.min(470, window.innerHeight - top - 22)));
     canvas.style.height = `${height}px`;
@@ -295,14 +299,16 @@
   }
   function schedule() {
     clearTimeout(timer);
-    if (panel.hidden || document.hidden) return;
+    if (!visible() || document.hidden) return;
     timer = setTimeout(async () => { await read(); schedule(); }, REFRESH);
   }
-  new MutationObserver(() => {
-    if (!panel.hidden) { fresh = true; if (data) requestAnimationFrame(paint); read(); schedule(); } else clearTimeout(timer);
-  }).observe(panel, { attributes: true, attributeFilter: ["hidden"] });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && !panel.hidden) { read(); schedule(); } });
-  if (!panel.hidden) { read(); schedule(); }
+  const watch = new MutationObserver(() => {
+    if (visible()) { fresh = true; if (data) requestAnimationFrame(paint); read(); schedule(); } else clearTimeout(timer);
+  });
+  watch.observe(panel, { attributes: true, attributeFilter: ["hidden"] });
+  if (page !== panel) watch.observe(page, { attributes: true, attributeFilter: ["hidden"] });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && visible()) { read(); schedule(); } });
+  if (visible()) { read(); schedule(); }
   if (window.TG) window.TG.onLang(draw);
   let sizing = 0;
   window.addEventListener("resize", () => { cancelAnimationFrame(sizing); sizing = requestAnimationFrame(paint); });

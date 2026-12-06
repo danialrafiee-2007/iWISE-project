@@ -1,5 +1,5 @@
 // Fool the Guardian, as on the previous site's page (pages/Fool.tsx): take a grounded answer, slip one lie into it with
-// one of eight tricks (or edit it by hand), and see whether the Guardian finds the exact words. The tricks are a pile
+// one of twenty tricks (or edit it by hand), and see whether the Guardian finds the exact words. The tricks are a pile
 // of cards in 3D (js/deck.js, D-219: the wheel over it turns the cards, the dots and the counter beside it), each card
 // with the share of its trick caught in the project's suite. While the edit is checked, the engine's stages
 // come in one by one; the result is the project's shield in green (caught and found), amber (flagged but not placed,
@@ -33,8 +33,9 @@
   const num = (x, d = 2) => (x == null ? "–" : new Intl.NumberFormat(loc(), { minimumFractionDigits: d, maximumFractionDigits: d }).format(x));
   const int = (x, digits = 1) => new Intl.NumberFormat(loc(), { minimumIntegerDigits: digits }).format(x);
   const pct = (x) => (x == null ? "–" : new Intl.NumberFormat(loc(), { style: "percent", maximumFractionDigits: 0 }).format(x));
-  // The previous site's eight tricks, in its order, each with its card's colours.
-  const KINDS = ["number", "entity", "negation", "role_swap", "addition", "antonym", "quantifier", "certainty"];
+  // The previous site's eight tricks, in its order, then the twelve added in D-337, each with its card's colours.
+  const KINDS = ["number", "entity", "negation", "role_swap", "addition", "antonym", "quantifier", "certainty",
+    "date", "time", "unit", "scale", "swap_numbers", "swap_names", "job", "family", "gender", "direction", "bound", "cause"];
   const FILL = {
     number: "linear-gradient(150deg,#0f766e,#134e4a 55%,#042f2e)",
     entity: "linear-gradient(150deg,#1d4ed8,#1e3a8a 55%,#0b1437)",
@@ -44,6 +45,18 @@
     antonym: "linear-gradient(150deg,#0e7490,#164e63 55%,#06202a)",
     quantifier: "linear-gradient(150deg,#4d7c0f,#365314 55%,#121c06)",
     certainty: "linear-gradient(150deg,#a21caf,#701a75 55%,#24062a)",
+    date: "linear-gradient(150deg,#4338ca,#312e81 55%,#0f0c3a)",
+    time: "linear-gradient(150deg,#c2410c,#7c2d12 55%,#2a0e05)",
+    unit: "linear-gradient(150deg,#047857,#064e3b 55%,#02201a)",
+    scale: "linear-gradient(150deg,#0369a1,#0c4a6e 55%,#041c2b)",
+    swap_numbers: "linear-gradient(150deg,#db2777,#831843 55%,#2b0717)",
+    swap_names: "linear-gradient(150deg,#475569,#1e293b 55%,#0b1120)",
+    job: "linear-gradient(150deg,#78716c,#44403c 55%,#1c1917)",
+    family: "linear-gradient(150deg,#15803d,#14532d 55%,#06200f)",
+    gender: "linear-gradient(150deg,#9333ea,#581c87 55%,#1d0833)",
+    direction: "linear-gradient(150deg,#0891b2,#1e3a8a 55%,#0a1433)",
+    bound: "linear-gradient(150deg,#dc2626,#991b1b 55%,#2d0a0a)",
+    cause: "linear-gradient(150deg,#ca8a04,#713f12 55%,#241304)",
   };
 
   const FOOL_PAGE = 20; // the answers one page of the game holds
