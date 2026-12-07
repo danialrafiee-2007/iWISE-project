@@ -823,25 +823,66 @@ def create_app(
         media = sorted(set().union(*MEDIA_KINDS.values()))
         return {"documents": [entry._asdict() for entry in shelf().documents()], "types": SUPPORTED, "max_bytes": MAX_BYTES, "media_types": media, "max_media_bytes": MAX_MEDIA_BYTES}
 
+    def owner(request: Request) -> bool:
+        """Whether the page was opened on this computer itself (D-358): asked for by a localhost name, from this computer,
+        through no proxy. A hosted demo (TG_ALLOWED_HOSTS) is not: there the Improvement page shows counts alone and
+        keeps no file that failed."""
+        host = (request.url.hostname or "").strip("[]").lower()
+        client = request.client.host if request.client else ""
+        proxied = any(name in request.headers for name in ("x-forwarded-for", "forwarded", "x-real-ip"))
+        return host in ("localhost", "127.0.0.1", "::1") and client in ("127.0.0.1", "::1") and not proxied
+
+    def only_owner(request: Request) -> None:
+        if not owner(request):
+            raise HTTPException(403, "this is done only on the computer the site runs on")
+
+    retry = None
+
+    def retry_queue():
+        """The files that could not be added, kept to be tried again (rag/improve.py, D-358), opened on first use."""
+        nonlocal retry
+        if retry is None:
+            from truth_guardian.rag.improve import FOLDER, RetryQueue
+
+            retry = RetryQueue(root / FOLDER)
+        return retry
+
+    def add_file(emit, books, name: str, raw: bytes, languages, describe: bool) -> dict:
+        """Reads and adds one file to the person's documents, its progress told as it goes."""
+        kind = kind_of(name)
+        started = time.perf_counter()
+        stage = lambda step, **more: emit({"type": "stage", "stage": step, "t": round(time.perf_counter() - started, 2), **more})
+        progress = lambda done, total: stage("embedding", done=done, total=total)
+        with media_job(kind, describe):
+            if kind:
+                stage("reading")
+            entry = books.add(name, raw, progress=progress, languages=languages, describe=describe)
+        return {"document": entry._asdict(), "seconds": round(time.perf_counter() - started, 2)}
+
+    def why(e: Exception) -> str:
+        return str(e).strip("'\"") if isinstance(e, ValueError) else f"the file could not be read: {type(e).__name__}"
+
     @app.post("/api/library/documents")
-    def library_add(body: ShelfFileIn) -> StreamingResponse:
+    def library_add(body: ShelfFileIn, request: Request) -> StreamingResponse:
         """Adds a document, a recording or an image to the person's documents. Reading and embedding take a while, so the
-        progress is streamed; like /api/media/read, one media job runs at a time."""
+        progress is streamed; like /api/media/read, one media job runs at a time. On the owner's computer a file that
+        could not be added is kept to be tried again from the Improvement page (D-358)."""
         try:
             raw = base64.b64decode(body.data, validate=True)
         except (binascii.Error, ValueError):
             raise HTTPException(422, "the file could not be read") from None
-        books, kind = shelf(), kind_of(body.name)
+        books, keep = shelf(), owner(request)
 
         def work(emit, cancelled) -> dict:
-            started = time.perf_counter()
-            stage = lambda name, **more: emit({"type": "stage", "stage": name, "t": round(time.perf_counter() - started, 2), **more})
-            progress = lambda done, total: stage("embedding", done=done, total=total)
-            with media_job(kind, body.describe):
-                if kind:
-                    stage("reading")
-                entry = books.add(body.name, raw, progress=progress, languages=body.languages, describe=body.describe)
-            return {"document": entry._asdict(), "seconds": round(time.perf_counter() - started, 2)}
+            try:
+                return add_file(emit, books, body.name, raw, body.languages, body.describe)
+            except (ValueError, OSError, RuntimeError) as e:
+                if keep:
+                    try:
+                        retry_queue().keep(body.name, raw, why(e), body.languages, body.describe)
+                    except OSError:
+                        pass  # keeping it is a help; the person is told why the file was not added all the same
+                raise
 
         return _stream(work, log, "library")
 
@@ -1137,6 +1178,48 @@ def create_app(
         if not learned.forget(shelf(), root, document_id):
             raise HTTPException(404, f"nothing learned has the id {document_id}")
         return {"removed": document_id}
+
+    @app.get("/api/improve")
+    def improve_report(request: Request) -> dict:
+        """The Improvement page (rag/improve.py, D-358): the questions the library could not answer well, grouped, the
+        documents that may be out of date, and each document's state, versions and the files waiting to be tried again.
+        All of it on the owner's computer; elsewhere the counts alone."""
+        from truth_guardian.rag import improve, learned
+
+        try:
+            books = shelf()
+        except HTTPException:
+            books = None  # no multilingual E5 here: the lists are empty
+        kept = memory() if books is not None else None
+        return improve.report(kept, books, retry_queue(), owner(request), learned.items(books, root) if books is not None else [])
+
+    @app.post("/api/improve/retry/{item_id}")
+    def improve_retry(item_id: str, request: Request) -> StreamingResponse:
+        """Tries again to add a file that could not be added: it leaves the queue once it is in the documents."""
+        only_owner(request)
+        found = retry_queue().get(item_id)
+        if found is None:
+            raise HTTPException(404, "this file is no longer waiting")
+        item, raw = found
+        books = shelf()
+
+        def work(emit, cancelled) -> dict:
+            try:
+                added = add_file(emit, books, item["name"], raw, item.get("languages", []), item.get("describe", True))
+            except (ValueError, OSError, RuntimeError) as e:
+                retry_queue().failed_again(item_id, why(e))
+                raise
+            retry_queue().drop(item_id)
+            return added
+
+        return _stream(work, log, "library")
+
+    @app.delete("/api/improve/retry/{item_id}")
+    def improve_drop(item_id: str, request: Request) -> dict:
+        only_owner(request)
+        if not retry_queue().drop(item_id):
+            raise HTTPException(404, "this file is no longer waiting")
+        return {"removed": item_id}
 
     @app.get("/api/contact")
     def contact_status() -> dict:

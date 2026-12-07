@@ -214,6 +214,11 @@ class Library:
         with self._lock:
             return draft_id in self._drafts
 
+    def drafts(self) -> list[dict]:
+        """The readings waiting for a person to review them, oldest first (the Improvement page, D-358)."""
+        with self._lock:
+            return [{"id": made.id, "name": made.name, "kind": kind_of(made.name)} for made in self._drafts.values()]
+
     def add_reviewed(self, draft_id: str, kept: Sequence[Kept], collection: str = MINE, progress: Callable[[int, int], None] | None = None) -> Entry:
         """Adds a reading as a person left it, in place of any copy of the file added without review. Raises KeyError for a
         draft that is gone, and ValueError as add does. A draft that could not be used stays, so the person can try again."""
