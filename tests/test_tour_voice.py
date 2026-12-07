@@ -33,13 +33,13 @@ def test_every_recording_is_in_the_site_on_a_step_of_the_tour_and_its_times_go_f
     ids = tour_voice.step_ids()
     # D-354: the owner took the flow step out ("بخش 14 را حذف کن"), then the step on the list of what runs in each part
     # ("قسمت 14 را حذف کن"), and the step on the calibration list ("قسمت 32 را حذف کن"), so the tour has 34 steps.
-    # D-358: a 35th step, the Improvement page, after the languages; it is voiced when the owner records it.
+    # D-358: a 35th step, the Improvement page, after the languages, the last; voiced since D-365, so every step is.
     assert len(ids) == len(set(ids)) == 35 and not {"flow", "chain", "calibration"} & set(ids) and ids[-1] == "improve"
     # D-354: the fifteen recordings the owner made for the laptop's tour (D-275), on the same steps of this one, and
     # the ones he recorded for this tour since (models and map again; agent, fool, arch, verdict, online, answers, meta
     # and detect new; then every step from the paths to the languages but the contact, which keeps its own).
     assert list(steps()) == [s for s in ids if s in steps()]
-    assert set(ids) - set(steps()) <= {"improve"}
+    assert set(ids) == set(steps())
     for step, voice in steps().items():
         path, _, digest = voice["audio"].partition("?h=")
         assert path == f"/tour/{step}.mp3" and (HTML / path.lstrip("/")).is_file() and digest
