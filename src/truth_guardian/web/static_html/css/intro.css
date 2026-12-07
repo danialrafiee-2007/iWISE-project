@@ -11,7 +11,8 @@
 
    The timeline, in seconds (intro.js's bolts match it): traces 0 to 2.3; the hole 0.6 to 2.3; the ring's bolts 2.3,
    the ring 2.55; the tabs' bolts from 2.8, the tabs 2.9 to 3.5 with their lamps; the plate's bolts 3.2, the plate 3.5,
-   its lit line 3.65; the logo's bolts 3.75, its pieces 3.75, the solid logo 4.25; the name 4.8; the hint 5.4. */
+   its lit line 3.65; the logo's bolts 3.75, its pieces 3.75, the solid logo 4.25; the tabs start turning clockwise
+   round it 4.6; the name 4.8; the hint 5.4. */
 
 @font-face {
   font-family: "Fraunces TG";
@@ -121,8 +122,19 @@
 .intro-ring .g-part { opacity: 0; }
 .intro-ring .g-ring-part { animation: part-in 0.6s ease-out 2.55s forwards; }
 .intro-ring .g-tabs-part { opacity: 1; }
-.intro-ring .g-tabs-part > g { opacity: 0; animation: part-in 0.35s ease-out calc(2.9s + var(--k, 0) * 0.075s) forwards; }
+.intro-ring .g-tabs-turn > g { opacity: 0; animation: part-in 0.35s ease-out calc(2.9s + var(--k, 0) * 0.075s) forwards; }
 .intro-ring .g-plate-part { animation: part-in 0.55s ease-out 3.5s forwards; }
+/* The eight tabs turn clockwise round the logo (D-355), as the owner asked, once the guard stands and its lightning has
+   gone (4.6 s): they gather speed evenly for 3 s, over the first sixteenth of a turn, never faster than they will go,
+   then make one calm turn every 24 s for as long as the opening shows (the first part ends at the speed the second
+   keeps, 15 degrees a second; its curve is x squared). Only the tabs
+   turn: the ring's glass keeps its light where it is, the shield plate and the logo stand still, and the tabs' shadow
+   (g-raise, on .g-tabs-part round them) stays below them. */
+.intro-ring .g-tabs-turn {
+  transform-box: view-box;
+  transform-origin: 120px 120px;
+  animation: g-turn-in 3s cubic-bezier(0.3333, 0, 0.6667, 0.3333) 4.6s both, g-turn 24s linear 7.6s infinite;
+}
 /* The tabs: gunmetal lit from above, a pale top edge, and a dark slot holding the lamp. */
 .intro-ring .g-tab { fill: url(#g-tab); stroke: #050908; stroke-width: 1.2; stroke-linejoin: round; }
 .intro-ring .g-tab-top { stroke: #c4d6d0; stroke-opacity: 0.4; stroke-width: 1; stroke-linecap: round; }
@@ -395,6 +407,14 @@ body.entered .intro { display: none; }
   0%, 100% { stroke-opacity: 1; }
   50% { stroke-opacity: 0.6; }
 }
+@keyframes g-turn-in {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(22.5deg); }
+}
+@keyframes g-turn {
+  from { transform: rotate(22.5deg); }
+  to { transform: rotate(382.5deg); }
+}
 @keyframes logo-grow { to { scale: 1; } }
 @keyframes intro-piece {
   from { opacity: 0; transform: scale(0.3); }
@@ -441,13 +461,14 @@ body.entered .intro { display: none; }
    without flying. */
 @media (prefers-reduced-motion: reduce) {
   .intro-shield, .intro-brand, .intro-hint, .intro-shield .check, .intro-shield .gloss,
-  .intro-name, .intro-name-glow, .intro-logo-box, .intro-ring .g-part, .intro-ring .g-tabs-part > g, .intro-ring .g-line,
+  .intro-name, .intro-name-glow, .intro-logo-box, .intro-ring .g-part, .intro-ring .g-tabs-turn > g, .intro-ring .g-line,
   .intro-ring .g-lamp {
     animation: none;
     opacity: 1;
     scale: 1;
     stroke-dashoffset: 0;
   }
+  .intro-ring .g-tabs-turn { animation: none; }
   .intro-brand { translate: none; }
   .intro-ring .g-lamp { fill: #5fe6a0; }
   .intro-pieces, .intro-circuits-lit, .intro-forge { display: none; }

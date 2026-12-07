@@ -125,8 +125,10 @@
             <circle cx="120" cy="120" r="82" fill="url(#g-well)"/>
             <circle cx="120" cy="120" r="78.5" fill="#0a1110" stroke="#030606" stroke-width="1.5"/>
             </g>
-            <!-- eight raised tabs with cut corners, each with a lit slot -->
+            <!-- eight raised tabs with cut corners, each with a lit slot; once the guard stands they turn clockwise round
+                 the logo (.g-tabs-turn, intro.css), under a shadow that stays below them -->
             <g class="g-part g-tabs-part" filter="url(#g-raise)">
+            <g class="g-tabs-turn">
             <g transform="rotate(0 120 120)" style="--k:0"><path class="g-tab" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-glass" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-top" d="M100.5 14H139.5"/><rect class="g-slot" x="105" y="21" width="30" height="6" rx="3"/><rect class="g-lamp" style="--k:0" x="107" y="22.2" width="26" height="3.6" rx="1.8"/></g>
             <g transform="rotate(45 120 120)" style="--k:1"><path class="g-tab" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-glass" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-top" d="M100.5 14H139.5"/><rect class="g-slot" x="105" y="21" width="30" height="6" rx="3"/><rect class="g-lamp" style="--k:1" x="107" y="22.2" width="26" height="3.6" rx="1.8"/></g>
             <g transform="rotate(90 120 120)" style="--k:2"><path class="g-tab" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-glass" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-top" d="M100.5 14H139.5"/><rect class="g-slot" x="105" y="21" width="30" height="6" rx="3"/><rect class="g-lamp" style="--k:2" x="107" y="22.2" width="26" height="3.6" rx="1.8"/></g>
@@ -135,6 +137,7 @@
             <g transform="rotate(225 120 120)" style="--k:5"><path class="g-tab" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-glass" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-top" d="M100.5 14H139.5"/><rect class="g-slot" x="105" y="21" width="30" height="6" rx="3"/><rect class="g-lamp" style="--k:5" x="107" y="22.2" width="26" height="3.6" rx="1.8"/></g>
             <g transform="rotate(270 120 120)" style="--k:6"><path class="g-tab" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-glass" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-top" d="M100.5 14H139.5"/><rect class="g-slot" x="105" y="21" width="30" height="6" rx="3"/><rect class="g-lamp" style="--k:6" x="107" y="22.2" width="26" height="3.6" rx="1.8"/></g>
             <g transform="rotate(315 120 120)" style="--k:7"><path class="g-tab" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-glass" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-top" d="M100.5 14H139.5"/><rect class="g-slot" x="105" y="21" width="30" height="6" rx="3"/><rect class="g-lamp" style="--k:7" x="107" y="22.2" width="26" height="3.6" rx="1.8"/></g>
+            </g>
             </g>
             <!-- the shield plate: a metal rim, then the face with a thin lit line inside it -->
             <g class="g-part g-plate-part">
