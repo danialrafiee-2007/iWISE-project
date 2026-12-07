@@ -452,7 +452,7 @@ def test_each_input_goes_through_the_map_step_by_step():
     ids = set(re.findall(r'\{ id: "([^"]+)"', data[:data.index("window.TG_ARCH_CHAIN")]))
     paths = data[data.index("window.TG_ARCH_PATHS"):data.index("window.TG_ARCH_FLOWS")]
     keys = re.findall(r'\{ key: "(\w+)", api: "[^"]+", steps:', paths)
-    assert keys == ["check", "docs", "online", "sound", "image", "agent", "test"]
+    assert keys == ["both", "docs", "online", "sound", "image", "check", "agent", "test"]
     for nodes in re.findall(r"nodes: \[([^\]]+)\]", paths):
         for node in re.findall(r'"([^"]+)"', nodes):
             assert node in ids, node
@@ -460,7 +460,7 @@ def test_each_input_goes_through_the_map_step_by_step():
     flows = data[data.index("window.TG_ARCH_FLOWS"):]
     code = dict(re.findall(r'(\w+): \{ (?:by|file): "([^"]+)" \}', flows))
     arrows = re.findall(r'\["(\w+)", "(\w+)"\]', data[data.index("window.TG_ARCH_FLOW ="):data.index("window.TG_ARCH_CHAIN")])
-    assert len(arrows) == 12 and set(code) == {f"{a}_{b}" for a, b in arrows}
+    assert len(arrows) == 13 and set(code) == {f"{a}_{b}" for a, b in arrows}
     for value in code.values():
         assert value in ids or (HTML / value).is_file(), value
     strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
@@ -756,3 +756,91 @@ def test_the_about_page_tells_the_chat_fool_the_guardian_and_the_rules_as_they_a
     assert all("761" in text or "۷۶۱" in text for text in values("html.chx.m4"))
     assert all("mismatch.py" in text for text in values("html.gd.s4"))
     assert "a source's detail changed or two of its values exchanged" in values("about.s4.sub")[0]
+
+
+def test_the_architecture_map_shows_the_chat_asking_both_the_encyclopedia_and_the_name_record():
+    """D-347: the Architecture page says what the About page says since D-344. The map has both.py (asked online and of
+    the Guardian at once, D-341), the offline encyclopedia among the evidence and the name record (D-340); the arrows
+    send the chat's question online at the same time and no longer only after the verdict; a path walks a chat question
+    through both sides; the list carries Fool the Guardian's suite as measured today and the duel from 0; each text is in
+    the seven languages."""
+    import json
+
+    data = (HTML / "js" / "arch-data.js").read_text(encoding="utf-8")
+    graph = data[:data.index("window.TG_ARCH_CHAIN")]
+    for node in ("a_both", "a_askb", "a_attach", "a_query", "a_docsrc", "a_comp", "a_models", "e_ency", "e_wiki",
+                 "e_look", "e_near", "o_asks", "o_record", "a_me"):
+        assert f'{{ id: "{node}"' in graph, node
+    parts = data[data.index("window.TG_ARCH_PARTS"):data.index("window.TG_ARCH_FLOW =")]
+    answers = parts[parts.index('{ key: "answers"'):]
+    assert 'src: "rag/both.py:ask_both"' in answers.splitlines()[0] and 'modules: ["a_both"' in answers.splitlines()[0]
+    assert '"e_ency"' in parts[parts.index('{ key: "evidence"'):].splitlines()[0]
+    flow = data[data.index("window.TG_ARCH_FLOW ="):data.index("window.TG_ARCH_CHAIN")]
+    assert '["online", "evidence"]' in flow and '["evidence", "online"]' in flow and '["verdict", "online"]' not in flow
+    paths = data[data.index("window.TG_ARCH_PATHS"):data.index("window.TG_ARCH_FLOWS")]
+    both = paths[paths.index('{ key: "both"'):paths.index('{ key: "docs"')]
+    assert "POST /api/ask/both" in both and '{ path: "check", when: "online" }' in both
+    for node in ("o_asks", "a_attach", "a_query", "e_look", "a_af", "a_comp", "a_models", "r_keep"):
+        assert f'"{node}"' in both, node
+    app = (ROOT / "src" / "truth_guardian" / "web" / "app.py").read_text(encoding="utf-8")
+    assert '@app.post("/api/ask/both")' in app
+    # The steps in the order the code runs them: app.py keeps the turn before a grounded online answer; the free model's
+    # answer is read for the person's words before its self-name check; a recording is stored before a second listener
+    # hears it; a second vision model looks before the OCR reading checks the sentences; the claim's explanation is
+    # written in the report; TG1 runs beside TG3 over short sources and after the score when TG4 read the answer; no
+    # fusion model reads the NLI rows.
+    route = app[app.index('@app.post("/api/ask/both")'):app.index('@app.get("/api/memory")')]
+    assert route.index("keep_turn(") < route.index("learned.keep(")
+
+    def steps(key):
+        block = paths[paths.index(f'{{ key: "{key}"'):]
+        return re.findall(r"\{ (?:nodes: \[([^\]]+)\]|path: \"(\w+)\")", block[:block.index("  ] },")])
+
+    def at(key, node):
+        return next(i for i, (nodes, path) in enumerate(steps(key)) if f'"{node}"' in nodes or path == node)
+
+    for key in ("both", "online"):
+        assert at(key, "r_mem") < at(key, "r_keep") and at(key, "r_said") <= at(key, "o_check") < at(key, "a_wd"), key
+    assert at("online", "r_online") < at("online", "r_context") < at("online", "a_genf") < at("online", "r_again") < at("online", "r_said")
+    assert at("sound", "a_library") < at("sound", "a_hear") < at("sound", "docs")
+    assert at("image", "docs") < at("image", "a_look") < at("image", "a_cs") < at("image", "a_agree")
+    assert at("check", "g_bm25") <= at("check", "g_rrf") and at("check", "g_build") < at("check", "g_expl")
+    assert [i for i, (nodes, _) in enumerate(steps("check")) if '"g_detsig"' in nodes] == [at("check", "g_p4") + 1, at("check", "t_p6risk") + 1]
+    assert '"d_nlirows"' not in paths
+    for manifest in (ROOT / "models" / "fusion").glob("*/manifest.json"):
+        assert not {"nli", "nli_large"} & set(json.loads(manifest.read_text(encoding="utf-8"))["signals"]), manifest
+    code = (ROOT / "src" / "truth_guardian" / "rag" / "both.py").read_text(encoding="utf-8")
+    for name in ("ask_both", "english_query", "look_up", "nearest", "document_sources", "attached_of", "compare", "models_of"):
+        assert f"def {name}(" in code, name
+
+    suite = json.loads((ROOT / "eval" / "results" / "fool_suite_today.json").read_text(encoding="utf-8"))
+    total = suite["answers"] + len(suite["refused"])
+    chain = data[data.index("window.TG_ARCH_CHAIN"):data.index("window.TG_ARCH_PATHS")]
+    test_row = next(line for line in chain.splitlines() if '{ node: "v_test"' in line)
+    edits = total - suite["controls"]
+    for needed in (f"{total} answers", f"{edits} with one lie", f"{suite['controls']} left", f"{suite['answers']} measured",
+                   "twenty tricks", "0 for 0"):
+        assert needed in test_row, needed
+    assert '{ node: "a_both"' in chain and '{ node: "e_ency"' in chain
+    about = (HTML / "js" / "about.js").read_text(encoding="utf-8")
+    assert re.search(r'm6: \["answers", \["a_both"', about)
+
+    strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
+
+    def values(key):
+        return re.findall(rf'^  "{re.escape(key)}": "(.*)",$', strings, re.M)
+
+    assert not values("html.ag.flows.verdict_online")
+    for key in ("html.ag.part.online.s", "html.ag.part.answers.s", "html.ag.a_free", "html.ag.flows.answers_online",
+                "html.ag.paths.when.online", "html.ag.a_askb"):
+        english = values(key)[0]
+        assert "at once" in english or "at the same time" in english, key
+        assert "hold no answer" not in english and "no answer in them" not in english, key
+    for key in ("html.ag.a_both", "html.ag.e_ency", "html.ag.o_record", "html.ag.a_me", "html.ag.paths.both.t",
+                "html.ag.paths.when.name", "html.ag.flows.online_evidence", "html.ag.flows.evidence_online"):
+        assert len(values(key)) == 7, key
+    assert "chosen" not in values("html.ag.paths.when.profile")[0]
+    tricks = ("twenty", "عشرين", "二十", "vingt", "двадцати", "veinte", "بیست")
+    assert all(word in text for word, text in zip(tricks, values("html.ag.v_perturb")))
+    assert all(word in text for word, text in zip(tricks, values("html.ag.paths.test.in")))
+    assert all("D-340" in text for text in values("html.ag.a_me"))
