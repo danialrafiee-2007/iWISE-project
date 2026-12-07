@@ -1,0 +1,210 @@
+"""The question queue and its bot (D-361): every question the conversation got no answer for, or whose answer the
+Guardian flagged, waits once in a queue; a bot asks it again online, one at a time while the site is idle, has the
+Guardian check the answer, keeps a right one to be given offline, and keeps every try, right or wrong."""
+
+import re
+from types import SimpleNamespace as NS
+
+import pytest
+
+from truth_guardian.rag import improve, learned, memory as memories, requery
+from truth_guardian.rag.generators import NotAvailable
+from truth_guardian.web.engine import ROOT, Cancelled
+
+from test_rag_library import fake_encode
+
+HTML = ROOT / "src" / "truth_guardian" / "web" / "static_html"
+
+
+def said(text: str, status: str = "checked", generator: str = "local", verdict=None, risk=None, citations=()) -> dict:
+    """An answer as the page showed it, kept in the conversation."""
+    return {"text": text, "status": status, "generator": generator, "report": NS(verdict=verdict, risk=risk) if verdict or risk else None,
+            "citations": list(citations)}
+
+
+def mine(title: str = "notes.txt") -> dict:
+    return {"document": title, "place": "", "text": "a passage", "stance": "supports", "collection": "mine"}
+
+
+def online(question: str, text: str = "Gustave Eiffel's company built it, finished in 1889.", verdict: str = "grounded", stance: str = "supports",
+           status: str = "checked") -> NS:
+    """The online model's answer, as free.answer_free returns it, checked."""
+    cited = [NS(stance=stance, document="Wikipedia (en): Eiffel Tower", place="https://en.wikipedia.org/wiki/Eiffel_Tower",
+                text="The tower was built by Gustave Eiffel's company and finished in 1889.", collection="web")]
+    return NS(status=status, question=question, text=text, generator="free-online:groq/llama", identity=None, citations=cited,
+              report=NS(verdict=verdict, risk=0.1 if verdict == "grounded" else 0.9, claims=[]))
+
+
+@pytest.fixture
+def kept(tmp_path):
+    memory = memories.open_memory(tmp_path, fake_encode)
+    yield memory
+    memory.close()
+
+
+@pytest.fixture
+def queue(tmp_path):
+    found = requery.open_queue(tmp_path)
+    yield found
+    found.close()
+
+
+def test_each_failed_question_waits_once_and_the_others_never(kept, queue):
+    for _ in range(3):
+        kept.add("Who built the Eiffel Tower", said("", status="no_data", generator=None))
+    kept.add("How tall is the Eiffel Tower", said("It is 900 metres.", generator="free-online:groq/x", verdict="hallucinated", risk=0.9))
+    kept.add("When did the Berlin wall fall", said("", status="no_data", generator=None))
+    kept.add("When did the Berlin wall fall", said("In 1989.", verdict="grounded", risk=0.1, citations=[mine("berlin.txt")]))  # answered here since
+    kept.add("Where is Paris", said("In France.", generator="free-online:groq/x", verdict="grounded", risk=0.1, citations=[mine()]))  # fine
+    assert queue.sync(kept) == 2
+    found = queue.report(True)
+    assert [(q["question"], q["kind"], q["asked"], q["state"]) for q in sorted(found["items"], key=lambda q: q["id"])] == [
+        ("Who built the Eiffel Tower", "unanswered", 3, "waiting"), ("How tall is the Eiffel Tower", "flagged", 1, "waiting")]
+    assert found["items"][-1]["first_answer"] == "" and found["count"] == 2 and found["states"]["waiting"] == 2
+    # Each turn is read once: nothing new, nothing added; the same question failing again joins its own.
+    assert queue.sync(kept) == 0
+    kept.add("Who built the Eiffel Tower", said("", status="no_data", generator=None))
+    assert queue.sync(kept) == 0 and {q["question"]: q["asked"] for q in queue.report(True)["items"]}["Who built the Eiffel Tower"] == 4
+    # Answered on this computer before the bot asked it: answered here, and the bot does not ask it.
+    kept.add("How tall is the Eiffel Tower", said("It is 330 metres.", verdict="grounded", risk=0.1, citations=[mine("tower.txt")]))
+    queue.sync(kept)
+    assert {q["question"]: q["state"] for q in queue.report(True)["items"]} == {"Who built the Eiffel Tower": "waiting", "How tall is the Eiffel Tower": "answered"}
+    assert queue.due(10**10)["question"] == "Who built the Eiffel Tower"
+
+
+def bot_for(queue, answers, kept_records, clock, idle=lambda: True, up=lambda: True, files=None, sync=None):
+    asked = []
+
+    def ask(question, cancelled):
+        asked.append(question)
+        found = answers.pop(0)
+        if isinstance(found, BaseException):
+            raise found
+        return found(question, cancelled) if callable(found) else found
+
+    def keep(record):
+        kept_records.append(record)
+        return True
+
+    made = requery.Bot(queue, ask, keep, idle, up, sync=sync, files=files, clock=lambda: clock[0])
+    made.asked = asked
+    return made
+
+
+def test_a_right_answer_is_kept_to_be_given_offline_and_the_question_leaves_the_queue(kept, queue):
+    kept.add("Who built the Eiffel Tower", said("", status="no_data", generator=None))
+    queue.sync(kept)
+    clock, records = [1000.0], []
+    bot = bot_for(queue, [online("Who built the Eiffel Tower")], records, clock)
+    assert bot.step() == "right" and bot.asked == ["Who built the Eiffel Tower"]
+    assert records and records[0]["question"] == "Who built the Eiffel Tower" and records[0]["sources"][0]["title"] == "Wikipedia (en): Eiffel Tower"
+    item = queue.report(True)["items"][0]
+    assert item["state"] == "right" and item["tries"] == 1 and item["next"] is None
+    assert [(a["right"], a["why"], a["kept"], a["generator"], a["verdict"]) for a in item["attempts"]] == [(True, None, True, "free-online:groq/llama", "grounded")]
+    assert item["attempts"][0]["sources"][0]["stance"] == "supports"
+    # One try, then GAP seconds of rest, whatever came of it; then nothing is left to ask.
+    assert bot.step() == "resting"
+    clock[0] += requery.GAP
+    assert bot.step() == "nothing"
+
+
+def test_a_wrong_answer_is_asked_again_later_and_after_three_stays_unresolved_until_asked_again(kept, queue):
+    kept.add("What is the colour of my car", said("", status="no_data", generator=None))
+    queue.sync(kept)
+    clock = [1000.0]
+    question = "What is the colour of my car"
+    bot = bot_for(queue, [online(question, status="no_answer", text=""), online(question, verdict="hallucinated"),
+                          online(question, stance="contradicts")], [], clock)
+    assert bot.step() == "wrong"
+    item = queue.report(True)["items"][0]
+    assert item["state"] == "waiting" and item["tries"] == 1 and item["next"] is not None
+    clock[0] += requery.GAP
+    assert bot.step() == "nothing"  # its next try is an hour away
+    clock[0] = 1000.0 + requery.AGAIN[0]
+    assert bot.step() == "wrong"
+    clock[0] += requery.AGAIN[1]
+    assert bot.step() == "wrong"
+    item = queue.report(True)["items"][0]
+    assert item["state"] == "unresolved" and item["tries"] == requery.TRIES == 3
+    assert [(a["right"], a["why"]) for a in item["attempts"]] == [(False, "no_answer"), (False, "made_up"), (False, "contradicted")]
+    clock[0] += 10**6
+    assert bot.step() == "nothing"
+    # The person asks it again: it waits again, its earlier tries kept.
+    kept.add("What is the colour of my car", said("", status="no_data", generator=None))
+    queue.sync(kept)
+    item = queue.report(True)["items"][0]
+    assert item["state"] == "waiting" and item["tries"] == 0 and len(item["attempts"]) == 3
+
+
+def test_the_bot_asks_only_when_the_site_is_idle_and_online_and_a_person_stops_its_try(kept, queue):
+    kept.add("Who built the Eiffel Tower", said("", status="no_data", generator=None))
+    queue.sync(kept)
+    clock = [1000.0]
+    busy = bot_for(queue, [], [], clock, idle=lambda: False)
+    assert busy.step() == "busy" and busy.asked == []
+    offline = bot_for(queue, [], [], clock, up=lambda: False)
+    assert offline.step() == "offline" and offline.asked == [] and offline.rest_until == 1000.0 + requery.OFFLINE
+    down = bot_for(queue, [NotAvailable("no free service answered")], [], clock)
+    assert down.step() == "offline" and queue.report(True)["items"][0]["tries"] == 0
+
+    def stopped(question, cancelled):
+        bot.interrupt()  # a person's request comes while the bot asks
+        assert cancelled.is_set()
+        raise Cancelled()
+
+    bot = bot_for(queue, [stopped], [], clock)
+    assert bot.step() == "stopped" and bot.asking is None
+    assert queue.report(True)["items"][0]["tries"] == 0 and queue.report(True)["items"][0]["attempts"] == []
+    # A try that fails for another reason is a wrong try, so a question that always fails ends unresolved.
+    broken = bot_for(queue, [RuntimeError("the check broke")], [], clock)
+    assert broken.step() == "wrong" and queue.report(True)["items"][0]["attempts"][0]["why"] == "error"
+
+
+def test_the_bot_reads_new_turns_and_tries_a_failed_file_first(kept, queue):
+    clock, tried = [1000.0], []
+
+    def files():
+        tried.append(1)
+        return len(tried) == 1  # one file was waiting: tried once, then none
+
+    bot = bot_for(queue, [online("Who built the Eiffel Tower")], [], clock, files=files, sync=lambda: queue.sync(kept))
+    kept.add("Who built the Eiffel Tower", said("", status="no_data", generator=None))
+    assert bot.step() == "file" and queue.report(True)["count"] == 1 and bot.asked == []
+    clock[0] += requery.GAP
+    assert bot.step() == "right" and bot.asked == ["Who built the Eiffel Tower"] and len(tried) == 2
+
+
+def test_why_a_try_is_wrong_is_said_in_the_order_learned_keeps_it():
+    q = "Who built the Eiffel Tower"
+    assert requery.judge(online(q)) == (True, "")
+    assert requery.judge(online(q, status="no_answer", text="")) == (False, "no_answer")
+    assert requery.judge(online(q, status="light")) == (False, "unchecked")
+    assert requery.judge(online(q, verdict="hallucinated")) == (False, "made_up")
+    assert requery.judge(online(q, verdict="uncertain")) == (False, "not_grounded")
+    assert requery.judge(online(q, stance="contradicts")) == (False, "contradicted")
+    assert requery.judge(online(q, stance="unrelated")) == (False, "unsupported")
+    assert requery.judge(online(q, text="ساخت آن را شرکت گوستاو ایفل انجام داد.")) == (False, "language")
+    itself = online(q)
+    itself.identity = NS(claims=["I am Llama."])
+    assert requery.judge(itself) == (False, "about_itself")
+    theirs = online(q)
+    theirs.citations[0].collection = memories.CONVERSATION
+    assert requery.judge(theirs) == (False, "theirs")
+    assert learned.record_of(theirs) is None
+
+
+def test_the_page_shows_the_counts_alone_to_anyone_but_the_owner(kept, queue, tmp_path):
+    kept.add("Who built the Eiffel Tower", said("", status="no_data", generator=None))
+    queue.sync(kept)
+    theirs = queue.report(False)
+    assert theirs["count"] == 1 and theirs["states"]["waiting"] == 1 and theirs["items"] == [] and theirs["max_tries"] == 3
+    whole = improve.report(kept, None, improve.RetryQueue(tmp_path / "retry"), False, [], queue.report(True))
+    assert whole["requery"]["count"] == 1 and whole["requery"]["items"] == []
+
+
+def test_every_reason_and_state_has_its_words_in_the_seven_languages():
+    text = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
+    reasons = set(requery.WHY)
+    for key in [*(f"why.{r}" for r in reasons), *(f"q.{s}" for s in requery.STATES), "kind.unanswered", "kind.flagged", "requery.t", "requery.h"]:
+        assert len(re.findall(rf'^  "html\.improve\.{re.escape(key)}":', text, re.M)) == 7, key
+    assert set(requery.QUEUED) <= set(improve.KINDS)

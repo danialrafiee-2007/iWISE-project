@@ -1,7 +1,9 @@
 """The Improvement page (D-358): the improvement loop (the questions the library could not answer well, grouped, with
 what to add or fix) and the knowledge's life (each document's state, its versions, and the files kept to be tried
 again), shown in full on the computer the site runs on and as counts elsewhere; its rail button under the languages, its
-page in the Team page's colours, and its step at the end of the tour."""
+page in the Team page's colours, and its step at the end of the tour. Since D-361 it only shows, with no button: the
+failed questions are asked again online by the bot of rag/requery.py (tests/test_requery.py), and a file that could not
+be added is tried once more by itself."""
 
 import base64
 import json
@@ -139,14 +141,14 @@ def owner_client(app):
     return TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 50000))
 
 
-def test_the_api_keeps_a_failed_file_for_the_owner_only_and_tries_it_again(shelf, tmp_path, monkeypatch):
+def test_the_api_keeps_a_failed_file_for_the_owner_only_and_the_bot_tries_it_once_more(shelf, tmp_path, monkeypatch):
     app = create_app(FakeEngine(), ExampleStore(ROOT), root=tmp_path, load=False, library=shelf)
     empty = {"name": "empty.txt", "data": base64.b64encode(b"   ").decode()}
     with TestClient(app) as anyone:
         assert events(anyone.post("/api/library/documents", json=empty))[-1]["type"] == "error"
         report = anyone.get("/api/improve").json()
         assert report["owner"] is False and report["waiting"]["count"] == 0
-        assert anyone.delete("/api/improve/retry/abcdefabcdef").status_code == 403
+        assert report["requery"] == {"count": 0, "states": {"waiting": 0, "right": 0, "unresolved": 0, "answered": 0}, "items": [], "max_tries": 3}
     with owner_client(app) as mine:
         failed = events(mine.post("/api/library/documents", json=empty))[-1]
         assert failed["type"] == "error"
@@ -154,15 +156,23 @@ def test_the_api_keeps_a_failed_file_for_the_owner_only_and_tries_it_again(shelf
         assert report["owner"] is True and [w["name"] for w in report["waiting"]["retry"]] == ["empty.txt"]
         assert report["waiting"]["retry"][0]["reason"] == failed["message"]
         item = report["waiting"]["retry"][0]["id"]
-        # The same file again fails again, and is tried once more.
-        assert events(mine.post(f"/api/improve/retry/{item}"))[-1]["type"] == "error"
+        # D-361: no button tries it again or drops it; the bot does, once, while the site is idle.
+        assert mine.post(f"/api/improve/retry/{item}").status_code in (404, 405)
+        assert mine.delete(f"/api/improve/retry/{item}").status_code in (404, 405)
+        bot = app.state.requery()
+        bot.idle, bot.online = (lambda: True), (lambda: False)
+        assert bot.step() == "file"  # the same file fails again: it stays, tried twice
         assert mine.get("/api/improve").json()["waiting"]["retry"][0]["tries"] == 2
-        # Once it can be read it goes in and leaves the queue.
-        queue = improve.RetryQueue(tmp_path / improve.FOLDER)
-        (tmp_path / improve.FOLDER / f"{item}.bin").write_bytes(b"The tower was finished in 1889.")
-        done = events(mine.post(f"/api/improve/retry/{item}"))[-1]
-        assert done["type"] == "result" and done["document"]["name"] == "empty.txt" and queue.items() == []
-        assert mine.delete(f"/api/improve/retry/{item}").status_code == 404
+        bot.rest_until = 0
+        assert bot.step() == "nothing"  # tried once more already: never again by itself
+        # A file that fails, then can be read: the bot's try adds it, and it leaves the queue.
+        events(mine.post("/api/library/documents", json={"name": "later.txt", "data": base64.b64encode(b"  ").decode()}))
+        later = next(w["id"] for w in mine.get("/api/improve").json()["waiting"]["retry"] if w["name"] == "later.txt")
+        (tmp_path / improve.FOLDER / f"{later}.bin").write_bytes(b"The tower was finished in 1889.")
+        bot.rest_until = 0
+        assert bot.step() == "file"
+        assert [w["name"] for w in mine.get("/api/improve").json()["waiting"]["retry"]] == ["empty.txt"]
+        assert "later.txt" in [d["name"] for d in mine.get("/api/library").json()["documents"]]
         # A proxy in front means a visitor, not the owner.
         assert mine.get("/api/improve", headers={"X-Forwarded-For": "203.0.113.9"}).json()["owner"] is False
 
@@ -177,9 +187,13 @@ def test_the_rail_button_sits_under_the_languages_and_opens_its_page():
     pages = (HTML / "js" / "pages.js").read_text(encoding="utf-8")
     assert '"/improve": "improve"' in pages and 'improve: "html.improve"' in pages
     script = (HTML / "js" / "improve.js").read_text(encoding="utf-8")
-    for part in ('fetch("/api/improve"', "/api/improve/retry/", "/api/memory/", "/api/learned/", "/api/library/documents/",
-                 'getElementById("chat-file")', "window.confirm(", "html.improve.private", "MutationObserver"):
+    for part in ('fetch("/api/improve"', "html.improve.private", "MutationObserver"):
         assert part in script, part
+    # D-361: the page only shows. No button of its own, nothing it sends but the report's reading.
+    for part in ("/api/improve/retry/", "/api/memory/", "/api/learned/", "/api/library/documents/", 'getElementById("chat-file")',
+                 "window.confirm(", "method:", "imp-btn", "imp-actions", "data-act"):
+        assert part not in script, part
+    assert script.count("<button") == 1 and 'class="imp-rail-btn" role="tab"' in script  # the side rail's lists alone
 
 
 def test_its_two_parts_are_two_tabs_as_on_model_performance_and_about():
@@ -200,14 +214,16 @@ def test_its_two_parts_are_two_tabs_as_on_model_performance_and_about():
 
 def test_each_tab_has_a_side_rail_of_its_lists_that_opens_one_at_a_time():
     # D-359: the owner's "a side rail like the main one, wider, with each part's name; clicked, that part opens from
-    # the side": five lists in the first tab, three in the second, each with its icon, name and count.
+    # the side": six lists in the first tab (D-361: with the questions asked again online), three in the second, each
+    # with its icon, name and count.
     script = (HTML / "js" / "improve.js").read_text(encoding="utf-8")
     for part in ('part(questions, "questions", parts)', 'part(files, "files", parts)', 'role="tablist" aria-orientation="vertical"',
                  'class="imp-rail-btn" role="tab"', "imp-rail-lens", "imp-rail-name", "imp-rail-count", 'classList.add("imp-in")',
                  "ResizeObserver", "ArrowDown", "Home", "End", 'chosen = { questions: "unanswered", files: "state" }'):
         assert part in script, part
     icons = re.findall(r"^    (\w+): '<", script[script.index("const ICONS = {"):script.index("};", script.index("const ICONS = {"))], re.M)
-    assert icons == ["unanswered", "flagged", "online", "learned", "disagree", "state", "waiting", "versions"]
+    assert icons == ["unanswered", "flagged", "requery", "online", "learned", "disagree", "state", "waiting", "versions"]
+    assert 'const parts = [lists.unanswered, lists.flagged, card("requery"' in script
     css = (HTML / "css" / "style.css").read_text(encoding="utf-8")
     rules = css[css.index("/* D-359: the two parts are two tabs"):]
     rail = rules[rules.index(".imp-rail {"):rules.index("}", rules.index(".imp-rail {"))]
@@ -237,21 +253,30 @@ def test_the_page_wears_the_team_pages_colours_and_glass():
     assert "linear-gradient(100deg, var(--banner-from), #3f7d68 45%, #d9b49a 85%, var(--peach-warm))" in head  # the Team card's strip
     count = rules[rules.index(".imp-count {"):rules.index("}", rules.index(".imp-count {"))]
     assert "rgb(159 224 201 / 0.8), rgb(118 186 168 / 0.62)" in count  # the Team page's mint glass pill
-    main = rules[rules.index(".imp-btn-main {"):rules.index("}", rules.index(".imp-btn-main {"))]
-    assert "rgb(242 176 139 / 0.82) 0%, rgb(230 152 109 / 0.78) 55%, rgb(217 132 90 / 0.82) 100%" in main  # "Read more"
+    assert "imp-btn" not in rules and "imp-actions" not in rules  # D-361: no button
+    tries = rules[rules.index(".imp-tries li {"):rules.index("}", rules.index(".imp-tries li {"))]
+    assert "border-radius: 12px" in tries and "inset 0 1px 1px rgb(255 255 255 / 0.9)" in tries
     assert "prefers-reduced-motion: reduce" in rules
 
 
 def test_every_word_of_the_page_and_its_tour_step_is_in_the_seven_languages():
     text = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
     keys = set(re.findall(r'"(html\.improve[\w.]*|html\.tour\.improve\.[tb])":', text))
-    assert len(keys) == 53
+    assert len(keys) == 68
     for key in keys:
         assert len(re.findall(rf'^  "{re.escape(key)}":', text, re.M)) == 7, key
     script = (HTML / "js" / "improve.js").read_text(encoding="utf-8")
+    from truth_guardian.rag import requery
+
     used = set(re.findall(r'"(html\.improve\.[\w.]+)"', script)) | {f"html.improve.{k}.{p}" for k in
-            ("unanswered", "flagged", "online", "learned", "disagree", "state", "waiting", "versions") for p in "th"}
+            ("unanswered", "flagged", "requery", "online", "learned", "disagree", "state", "waiting", "versions") for p in "th"}
+    used |= {f"html.improve.q.{s}" for s in requery.STATES} | {f"html.improve.why.{w}" for w in requery.WHY}
+    used |= {f"html.improve.kind.{k}" for k in requery.QUEUED}
     assert used <= keys, used - keys
+    # And no word is left over from the buttons that went (D-361).
+    page = (HTML / "index.html").read_text(encoding="utf-8") + (HTML / "js" / "pages.js").read_text(encoding="utf-8")
+    shown = used | set(re.findall(r'"(html\.improve[\w.]*)"', page)) | {"html.tour.improve.t", "html.tour.improve.b"}
+    assert keys == shown, keys ^ shown
     ui = (HTML / "js" / "ui.js").read_text(encoding="utf-8")
     steps = ui[ui.index("const STEPS = ["):ui.index("].map((step) =>")]
     assert re.findall(r'\{ id: "(\w+)"', steps)[-2:] == ["languages", "improve"]
