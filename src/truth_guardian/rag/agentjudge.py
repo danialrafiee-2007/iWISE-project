@@ -278,8 +278,8 @@ _lock = threading.Lock()
 
 
 def judge(sample: Sample, root: Path = ROOT, post=None) -> RunJudgement:
-    """The reader's word on the run; a run already read is answered from memory, and one being read is waited for.
-    `post(body, model) -> reply` stands in for the server in tests."""
+    """The reader's word on the run; a run being read is waited for, and a run asked again is read again, never
+    answered from memory (D-353). `post(body, model) -> reply` stands in for the server in tests."""
     if not enabled():
         return RunJudgement(state="off", detail="turned off (TG_AGENT_JUDGE=0)")
     model = model_file(root)
@@ -293,10 +293,9 @@ def judge(sample: Sample, root: Path = ROOT, post=None) -> RunJudgement:
     text = run_text(sample)
     name = hashlib.sha256(f"{model.name}\n{text}".encode()).hexdigest()
     with _lock:
-        if name in _cache:
-            return _cache[name]
         waiting = _asking.get(name)
         if waiting is None:
+            _cache.pop(name, None)  # what an earlier reading said is handed only to those who waited for it
             _asking[name] = threading.Event()
     if waiting is not None:
         waiting.wait(START_TIMEOUT + ASK_TIMEOUT + 30)

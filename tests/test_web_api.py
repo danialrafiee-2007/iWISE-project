@@ -136,6 +136,20 @@ def test_the_engine_heals_with_the_language_it_was_routed_with(monkeypatch):
         engine.heal(short)
 
 
+def test_each_check_and_each_healing_starts_with_nothing_kept_from_earlier_ones(monkeypatch):
+    """D-353: the engine forgets what earlier checks read before each check and each healing, under its lock, so a
+    question asked again is thought through again by the models."""
+    forgot = []
+    monkeypatch.setattr("truth_guardian.web.engine.forget", lambda: forgot.append(1))
+    monkeypatch.setattr("truth_guardian.web.engine.analyze_multilingual", lambda *args, **kwargs: "checked")
+    monkeypatch.setattr("truth_guardian.web.engine.heal_answer", lambda sample, check: "healed")
+    engine = Engine()
+    engine.multilingual, engine.multilingual_manifest = object(), {"version": "m"}
+    engine.version, engine.tracer, engine.calibration, engine.triage = "v", None, None, None
+    short = make_sample("نعم", ["الف باء"])
+    assert [engine.analyze(short, hint="ar") for _ in range(2)] == ["checked", "checked"]
+    assert engine.heal(short, hint="ar") == "healed" and len(forgot) == 3
+
 def test_only_localhost_host_names_are_served(client):
     assert client.get("/api/health", headers={"host": "evil.example.com"}).status_code == 400
 

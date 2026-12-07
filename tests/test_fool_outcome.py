@@ -74,7 +74,7 @@ def test_the_games_result_follows_the_verdict_and_knows_an_answer_flagged_before
         assert (before["caught"], before["located"], before["flagged_before"]) == (True, False, True)
         again = check(river, "The river is already wide. It often floods.")
         assert again["flagged_before"] is True
-        assert engine.checked.count(river.answer) == 1 and engine.checked.count(bridge.answer) == 1  # each once
+        assert engine.checked.count(river.answer) == 2 and engine.checked.count(bridge.answer) == 1  # anew each time (D-353)
 
 
 def test_the_page_draws_the_outcome_from_the_new_fields():
