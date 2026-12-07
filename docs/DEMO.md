@@ -1,7 +1,7 @@
 # Demo script (8 to 10 minutes)
 
 Before judging: double-click `TruthGuardian.bat` at least two minutes early, wait for the
-dot in the top bar to turn green (its tooltip reads "models ready"), and switch Wi-Fi off. Every example below opens instantly from the cache.
+dot in the top bar to turn green (its tooltip reads "models ready"), and switch Wi-Fi off. Every example below is checked by the models when it is picked, its steps shown as they run (D-351).
 The tools are under **AI engine** in the top bar (rest the pointer on it, then on Text), one flat list (D-144): **Check an answer**, **Check an agent** and **Fool the Guardian**; the measured results that **Reliability** showed are on the **About** page's **Results** since D-304. The examples are the card deck on the Check an answer page, and Heal runs on that same page from a flagged report. Home goes back to the first page.
 
 | Time | Page | What to do | What to say |

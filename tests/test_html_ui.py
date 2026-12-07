@@ -858,6 +858,20 @@ def test_a_step_that_hands_over_keeps_its_when_beside_its_button():
     assert ".pa-step { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr);" in css
 
 
+def test_a_new_check_clears_the_last_report_and_a_card_is_never_shown_from_a_kept_report():
+    """D-351: Check an answer drops the last report the moment a check starts (only the new check's steps show), and
+    a picked card is checked by the models, never shown from a report kept from an earlier check."""
+    js = (HTML / "js" / "check.js").read_text(encoding="utf-8")
+    run = js[js.index("async function run("):js.index("async function startHeal(")]
+    assert run.index("view = null;") < run.index("check = { running: true") < run.index("await stream(")
+    pick = js[js.index("async function pick("):js.index("// ---- Files into sources")]
+    assert "report" not in pick and "await run(input, e);" in pick
+    assert 'class="ck-view${' not in js and "cached" not in js
+    i18n = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
+    for key in ("analyze.previous", "analyze.readyMade"):
+        assert key not in js and key not in i18n
+
+
 def test_the_team_page_names_each_person_in_the_sites_language_and_keeps_the_rank_under_the_cover():
     """D-352: the five names on the Team page and in a person's introduction come from i18n (team.name.*), so they are
     written in the language the site is shown in, and the teacher's rank sits beside "Read more", lifted, so the cover
