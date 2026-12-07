@@ -77,6 +77,14 @@ def cached_rows(name: str, keys: list, compute) -> list:
     return _remembered(name, keys, compute) if keys else compute(keys)
 
 
+def forget() -> None:
+    """Drops every reading the models keep from earlier inputs (D-353): the scores of sentence pairs and P4's tokens;
+    the loaded models stay. The web app calls it before each check, so a question asked again is read again."""
+    with _memo_lock:
+        _memo.clear()
+    p4_tokens.cache_clear()
+
+
 @lru_cache(maxsize=1)
 def _embedder():
     from sentence_transformers import SentenceTransformer

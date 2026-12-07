@@ -602,14 +602,11 @@ def create_app(
             archived.set()
         return rounds.score(engine.version, since=board_from)
 
-    # D-328: whether each game answer, unedited, is already flagged (checked once, only when an edit of it is flagged):
-    # a catch on an answer flagged before any edit says nothing of the edit unless the Guardian marked the changed words.
-    flagged_before: dict[str, bool] = {}
-
-    def was_flagged(answer_id: str, original: Sample, cancelled) -> bool:
-        if answer_id not in flagged_before:
-            flagged_before[answer_id] = engine.analyze(original, cancelled=cancelled).verdict != "grounded"
-        return flagged_before[answer_id]
+    def was_flagged(original: Sample, cancelled) -> bool:
+        """D-328: whether the game answer, unedited, is already flagged, asked only when an edit of it is flagged: a catch
+        on an answer flagged before any edit says nothing of the edit unless the Guardian marked the changed words.
+        Checked anew each time, never taken from an earlier round (D-353)."""
+        return engine.analyze(original, cancelled=cancelled).verdict != "grounded"
 
     @app.post("/api/fool/check")
     def fool_check(body: FoolIn) -> StreamingResponse:
@@ -635,7 +632,7 @@ def create_app(
             unsure = report.verdict == "uncertain"
             located = any(hit(c) and c.status != "supported" for c in report.claims)
             cautioned = any(hit(c) and c.cautions for c in report.claims)
-            before = was_flagged(body.answer_id, original, cancelled) if changed is not None and (caught or unsure) and not located else None
+            before = was_flagged(original, cancelled) if changed is not None and (caught or unsure) and not located else None
             result = {
                 "report": report.model_dump(mode="json"), "edit": changed, "caught": caught, "unsure": unsure,
                 "located": located, "cautioned": cautioned, "flagged_before": before,

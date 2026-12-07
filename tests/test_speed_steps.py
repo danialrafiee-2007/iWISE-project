@@ -84,3 +84,21 @@ def test_tg1_outputs_are_kept_and_only_new_pairs_are_read():
     assert read == [[("e", "a"), ("e", "b")], [("e", "c")]]
     assert again[0] == first[1] and again[2] == first[0]
     assert models.cached_rows(name, [], lambda pairs: []) == []
+
+
+def test_forget_drops_every_reading_kept_from_earlier_inputs():
+    """D-353: the web app forgets before each check, so a question asked again is read again by the models; the
+    models' readings, P4's and P7's, the source sentences with their embeddings and the word indexes all go."""
+    import numpy as np
+
+    from truth_guardian import correct, errortype, evidence, pipeline, polarity, signals
+
+    models.cached_rows("forget-test", [("e", "a")], lambda pairs: [[(0, 1, 0.5)] for _ in pairs])
+    evidence._evidence(lambda sentences: np.zeros((len(sentences), 2)), ("Anne Frank died in 1945.",))
+    signals._bm25(("anne frank died",))
+    correct._source_index(("Anne Frank died in 1945.",))
+    polarity._index(("Anne Frank died in 1945.",))
+    kept = (models.p4_tokens, errortype._probabilities, evidence._evidence, signals._bm25, correct._source_index, polarity._index)
+    assert models._memo and all(f.cache_info().currsize for f in kept[2:])
+    pipeline.forget()
+    assert models._memo == {} and not any(f.cache_info().currsize for f in kept)

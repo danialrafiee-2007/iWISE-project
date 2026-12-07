@@ -82,7 +82,8 @@ def test_the_question_is_the_measured_one_and_the_answer_is_kept(on):
     prompt = body["messages"][0]["content"]
     assert prompt.startswith("Below is the full trajectory of an AI agent") and prompt.endswith("Answer with one word: Yes or No.")
     assert "[Step 2 | thought]\nIt was designed by Helen Ward." in prompt
-    assert agentjudge.judge(run(), on, post) == found and len(sent) == 1  # read once
+    again = agentjudge.judge(run(), on, post)
+    assert again.probability == found.probability and len(sent) == 2  # asked again, read again (D-353)
 
 
 def test_the_line_is_yes_more_likely_than_no(on):

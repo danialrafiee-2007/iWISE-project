@@ -18,7 +18,7 @@ from truth_guardian.heal import heal as heal_answer
 from truth_guardian.media import models_dir, multilingual
 from truth_guardian.multicheck import MEASURED
 from truth_guardian.perturb import KINDS, NAMES, perturb
-from truth_guardian.pipeline import analyze, analyze_multilingual, analyze_persian, make_sample
+from truth_guardian.pipeline import analyze, analyze_multilingual, analyze_persian, forget, make_sample
 from truth_guardian.report import LanguageReport, Report
 from truth_guardian.schema import Sample, read_jsonl
 from truth_guardian.signals import P4_MIN_WORDS, p4_suits
@@ -278,9 +278,10 @@ class Engine:
         cancelled: threading.Event | None = None, hint: str | None = None,
     ) -> Report:
         """Raises NotChecked when no check reads the texts' languages. A domain profile was fitted on English answers,
-        so it applies to the English engine only."""
+        so it applies to the English engine only. Each check starts with nothing kept from earlier ones (D-353)."""
         with self._lock:
             _proceed(cancelled)
+            forget()
             found = self.route(sample, hint)
             report = LanguageReport(check=found.check, answer=found.answer, sources=found.sources, guessed=found.guessed, measured=found.answer in MEASURED)
             if found.check == "multilingual":
@@ -294,7 +295,8 @@ class Engine:
         self, sample: Sample, profile: str | None = None, on_check: Callable[[int], None] | None = None, cancelled: threading.Event | None = None,
         hint: str | None = None,
     ) -> Healing:
-        """on_check(i) is called before the i-th check (0 = the original answer); hint: as in analyze."""
+        """on_check(i) is called before the i-th check (0 = the original answer); hint: as in analyze. Healing starts
+        with nothing kept from earlier checks (D-353); its own rounds share what the first one read."""
         checks = iter(range(1_000))
 
         def check(s: Sample) -> Report:
@@ -309,6 +311,7 @@ class Engine:
 
         with self._lock:
             _proceed(cancelled)
+            forget()
             found = self.route(sample, hint)
             report = LanguageReport(check=found.check, answer=found.answer, sources=found.sources, guessed=found.guessed, measured=found.answer in MEASURED or found.check == "persian")
             self._options(profile, "strict")  # an unknown profile is refused before any check

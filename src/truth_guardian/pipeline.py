@@ -50,6 +50,18 @@ def _side_by_side() -> bool:
     return os.environ.get("TG_PARALLEL_SIGNALS", "1") != "0"
 
 
+def forget() -> None:
+    """Drops all a check keeps from earlier inputs (D-353), so the next one reads its texts afresh: the models' readings
+    (models.forget), P7's, the source sentences with their embeddings and the sources' word indexes. The loaded models
+    stay. The web app calls it before each check: a question asked again is thought through again, never answered
+    from memory."""
+    from truth_guardian import correct, evidence, polarity, signals
+
+    models.forget()
+    for kept in (errortype._probabilities, evidence._evidence, signals._bm25, correct._source_index, polarity._index):
+        kept.cache_clear()
+
+
 def make_sample(
     answer: str,
     sources: list[str],
