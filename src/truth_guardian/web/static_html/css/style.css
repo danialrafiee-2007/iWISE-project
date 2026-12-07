@@ -594,7 +594,53 @@ a.pop-item { text-decoration: none; }
 .tour-x:hover { background: rgb(118 186 168 / 0.2); color: var(--ink); }
 .tour-x svg { width: 14px; height: 14px; }
 .tour-title { margin: 0; font-size: 1.15rem; font-weight: 600; }
-.tour-body { margin: 0; color: var(--ink-soft); font-size: 0.92rem; }
+/* A step's words keep the owner's line breaks (step 4: first, second, third), and otherwise flow as before. */
+.tour-body { margin: 0; color: var(--ink-soft); font-size: 0.92rem; white-space: pre-line; }
+/* The tour's voice (D-275): a pale emerald frame behind the step's own words (and its title, where the recording says
+   it) moves to each word as it is said (js/ui.js sayWords); the words stay where they are, the one being said a little
+   darker. Along a line the frame slides, to a new line it is there at once (.jump), and it fades when the voice ends.
+   The frame is the card's own child, placed from the word's place in the card, under the card's text. */
+.tour-card { isolation: isolate; }
+.tour-word { white-space: nowrap; transition: color 200ms var(--ease-soft); }
+.tour-word.now { color: #0f5139; }
+.tour-mark {
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  border: 1px solid rgb(31 122 90 / 0.34);
+  border-radius: 6px;
+  background: rgb(31 122 90 / 0.1);
+  box-shadow: 0 0 0 3px rgb(31 122 90 / 0.05);
+  opacity: 0;
+  pointer-events: none;
+  transition: left 170ms var(--ease-soft), top 170ms var(--ease-soft), width 170ms var(--ease-soft), height 170ms var(--ease-soft), opacity 220ms var(--ease-soft);
+}
+.tour-mark.on { opacity: 1; }
+.tour-mark.jump { transition: opacity 220ms var(--ease-soft); }
+/* The part the tour explains is drawn a little larger from its middle (js/ui.js zoomOf) and goes back softly; the
+   scale property leaves the part's own transform as it is. */
+.tour-zoom {
+  scale: var(--tour-zoom, 1);
+  transform-origin: 50% 50%;
+  transition: scale 420ms var(--ease-soft), filter 260ms var(--ease-soft);
+}
+/* The site's name in the tour's first step: brighter letters in a soft mint and gold light, over the name's own carved
+   shadows (.title-text). */
+.title-text.tour-lift {
+  filter:
+    brightness(1.14) saturate(1.1)
+    drop-shadow(0 -0.5px 0 rgb(255 255 255 / 0.45))
+    drop-shadow(0 1px 0 #2f5a4b)
+    drop-shadow(0 1px 0 #24493d)
+    drop-shadow(0 1px 0 #1a3a30)
+    drop-shadow(0 1px 0 #122c24)
+    drop-shadow(0 4px 6px rgb(0 0 0 / 0.45))
+    drop-shadow(0 0 12px rgb(157 255 196 / 0.6))
+    drop-shadow(0 0 28px rgb(255 205 160 / 0.35));
+}
 .tour-bar { height: 4px; border-radius: 4px; background: rgb(118 186 168 / 0.25); overflow: hidden; }
 .tour-bar span { display: block; height: 100%; width: 0; background: var(--active); }
 .tour-actions { display: flex; justify-content: space-between; gap: 8px; }
@@ -2086,6 +2132,8 @@ button.person-card { text-align: center; padding: 0 16px 18px; }
   .title-glow, .title-text, .title-text em { animation: none; }
   .page.leaving, .page.entering-page .layer, .page.entering-page .layer > *, .page.entering-page .layer .title-text,
   .person-dialog[open], .person-dialog.closing, .section.flash, .pop:not([hidden]), .tour-layer, .tour-card { animation: none; }
+  .tour-zoom { transition: none; }
+  .tour-mark { transition: none; }
 }
 
 /* ---- The home banner's three lamps, level with the description's box (D-205): the title takes the first row, the box
