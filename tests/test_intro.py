@@ -44,6 +44,23 @@ def test_leaving_flies_the_logo_out_of_the_guard_at_its_full_size():
     assert re.search(r"body\.entering \.intro-circuits,\s*body\.entering \.intro-circuits-lit,\s*body\.entering \.intro-hole,\s*body\.entering \.intro-forge,\s*body\.entering \.intro-ring \{", CSS)
 
 
+def test_the_tabs_turn_clockwise_round_the_logo_once_the_guard_stands():
+    # D-355: only the eight tabs turn, inside the group that casts their shadow, so the shadow stays below them
+    tabs = HTML[HTML.index('class="g-part g-tabs-part"'):HTML.index('class="g-part g-plate-part"')]
+    turn = tabs[tabs.index('<g class="g-tabs-turn">'):]
+    assert turn.count('class="g-tab"') == 8 and "g-ring-part" not in turn
+    assert re.search(r"\.intro-ring \.g-tabs-turn > g \{ opacity: 0; animation: part-in", CSS)
+    rule = re.search(r"\.intro-ring \.g-tabs-turn \{([^}]*)\}", CSS).group(1)
+    assert "transform-origin: 120px 120px;" in rule
+    # it starts after the forge's lightning has gone, gathering speed evenly (x squared) to the speed it then keeps, clockwise
+    assert "g-turn-in 3s cubic-bezier(0.3333, 0, 0.6667, 0.3333) 4.6s both, g-turn 24s linear 7.6s infinite" in rule
+    assert re.search(r"@keyframes g-turn-in \{\s*from \{ transform: rotate\(0deg\); \}\s*to \{ transform: rotate\(22\.5deg\); \}", CSS)
+    assert re.search(r"@keyframes g-turn \{\s*from \{ transform: rotate\(22\.5deg\); \}\s*to \{ transform: rotate\(382\.5deg\); \}", CSS)
+    assert "const end = JOIN + 2600;" in JS  # the forge's last frame, 4.9 s; the tabs' own bolts are gone by 4.2 s
+    reduced = CSS[CSS.index("@media (prefers-reduced-motion: reduce)"):]
+    assert ".intro-ring .g-tabs-turn { animation: none; }" in reduced
+
+
 def test_less_motion_shows_the_finished_opening():
     reduced = CSS[CSS.index("@media (prefers-reduced-motion: reduce)"):]
     assert ".intro-circuits-lit" in reduced and "if (reduced) {" in JS and "board = [];" in JS
