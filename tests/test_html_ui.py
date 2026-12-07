@@ -844,3 +844,15 @@ def test_the_architecture_map_shows_the_chat_asking_both_the_encyclopedia_and_th
     assert all(word in text for word, text in zip(tricks, values("html.ag.v_perturb")))
     assert all(word in text for word, text in zip(tricks, values("html.ag.paths.test.in")))
     assert all("D-340" in text for text in values("html.ag.a_me"))
+
+
+def test_a_step_that_hands_over_keeps_its_when_beside_its_button():
+    """D-350: a step that hands the input to another path is, like a step of nodes, its number and one box: its when
+    beside the button. Three children of the step's two-column grid had put the button in the number's column, a word
+    on each line."""
+    script = (HTML / "js" / "arch-graph.js").read_text(encoding="utf-8")
+    handoff = script[script.index('<li class="pa-step pa-handoff">'):]
+    handoff = handoff[:handoff.index("</li>")]
+    assert handoff.index('<div class="pa-nodes">') < handoff.index('class="pa-when"') < handoff.index('class="pa-go"') < handoff.index("</div>")
+    css = (HTML / "css" / "style.css").read_text(encoding="utf-8")
+    assert ".pa-step { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr);" in css
