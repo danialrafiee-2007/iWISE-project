@@ -248,6 +248,25 @@ def calc(sample: Sample, sentences: list[Sentence]) -> list[dict]:
     return rows
 
 
+def mismatch(sample: Sample, sentences: list[Sentence]) -> list[dict]:
+    """A detail of the source sentence a sentence restates changed into another of its kind, or two of its values or
+    names exchanged (mismatch.py, D-342)."""
+    from truth_guardian.mismatch import check_sample as mismatch_check
+
+    return [
+        {
+            "mis_confirmed": int(c.confirmed),
+            "mis_kind": c.kind,
+            "mis_spans": [list(x) for x in c.spans],
+            "mis_original": c.original,
+            "mis_replacement": c.replacement,
+            "mis_evidence": c.evidence,
+            "mis_detail": c.detail,
+        }
+        for c in mismatch_check(sample, sentences)
+    ]
+
+
 def detector(sample: Sample, sentences: list[Sentence]) -> list[dict]:
     """Token probabilities of the trained detector (detector.py), as absolute character ranges in the answer."""
     from truth_guardian.detector import shipped
@@ -293,6 +312,14 @@ def _calc_version() -> str:
     return f"v1:top{TOP_SOURCES}:overlap{MIN_OVERLAP}:parts{MAX_PARTS}:totals{int(TOTALS_FROM_SOURCES)}:hedge{HEDGE_SLACK}"
 
 
+def _mismatch_version() -> str:
+    """Keyed by the rule's own file, since its word families are its settings."""
+    from truth_guardian import mismatch as rule
+
+    families = hashlib.sha256(Path(rule.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()[:12]
+    return f"v1:{families}:top{rule.CANDIDATES}"
+
+
 def _shift_version() -> str:
     from truth_guardian.shifts import CONFIRM_ENTAILMENT, QUANTIFIER_OVERLAP
 
@@ -333,6 +360,7 @@ SIGNALS: dict[str, tuple[str, Callable]] = {
     "flips": (_flip_version(), flips),
     "values": (_value_version(), values),
     "calc": (_calc_version(), calc),
+    "mismatch": (_mismatch_version(), mismatch),
     "detector": (_detector_version(), detector),
     "nearly": (f"v1:{models.NLI_MODEL}:shared0.6:new3:confirm0.9", nearly),
     "multilingual": (multicheck.version(), multicheck.signal),

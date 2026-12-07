@@ -32,6 +32,9 @@ def explain_sentence(row: dict, start: int, end: int) -> Explanation:
     if row.get("calc_wrong", 0):
         spans = [tuple(span) for span in row.get("calc_spans", [])] or [(start, end)]
         return Explanation(HallucinationType.CONTRADICTED, spans, f"the calculation does not hold: {row.get('calc_detail', '')}")
+    if row.get("mis_confirmed", 0):  # mismatch.py (D-342)
+        spans = [tuple(span) for span in row.get("mis_spans", [])] or [(start, end)]
+        return Explanation(HallucinationType.CONTRADICTED, spans, f"it changes a detail of the source: {row.get('mis_detail', '')}")
     if row.get("shift_confirmed", 0):
         spans = [tuple(span) for span in row.get("shift_spans", [])] or [(start, end)]
         return Explanation(HallucinationType.OVERCLAIM, spans, f"it claims more than the sources: {row.get('shift_detail', '')}")

@@ -298,6 +298,8 @@ def claim_report(
         evidence = Evidence(text=row["val_evidence"])
     elif row.get("calc_wrong") and row.get("calc_evidence"):
         evidence = Evidence(text=row["calc_evidence"])
+    elif row.get("mis_confirmed") and row.get("mis_evidence"):  # the source sentence whose detail it changed (D-342)
+        evidence = Evidence(text=row["mis_evidence"])
     elif row.get("near_confirmed") and row.get("near_evidence"):  # the source sentence it nearly repeats (D-331)
         evidence = Evidence(text=row["near_evidence"])
     elif row.get("m_evidence"):  # the multilingual check's closest passage: word matching fails across languages

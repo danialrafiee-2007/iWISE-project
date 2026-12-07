@@ -303,7 +303,7 @@
     t_p2win: "windows", t_p6: "short", t_p6app: "checklist", t_p6risk: "gauge", t_p6on: "ruler",
     t_p7: "tag", t_p7kinds: "tag", t_p7suit: "checklist", t_p7label: "tag",
     d_p5: "robot", d_judge: "scales", d_stale: "clock", g_sig: "sliders", g_hhem: "shield", g_detsig: "marker",
-    g_p3: "equals", g_p4: "document", d_nli: "split", d_nlim: "split", d_nlirows: "rows", d_hhemm: "shield", d_hhemsc: "gauge", d_rules: "ruler", d_calc: "calculator", d_values: "hash",
+    g_p3: "equals", g_p4: "document", d_nli: "split", d_nlim: "split", d_nlirows: "rows", d_hhemm: "shield", d_hhemsc: "gauge", d_rules: "ruler", d_calc: "calculator", d_values: "hash", d_mismatch: "swap",
     d_polar: "plusminus", d_shift: "swap", d_flip: "flip", d_agree: "handshake", d_cite: "quote", d_omit: "checklist",
     d_conf: "bolt", g_sym: "letters", g_check: "checklist", g_unm: "alert", g_multi: "globe", g_msig: "sliders",
     g_mnli: "split", g_trace: "steps", g_tr: "steps", g_live: "shield", t0: "list",
