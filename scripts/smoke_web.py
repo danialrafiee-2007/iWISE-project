@@ -71,7 +71,7 @@ def main() -> None:
         check("a Persian answer is refused with its language", persian.status_code == 422 and persian.json()["detail"].get("language") == "fa")
 
         r = result(client.post("/api/analyze", json={"example_id": "anne-frank"}))
-        check("a ready-made example is served from the cache", r["type"] == "result" and r["cached"])
+        check("a ready-made example is checked by the models (D-351)", r["type"] == "result" and "cached" not in r)
 
         r = result(client.post("/api/heal", json={"example_id": "anne-frank"}))
         check("heal produces rounds with the fixed year", r["type"] == "result" and "1945" in r["answer"] and len(r["rounds"]) >= 2, r.get("answer", r.get("message", ""))[:60])

@@ -1,4 +1,5 @@
-"""Ready-made inputs for the web app, with their reports computed once and kept on disk so the demo never waits.
+"""Ready-made inputs for the web app. Their reports are computed once at start-up and kept on disk, as the warm-up's
+mark; the page shows only a check it has just run (D-351).
 
 Two kinds: short showcase answers written for this project (each slips in one kind of error the guardian checks),
 and answers drawn from development data only (RAGTruth dev, TG-Agent dev, the Fool-the-Guardian controls) with
@@ -281,8 +282,8 @@ class ExampleStore:
         self._queue_lock = threading.Lock()
 
     def queue(self) -> list[Example]:
-        """The queue of questions (D-318), read once, when first asked for: the app starts without it, and its reports
-        are made when a card is checked, not ahead like the ready-made ones'."""
+        """The queue of questions (D-318), read once, when first asked for: the app starts without it, and none of its
+        reports is made ahead."""
         with self._queue_lock:
             if self._queue is None:
                 self._queue = [e for e in queue_examples(self.root) if e.id not in self.examples]

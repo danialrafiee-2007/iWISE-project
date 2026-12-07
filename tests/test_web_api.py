@@ -73,6 +73,17 @@ def test_health_and_examples(client):
     assert listing["agents"][0]["id"] == "agent-liberation"
 
 
+def test_a_ready_made_example_is_checked_by_the_models_every_time_it_is_picked(client):
+    """D-351: no report kept from an earlier check stands in for one, so the time and the steps the page shows are
+    the check's own; an example comes without a report, and an agent's ready run is checked as well."""
+    assert set(client.get("/api/examples/anne-frank").json()) == {"example"}
+    for _ in range(2):
+        found = events(client.post("/api/analyze", json={"example_id": "anne-frank"}))
+        assert [e["type"] for e in found] == ["stage", "stage", "stage", "result"] and "cached" not in found[-1]
+    assert len(client.engine.calls) == 2
+    ran = events(client.post("/api/agent", json={"example_id": "agent-liberation", "policy": "strict"}))
+    assert ran[-1]["type"] == "result" and len(client.engine.calls) == 3
+
 def test_analyze_streams_stages_then_the_report(client):
     body = {"question": "When?", "sources": ["She died in 1945."], "answer": "She died in 2022.", "task": "qa"}
     found = events(client.post("/api/analyze", json=body))

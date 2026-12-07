@@ -308,7 +308,8 @@ def _absent_reader(kind: str, describe: bool) -> str | None:
 
 
 def prepare(engine, store: ExampleStore, every_model: bool = False) -> None:
-    """Load and warm up the models, then check every ready-made example once and keep its report on disk.
+    """Load and warm up the models, then check every ready-made example once and keep its report on disk, so a later
+    start skips them; the page never shows a kept report in place of a check (D-351).
 
     every_model (the setup step) also runs the NLI model once: only rule-proposed sentence pairs reach it, so the
     warm-up never calls it and, with every example report already cached, setup would not download it.
@@ -413,41 +414,37 @@ def create_app(
         except NotChecked as e:
             raise HTTPException(422, {"code": e.reason, "language": e.route.answer, "sources": e.route.sources}) from None
 
-    def check(sample: Sample, profile: str | None = None, policy: str = "strict", example_id: str | None = None, hint: str | None = None) -> StreamingResponse:
+    def check(sample: Sample, profile: str | None = None, policy: str = "strict", hint: str | None = None) -> StreamingResponse:
+        """Every check runs the models, a ready-made example's or a queue card's too (D-351): a report kept from an
+        earlier check is never shown in its place, so the time and the steps the page shows are this check's own."""
         ready()
         routed(sample, hint)
 
         def work(emit, cancelled) -> dict:
             started = time.perf_counter()
-            own = example_id is not None and profile == (store.find(example_id).profile if store.find(example_id) else None)
-            cached = store.cached(example_id, engine.version) if own and policy == "strict" else None
             how = {"task": sample.meta.task, "profile": profile}  # what the check was told or found (D-339)
-            if cached is not None:
-                return {"report": cached.model_dump(mode="json"), "seconds": 0.0, "cached": True, **how}
             if engine.busy():
                 emit({"type": "queued"})
             stage = lambda name: emit({"type": "stage", "stage": name, "t": round(time.perf_counter() - started, 2)})
             report = engine.analyze(sample, profile, policy, stage, cancelled, hint)
-            if own and policy == "strict":
-                store.store(example_id, engine.version, report)
-            return {"report": report.model_dump(mode="json"), "seconds": round(time.perf_counter() - started, 2), "cached": False, **how}
+            return {"report": report.model_dump(mode="json"), "seconds": round(time.perf_counter() - started, 2), **how}
 
         return _stream(work, log, "check")
 
-    def sample_from(body: CheckIn) -> tuple[Sample, str | None]:
+    def sample_from(body: CheckIn) -> Sample:
         if body.example_id:
-            return example(body.example_id).sample(), body.example_id
+            return example(body.example_id).sample()
         if not body.answer or not split_sentences(body.answer):
             raise HTTPException(422, NO_WORDS)
         if not any(s.strip() for s in body.sources) and not (body.question or "").strip():
             raise HTTPException(422, "give at least one source (or a question) to check the answer against")
         sample = make_sample(body.answer, body.sources, body.question or None, origins=body.source_names)
         task = body.task or guess_task(body.question, body.sources)
-        return sample.model_copy(update={"meta": sample.meta.model_copy(update={"task": task})}), None
+        return sample.model_copy(update={"meta": sample.meta.model_copy(update={"task": task})})
 
     def profile_of(body: CheckIn) -> str | None:
         """The profile asked for, or an example's own when none is (D-339): a card of the HaluEval queue is checked with
-        the profile it was measured with, as its ready-made report was."""
+        the profile it was measured with."""
         if body.profile or not body.example_id:
             return body.profile
         found = store.find(body.example_id)
@@ -467,7 +464,8 @@ def create_app(
     @app.get("/api/examples/queue")
     def example_queue(start: int = 0, count: int = 20) -> dict:
         """Check an answer's queue of questions (D-318): count of them from start, round to its beginning at its end.
-        A card's answer, sources and the annotators' label come with /api/examples/{id}, as a ready-made one's."""
+        A card's answer, sources and the annotators' label come with /api/examples/{id}, as a ready-made one's; its report
+        comes only from checking it (D-351)."""
         items = store.queue()
         if not items:
             return {"total": 0, "start": 0, "items": []}
@@ -478,18 +476,16 @@ def create_app(
 
     @app.get("/api/examples/{example_id}")
     def get_example(example_id: str) -> dict:
-        found = example(example_id)
-        report = store.cached(example_id, engine.version) if engine.state == "ready" else None
-        return {"example": found.model_dump(), "report": report.model_dump(mode="json") if report else None}
+        """An example's input and its annotators' label, with no report: the page checks it (D-351)."""
+        return {"example": example(example_id).model_dump()}
 
     @app.post("/api/analyze")
     def analyze(body: CheckIn) -> StreamingResponse:
-        sample, example_id = sample_from(body)
-        return check(sample, profile_of(body), example_id=example_id, hint=body.language)
+        return check(sample_from(body), profile_of(body), hint=body.language)
 
     @app.post("/api/heal")
     def heal(body: CheckIn) -> StreamingResponse:
-        sample, _ = sample_from(body)
+        sample = sample_from(body)
         ready()
         routed(sample, body.language)
 
@@ -522,7 +518,7 @@ def create_app(
 
     @app.post("/api/agent")
     def agent(body: AgentIn) -> StreamingResponse:
-        return check(agent_sample(body), policy=body.policy, example_id=body.example_id)
+        return check(agent_sample(body), policy=body.policy)
 
     @app.post("/api/agent/judge")
     def agent_judge(body: AgentIn) -> dict:

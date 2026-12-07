@@ -41,7 +41,7 @@
   let queue = { total: 0, from: 0, shown: 0 };
   let input = blank();
   let example = null; // the picked example in full (its annotators' verdict is shown with the report)
-  let view = null; // { report, seconds, cached, input, gold, chat }
+  let view = null; // { report, seconds, input, gold, chat }: the last check's, or the chat's; none while a check runs
   let ready = false;
   let card = null;
   let check = { running: false, queued: false, stages: [], error: null, abort: null };
@@ -96,10 +96,12 @@
     heal = { running: false, queued: false, checks: 0, result: null, error: null, abort: null, round: 0 };
   }
 
+  // A new check clears the last report at once (D-351): only its own steps show until its report comes.
   async function run(value, gold = null) {
     stopHeal();
     check.abort?.abort();
     const controller = new AbortController();
+    view = null;
     check = { running: true, queued: false, stages: [], error: null, abort: controller };
     draw();
     root.querySelector(".ck-results")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -110,7 +112,7 @@
         if (e.type === "stage") { check.queued = false; check.stages.push({ stage: e.stage, t: e.t ?? (performance.now() - started) / 1000 }); }
         drawProgress();
       }, controller.signal);
-      view = { report: result.report, seconds: result.seconds ?? (performance.now() - started) / 1000, cached: !!result.cached, input: { ...value, sources: [...value.sources] }, gold, chat: null, how: { task: result.task, profile: result.profile } };
+      view = { report: result.report, seconds: result.seconds ?? (performance.now() - started) / 1000, input: { ...value, sources: [...value.sources] }, gold, chat: null, how: { task: result.task, profile: result.profile } };
     } catch (e) {
       if (controller.signal.aborted) return;
       check.error = e.message;
@@ -142,26 +144,22 @@
   }
 
   // Only the latest click counts: an earlier example that answers late is ignored and its check cancelled.
+  // A card is checked by the models every time it is picked (D-351): no report is kept from an earlier check.
   async function pick(id) {
     const turn = ++picking;
     try {
       const res = await fetch(`/api/examples/${encodeURIComponent(id)}`);
-      const { example: e, report } = await res.json();
+      const { example: e } = await res.json();
       if (turn !== picking) return;
       const task = ["qa", "summary", "data2text"].includes(e.task) ? e.task : "other";
       const sources = e.sources.length ? [...e.sources] : [""];
       input = { question: e.question ?? "", sources, names: sources.map(() => null), answer: e.answer, task, profile: e.profile ?? "", exampleId: e.id };
       example = e;
-      if (report) {
-        check.abort?.abort();
-        check = { running: false, queued: false, stages: [], error: null, abort: null };
-        stopHeal();
-        view = { report, seconds: 0, cached: true, input: { ...input }, gold: e, chat: null };
-        draw();
-        root.querySelector(".ck-results")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      } else if (ready) {
+      if (ready) {
         await run(input, e);
       } else {
+        stopHeal();
+        view = null;
         draw();
       }
     } catch (err) {
@@ -431,10 +429,10 @@
 
   function resultsHTML() {
     if (!view) return "";
-    const state = check.running ? tr("analyze.previous") : view.cached ? tr("analyze.readyMade") : tr("analyze.checkedIn", { s: num(view.seconds, 1) });
+    const state = tr("analyze.checkedIn", { s: num(view.seconds, 1) });
     const healable = !view.chat && view.report.verdict !== "grounded";
     return `
-      <div class="ck-view${check.running ? " dim" : ""}" aria-busy="${check.running}">
+      <div class="ck-view">
         ${view.chat ? `<p class="section-note">${esc(tr("html.c.fromChat", { q: view.chat }))}</p>` : ""}
         <div class="ck-bar">
           <span class="mono rp-small">${esc(view.chat ? (view.report.model_version ? `model ${view.report.model_version}` : "") : tr("analyze.model", { state, v: view.report.model_version ?? "" }))}${!view.chat && view.how?.task ? `<br>${esc(view.how.profile ? tr("analyze.checkedAsProfile", { task: label("task", view.how.task), profile: view.how.profile }) : tr("analyze.checkedAs", { task: label("task", view.how.task) }))}` : ""}</span>
@@ -545,7 +543,7 @@
     check = { running: false, queued: false, stages: [], error: null, abort: null };
     stopHeal();
     const sources = (answer.citations || []).map((c) => c.text);
-    view = { report: answer.report, seconds: 0, cached: true, input: { ...blank(), question, answer: answer.text, sources: sources.length ? sources : [""] }, gold: null, chat: question };
+    view = { report: answer.report, seconds: 0, input: { ...blank(), question, answer: answer.text, sources: sources.length ? sources : [""] }, gold: null, chat: question };
     draw();
   }
   window.TGCheck = { showChat };
