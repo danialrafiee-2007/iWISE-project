@@ -187,6 +187,31 @@ class Encyclopedia:
             pages.append(Page(title, urllib.parse.urlsplit(url).path, book.get("name") or book.get("title") or "", text_of(self.fetch(url))[:lead]))
         return pages
 
+    def article(self, title: str, lead: int = LEAD_CHARS) -> Page | None:
+        """The article of this exact title ("Eiffel Tower", as Wikipedia spells it), from the file holding the most of
+        it: the top file keeps whole articles, the mini file their openings. None when no file has it. Searched with many
+        words, the files ranked "Statue of Liberty" first for the Eiffel Tower's height on this computer (D-341)."""
+        name = "_".join(title.split())
+        if not name:
+            return None
+        self.start()
+        name = name[0].upper() + name[1:]  # Wikipedia's titles begin with a capital
+        best = None
+        for book in self.books:
+            if not book.get("content"):
+                continue
+            url = f"{self.base}{book['content']}/{urllib.parse.quote(name)}"
+            try:
+                text = text_of(self.fetch(url))
+            except (OSError, ValueError):  # not in this file: kiwix-serve answers 404
+                continue
+            if text and (best is None or len(text) > len(best[1])):
+                best = (book, text, url)
+        if best is None:
+            return None
+        book, text, url = best
+        return Page(name.replace("_", " "), urllib.parse.urlsplit(url).path, book.get("name") or book.get("title") or "", text[:lead])
+
 
 _shared: Encyclopedia | None = None
 

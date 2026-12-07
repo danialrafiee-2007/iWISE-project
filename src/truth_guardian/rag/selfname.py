@@ -147,3 +147,107 @@ def mark_light(claims: list, identity: Identity) -> list:
         else:
             marked.append(claim.model_copy(update={"status": "close", "reasons": []}))
     return marked
+
+
+# ---- Asked its name (D-340): Truth Guardian answers from its own record, in the question's language ----
+# The record: how it was trained and how it works, from the About page and the README (D-338). The online model is given
+# the English one (rag/free.py); asked its name in the chat, the Guardian answers with the record itself and checks that
+# answer against it, so the question never reaches the documents, where the local model once answered "What is your name?"
+# in Persian with a line of a Persian document ("Is the Earth flat or round?"). It names no other model or maker, so the
+# identity check above never takes it as another model's name. The six translations are the AI assistant's (AI_USAGE).
+RECORD_TITLE = "Truth Guardian: how it was trained and how it works"
+NAME_LINE = {
+    "en": "My name is Truth Guardian.",
+    "fa": "اسم من Truth Guardian است.",
+    "ar": "اسمي Truth Guardian.",
+    "fr": "Je m'appelle Truth Guardian.",
+    "es": "Me llamo Truth Guardian.",
+    "ru": "Меня зовут Truth Guardian.",
+    "zh": "我叫 Truth Guardian。",
+}
+ABOUT = {
+    "en": (
+        "Truth Guardian is a team's entry to the iWISE 2026 AI Challenge 4 on hallucination detection: it checks an AI's answer "
+        "against its sources before anyone relies on it. The team trained its own models, TG1 to TG7, on a Kaggle GPU with "
+        "public hallucination data such as RAGTruth, PsiloQA for Persian and SQuAD, and its own readers of speech and images, "
+        "TG_AUDIO and TG_IMAGE. It works in five stages on the computer it runs on: it finds the best evidence for each "
+        "sentence, measures independent signals, combines them into one calibrated risk, applies rules for difficult cases, "
+        "and writes a report that marks the exact words at fault, says why, and corrects them from the sources."
+    ),
+    "fa": (
+        "Truth Guardian طرح یک تیم برای چالش ۴ مسابقهٔ هوش مصنوعی iWISE 2026 دربارهٔ تشخیص توهم است: پاسخ یک هوش مصنوعی را "
+        "پیش از آنکه کسی به آن تکیه کند با منابعش می‌سنجد. تیم مدل‌های خودش، TG1 تا TG7، را روی GPU کگل با داده‌های عمومی "
+        "توهم مانند RAGTruth، PsiloQA برای فارسی و SQuAD آموزش داد و خواننده‌های گفتار و تصویرش، TG_AUDIO و TG_IMAGE، را هم. "
+        "در پنج مرحله روی همان رایانه کار می‌کند: برای هر جمله بهترین شاهد را پیدا می‌کند، نشانه‌های مستقل را می‌سنجد، آن‌ها را "
+        "به یک ریسک کالیبره‌شده تبدیل می‌کند، برای موارد دشوار قاعده به کار می‌برد و گزارشی می‌نویسد که کلمات نادرست را نشان "
+        "می‌دهد، دلیلش را می‌گوید و آن‌ها را از روی منابع اصلاح می‌کند."
+    ),
+    "ar": (
+        "Truth Guardian هو مشاركة فريق في التحدي الرابع من مسابقة iWISE 2026 للذكاء الاصطناعي حول كشف الهلوسة: يتحقق من إجابة "
+        "الذكاء الاصطناعي مقابل مصادرها قبل أن يعتمد عليها أحد. درّب الفريق نماذجه الخاصة، من TG1 إلى TG7، على وحدة معالجة رسومات "
+        "في Kaggle باستخدام بيانات هلوسة عامة مثل RAGTruth و PsiloQA للفارسية و SQuAD، وكذلك قارئيه الخاصين للكلام والصور، "
+        "TG_AUDIO و TG_IMAGE. يعمل على خمس مراحل على الحاسوب الذي يعمل عليه: يجد أفضل دليل لكل جملة، ويقيس إشارات مستقلة، "
+        "ويجمعها في خطر واحد معايَر، ويطبق قواعد على الحالات الصعبة، ويكتب تقريرًا يحدد الكلمات الخاطئة بالضبط ويشرح السبب "
+        "ويصححها من المصادر."
+    ),
+    "fr": (
+        "Truth Guardian est la participation d'une équipe au défi 4 du concours d'IA iWISE 2026 sur la détection des "
+        "hallucinations : il vérifie la réponse d'une IA par rapport à ses sources avant que quiconque s'y fie. L'équipe a "
+        "entraîné ses propres modèles, TG1 à TG7, sur un GPU Kaggle avec des données publiques sur les hallucinations comme "
+        "RAGTruth, PsiloQA pour le persan et SQuAD, ainsi que ses propres lecteurs de la parole et des images, TG_AUDIO et "
+        "TG_IMAGE. Il travaille en cinq étapes sur l'ordinateur où il s'exécute : il trouve les meilleures preuves pour chaque "
+        "phrase, mesure des signaux indépendants, les combine en un seul risque calibré, applique des règles aux cas difficiles "
+        "et rédige un rapport qui marque les mots fautifs exacts, explique pourquoi et les corrige à partir des sources."
+    ),
+    "es": (
+        "Truth Guardian es la participación de un equipo en el reto 4 del concurso de IA iWISE 2026 sobre la detección de "
+        "alucinaciones: comprueba la respuesta de una IA frente a sus fuentes antes de que alguien confíe en ella. El equipo "
+        "entrenó sus propios modelos, de TG1 a TG7, en una GPU de Kaggle con datos públicos de alucinaciones como RAGTruth, "
+        "PsiloQA para el persa y SQuAD, y también sus propios lectores de voz e imágenes, TG_AUDIO y TG_IMAGE. Trabaja en cinco "
+        "etapas en el ordenador donde se ejecuta: encuentra la mejor evidencia para cada frase, mide señales independientes, "
+        "las combina en un único riesgo calibrado, aplica reglas a los casos difíciles y redacta un informe que marca las "
+        "palabras exactas erróneas, explica por qué y las corrige a partir de las fuentes."
+    ),
+    "ru": (
+        "Truth Guardian — это работа команды для задания 4 конкурса ИИ iWISE 2026 по обнаружению галлюцинаций: он проверяет "
+        "ответ ИИ по его источникам, прежде чем кто-либо на него положится. Команда обучила собственные модели, от TG1 до TG7, "
+        "на GPU Kaggle на открытых данных о галлюцинациях, таких как RAGTruth, PsiloQA для персидского языка и SQuAD, а также "
+        "собственные модели чтения речи и изображений, TG_AUDIO и TG_IMAGE. Он работает в пять этапов на том компьютере, где "
+        "запущен: находит лучшие доказательства для каждого предложения, измеряет независимые сигналы, объединяет их в один "
+        "откалиброванный риск, применяет правила к трудным случаям и пишет отчёт, который отмечает именно ошибочные слова, "
+        "объясняет почему и исправляет их по источникам."
+    ),
+    "zh": (
+        "Truth Guardian 是一个团队参加 iWISE 2026 人工智能挑战赛第 4 项（幻觉检测）的作品：在任何人依赖 AI 的回答之前，它会对照"
+        "回答的来源进行核查。团队在 Kaggle 的 GPU 上，用 RAGTruth、用于波斯语的 PsiloQA 和 SQuAD 等公开的幻觉数据，训练了自己的"
+        "模型 TG1 至 TG7，以及自己的语音和图像读取模型 TG_AUDIO 和 TG_IMAGE。它在运行它的电脑上分五个阶段工作：为每个句子找到最佳"
+        "证据，测量相互独立的信号，把它们合并为一个经过校准的风险，对疑难情况应用规则，并写出报告，标出出错的确切词语、说明原因，"
+        "并依据来源加以更正。"
+    ),
+}
+# A short question that asks the Guardian's name or who it is, in the site's seven languages. Longer questions that only
+# mention "your name" (a form, a story) are left to the documents and the online model.
+ASKS_NAME = re.compile(
+    r"\b(?:what(?:'s| is) your name|who are you|what should i call you|introduce yourself|tell me about yourself)\b"
+    r"|(?:اسمت|نامت|اسم\s*(?:تو|شما)|نام\s*(?:تو|شما))(?:\s|$|؟|\?|\s*چ)|(?:تو|شما)?\s*(?:کی|چه\s*کسی)\s*(?:هستی|هستید)"
+    r"|خود(?:ت|تو|تان)\s*(?:را|رو)?\s*معرفی"
+    r"|(?:ما\s*(?:هو\s*)?اسمك|من\s*أنت|عرّ?ف\s*(?:نفسك|بنفسك))"
+    r"|\b(?:comment (?:tu t'appelles|t'appelles-tu|vous appelez-vous)|quel est (?:ton|votre) nom|qui (?:es-tu|êtes-vous)|présente-toi)"
+    r"|(?:c[oó]mo te llamas|cu[aá]l es tu nombre|qui[eé]n eres|qui[eé]n es usted|c[oó]mo se llama usted|pres[eé]ntate)"
+    r"|(?:как тебя зовут|как вас зовут|кто ты|кто вы|как тво[её] имя|представься)"
+    r"|你叫什么|你叫啥|你的名字|你是谁|您是谁|介绍一下你自己",
+    re.I,
+)
+ASKS_NAME_CHARS = 60
+
+
+def asks_name(question: str) -> bool:
+    """Whether a short question asks the Guardian's name or who it is."""
+    question = question.strip()
+    return len(question) <= ASKS_NAME_CHARS and bool(ASKS_NAME.search(question))
+
+
+def record(code: str) -> str:
+    """The Guardian's answer to its name, in a language of the site (English for any other)."""
+    code = code if code in ABOUT else "en"
+    return f"{NAME_LINE[code]} {ABOUT[code]}"

@@ -27,6 +27,7 @@ from truth_guardian.pipeline import make_sample
 from truth_guardian.rag.generators import Generator, OnText
 from truth_guardian.rag.library import LEARNED, MINE, PROJECT, Found, Hit, Library
 from truth_guardian.rag.seen import SeenCheck, check_seen
+from truth_guardian.rag import selfname
 from truth_guardian.rag.selfname import Identity
 from truth_guardian.rag.words import terms
 from truth_guardian.report import Report
@@ -316,6 +317,9 @@ def answer(
         emit({"type": "text", "text": text})
 
     stage("search")
+    # Asked its name or who it is (D-340): its own record, checked against itself; never the documents.
+    if selfname.asks_name(question):
+        return _about_me(question, language, engine, stage, cancelled, done)
     # The very same question answered online before and kept (rag/learned.py, D-255): that answer with its own report
     # while the same models run, else checked again against the sources kept with it; no rewriting and no model.
     kept = _kept(question, library) if LEARNED in collections else None
@@ -376,6 +380,21 @@ def answer(
     if heard:
         checked["second"] = _second("recording", heard[0][0], "\n".join(text for _, text in heard), checked["text"], question, engine, "", cancelled)
     return done(**checked, **base)
+
+
+SELF_NOTE = "asked its name: Truth Guardian answered from its own record of how it was trained and how it works, not from the documents"
+
+
+def _about_me(question: str, language: str | None, engine, stage, cancelled, done) -> Answer:
+    """Its name and, in short, how it was trained and how it works, in the question's language (rag/selfname.py, D-340),
+    checked against that record as its source, as any answer is."""
+    code = (detect(question).code or language or "en").replace("_", "-").split("-")[0].lower()
+    text = selfname.record(code)
+    hit = Hit(0, 0, selfname.RECORD_TITLE, PROJECT, None, text, 1.0, 1.0)
+    stage("check")
+    sample = make_sample(text, [text], question, sample_id="rag", origins=[selfname.RECORD_TITLE])
+    checked = check_written(sample, [_citation(1, hit)], [SELF_NOTE], [hit], [hit], engine, stage, cancelled, may_heal=False)
+    return done(**checked, searched_for=question, generator="Truth Guardian", similarity=1.0)
 
 
 KEPT_NOTE = (

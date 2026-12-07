@@ -1147,6 +1147,18 @@ a.pop-item { text-decoration: none; }
 .seen-read { color: var(--ink); font-family: ui-monospace, Consolas, monospace; unicode-bidi: plaintext; }
 .full-sources .sources { margin-top: 0; }
 
+/* The online answer and the Guardian's own, written at once and compared (D-341). The chat shows the online answer
+   alone and, while both are written, each side's step; the Guardian's report holds the Guardian's own answer with the
+   sentences its check did not find in the sources marked, the comparison and the models. */
+.both-compare { display: grid; gap: 8px; }
+.both-compare h4 { margin: 0; }
+.both-step { font-size: 0.86rem; }
+.both-side { font-weight: 700; color: #2f7a62; }
+mark.said { padding: 0 2px; border-radius: 4px; color: inherit; text-decoration: underline 2px; text-underline-offset: 3px; }
+mark.said.contradicted { background: rgb(255 107 107 / 0.16); text-decoration-color: #d23c3c; }
+mark.said.unsupported, mark.said.insufficient_evidence, mark.said.contested, mark.said.doubtful { background: rgb(243 150 60 / 0.16); text-decoration-color: #e08a2e; }
+.both-models li { grid-template-columns: 1fr auto; align-items: baseline; }
+
 /* The composer: a rounded box with the question, and the tools under it, as in a chat. */
 .composer {
   display: grid;
