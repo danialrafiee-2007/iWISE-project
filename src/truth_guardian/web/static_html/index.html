@@ -745,13 +745,18 @@
             </div>
           </section>
           <p class="card imp-note" id="improve-note" role="status" aria-live="polite" hidden></p>
-          <section class="imp-part" aria-labelledby="improve-q-title">
-            <h2 class="imp-part-title" id="improve-q-title" data-i18n="html.improve.questions">What the questions show</h2>
-            <div class="imp-grid" id="improve-questions"></div>
+          <!-- D-359: its two parts are two tabs, as Model performance's and About's (js/pages.js openTab, the glass pill
+               of js/ui.js); one shows at a time, the questions first. In each, js/improve.js draws a side rail of its
+               lists, as the main rail but wide enough for their names, and the list chosen there beside it. -->
+          <div class="tabs card" role="tablist" aria-label="Improvement" data-i18n-aria="html.improve">
+            <button type="button" class="tab" role="tab" id="tab-imp-questions" aria-controls="panel-imp-questions" aria-selected="true" data-i18n="html.improve.questions">What the questions show</button>
+            <button type="button" class="tab" role="tab" id="tab-imp-files" aria-controls="panel-imp-files" aria-selected="false" data-i18n="html.improve.files">Knowledge lifecycle</button>
+          </div>
+          <section class="tab-panel imp-panel" role="tabpanel" id="panel-imp-questions" aria-labelledby="tab-imp-questions">
+            <div class="imp-body" id="improve-questions"></div>
           </section>
-          <section class="imp-part" aria-labelledby="improve-f-title">
-            <h2 class="imp-part-title" id="improve-f-title" data-i18n="html.improve.files">Knowledge lifecycle</h2>
-            <div class="imp-grid" id="improve-files"></div>
+          <section class="tab-panel imp-panel" role="tabpanel" id="panel-imp-files" aria-labelledby="tab-imp-files" hidden>
+            <div class="imp-body" id="improve-files"></div>
           </section>
         </div>
       </main>

@@ -182,6 +182,54 @@ def test_the_rail_button_sits_under_the_languages_and_opens_its_page():
         assert part in script, part
 
 
+def test_its_two_parts_are_two_tabs_as_on_model_performance_and_about():
+    # D-359: one part at a time, the questions first, by the tabs of the other pages (pages.js, the glass pill of ui.js).
+    page = (HTML / "index.html").read_text(encoding="utf-8")
+    body = page[page.index('<div class="page" data-page="improve" hidden>'):page.index("</main>")]
+    row = body[body.index('<div class="tabs card" role="tablist"'):body.index("</div>", body.index('role="tablist"'))]
+    tabs = re.findall(r'<button type="button" class="tab" role="tab" id="([\w-]+)" aria-controls="([\w-]+)" aria-selected="(\w+)" data-i18n="([\w.]+)"', row)
+    assert tabs == [("tab-imp-questions", "panel-imp-questions", "true", "html.improve.questions"),
+                    ("tab-imp-files", "panel-imp-files", "false", "html.improve.files")]
+    panels = re.findall(r'<section class="tab-panel imp-panel" role="tabpanel" id="([\w-]+)" aria-labelledby="([\w-]+)"( hidden)?>\s*'
+                        r'<div class="imp-body" id="([\w-]+)">', body)
+    assert panels == [("panel-imp-questions", "tab-imp-questions", "", "improve-questions"),
+                      ("panel-imp-files", "tab-imp-files", " hidden", "improve-files")]
+    assert body.index('id="improve-note"') < body.index('role="tablist"')
+    assert "imp-part" not in page and "imp-grid" not in page
+
+
+def test_each_tab_has_a_side_rail_of_its_lists_that_opens_one_at_a_time():
+    # D-359: the owner's "a side rail like the main one, wider, with each part's name; clicked, that part opens from
+    # the side": five lists in the first tab, three in the second, each with its icon, name and count.
+    script = (HTML / "js" / "improve.js").read_text(encoding="utf-8")
+    for part in ('part(questions, "questions", parts)', 'part(files, "files", parts)', 'role="tablist" aria-orientation="vertical"',
+                 'class="imp-rail-btn" role="tab"', "imp-rail-lens", "imp-rail-name", "imp-rail-count", 'classList.add("imp-in")',
+                 "ResizeObserver", "ArrowDown", "Home", "End", 'chosen = { questions: "unanswered", files: "state" }'):
+        assert part in script, part
+    icons = re.findall(r"^    (\w+): '<", script[script.index("const ICONS = {"):script.index("};", script.index("const ICONS = {"))], re.M)
+    assert icons == ["unanswered", "flagged", "online", "learned", "disagree", "state", "waiting", "versions"]
+    css = (HTML / "css" / "style.css").read_text(encoding="utf-8")
+    rules = css[css.index("/* D-359: the two parts are two tabs"):]
+    rail = rules[rules.index(".imp-rail {"):rules.index("}", rules.index(".imp-rail {"))]
+    assert "linear-gradient(180deg, var(--rail-top) 0%, #0d2925 45%, var(--rail-bottom) 100%)" in rail  # the main rail's glass
+    assert "grid-template-columns: 250px minmax(0, 1fr)" in rules  # wide enough for the names
+    lens = rules[rules.index(".imp-rail-lens {"):rules.index("}", rules.index(".imp-rail-lens {"))]
+    assert "border: 1.5px solid rgb(196 236 220 / 0.9)" in lens  # the main rail's lens
+    # It goes to the list chosen turning over like a card, as the tabs' glass pill (ui.js): top to bottom on the standing
+    # rail, side to side when it lies across, with the tabs' timing, landing face up.
+    turn = script[script.index("function lens("):script.index("function open(")]
+    for part in ('across ? "rotateY" : "rotateX"', "perspective(700px)", "${axis}(${turn / 2}deg)`, offset: 0.5",
+                 "${axis}(${-turn / 2}deg)`, offset: 0.5", "Math.min(820, 520 + (steps - 1) * 70)", 'easing: "cubic-bezier(0.4, 0, 0.2, 1)"',
+                 "reduced.matches"):
+        assert part in turn, part
+    tabs = (HTML / "js" / "ui.js").read_text(encoding="utf-8")
+    assert "Math.min(820, 520 + (steps - 1) * 70)" in tabs and 'easing: "cubic-bezier(0.4, 0, 0.2, 1)"' in tabs
+    assert ".imp-card[hidden] { display: none; }" in rules
+    assert "@keyframes imp-from-side { from { opacity: 0; transform: translateX(-28px); }" in rules
+    assert ':root[dir="rtl"] .imp-card.imp-in { animation-name: imp-from-side-rtl; }' in rules
+    assert ".imp-rail { position: relative; top: auto; flex-direction: row; overflow-x: auto;" in rules  # a narrow screen
+
+
 def test_the_page_wears_the_team_pages_colours_and_glass():
     css = (HTML / "css" / "style.css").read_text(encoding="utf-8")
     rules = css[css.index("/* ---- The Improvement page (D-358)"):]
