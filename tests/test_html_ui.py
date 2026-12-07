@@ -856,3 +856,28 @@ def test_a_step_that_hands_over_keeps_its_when_beside_its_button():
     assert handoff.index('<div class="pa-nodes">') < handoff.index('class="pa-when"') < handoff.index('class="pa-go"') < handoff.index("</div>")
     css = (HTML / "css" / "style.css").read_text(encoding="utf-8")
     assert ".pa-step { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr);" in css
+
+
+def test_the_team_page_names_each_person_in_the_sites_language_and_keeps_the_rank_under_the_cover():
+    """D-352: the five names on the Team page and in a person's introduction come from i18n (team.name.*), so they are
+    written in the language the site is shown in, and the teacher's rank sits beside "Read more", lifted, so the cover
+    strip's glass (D-294) never covers it."""
+    strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
+
+    def values(key):
+        return re.findall(rf'^  "{re.escape(key)}": "(.*)",$', strings, re.M)
+
+    page = (HTML / "index.html").read_text(encoding="utf-8")
+    pages = (HTML / "js" / "pages.js").read_text(encoding="utf-8")
+    for key in ("hamed", "danial", "mojdeh", "sepehr", "majid"):
+        names = values(f"team.name.{key}")
+        assert len(names) == 7 and all(names), key
+        # en, ar, zh, fr, ru, es, fa: the Latin name in English, French and Spanish, the others in their own script
+        assert names[0] == names[3] == names[5], key
+        assert len({names[0], names[1], names[2], names[4], names[6]}) == 5, key
+        assert f'<span class="person-name" data-i18n="team.name.{key}">{names[0]}</span>' in page, key
+        assert f'{key}: {{ name: "team.name.{key}",' in pages, key
+    assert 'class="person-name" lang="en"' not in page and 'id="person-dialog-name" lang="en"' not in page
+    assert "textContent = tr(p.name);" in pages
+    css = (HTML / "css" / "style.css").read_text(encoding="utf-8")
+    assert ".person-side { position: relative; display: grid; grid-auto-flow: column;" in css

@@ -213,11 +213,11 @@
   // ---- The Team page's introductions ----
 
   const PEOPLE = {
-    hamed: { name: "Hamed Khalilavi", rank: "team.supervisor", role: "team.role.hamed", bio: "team.bio.hamed" },
-    danial: { name: "Danial Rafiee", rank: "team.member", role: "team.role.models", bio: "team.bio.danial" },
-    mojdeh: { name: "Mojdeh Ghazvinian", rank: "team.member", role: "team.role.mojdeh", bio: "team.bio.mojdeh" },
-    sepehr: { name: "Sepehr Kakoli", rank: "team.member", role: "team.role.sepehr", bio: "team.bio.sepehr" },
-    majid: { name: "Majid Rafiee", rank: "team.member", role: "team.role.majid", bio: "team.bio.majid" },
+    hamed: { name: "team.name.hamed", rank: "team.supervisor", role: "team.role.hamed", bio: "team.bio.hamed" },
+    danial: { name: "team.name.danial", rank: "team.member", role: "team.role.models", bio: "team.bio.danial" },
+    mojdeh: { name: "team.name.mojdeh", rank: "team.member", role: "team.role.mojdeh", bio: "team.bio.mojdeh" },
+    sepehr: { name: "team.name.sepehr", rank: "team.member", role: "team.role.sepehr", bio: "team.bio.sepehr" },
+    majid: { name: "team.name.majid", rank: "team.member", role: "team.role.majid", bio: "team.bio.majid" },
   };
   const dialog = document.getElementById("person-dialog");
   let shownPerson = null;
@@ -233,7 +233,7 @@
       : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></svg>';
     photo.classList.toggle("empty", !card);
     dialog.querySelector("#person-dialog-rank").textContent = tr(p.rank);
-    dialog.querySelector("#person-dialog-name").textContent = p.name;
+    dialog.querySelector("#person-dialog-name").textContent = tr(p.name); // D-352: in the site's language
     dialog.querySelector("#person-dialog-role").textContent = tr(p.role);
     dialog.querySelector("#person-dialog-bio").textContent = tr(p.bio);
   }
