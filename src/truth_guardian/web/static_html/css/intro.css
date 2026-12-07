@@ -33,7 +33,7 @@
      disc can stay above the growing circle. */
   background: transparent;
   overflow: hidden;
-  cursor: pointer;
+  cursor: var(--tg-hand);
   user-select: none;
   -webkit-tap-highlight-color: transparent;
   touch-action: none;
@@ -133,6 +133,16 @@
   animation: g-lamp 0.3s ease-out calc(3.05s + var(--k) * 0.075s) forwards,
     g-lamp-breathe 3.2s ease-in-out calc(4.6s + var(--k) * 0.4s) infinite;
 }
+/* The guard's outer frame, its ring and its eight tabs, is glass (D-348), as the owner asked: on the rail lens's glass
+   (style.css .rail-bead), the dark metal shows through (g-band, g-tab), a pale mint body light lies over it from the top
+   left, an emerald light glows in it from below, a bright reflection with a sharp line sits on its top left, pale mint
+   rims and an emerald glow go round it, and each tab has its glass with a bright top edge (the gradients in
+   index.html). The shield plate's rim has a lighter pane. */
+.intro-ring .g-band { fill-opacity: 0.58; }
+.intro-ring .g-tab { fill-opacity: 0.6; }
+.intro-ring .g-tab-glass { fill: url(#g-glass-tab); stroke: #c4ecdc; stroke-opacity: 0.8; stroke-width: 0.8; stroke-linejoin: round; }
+.intro-ring .g-tab-top { stroke: #ffffff; stroke-opacity: 0.8; }
+.intro-ring .g-plate-glass { fill: url(#g-glass-body); fill-opacity: 0.5; stroke: url(#g-glass-rim); stroke-opacity: 0.5; stroke-width: 0.8; stroke-linejoin: round; }
 /* The shield plate: its metal rim, a pale edge catching the light, the dark green face and a thin lit line inside it. */
 .intro-ring .g-plate-rim { fill: url(#g-rim); stroke: #040807; stroke-width: 1.4; stroke-linejoin: round; }
 .intro-ring .g-plate-edge { fill: none; stroke: #d7e6e1; stroke-opacity: 0.18; stroke-width: 1; stroke-linejoin: round; }
@@ -446,4 +456,74 @@ body.entered .intro { display: none; }
   .intro-circuits .pad { animation: none; opacity: 1; scale: 1; }
   body.entering .intro-logo-box { transition: none; }
   body.entering .intro { animation: none; opacity: 0; }
+}
+
+/* ---- The opening turns to emerald glass at its end (D-349, a trial the owner asked to see before he decides). For
+   its first seconds, while the lightning builds the guard, the opening is the same deep, even emerald as before and the
+   site under it is not even drawn. Once the name has come (5.2 s), the site stands still under the opening, and the
+   emerald slowly (from 5.4 s, over 2.4 s) clears to a pane of dark green glass, so the Guardian's first page shows
+   through only now, at the end, blurred, darkened and turned green, as a hint. The glass is the page's own emerald,
+   a little see-through, over the backdrop blurred; the backdrop is darkened and turned green before it shows, so the
+   near-white page reads as deep green and not grey. On entering, glass and emerald open as a circle from where the
+   logo lands on the rail, the same circle the site used to grow as, so the sharp site comes through it while the rest
+   stays frosted, and the opening fades as before. Without motion, the opening stays as it was. ---- */
+@property --glass-hole {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.intro-on .site {
+    clip-path: none;
+    z-index: 40;
+    animation: site-peek 0s linear 5.2s forwards;
+  }
+  body.entering .site {
+    visibility: visible;
+    clip-path: none;
+    animation: none;
+    z-index: 40;
+  }
+  @keyframes site-peek { to { visibility: visible; } }
+
+  /* the glass: the page's own emerald (style.css body:not(.entered)), a little see-through, over the backdrop frosted */
+  .intro::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -3;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 46%, rgb(17 64 47 / 0.6) 0%, rgb(11 46 34 / 0.64) 26%, rgb(7 33 26 / 0.7) 48%,
+      rgb(5 24 19 / 0.76) 72%, rgb(3 15 12 / 0.82) 100%);
+    animation: glass-frost 0s linear 5.2s forwards;
+  }
+  /* the emerald as it was, whole, over the glass until it clears */
+  .intro::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 46%, #11402f 0%, #0b2e22 26%, #07211a 48%, #051813 72%, #030f0c 100%);
+    animation: glass-clear 2.4s ease-in-out 5.4s forwards;
+  }
+  @keyframes glass-frost {
+    to {
+      -webkit-backdrop-filter: blur(10px) brightness(0.55) sepia(0.9) hue-rotate(100deg) saturate(1.5);
+      backdrop-filter: blur(10px) brightness(0.55) sepia(0.9) hue-rotate(100deg) saturate(1.5);
+    }
+  }
+  @keyframes glass-clear { to { opacity: 0; } }
+
+  body.entering .intro::before,
+  body.entering .intro::after {
+    -webkit-mask: radial-gradient(circle at var(--dock-x, 44px) var(--dock-y, 44px), transparent var(--glass-hole), #000 calc(var(--glass-hole) + 1px));
+    mask: radial-gradient(circle at var(--dock-x, 44px) var(--dock-y, 44px), transparent var(--glass-hole), #000 calc(var(--glass-hole) + 1px));
+  }
+  body.entering .intro::before { animation: glass-frost 0s linear 5.2s forwards, glass-open 1.1s cubic-bezier(0.65, 0, 0.35, 1) 0.65s both; }
+  body.entering .intro::after { animation: glass-clear 2.4s ease-in-out 5.4s forwards, glass-open 1.1s cubic-bezier(0.65, 0, 0.35, 1) 0.65s both; }
+  @keyframes glass-open {
+    from { --glass-hole: 0px; }
+    to { --glass-hole: 150vmax; }
+  }
 }

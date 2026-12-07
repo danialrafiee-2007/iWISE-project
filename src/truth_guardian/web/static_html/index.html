@@ -62,6 +62,34 @@
               <stop offset="0.55" stop-color="#0a2c20"/>
               <stop offset="1" stop-color="#03120c"/>
             </radialGradient>
+            <!-- the glass over the outer frame, after the rail's lens (style.css .rail-bead): its body, the emerald light
+                 inside it from below, its rim, a tab's glass, and the fade of its top-left reflection -->
+            <linearGradient id="g-glass-body" x1="0.2" y1="0" x2="0.8" y2="1">
+              <stop offset="0" stop-color="#b2e2d0" stop-opacity="0.36"/>
+              <stop offset="0.55" stop-color="#347c62" stop-opacity="0.16"/>
+              <stop offset="1" stop-color="#083a26" stop-opacity="0.3"/>
+            </linearGradient>
+            <radialGradient id="g-glass-glow" cx="0.5" cy="1.05" r="0.75">
+              <stop offset="0" stop-color="#58ba96" stop-opacity="0.5"/>
+              <stop offset="0.62" stop-color="#58ba96" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="g-glass-rim" x1="0.15" y1="0" x2="0.85" y2="1">
+              <stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/>
+              <stop offset="0.45" stop-color="#c4ecdc" stop-opacity="0.35"/>
+              <stop offset="1" stop-color="#c4ecdc" stop-opacity="0.8"/>
+            </linearGradient>
+            <linearGradient id="g-glass-tab" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ffffff" stop-opacity="0.46"/>
+              <stop offset="0.38" stop-color="#b2e2d0" stop-opacity="0.16"/>
+              <stop offset="0.72" stop-color="#347c62" stop-opacity="0.1"/>
+              <stop offset="1" stop-color="#58ba96" stop-opacity="0.34"/>
+            </linearGradient>
+            <linearGradient id="g-glass-shine" x1="0" y1="1" x2="1" y2="0">
+              <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+              <stop offset="0.3" stop-color="#ffffff" stop-opacity="1"/>
+              <stop offset="0.7" stop-color="#ffffff" stop-opacity="1"/>
+              <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+            </linearGradient>
             <filter id="g-glow" x="-60%" y="-60%" width="220%" height="220%">
               <feGaussianBlur stdDeviation="1.6" result="blur"/>
               <feMerge><feMergeNode in="blur"/><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
@@ -73,28 +101,46 @@
           <g class="g-body">
             <g class="g-part g-ring-part">
             <!-- the ring: a thick band lit from the top left, a groove near its outer edge, and a well stepping down inside -->
-            <circle cx="120" cy="120" r="101" fill="url(#g-metal)" stroke="url(#g-bevel)" stroke-width="2.4"/>
+            <circle class="g-band" cx="120" cy="120" r="101" fill="url(#g-metal)" stroke="url(#g-bevel)" stroke-width="2.4"/>
             <circle cx="120" cy="120" r="95" fill="none" stroke="#070c0b" stroke-width="2"/>
             <circle cx="120" cy="120" r="93.4" fill="none" stroke="#8fa39e" stroke-opacity="0.12" stroke-width="1"/>
             <path d="M48 66A88 88 0 0 1 120 32" fill="none" stroke="#c9d8d3" stroke-opacity="0.22" stroke-width="2.2" stroke-linecap="round"/>
+            <g class="g-glass" aria-hidden="true">
+              <!-- its body and the emerald light inside it -->
+              <circle cx="120" cy="120" r="91.5" fill="none" stroke="url(#g-glass-body)" stroke-width="19"/>
+              <circle cx="120" cy="120" r="91.5" fill="none" stroke="url(#g-glass-glow)" stroke-width="19"/>
+              <!-- the reflection on the top left: soft and broad, brighter in its middle, and its sharp line -->
+              <path d="M27.3 95.2A96 96 0 0 1 106.6 24.9" fill="none" stroke="url(#g-glass-shine)" stroke-opacity="0.2" stroke-width="6" stroke-linecap="round"/>
+              <path d="M27.3 95.2A96 96 0 0 1 106.6 24.9" fill="none" stroke="url(#g-glass-shine)" stroke-opacity="0.42" stroke-width="2.8" stroke-linecap="round"/>
+              <path d="M30.7 78.3A98.6 98.6 0 0 1 86.3 27.3" fill="none" stroke="#ffffff" stroke-opacity="0.85" stroke-width="0.9" stroke-linecap="round"/>
+              <!-- the light bent at its inner edge, bottom right -->
+              <path d="M201.6 141.9A84.5 84.5 0 0 1 141.9 201.6" fill="none" stroke="#c4ecdc" stroke-opacity="0.22" stroke-width="3" stroke-linecap="round"/>
+              <path d="M201.6 141.9A84.5 84.5 0 0 1 141.9 201.6" fill="none" stroke="#c4ecdc" stroke-opacity="0.45" stroke-width="1.1" stroke-linecap="round"/>
+              <!-- its rims, and the emerald glow round it -->
+              <circle cx="120" cy="120" r="100.5" fill="none" stroke="url(#g-glass-rim)" stroke-width="1.4"/>
+              <circle cx="120" cy="120" r="82.5" fill="none" stroke="url(#g-glass-rim)" stroke-opacity="0.7" stroke-width="1.1"/>
+              <circle cx="120" cy="120" r="103" fill="none" stroke="#58ba96" stroke-opacity="0.1" stroke-width="4"/>
+              <circle cx="120" cy="120" r="102.2" fill="none" stroke="#58ba96" stroke-opacity="0.2" stroke-width="1.8"/>
+            </g>
             <circle cx="120" cy="120" r="82" fill="url(#g-well)"/>
             <circle cx="120" cy="120" r="78.5" fill="#0a1110" stroke="#030606" stroke-width="1.5"/>
             </g>
             <!-- eight raised tabs with cut corners, each with a lit slot -->
             <g class="g-part g-tabs-part" filter="url(#g-raise)">
-            <g transform="rotate(0 120 120)" style="--k:0"><path class="g-tab" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-top" d="M100.5 14H139.5"/><rect class="g-slot" x="105" y="21" width="30" height="6" rx="3"/><rect class="g-lamp" style="--k:0" x="107" y="22.2" width="26" height="3.6" rx="1.8"/></g>
-            <g transform="rotate(45 120 120)" style="--k:1"><path class="g-tab" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-top" d="M100.5 14H139.5"/><rect class="g-slot" x="105" y="21" width="30" height="6" rx="3"/><rect class="g-lamp" style="--k:1" x="107" y="22.2" width="26" height="3.6" rx="1.8"/></g>
-            <g transform="rotate(90 120 120)" style="--k:2"><path class="g-tab" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-top" d="M100.5 14H139.5"/><rect class="g-slot" x="105" y="21" width="30" height="6" rx="3"/><rect class="g-lamp" style="--k:2" x="107" y="22.2" width="26" height="3.6" rx="1.8"/></g>
-            <g transform="rotate(135 120 120)" style="--k:3"><path class="g-tab" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-top" d="M100.5 14H139.5"/><rect class="g-slot" x="105" y="21" width="30" height="6" rx="3"/><rect class="g-lamp" style="--k:3" x="107" y="22.2" width="26" height="3.6" rx="1.8"/></g>
-            <g transform="rotate(180 120 120)" style="--k:4"><path class="g-tab" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-top" d="M100.5 14H139.5"/><rect class="g-slot" x="105" y="21" width="30" height="6" rx="3"/><rect class="g-lamp" style="--k:4" x="107" y="22.2" width="26" height="3.6" rx="1.8"/></g>
-            <g transform="rotate(225 120 120)" style="--k:5"><path class="g-tab" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-top" d="M100.5 14H139.5"/><rect class="g-slot" x="105" y="21" width="30" height="6" rx="3"/><rect class="g-lamp" style="--k:5" x="107" y="22.2" width="26" height="3.6" rx="1.8"/></g>
-            <g transform="rotate(270 120 120)" style="--k:6"><path class="g-tab" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-top" d="M100.5 14H139.5"/><rect class="g-slot" x="105" y="21" width="30" height="6" rx="3"/><rect class="g-lamp" style="--k:6" x="107" y="22.2" width="26" height="3.6" rx="1.8"/></g>
-            <g transform="rotate(315 120 120)" style="--k:7"><path class="g-tab" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-top" d="M100.5 14H139.5"/><rect class="g-slot" x="105" y="21" width="30" height="6" rx="3"/><rect class="g-lamp" style="--k:7" x="107" y="22.2" width="26" height="3.6" rx="1.8"/></g>
+            <g transform="rotate(0 120 120)" style="--k:0"><path class="g-tab" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-glass" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-top" d="M100.5 14H139.5"/><rect class="g-slot" x="105" y="21" width="30" height="6" rx="3"/><rect class="g-lamp" style="--k:0" x="107" y="22.2" width="26" height="3.6" rx="1.8"/></g>
+            <g transform="rotate(45 120 120)" style="--k:1"><path class="g-tab" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-glass" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-top" d="M100.5 14H139.5"/><rect class="g-slot" x="105" y="21" width="30" height="6" rx="3"/><rect class="g-lamp" style="--k:1" x="107" y="22.2" width="26" height="3.6" rx="1.8"/></g>
+            <g transform="rotate(90 120 120)" style="--k:2"><path class="g-tab" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-glass" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-top" d="M100.5 14H139.5"/><rect class="g-slot" x="105" y="21" width="30" height="6" rx="3"/><rect class="g-lamp" style="--k:2" x="107" y="22.2" width="26" height="3.6" rx="1.8"/></g>
+            <g transform="rotate(135 120 120)" style="--k:3"><path class="g-tab" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-glass" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-top" d="M100.5 14H139.5"/><rect class="g-slot" x="105" y="21" width="30" height="6" rx="3"/><rect class="g-lamp" style="--k:3" x="107" y="22.2" width="26" height="3.6" rx="1.8"/></g>
+            <g transform="rotate(180 120 120)" style="--k:4"><path class="g-tab" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-glass" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-top" d="M100.5 14H139.5"/><rect class="g-slot" x="105" y="21" width="30" height="6" rx="3"/><rect class="g-lamp" style="--k:4" x="107" y="22.2" width="26" height="3.6" rx="1.8"/></g>
+            <g transform="rotate(225 120 120)" style="--k:5"><path class="g-tab" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-glass" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-top" d="M100.5 14H139.5"/><rect class="g-slot" x="105" y="21" width="30" height="6" rx="3"/><rect class="g-lamp" style="--k:5" x="107" y="22.2" width="26" height="3.6" rx="1.8"/></g>
+            <g transform="rotate(270 120 120)" style="--k:6"><path class="g-tab" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-glass" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-top" d="M100.5 14H139.5"/><rect class="g-slot" x="105" y="21" width="30" height="6" rx="3"/><rect class="g-lamp" style="--k:6" x="107" y="22.2" width="26" height="3.6" rx="1.8"/></g>
+            <g transform="rotate(315 120 120)" style="--k:7"><path class="g-tab" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-glass" d="M95 18L100 13H140L145 18V30L140 35H100L95 30Z"/><path class="g-tab-top" d="M100.5 14H139.5"/><rect class="g-slot" x="105" y="21" width="30" height="6" rx="3"/><rect class="g-lamp" style="--k:7" x="107" y="22.2" width="26" height="3.6" rx="1.8"/></g>
             </g>
             <!-- the shield plate: a metal rim, then the face with a thin lit line inside it -->
             <g class="g-part g-plate-part">
             <path class="g-plate-rim" d="M120 40L182 55Q190 57 190 65V114C190 160 160 192 120 213C80 192 50 160 50 114V65Q50 57 58 55Z" filter="url(#g-raise)"/>
             <path class="g-plate-edge" d="M120 40L182 55Q190 57 190 65V114C190 160 160 192 120 213C80 192 50 160 50 114V65Q50 57 58 55Z"/>
+            <path class="g-plate-glass" d="M120 40L182 55Q190 57 190 65V114C190 160 160 192 120 213C80 192 50 160 50 114V65Q50 57 58 55Z"/>
             <path class="g-plate-face" d="M120 40L182 55Q190 57 190 65V114C190 160 160 192 120 213C80 192 50 160 50 114V65Q50 57 58 55Z" transform="translate(120 125) scale(0.87) translate(-120 -125)"/>
             <path class="g-line" d="M120 40L182 55Q190 57 190 65V114C190 160 160 192 120 213C80 192 50 160 50 114V65Q50 57 58 55Z" transform="translate(120 125) scale(0.87) translate(-120 -125)" pathLength="100"/>
             </g>

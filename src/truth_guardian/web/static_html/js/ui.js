@@ -310,6 +310,87 @@
     place(false);
   }
 
+  // ---- The mouse's light (D-348), as the owner asked, on the pattern of the rail's: the wet light the rail's glass
+  // lens leaves as it glides (.rail-trail, D-293) follows the pointer (the logo's shield, css/style.css) the same way. A
+  // soft band 10 px wide and blurred 1.5 px, clear where it starts and lighter towards the shield (soft mint at 70%,
+  // pale at the head), three quarters lit at most; it reaches back over the way the shield came in the last 420 ms, and
+  // when the mouse stops it dries all at once in 380 ms, as the rail's does once its lens has landed. One canvas over
+  // the page, drawn only while some light is left; mouse only, and none for those who ask for less motion. ----
+  if (!reducedMotion && window.matchMedia("(hover: hover)").matches) {
+    const canvas = document.createElement("canvas");
+    canvas.className = "tg-trail";
+    canvas.setAttribute("aria-hidden", "true");
+    document.body.append(canvas);
+    const pen = canvas.getContext("2d");
+    const SPAN = 420; // ms of the way behind the shield the band reaches over while the mouse moves
+    const STILL = 70; // ms with no move after which the mouse has stopped
+    const DRY = 380; // ms the band takes to dry once it has (the rail trail's 380 ms after its lens lands)
+    const WIDTH = 10, BLUR = "blur(1.5px)", LIT = 0.75; // the rail trail's width, blur and brightest
+    // px from the pointer's tip (the shield's point, leading up and to the left; its hot spot in css/style.css) to the
+    // shield's middle, where the band meets it
+    const MID_X = 10, MID_Y = 10;
+    let points = [], lastMove = 0, frame = 0, ratio = 1;
+    const size = () => {
+      ratio = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(innerWidth * ratio);
+      canvas.height = Math.round(innerHeight * ratio);
+    };
+    const draw = () => {
+      frame = 0;
+      const now = performance.now();
+      pen.setTransform(1, 0, 0, 1, 0, 0);
+      pen.clearRect(0, 0, canvas.width, canvas.height);
+      const still = now - lastMove > STILL;
+      if (!still) while (points.length > 2 && now - points[0].t > SPAN) points.shift();
+      const fade = still ? 1 - (now - lastMove - STILL) / DRY : 1;
+      if (fade <= 0) { points = []; return; }
+      if (points.length > 1) {
+        const tail = points[0], head = points[points.length - 1];
+        let paint = "rgb(196 236 220 / 0.65)";
+        if (Math.hypot(head.x - tail.x, head.y - tail.y) > 1) {
+          paint = pen.createLinearGradient(tail.x, tail.y, head.x, head.y);
+          paint.addColorStop(0, "rgb(88 186 150 / 0)");
+          paint.addColorStop(0.7, "rgb(140 206 180 / 0.45)");
+          paint.addColorStop(1, "rgb(196 236 220 / 0.65)");
+        }
+        pen.setTransform(ratio, 0, 0, ratio, 0, 0);
+        pen.globalAlpha = LIT * fade;
+        pen.filter = BLUR;
+        pen.strokeStyle = paint;
+        pen.lineWidth = WIDTH;
+        pen.lineCap = "round";
+        pen.lineJoin = "round";
+        pen.beginPath(); // one stroke through the middles of the moves, so the band bends smoothly and never doubles
+        pen.moveTo(tail.x, tail.y);
+        for (let i = 1; i < points.length - 1; i++) {
+          const p = points[i], q = points[i + 1];
+          pen.quadraticCurveTo(p.x, p.y, (p.x + q.x) / 2, (p.y + q.y) / 2);
+        }
+        pen.lineTo(head.x, head.y);
+        pen.stroke();
+        pen.filter = "none";
+        pen.globalAlpha = 1;
+      }
+      frame = requestAnimationFrame(draw);
+    };
+    size();
+    window.addEventListener("resize", size);
+    document.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      const now = performance.now();
+      if (now - lastMove > STILL + DRY) points = []; // a new move after the last band has dried starts a new band
+      const between = e.getCoalescedEvents?.() || []; // the moves the browser gathered since the last event
+      for (const p of between.length ? between : [e]) {
+        const last = points[points.length - 1];
+        const x = p.clientX + MID_X, y = p.clientY + MID_Y;
+        if (last && Math.hypot(x - last.x, y - last.y) < 2) continue;
+        points.push({ x, y, t: now });
+      }
+      lastMove = now;
+      if (!frame) frame = requestAnimationFrame(draw);
+    }, { passive: true });
+  }
+
   // ---- The chosen tab's glass (D-296), after the owner's film: in every row of tabs (Model performance, About) the
   // chosen one sits under a mint glass pill that, when another tab is chosen, turns over on itself like a card (seen
   // edge-on halfway, a thin line between the two tabs) as it goes there, taking the new tab's width; eased in and out,
