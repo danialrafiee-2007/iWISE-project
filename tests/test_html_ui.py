@@ -715,3 +715,44 @@ def test_the_map_has_the_guardian_in_the_centre_and_six_parts_named_by_what_they
     page = (HTML / "index.html").read_text(encoding="utf-8")
     section = page[page.index('class="card section ag-section"'):page.index('id="arch-graphs"')]
     assert "ag-tabs" not in section and "html.ag.lead" not in section
+
+
+def test_the_about_page_tells_the_chat_fool_the_guardian_and_the_rules_as_they_are_today():
+    """D-344: the About page says what D-337, D-338, D-340, D-341 and D-342 changed. Fool the Guardian's suite is the one
+    measured today (eval/results/fool_suite_today.json: the answers measured and those refused), with twenty tricks and
+    the duel's score from each start; the chat asks online and the Guardian at once and names its files; mismatch.py is
+    among the rules. Each text in the seven languages."""
+    import json
+
+    suite = json.loads((ROOT / "eval" / "results" / "fool_suite_today.json").read_text(encoding="utf-8"))
+    total = suite["answers"] + len(suite["refused"])
+    assert len(suite["by_edit"]) == 20
+    credits = (HTML / "js" / "credits.js").read_text(encoding="utf-8")
+    assert f'use: "fool", size: [["{total:,}", "answers"]]' in credits
+    about = (HTML / "js" / "about.js").read_text(encoding="utf-8")
+    fool = about[about.index("    m4: {"):about.index("    m5: {")]
+    for needed in (f"{total:,} answers", f"{suite['answers']:,} measured", "20 tricks", "from 0 for 0 each time the app starts"):
+        assert needed in fool, needed
+    chat = about[about.index("    m6: {"):about.index("    m7: {")]
+    code = re.search(r'\["code", "([^"]+)"\]', chat).group(1).split(" · ")
+    assert {"rag/both.py", "rag/encyclopedia.py", "rag/selfname.py", "rag/free.py"} <= set(code)
+    for name in code:
+        assert (ROOT / "src" / "truth_guardian" / name).exists() or (HTML / name).exists(), name
+    assert "hold none" not in chat
+
+    strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
+
+    def values(key):
+        return re.findall(rf'^  "{re.escape(key)}": "(.*)",$', strings, re.M)
+
+    for key in ("html.ch.m6.b", "html.chx.m6", "html.runs.o.b", "html.gd.online", "html.gd.m6", "html.chx.m4",
+                "about.s4.sub", "html.gd.s4"):
+        assert len(values(key)) == 7, key
+    for key in ("html.ch.m6.b", "html.chx.m6", "html.runs.o.b", "html.gd.online", "html.gd.m6"):
+        english = values(key)[0]
+        assert "hold no answer" not in english and "no answer in them" not in english, key
+        assert "at once" in english or "at the same time" in english, key
+    assert all("both.py" in text for text in values("html.gd.online"))
+    assert all("761" in text or "۷۶۱" in text for text in values("html.chx.m4"))
+    assert all("mismatch.py" in text for text in values("html.gd.s4"))
+    assert "a source's detail changed or two of its values exchanged" in values("about.s4.sub")[0]
