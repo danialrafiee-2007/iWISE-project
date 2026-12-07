@@ -488,7 +488,10 @@ def test_the_site_tour_walks_the_site_its_brain_and_every_page():
     in the owner's order: the home page with the rail second, Model performance, the brain on the Architecture page (the
     map, each of its parts and its own part, What runs in each part, How each input goes through), Team, About (each of
     its tabs), Contact, the tour itself and the languages last. Each step's words are named (html.tour.<id>) or are the
-    site's own words for that part, in seven languages, so a step can be taken out alone."""
+    site's own words for that part, in seven languages, so a step can be taken out alone. D-354: the fifteen steps the
+    owner recorded for the laptop's tour (D-275) have their recordings' words and its placements: the site's name lit in
+    the first, the map with the card at its left, the input and evidence rows of the list under the map (the evidence
+    with the card above), and Team's card where it covers no face."""
     script = (HTML / "js" / "ui.js").read_text(encoding="utf-8")
     tour = script[script.index("const STEPS = ["):script.index("].map((step) =>")]
     rows = [line for line in tour.splitlines() if 'id: "' in line]
@@ -497,8 +500,16 @@ def test_the_site_tour_walks_the_site_its_brain_and_every_page():
     assert urls == sorted(urls, key=pages.index) and set(urls) == set(pages)
     ids = [re.search(r'id: "(\w+)"', r).group(1) for r in rows]
     assert len(ids) == len(set(ids)) and ids[:2] == ["welcome", "rail"] and ids[-2:] == ["tour", "languages"]
-    assert re.findall(r'graph: "([a-z]+)"', tour) == ["map", "map", "input", "evidence", "detect", "verdict", "online", "answers", "meta"]
-    assert {"#arch-chain", "#arch-paths", "#panel-fool"} <= set(re.findall(r'target: "([^"]+)"', tour))
+    # D-354: the owner took the second map step (flow) out, and moved Evidence and Detection after the list.
+    assert re.findall(r'graph: "([a-z]+)"', tour) == ["map", "verdict", "online", "answers", "meta", "detect"]
+    assert tour.count('side: "left"') == 1 and tour.count('side: "top"') == 1 and tour.count("clear: ") == 1
+    assert tour.count("lift: true") == 1 and tour.count("#arch-chain .ch-group") == 2
+    for part in ("function sideFit(", "function topFit(", "function clearFit(", "function zoomOf(",
+                 "window.scrollTo({ top: window.scrollY + by"):
+        assert part in script, part
+    # D-354: the owner took the step on the whole list (#arch-chain) out; its parts' rows are still steps.
+    assert {"#arch-paths", "#panel-fool"} <= set(re.findall(r'target: "([^"]+)"', tour))
+    assert "#arch-chain" not in set(re.findall(r'target: "([^"]+)"', tour))
     tabs = re.findall(r'tab: "([\w-]+)"', tour)
     about = re.findall(r'id="(tab-(?:progress|ab-[a-z]+))"', (HTML / "index.html").read_text(encoding="utf-8"))
     assert all(t in tabs for t in about), [t for t in about if t not in tabs]  # every About tab has its step
@@ -684,7 +695,10 @@ def test_a_main_part_rings_a_bright_beep_and_an_opened_part_a_soft_low_note():
     main = re.search(r"main: \(\) => ring\(([\d.]+),", script)
     soft = re.search(r"open: \(\) => ring\(([\d.]+),", script)
     assert main and soft and float(main.group(1)) > 1000 > 300 > float(soft.group(1))
-    assert not list(HTML.rglob("*.mp3")) and not list(HTML.rglob("*.wav")) and not list(HTML.rglob("*.ogg"))
+    # The clicks have no sound file; the one kind of sound file is the tour's recorded voice, in its own folder (D-275,
+    # D-354).
+    sounds = [p for pattern in ("*.mp3", "*.wav", "*.ogg") for p in HTML.rglob(pattern)]
+    assert all(p.parent == HTML / "tour" and p.suffix == ".mp3" for p in sounds), sounds
 
 
 def test_the_map_has_the_guardian_in_the_centre_and_six_parts_named_by_what_they_do():
