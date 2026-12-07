@@ -56,3 +56,39 @@ def test_the_tour_plays_a_voice_only_in_its_language_and_frames_its_words_as_the
     for part in ('fetch("/tour/voice.json"', "v.lang !== lang", 'class="tour-mark"', '"tour-word"', "v.title",
                  "stopVoice();", "playVoice(current);", "VOICE[STEPS[index].id]"):
         assert part in script, part
+
+
+def test_a_neon_glass_lens_glides_onto_each_word_said_and_the_word_grows_softly():
+    # D-356: a lens in the rail lens's glass glides on a critically damped spring (never past the word, no jump), two of
+    # them so a new line's lens fades in where the last line's fades out, and the word being said is drawn larger
+    script = (HTML / "js" / "ui.js").read_text(encoding="utf-8")
+    css = (HTML / "css" / "style.css").read_text(encoding="utf-8")
+    assert script.count('<span class="tour-mark" aria-hidden="true"></span>') == 2
+    for part in ("function spring(lens, key, aim, dt)", "if (aim - from > 0 === to > aim) { to = aim; v = 0; }",
+                 "function aimLens(voice)", "function moveLens(voice, dt)", "voice.at = 1 - voice.at;",
+                 'word.style.setProperty("--zoom"', "const LENS_LEAD = 0.1;", 'root.dir === "rtl" || still.matches ? 1'):
+        assert part in script, part
+    assert "followVoice" not in script and 'classList.toggle("jump"' not in script
+    mark = css[css.index(".tour-mark {"):]
+    mark = mark[:mark.index("}")]
+    assert "border-radius: 999px;" in mark and "backdrop-filter: blur(1.5px);" in mark and "transition: opacity 260ms" in mark
+    assert ".tour-mark::after {" in css and "animation: neon-glow 2.8s ease-in-out infinite;" in css
+    now = css[css.index(".tour-word.now {"):]
+    assert "scale: var(--zoom, 1);" in now[:now.index("}")]
+    assert ':root[dir="rtl"] .tour-word { display: inline; }' in css
+    reduced = css[css.index(".tour-mark, .tour-word { transition: none; }") - 400:]
+    assert ".tour-mark::after { animation: none; }" in reduced
+
+
+def test_the_tour_card_wears_the_team_pages_colours_and_glass():
+    # D-356: the Team card's white glass, its green-to-peach strip as the card's head, its glass pills for the buttons
+    css = (HTML / "css" / "style.css").read_text(encoding="utf-8")
+    card = css[css.index(".tour-card {\n  --tg-strip:"):]
+    card = card[:card.index("\n}")]
+    assert "linear-gradient(100deg, var(--banner-from), #3f7d68 45%, #d9b49a 85%, var(--peach-warm))" in card
+    assert "backdrop-filter: blur(12px) saturate(1.3);" in card
+    head = css[css.index(".tour-head {"):]
+    assert "background: var(--tg-strip);" in head[:head.index("}")]
+    primary = css[css.index(".tour-card .btn-primary {"):]
+    assert "rgb(242 176 139 / 0.92)" in primary[:primary.index("}")]  # the peach of "Read more"
+    assert ".tour-card .btn-ghost[aria-pressed=\"true\"] {" in css and ".tour-card .tour-bar span {" in css
