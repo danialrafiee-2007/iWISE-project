@@ -237,6 +237,15 @@ class AgentRunIn(_Strict):
         return self
 
 
+_running = [0]  # the streams whose work is under way: the question queue's bot asks only when none is (D-361)
+_running_lock = threading.Lock()
+
+
+def streams_running() -> int:
+    with _running_lock:
+        return _running[0]
+
+
 def _stream(work: Callable[[Callable[[dict], None], threading.Event], dict], log: activity.ActivityLog | None = None, kind: str = "", head: str = "") -> StreamingResponse:
     """Run work in a thread; it reports events through its first argument and returns the final result. The second
     argument is set when the client disconnects, so the checks it queued are dropped. With a log, its start, each stage,
@@ -254,6 +263,8 @@ def _stream(work: Callable[[Callable[[dict], None], threading.Event], dict], log
     def run() -> None:
         if log is not None:
             log.record(kind, "start", head)
+        with _running_lock:
+            _running[0] += 1
         try:
             result = work(emit, cancelled)
             events.put({"type": "result", **result})
@@ -271,6 +282,8 @@ def _stream(work: Callable[[Callable[[dict], None], threading.Event], dict], log
             if log is not None:
                 log.record(kind, "error", f"{type(e).__name__}: {e}", "error", since())
         finally:
+            with _running_lock:
+                _running[0] -= 1
             events.put(None)
 
     threading.Thread(target=run, daemon=True).start()
@@ -356,12 +369,20 @@ def create_app(
     # The duel's board counts from this start (D-338): it is shown live to the judges, so each start of the app opens it
     # at 0 for 0; the rounds played before stay in the file.
     board_from = liar.now()
+    # The question queue's bot (rag/requery.py, D-361): it asks again online, while the site is idle, the questions the
+    # conversation got no answer for or a flagged one; a person's request stops its try. TG_REQUERY=0 keeps it off.
+    bot = None
+    last_request = [time.monotonic()]
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         if load and engine.state != "ready":
             threading.Thread(target=prepare, args=(engine, store), daemon=True).start()
+        if load and os.environ.get("TG_REQUERY", "1").strip() != "0":
+            requery_bot().start()
         yield
+        if bot is not None:
+            bot.stop()
         if "truth_guardian.media.vision" in sys.modules:
             sys.modules["truth_guardian.media.vision"].stop()
         if "truth_guardian.rag.agentjudge" in sys.modules:
@@ -379,6 +400,9 @@ def create_app(
         path = request.url.path
         if not path.startswith("/api/") or path.startswith(QUIET):
             return await call_next(request)
+        last_request[0] = time.monotonic()
+        if bot is not None:
+            bot.interrupt()  # a person is using the site: the bot's try stops, not counted (D-361)
         started = activity.timer()
         try:
             response = await call_next(request)
@@ -832,10 +856,6 @@ def create_app(
         proxied = any(name in request.headers for name in ("x-forwarded-for", "forwarded", "x-real-ip"))
         return host in ("localhost", "127.0.0.1", "::1") and client in ("127.0.0.1", "::1") and not proxied
 
-    def only_owner(request: Request) -> None:
-        if not owner(request):
-            raise HTTPException(403, "this is done only on the computer the site runs on")
-
     retry = None
 
     def retry_queue():
@@ -1179,11 +1199,88 @@ def create_app(
             raise HTTPException(404, f"nothing learned has the id {document_id}")
         return {"removed": document_id}
 
+    asked_again = None
+
+    def requery_queue():
+        """The question queue (rag/requery.py, D-361), opened on first use."""
+        nonlocal asked_again
+        if asked_again is None:
+            from truth_guardian.rag.requery import open_queue
+
+            asked_again = open_queue(root)
+        return asked_again
+
+    def site_idle() -> bool:
+        """No one uses the site now: the models ready and free, no stream at work, no media file read, and no request
+        from a person for the bot's IDLE seconds."""
+        from truth_guardian.rag.requery import IDLE
+
+        return (engine.state == "ready" and not engine.busy() and streams_running() == 0 and not media_lock.locked()
+                and time.monotonic() - last_request[0] >= IDLE)
+
+    def requery_sync() -> None:
+        kept = memory()
+        if kept is not None:
+            requery_queue().sync(kept)
+
+    def requery_online() -> bool:
+        from truth_guardian.rag import free
+
+        return free.online_status(root)["state"] == "online"
+
+    def requery_ask(question: str, cancelled: threading.Event):
+        """The question alone, with no conversation, to the free online model, its answer checked by the Guardian."""
+        from truth_guardian.rag import free
+
+        return free.answer_free(question, engine, cancelled=cancelled, root=root)
+
+    def requery_keep(record: dict) -> bool:
+        from truth_guardian.rag import learned
+
+        try:
+            return learned.keep(shelf(), record, root) is not None
+        except HTTPException:
+            return False
+
+    def requery_files() -> bool:
+        """A file that could not be added, tried once more by itself (D-361): the oldest never tried again. A second
+        failure keeps it listed, with why, and it is not tried again."""
+        once = [item for item in retry_queue().items() if int(item.get("tries", 1)) == 1]
+        found = retry_queue().get(once[-1]["id"]) if once else None
+        if found is None:
+            return False
+        item, raw = found
+        try:
+            books = shelf()
+        except HTTPException:
+            return False
+        try:
+            add_file(lambda event: None, books, item["name"], raw, item.get("languages", []), item.get("describe", True))
+        except (ValueError, OSError, RuntimeError) as e:
+            retry_queue().failed_again(item["id"], why(e))
+            log.record("requery", "file failed again", f"{item['name']}: {why(e)}", "error")
+        else:
+            retry_queue().drop(item["id"])
+            log.record("requery", "file added", item["name"])
+        return True
+
+    def requery_bot():
+        nonlocal bot
+        if bot is None:
+            from truth_guardian.rag.requery import Bot
+
+            note = lambda what, text: log.record("requery", what, text, "error" if what in ("error", "offline") else "ok")
+            bot = Bot(requery_queue(), requery_ask, requery_keep, site_idle, requery_online, requery_sync, requery_files, note)
+        return bot
+
+    app.state.requery = requery_bot  # the bot as this app makes it, for the tests to run one step of it
+
     @app.get("/api/improve")
     def improve_report(request: Request) -> dict:
-        """The Improvement page (rag/improve.py, D-358): the questions the library could not answer well, grouped, the
-        documents that may be out of date, and each document's state, versions and the files waiting to be tried again.
-        All of it on the owner's computer; elsewhere the counts alone."""
+        """The Improvement page (rag/improve.py, D-358), which only shows (D-361): the questions the library could not
+        answer well, grouped, those asked again online by the bot with each try, the documents that may be out of date,
+        and each document's state, versions and the files waiting. All of it on the owner's computer; elsewhere the
+        counts alone."""
         from truth_guardian.rag import improve, learned
 
         try:
@@ -1191,35 +1288,11 @@ def create_app(
         except HTTPException:
             books = None  # no multilingual E5 here: the lists are empty
         kept = memory() if books is not None else None
-        return improve.report(kept, books, retry_queue(), owner(request), learned.items(books, root) if books is not None else [])
-
-    @app.post("/api/improve/retry/{item_id}")
-    def improve_retry(item_id: str, request: Request) -> StreamingResponse:
-        """Tries again to add a file that could not be added: it leaves the queue once it is in the documents."""
-        only_owner(request)
-        found = retry_queue().get(item_id)
-        if found is None:
-            raise HTTPException(404, "this file is no longer waiting")
-        item, raw = found
-        books = shelf()
-
-        def work(emit, cancelled) -> dict:
-            try:
-                added = add_file(emit, books, item["name"], raw, item.get("languages", []), item.get("describe", True))
-            except (ValueError, OSError, RuntimeError) as e:
-                retry_queue().failed_again(item_id, why(e))
-                raise
-            retry_queue().drop(item_id)
-            return added
-
-        return _stream(work, log, "library")
-
-    @app.delete("/api/improve/retry/{item_id}")
-    def improve_drop(item_id: str, request: Request) -> dict:
-        only_owner(request)
-        if not retry_queue().drop(item_id):
-            raise HTTPException(404, "this file is no longer waiting")
-        return {"removed": item_id}
+        asked = requery_queue()
+        if kept is not None:
+            asked.sync(kept)  # the questions failed since the bot last looked are listed at once
+        mine = owner(request)
+        return improve.report(kept, books, retry_queue(), mine, learned.items(books, root) if books is not None else [], asked.report(mine))
 
     @app.get("/api/contact")
     def contact_status() -> dict:

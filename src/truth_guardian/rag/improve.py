@@ -23,6 +23,10 @@ until it is removed); the readings waiting for review; and the files that could 
 
 The page shows all of it only on the owner's computer (web/app.py's owner()); anywhere else (a hosted demo) it shows the
 counts alone, so no one reads another person's questions or the names of their files.
+
+Since D-361 the page only shows, with no button: the unanswered and flagged questions wait in a queue that a bot asks
+again online while the site is idle, each try kept, right or wrong (rag/requery.py), and a file that could not be added
+is tried once more by itself.
 """
 
 import hashlib
@@ -250,9 +254,10 @@ class RetryQueue:
         return True
 
 
-def report(memory, library, queue: RetryQueue, owner: bool, learned: list[dict]) -> dict:
+def report(memory, library, queue: RetryQueue, owner: bool, learned: list[dict], requery: dict | None = None) -> dict:
     """The page's whole report. memory or library is None when it cannot open (no multilingual E5): its lists are empty.
-    Not the owner: every list is emptied and the counts stay."""
+    requery: the questions asked again online (rag/requery.py's Queue.report, D-361). Not the owner: every list is
+    emptied and the counts stay."""
     turns = memory.turns() if memory is not None else []
     ids, vectors = memory.asked() if memory is not None else ([], np.zeros((0, 1), dtype=np.float32))
     entries = library.documents() if library is not None else []
@@ -264,6 +269,7 @@ def report(memory, library, queue: RetryQueue, owner: bool, learned: list[dict])
         "disagree": {"items": (items := disagreeing(turns, entries))[:SHOWN], "count": len(items)},
         "files": files(entries),
         "waiting": {"retry": (retry := queue.items()), "drafts": (drafts := library.drafts() if library is not None else []), "count": len(retry) + len(drafts)},
+        "requery": requery or {"count": 0, "states": {}, "items": [], "max_tries": 0},
     }
     if not owner:
         for part in found["questions"].values():
@@ -272,4 +278,5 @@ def report(memory, library, queue: RetryQueue, owner: bool, learned: list[dict])
             found[name]["items"] = []
         found["files"]["items"], found["files"]["versions"]["items"] = [], []
         found["waiting"] = {"retry": [], "drafts": [], "count": found["waiting"]["count"]}
+        found["requery"] = {**found["requery"], "items": []}
     return found

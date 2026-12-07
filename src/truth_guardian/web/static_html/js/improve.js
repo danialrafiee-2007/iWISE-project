@@ -4,10 +4,13 @@
 //    model answered (each group of questions alike once, with how often it was asked and what to do), what was kept
 //    from online, and the documents that contradicted an answer the check found grounded.
 // 2. The knowledge's life: each document's state, the files waiting to be tried again or reviewed, and the versions.
-// On the computer the site runs on every list is shown with its buttons; anywhere else the server sends the counts
-// alone and the page says so. A button changes nothing before it is pressed, and what cannot be undone asks first.
+// On the computer the site runs on every list is shown; anywhere else the server sends the counts alone and the page
+// says so.
 // D-359: each part is a tab (index.html), and in each tab its lists stand in a side rail of their own, the main rail's
 // dark glass made wide enough for each list's name and count; one list shows at a time, opened from the rail's side.
+// D-361: the page only shows, with no button. The unanswered and flagged questions wait in a queue that a bot asks again
+// online while the site is idle (rag/requery.py): the list "Asked again online" shows each with every try, right or
+// wrong, the model, why it was wrong, and whether the right answer was kept to be given offline.
 
 (() => {
   const page = document.querySelector('.page[data-page="improve"]');
@@ -27,6 +30,7 @@
   const ICONS = {
     unanswered: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.7"/><path d="M12 17.3h.01"/>',
     flagged: '<path d="M5.5 21V4"/><path d="M5.5 4.5h11.5l-2.2 4.2 2.2 4.3H5.5"/>',
+    requery: '<path d="M19.5 11A7.5 7.5 0 006.2 7.2L4.5 9"/><path d="M4.5 4.5V9H9"/><path d="M4.5 13a7.5 7.5 0 0013.3 3.8l1.7-1.8"/><path d="M19.5 19.5V15H15"/>',
     online: '<path d="M7.2 18.5h9.6a4 4 0 00.7-7.94 6 6 0 00-11.4-1.3A4.6 4.6 0 007.2 18.5z"/>',
     learned: '<path d="M6.5 3.5h11v17l-5.5-3.6-5.5 3.6z"/><path d="M12 7.5v5.2M9.6 10.4l2.4 2.4 2.4-2.4"/>',
     disagree: '<path d="M14 3.5H7.5a2 2 0 00-2 2v13a2 2 0 002 2h9a2 2 0 002-2V8z"/><path d="M14 3.5V8h4.5"/><path d="M12 11v4M12 17.6h.01"/>',
@@ -37,8 +41,6 @@
 
   const when = (at) => esc(String(at || "").replace("T", " ").slice(0, 16));
   const chip = (text, kind = "") => `<span class="imp-chip${kind ? ` imp-chip-${kind}` : ""}">${esc(text)}</span>`;
-  const button = (action, key, main = false, extra = "") =>
-    `<button type="button" class="imp-btn${main ? " imp-btn-main" : ""}" data-act="${action}" ${extra}>${esc(tr(key))}</button>`;
 
   function say(text) {
     note.hidden = !text;
@@ -142,26 +144,52 @@
     const meta = [chip(tr("html.improve.times", { n: g.count }), "mint"), ...g.languages.map((code) => chip(code)), `<span class="imp-when">${when(g.last)}</span>`];
     if (kind === "flagged" && g.risk != null) meta.splice(1, 0, chip(tr("html.improve.risk", { n: Math.round(g.risk * 100) / 100 }), "peach"));
     const sources = g.sources.length ? `<p class="imp-sub">${esc(tr("html.improve.sources", { s: g.sources.join(" · ") }))}</p>` : "";
-    return `<li class="imp-item" data-ids="${g.ids.join(",")}"><p class="imp-q" dir="auto">${esc(g.question)}</p>${sources}
-      <p class="imp-meta">${meta.join("")}</p>
-      <div class="imp-actions">${button("add", "html.improve.add", true)}${button("forget", "html.improve.forget")}</div></li>`;
+    return `<li class="imp-item"><p class="imp-q" dir="auto">${esc(g.question)}</p>${sources}
+      <p class="imp-meta">${meta.join("")}</p></li>`;
+  }
+
+  // A question of the queue the bot asks again (D-361): its state and tries, the answer it got first, then each try.
+  const STATE_CHIP = { waiting: "", right: "mint", unresolved: "red", answered: "mint" };
+  const model = (generator) => String(generator || "").split(":").pop();
+  function asked(q, most) {
+    const meta = [chip(tr(`html.improve.q.${q.state}`), STATE_CHIP[q.state]), chip(tr(`html.improve.kind.${q.kind}`), q.kind === "flagged" ? "peach" : ""),
+      chip(tr("html.improve.trynum", { n: q.tries, m: most }))];
+    if (q.asked > 1) meta.push(chip(tr("html.improve.times", { n: q.asked }), "mint"));
+    if (q.language) meta.push(chip(q.language));
+    if (q.next) meta.push(chip(tr("html.improve.next", { t: q.next })));
+    meta.push(`<span class="imp-when">${when(q.last_at)}</span>`);
+    const first = q.first_answer ? `<p class="imp-sub" dir="auto">${esc(tr("html.improve.first", { s: q.first_answer }))}</p>` : "";
+    const tries = q.attempts.map((a) => {
+      const marks = [chip(tr(a.right ? "html.improve.right" : "html.improve.wrong"), a.right ? "mint" : "red")];
+      if (a.generator) marks.push(chip(model(a.generator)));
+      if (a.risk != null) marks.push(chip(tr("html.improve.risk", { n: Math.round(a.risk * 100) / 100 }), a.right ? "" : "peach"));
+      if (!a.right && a.why) marks.push(chip(tr(`html.improve.why.${a.why}`), "peach"));
+      if (a.kept != null) marks.push(chip(tr(a.kept ? "html.improve.kept" : "html.improve.notkept"), a.kept ? "mint" : "peach"));
+      marks.push(`<span class="imp-when">${when(a.at)}</span>`);
+      const titles = a.sources.map((s) => s.title).filter(Boolean);
+      return `<li><p class="imp-meta">${marks.join("")}</p>${a.answer ? `<p class="imp-sub" dir="auto">${esc(a.answer)}</p>` : ""}
+        ${titles.length ? `<p class="imp-sub" dir="auto">${esc(tr("html.improve.sources", { s: titles.join(" · ") }))}</p>` : ""}</li>`;
+    });
+    return `<li class="imp-item"><p class="imp-q" dir="auto">${esc(q.question)}</p>${first}<p class="imp-meta">${meta.join("")}</p>
+      ${tries.length ? `<ol class="imp-tries">${tries.join("")}</ol>` : ""}</li>`;
   }
 
   function drawQuestions() {
-    const parts = ["unanswered", "flagged", "online"].map((kind) => {
+    const lists = Object.fromEntries(["unanswered", "flagged", "online"].map((kind) => {
       const part = data.questions[kind];
       const foot = part.answered ? `<p class="imp-foot">${esc(tr("html.improve.answered", { n: part.answered }))}</p>` : "";
-      return card(kind, part.count, part.groups.map((g) => group(kind, g)), foot);
-    });
+      return [kind, card(kind, part.count, part.groups.map((g) => group(kind, g)), foot)];
+    }));
+    const r = data.requery;
+    const states = `<p class="imp-meta imp-states">${["waiting", "right", "unresolved", "answered"].map((s) =>
+      chip(`${tr(`html.improve.q.${s}`)}: ${(r.states || {})[s] || 0}`, STATE_CHIP[s])).join("")}</p>`;
+    const parts = [lists.unanswered, lists.flagged, card("requery", r.count, r.items.map((q) => asked(q, r.max_tries)), states), lists.online];
     parts.push(card("learned", data.learned.count, data.learned.items.map((item) =>
-      `<li class="imp-item" data-learned="${item.id}"><p class="imp-q" dir="auto">${esc(item.question)}</p>
-        <p class="imp-meta">${item.seed ? chip(tr("html.improve.seed"), "mint") : ""}${item.language ? chip(item.language) : ""}<span class="imp-when">${when(item.added_at)}</span></p>
-        <div class="imp-actions">${button("learned", "html.improve.forget")}</div></li>`)));
+      `<li class="imp-item"><p class="imp-q" dir="auto">${esc(item.question)}</p>
+        <p class="imp-meta">${item.seed ? chip(tr("html.improve.seed"), "mint") : ""}${item.language ? chip(item.language) : ""}<span class="imp-when">${when(item.added_at)}</span></p></li>`)));
     parts.push(card("disagree", data.disagree.count, data.disagree.items.map((item) =>
-      `<li class="imp-item" ${item.document_id && item.collection === "mine" ? `data-document="${item.document_id}"` : ""}>
-        <p class="imp-q" dir="auto">${esc(item.title)}</p><p class="imp-sub" dir="auto">${esc(item.question)}</p>
-        <p class="imp-meta">${chip(tr("html.improve.contradicted", { n: item.count }), "peach")}<span class="imp-when">${when(item.at)}</span></p>
-        ${item.document_id && item.collection === "mine" ? `<div class="imp-actions">${button("remove", "html.improve.remove")}</div>` : ""}</li>`)));
+      `<li class="imp-item"><p class="imp-q" dir="auto">${esc(item.title)}</p><p class="imp-sub" dir="auto">${esc(item.question)}</p>
+        <p class="imp-meta">${chip(tr("html.improve.contradicted", { n: item.count }), "peach")}<span class="imp-when">${when(item.at)}</span></p></li>`)));
     part(questions, "questions", parts);
   }
 
@@ -178,22 +206,20 @@
       if (item.reader) meta.push(chip(item.reader));
       meta.push(`<span class="imp-when">${when(item.added_at)}</span>`);
       const doubts = item.concerns.length ? `<p class="imp-sub" dir="auto">${item.concerns.map(esc).join("<br>")}</p>` : "";
-      return `<li class="imp-item" data-document="${item.id}"><p class="imp-q" dir="auto">${esc(item.name)}</p>${doubts}<p class="imp-meta">${meta.join("")}</p>
-        ${item.state === "ready" ? "" : `<div class="imp-actions">${button("remove", "html.improve.remove")}</div>`}</li>`;
+      return `<li class="imp-item"><p class="imp-q" dir="auto">${esc(item.name)}</p>${doubts}<p class="imp-meta">${meta.join("")}</p></li>`;
     }), states + counts)];
     const waiting = [
-      ...data.waiting.retry.map((item) => `<li class="imp-item" data-retry="${esc(item.id)}"><p class="imp-q" dir="auto">${esc(item.name)}</p>
+      ...data.waiting.retry.map((item) => `<li class="imp-item"><p class="imp-q" dir="auto">${esc(item.name)}</p>
         <p class="imp-sub" dir="auto">${esc(item.reason)}</p>
-        <p class="imp-meta">${chip(tr("html.improve.tries", { n: item.tries }), "peach")}<span class="imp-when">${when(item.at)}</span></p>
-        <div class="imp-actions">${button("retry", "html.improve.retry", true)}${button("drop", "html.improve.drop")}</div></li>`),
+        <p class="imp-meta">${chip(tr("html.improve.tries", { n: item.tries }), "peach")}<span class="imp-when">${when(item.at)}</span></p></li>`),
       ...data.waiting.drafts.map((item) => `<li class="imp-item"><p class="imp-q" dir="auto">${esc(item.name)}</p>
         <p class="imp-meta">${chip(tr("html.improve.review"), "mint")}</p></li>`),
     ];
     parts.push(card("waiting", data.waiting.count, waiting));
     parts.push(card("versions", f.versions.count, f.versions.items.map((v) => `<li class="imp-item"><p class="imp-q" dir="auto">${esc(v.name)}</p>
-      <ol class="imp-versions">${v.versions.map((one) => `<li data-document="${one.id}">${chip(tr("html.improve.version", { n: one.version, m: v.versions.length }), one.latest ? "mint" : "")}
+      <ol class="imp-versions">${v.versions.map((one) => `<li>${chip(tr("html.improve.version", { n: one.version, m: v.versions.length }), one.latest ? "mint" : "")}
         ${chip(tr(one.latest ? "html.improve.latest" : "html.improve.older"), one.latest ? "mint" : "peach")}${chip(tr("html.improve.passages", { n: one.passages }))}
-        <span class="imp-when">${when(one.added_at)}</span>${one.latest ? "" : button("remove", "html.improve.remove")}</li>`).join("")}</ol></li>`)));
+        <span class="imp-when">${when(one.added_at)}</span></li>`).join("")}</ol></li>`)));
     part(files, "files", parts);
   }
 
@@ -220,58 +246,9 @@
     }
   }
 
-  // A file added again is streamed (/api/improve/retry): the last line says whether it went in.
-  async function streamed(url) {
-    const res = await fetch(url, { method: "POST" });
-    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || `${res.status}`);
-    const lines = (await res.text()).split("\n").filter(Boolean).map((line) => JSON.parse(line));
-    const error = lines.find((event) => event.type === "error");
-    if (error) throw new Error(error.message);
-  }
-
-  async function act(btn) {
-    const item = btn.closest("[data-ids], [data-learned], [data-document], [data-retry]");
-    const what = btn.dataset.act;
-    if (what === "add") {
-      // To the home page's file button, which adds the file to the documents (chat.js); opened within this click.
-      window.TGLog?.log("improve", "add a document", "");
-      document.getElementById("chat-file")?.click();
-      if (window.TG?.go) window.TG.go("/");
-      return;
-    }
-    const ask = { forget: "html.improve.sure.forget", remove: "html.improve.sure.remove", learned: "html.improve.sure.learned", drop: "html.improve.sure.drop" }[what];
-    if (ask && !window.confirm(tr(ask))) return;
-    const label = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = tr("html.improve.working");
-    try {
-      if (what === "forget") {
-        for (const id of item.dataset.ids.split(",")) await fetch(`/api/memory/${encodeURIComponent(id)}`, { method: "DELETE" });
-      } else if (what === "learned") {
-        await fetch(`/api/learned/${encodeURIComponent(item.dataset.learned)}`, { method: "DELETE" });
-      } else if (what === "remove") {
-        await fetch(`/api/library/documents/${encodeURIComponent(item.dataset.document)}`, { method: "DELETE" });
-      } else if (what === "drop") {
-        await fetch(`/api/improve/retry/${encodeURIComponent(item.dataset.retry)}`, { method: "DELETE" });
-      } else if (what === "retry") {
-        await streamed(`/api/improve/retry/${encodeURIComponent(item.dataset.retry)}`);
-      }
-      window.TGLog?.log("improve", what, "");
-      say("");
-    } catch (e) {
-      say(tr("html.improve.failed", { e: e.message }));
-    } finally {
-      btn.disabled = false;
-      btn.textContent = label;
-      await load();
-    }
-  }
-
   page.addEventListener("click", (e) => {
     const list = e.target.closest(".imp-rail-btn");
-    if (list) return open(list);
-    const btn = e.target.closest(".imp-btn");
-    if (btn && !btn.disabled) act(btn);
+    if (list) open(list);
   });
   // The rail by keyboard, as a row of tabs: the arrows go to the next or the previous list, Home and End to the ends.
   page.addEventListener("keydown", (e) => {

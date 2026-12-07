@@ -1,0 +1,343 @@
+"""The question queue and the bot that asks it again online (D-361), for the Improvement page, which only shows them.
+
+The owner's order (2026-12-07): the Improvement page is for watching, with no button; behind it, every question the
+conversation kept on this computer got no answer for, or whose answer the Guardian flagged, waits in a queue, and a bot
+asks it again of the free online model, has the Guardian check what it answers, and keeps the history of each try, right
+or wrong.
+
+The queue (data/web/improve/requery.sqlite), filled from rag/memory.py's turns (sync), which it never changes:
+- a turn rag/improve.py lists as unanswered or flagged becomes a question waiting, unless a later question as close was
+  answered on this computer; questions alike (SAME, multilingual E5's vectors kept with each turn, no model asked) are one,
+  with every turn it was asked in;
+- each turn is read once (the seen table), the old ones the first time and the new ones as they come;
+- a question answered later on this computer, before the bot asked it, leaves the waiting ones as answered here.
+
+The bot (Bot), a thread of the app, asks one question at a time, and only while the site is idle: the models ready and no
+check, answer or file being read, nobody's request for IDLE seconds, and the free services online (rag/free.py's
+online_status). A request from a person while it asks stops its try, which is not counted. Each try asks the free online
+model the question alone, with no conversation, and the local Guardian checks the answer against the pages it named and
+those it finds (free.answer_free). It is right when it is what rag/learned.py keeps: the full check found it grounded,
+with a source that supports it and none that contradicts it, in the question's language. A right answer is kept in the
+library to be given offline next time (learned.keep, when keeping is on), and the question leaves the queue; a wrong one
+is asked again after AGAIN, and after TRIES wrong tries it stays unresolved, until a person asks it again. GAP seconds go
+between two tries, whatever their end.
+
+Nothing is trained: what is kept is a document of the library, read by the next question as any other.
+"""
+
+import json
+import sqlite3
+import threading
+import time
+from collections.abc import Callable
+from pathlib import Path
+
+import numpy as np
+
+from truth_guardian.language import same_language
+from truth_guardian.rag import improve, learned
+from truth_guardian.rag.generators import NotAvailable
+from truth_guardian.rag.memory import CONVERSATION
+
+FOLDER = Path("data") / "web" / "improve"
+FILE = "requery.sqlite"
+QUEUED = ("unanswered", "flagged")  # rag/improve.py's lists the bot asks again
+TRIES = 3  # wrong tries before a question stays unresolved
+AGAIN = (3600, 6 * 3600)  # seconds before the second and the third try
+FIRST = 120  # seconds after the app starts before the bot first looks
+LOOK = 30  # seconds between two looks of the bot
+IDLE = 90  # seconds with no request from a person before the bot asks
+GAP = 180  # seconds between two tries of the bot, whatever their end
+OFFLINE = 600  # seconds the bot rests when the free services do not answer
+ANSWER_CHARS = 600  # of each answer kept with its try
+SHOWN = 50  # questions sent to the page, newest first
+STATES = ("waiting", "right", "unresolved", "answered")
+# Why a try was wrong, as judge says it and the page translates it (html.improve.why.*); "error": the try itself failed.
+WHY = ("no_answer", "unchecked", "made_up", "not_grounded", "about_itself", "contradicted", "language", "theirs", "unsupported", "error")
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS questions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    question TEXT NOT NULL,
+    language TEXT,
+    kind TEXT NOT NULL,
+    status TEXT,
+    verdict TEXT,
+    risk REAL,
+    generator TEXT,
+    first_answer TEXT NOT NULL DEFAULT '',
+    turns TEXT NOT NULL,
+    asked_at TEXT NOT NULL,
+    last_at TEXT NOT NULL,
+    state TEXT NOT NULL DEFAULT 'waiting',
+    tries INTEGER NOT NULL DEFAULT 0,
+    next_at REAL NOT NULL DEFAULT 0,
+    vector BLOB NOT NULL
+);
+CREATE TABLE IF NOT EXISTS attempts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    question_id INTEGER NOT NULL,
+    at TEXT NOT NULL,
+    generator TEXT,
+    answer TEXT NOT NULL DEFAULT '',
+    status TEXT,
+    verdict TEXT,
+    risk REAL,
+    sources TEXT NOT NULL DEFAULT '[]',
+    right INTEGER NOT NULL,
+    why TEXT,
+    kept INTEGER
+);
+CREATE TABLE IF NOT EXISTS seen (turn_id INTEGER PRIMARY KEY);
+CREATE INDEX IF NOT EXISTS attempts_question ON attempts (question_id);
+"""
+
+
+def _cut(text: str, limit: int = ANSWER_CHARS) -> str:
+    text = " ".join(str(text or "").split())
+    return text if len(text) <= limit else text[:limit].rstrip() + " …"
+
+
+def _now(clock: float) -> str:
+    return time.strftime("%Y-%m-%d %H:%M", time.localtime(clock))
+
+
+def judge(answer) -> tuple[bool, str]:
+    """(right, why): right when rag/learned.py would keep the answer; why says what made it wrong, in the order learned's
+    record_of looks, as a word the page translates ("" when right)."""
+    if learned.record_of(answer) is not None:
+        return True, ""
+    report = getattr(answer, "report", None)
+    citations = list(getattr(answer, "citations", None) or [])
+    if answer.status == "no_answer" or not (answer.text or "").strip():
+        return False, "no_answer"
+    if answer.status != "checked" or report is None:
+        return False, "unchecked"
+    if report.verdict != "grounded":
+        return False, "made_up" if report.verdict == "hallucinated" else "not_grounded"
+    if getattr(answer, "identity", None) is not None and answer.identity.claims:
+        return False, "about_itself"
+    if any(c.stance == "contradicts" for c in citations):
+        return False, "contradicted"
+    if not same_language(answer.question, answer.text):
+        return False, "language"
+    if any(c.stance == "supports" and getattr(c, "collection", None) == CONVERSATION for c in citations):
+        return False, "theirs"
+    return False, "unsupported"
+
+
+class Queue:
+    """The questions waiting to be asked again, and every try of each (see the module's notes)."""
+
+    def __init__(self, path: Path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self._db = sqlite3.connect(path, check_same_thread=False)
+        self._db.executescript(SCHEMA)
+        self._lock = threading.Lock()
+
+    def close(self) -> None:
+        self._db.close()
+
+    def sync(self, memory, clock: float | None = None) -> int:
+        """Reads the turns of the conversation not read yet: a failed one joins the question it is close to, or waits as
+        a new one; a waiting question answered later on this computer is marked answered here. Returns the questions
+        added."""
+        if memory is None:
+            return 0
+        turns = memory.turns()
+        ids, vectors = memory.asked()
+        at = {turn_id: i for i, turn_id in enumerate(ids)}
+        solvers = [(t.id, vectors[at[t.id]]) for t in turns if t.id in at and improve.answers(t)]
+        added = 0
+        with self._lock, self._db:
+            seen = {row[0] for row in self._db.execute("SELECT turn_id FROM seen")}
+            fresh = [t for t in turns if t.id not in seen]
+            if not fresh:
+                return 0
+            rows = self._db.execute("SELECT id, vector, state, turns FROM questions").fetchall()
+            kept = [[qid, np.frombuffer(blob, dtype=np.float32), state, json.loads(made)] for qid, blob, state, made in rows]
+            for turn in fresh:
+                self._db.execute("INSERT OR IGNORE INTO seen (turn_id) VALUES (?)", (turn.id,))
+                if turn.id not in at or improve.kind_of(turn) not in QUEUED:
+                    continue
+                vector = vectors[at[turn.id]]
+                if any(sid > turn.id and float(vector @ sv) >= improve.SAME for sid, sv in solvers):
+                    continue  # answered later on this computer: nothing to ask
+                same = next((q for q in kept if q[1].shape == vector.shape and float(q[1] @ vector) >= improve.SAME), None)
+                if same is not None:
+                    same[3] = sorted({*same[3], turn.id})
+                    # Asked again by a person after the bot gave up on it: it is tried again, its tries kept in its history.
+                    again = ", state = 'waiting', tries = 0, next_at = 0" if same[2] == "unresolved" else ""
+                    self._db.execute(f"UPDATE questions SET turns = ?, last_at = ?{again} WHERE id = ?", (json.dumps(same[3]), turn.at, same[0]))
+                    if again:
+                        same[2] = "waiting"
+                    continue
+                made = self._db.execute(
+                    "INSERT INTO questions (question, language, kind, status, verdict, risk, generator, first_answer, turns, asked_at, last_at, vector)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (turn.question, turn.language, improve.kind_of(turn), turn.status, turn.verdict, turn.risk, turn.generator, _cut(turn.answer),
+                     json.dumps([turn.id]), turn.at, turn.at, np.asarray(vector, dtype=np.float32).tobytes()),
+                )
+                kept.append([made.lastrowid, vector, "waiting", [turn.id]])
+                added += 1
+            # A waiting question a later turn answered on this computer: answered here, the bot need not ask it.
+            for qid, vector, state, made in kept:
+                if state == "waiting" and any(sid > max(made) and vector.shape == sv.shape and float(vector @ sv) >= improve.SAME for sid, sv in solvers):
+                    self._db.execute("UPDATE questions SET state = 'answered' WHERE id = ?", (qid,))
+        return added
+
+    def due(self, clock: float) -> dict | None:
+        """The waiting question to ask next: the one whose time came first, the oldest of those."""
+        with self._lock:
+            row = self._db.execute("SELECT id, question, language, tries FROM questions WHERE state = 'waiting' AND next_at <= ? ORDER BY next_at, id LIMIT 1",
+                                   (clock,)).fetchone()
+        return {"id": row[0], "question": row[1], "language": row[2], "tries": row[3]} if row else None
+
+    def record(self, question_id: int, answer, right: bool, why: str, kept: bool | None, clock: float) -> dict:
+        """Keeps one try and moves the question on: answered online, waiting for its next try, or unresolved."""
+        report = getattr(answer, "report", None) if answer is not None else None
+        sources = [{"title": c.document, "url": c.place or "", "stance": c.stance} for c in (getattr(answer, "citations", None) or []) if c.document][:6]
+        row = (question_id, _now(clock), getattr(answer, "generator", None), _cut(getattr(answer, "text", "")), getattr(answer, "status", None),
+               getattr(report, "verdict", None), None if report is None else round(float(report.risk), 3), json.dumps(sources, ensure_ascii=False),
+               int(right), why or None, None if kept is None else int(kept))
+        with self._lock, self._db:
+            self._db.execute("INSERT INTO attempts (question_id, at, generator, answer, status, verdict, risk, sources, right, why, kept)"
+                             " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", row)
+            tries = self._db.execute("SELECT tries FROM questions WHERE id = ?", (question_id,)).fetchone()[0] + 1
+            if right:
+                state, next_at = "right", 0.0
+            elif tries >= TRIES:
+                state, next_at = "unresolved", 0.0
+            else:
+                state, next_at = "waiting", clock + AGAIN[min(tries, len(AGAIN)) - 1]
+            self._db.execute("UPDATE questions SET tries = ?, state = ?, next_at = ? WHERE id = ?", (tries, state, next_at, question_id))
+        return {"state": state, "tries": tries}
+
+    def report(self, owner: bool) -> dict:
+        """The page's list: how many questions in each state, and on the owner's computer the latest SHOWN with each try."""
+        with self._lock:
+            states = dict(self._db.execute("SELECT state, COUNT(*) FROM questions GROUP BY state").fetchall())
+            count = sum(states.values())
+            rows = self._db.execute(
+                "SELECT id, question, language, kind, status, verdict, risk, generator, first_answer, turns, asked_at, last_at, state, tries, next_at"
+                " FROM questions ORDER BY last_at DESC, id DESC LIMIT ?", (SHOWN if owner else 0,)).fetchall()
+            tries = {}
+            for qid, *rest in self._db.execute(
+                    "SELECT question_id, at, generator, answer, status, verdict, risk, sources, right, why, kept FROM attempts"
+                    f" WHERE question_id IN ({','.join('?' * len(rows))}) ORDER BY id", [r[0] for r in rows]).fetchall() if rows else []:
+                at, generator, text, status, verdict, risk, sources, right, why, kept = rest
+                tries.setdefault(qid, []).append({
+                    "at": at, "generator": generator, "answer": text, "status": status, "verdict": verdict, "risk": risk,
+                    "sources": json.loads(sources), "right": bool(right), "why": why, "kept": None if kept is None else bool(kept),
+                })
+        items = [{
+            "id": r[0], "question": r[1], "language": r[2], "kind": r[3], "status": r[4], "verdict": r[5], "risk": r[6], "generator": r[7],
+            "first_answer": r[8], "asked": len(json.loads(r[9])), "asked_at": r[10], "last_at": r[11], "state": r[12], "tries": r[13],
+            "next": _now(r[14]) if r[12] == "waiting" and r[14] else None, "attempts": tries.get(r[0], []),
+        } for r in rows]
+        return {"count": count, "states": {name: states.get(name, 0) for name in STATES}, "items": items, "max_tries": TRIES}
+
+
+class Bot:
+    """Asks the queue's questions again, one at a time while the site is idle (see the module's notes). Each part is
+    given, so the tests run it with no network, no models and no clock:
+    - sync(): reads the conversation's new turns into the queue;
+    - idle(): whether no one uses the site now;
+    - online(): whether the free services answer;
+    - ask(question, cancelled): the online answer, checked (free.answer_free);
+    - keep(record): keeps a right answer to be given offline (learned.keep); True when kept, False when keeping is off;
+    - files(): tries once more a file that could not be added; True when it tried one;
+    - note(what, text): a line of the activity log."""
+
+    def __init__(self, queue: Queue, ask: Callable, keep: Callable[[dict], bool], idle: Callable[[], bool], online: Callable[[], bool],
+                 sync: Callable[[], object] | None = None, files: Callable[[], bool] | None = None, note: Callable[[str, str], None] | None = None,
+                 clock: Callable[[], float] = time.time):
+        self.queue, self.ask, self.keep, self.idle, self.online = queue, ask, keep, idle, online
+        self.sync, self.files, self.note, self.clock = sync, files, note or (lambda what, text: None), clock
+        self.rest_until = 0.0
+        self.asking: threading.Event | None = None
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+
+    def interrupt(self) -> None:
+        """A person's request came: the try under way stops, and is not counted."""
+        asking = self.asking
+        if asking is not None:
+            asking.set()
+
+    def step(self) -> str:
+        """One look: what the bot did ("resting", "busy", "file", "nothing", "offline", "stopped", "right", "wrong")."""
+        now = self.clock()
+        if now < self.rest_until:
+            return "resting"
+        if not self.idle():
+            return "busy"
+        if self.sync is not None:
+            self.sync()
+        if self.files is not None and self.files():
+            self.rest_until = self.clock() + GAP
+            return "file"
+        item = self.queue.due(now)
+        if item is None:
+            return "nothing"
+        if not self.online():
+            self.rest_until = now + OFFLINE
+            return "offline"
+        from truth_guardian.web.engine import Cancelled
+
+        self.asking = asking = threading.Event()
+        try:
+            found = self.ask(item["question"], asking)
+        except NotAvailable as e:
+            self.rest_until = self.clock() + OFFLINE
+            self.note("offline", str(e)[:200])
+            return "offline"
+        except Cancelled:
+            self.rest_until = self.clock() + GAP
+            return "stopped"
+        except Exception as e:  # a try that failed is a wrong try, so a question that always fails ends unresolved
+            if asking.is_set():
+                self.rest_until = self.clock() + GAP
+                return "stopped"
+            self.queue.record(item["id"], None, False, "error", None, self.clock())
+            self.rest_until = self.clock() + GAP
+            self.note("error", f"{type(e).__name__}: {e}"[:200])
+            return "wrong"
+        finally:
+            self.asking = None
+        right, why = judge(found)
+        kept = None
+        if right:
+            record = learned.record_of(found)
+            try:
+                kept = bool(self.keep(record)) if record is not None else None
+            except (OSError, ValueError, RuntimeError):
+                kept = None  # keeping is a help; the try is right all the same
+        moved = self.queue.record(item["id"], found, right, why, kept, self.clock())
+        self.rest_until = self.clock() + GAP
+        self.note("right" if right else "wrong", f"{item['question'][:80]} · {moved['state']} · try {moved['tries']}")
+        return "right" if right else "wrong"
+
+    def _run(self, first: float, look: float) -> None:
+        if self._stop.wait(first):
+            return
+        while not self._stop.is_set():
+            try:
+                self.step()
+            except Exception as e:  # the bot never stops the app
+                self.note("error", f"{type(e).__name__}: {e}"[:200])
+                self.rest_until = self.clock() + GAP
+            self._stop.wait(look)
+
+    def start(self, first: float = FIRST, look: float = LOOK) -> None:
+        if self._thread is None:
+            self._thread = threading.Thread(target=self._run, args=(first, look), name="requery", daemon=True)
+            self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        self.interrupt()
+
+
+def open_queue(root: Path) -> Queue:
+    return Queue(root / FOLDER / FILE)
