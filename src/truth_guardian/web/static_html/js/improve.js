@@ -6,6 +6,8 @@
 // 2. The knowledge's life: each document's state, the files waiting to be tried again or reviewed, and the versions.
 // On the computer the site runs on every list is shown with its buttons; anywhere else the server sends the counts
 // alone and the page says so. A button changes nothing before it is pressed, and what cannot be undone asks first.
+// D-359: each part is a tab (index.html), and in each tab its lists stand in a side rail of their own, the main rail's
+// dark glass made wide enough for each list's name and count; one list shows at a time, opened from the rail's side.
 
 (() => {
   const page = document.querySelector('.page[data-page="improve"]');
@@ -15,8 +17,23 @@
   const note = document.getElementById("improve-note");
   const questions = document.getElementById("improve-questions");
   const files = document.getElementById("improve-files");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   let data = null;
   let loading = false;
+  // The list each tab shows, kept while the page is open (a reload of the report or a new language keeps it).
+  const chosen = { questions: "unanswered", files: "state" };
+
+  // Each list's icon in the side rail, drawn as the main rail's (24 x 24, its stroke).
+  const ICONS = {
+    unanswered: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.7"/><path d="M12 17.3h.01"/>',
+    flagged: '<path d="M5.5 21V4"/><path d="M5.5 4.5h11.5l-2.2 4.2 2.2 4.3H5.5"/>',
+    online: '<path d="M7.2 18.5h9.6a4 4 0 00.7-7.94 6 6 0 00-11.4-1.3A4.6 4.6 0 007.2 18.5z"/>',
+    learned: '<path d="M6.5 3.5h11v17l-5.5-3.6-5.5 3.6z"/><path d="M12 7.5v5.2M9.6 10.4l2.4 2.4 2.4-2.4"/>',
+    disagree: '<path d="M14 3.5H7.5a2 2 0 00-2 2v13a2 2 0 002 2h9a2 2 0 002-2V8z"/><path d="M14 3.5V8h4.5"/><path d="M12 11v4M12 17.6h.01"/>',
+    state: '<path d="M14 3.5H7.5a2 2 0 00-2 2v13a2 2 0 002 2h9a2 2 0 002-2V8z"/><path d="M14 3.5V8h4.5"/><path d="M9.2 14.2l2 2 3.8-3.9"/>',
+    waiting: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    versions: '<path d="M12 3.5l8.5 4.6L12 12.7 3.5 8.1z"/><path d="M3.5 12.2l8.5 4.6 8.5-4.6"/><path d="M3.5 16.2l8.5 4.6 8.5-4.6"/>',
+  };
 
   const when = (at) => esc(String(at || "").replace("T", " ").slice(0, 16));
   const chip = (text, kind = "") => `<span class="imp-chip${kind ? ` imp-chip-${kind}` : ""}">${esc(text)}</span>`;
@@ -31,9 +48,94 @@
   // One card: its strip with the title and the count, the hint, then its items or "Nothing here."
   function card(list, count, items, foot = "") {
     const shown = data.owner ? (items.length ? `<ul class="imp-list">${items.join("")}</ul>` : `<p class="imp-empty">${esc(tr("html.improve.empty"))}</p>`) : "";
-    return `<article class="card imp-card" data-list="${list}">
+    return { list, count, html: `<article class="card imp-card" data-list="${list}" id="imp-card-${list}" role="tabpanel" aria-labelledby="imp-rb-${list}">
       <header class="imp-head"><h3 class="imp-title">${esc(tr(`html.improve.${list}.t`))}</h3><span class="imp-count">${count}</span></header>
-      <p class="imp-hint">${esc(tr(`html.improve.${list}.h`))}</p>${shown}${foot}</article>`;
+      <p class="imp-hint">${esc(tr(`html.improve.${list}.h`))}</p>${shown}${foot}</article>` };
+  }
+
+  // A tab's side rail and the list it opens (D-359): the rail's buttons, a lens of glass under the one chosen, and
+  // beside them the chosen list alone.
+  function part(box, tab, cards) {
+    if (!cards.some((c) => c.list === chosen[tab])) chosen[tab] = cards[0].list;
+    const name = tr(`html.improve.${tab}`);
+    const buttons = cards.map((c) => {
+      const on = c.list === chosen[tab];
+      return `<button type="button" class="imp-rail-btn" role="tab" id="imp-rb-${c.list}" data-list="${c.list}" aria-controls="imp-card-${c.list}"
+        aria-selected="${on}" tabindex="${on ? 0 : -1}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+        stroke-linejoin="round" aria-hidden="true">${ICONS[c.list]}</svg><span class="imp-rail-name">${esc(tr(`html.improve.${c.list}.t`))}</span><span class="imp-rail-count">${c.count}</span></button>`;
+    });
+    box.innerHTML = `<div class="imp-rail" role="tablist" aria-orientation="vertical" aria-label="${esc(name)}" data-tab="${tab}">
+      <span class="imp-rail-lens" aria-hidden="true"></span>${buttons.join("")}</div>
+      <div class="imp-view">${cards.map((c) => c.html.replace("<article ", c.list === chosen[tab] ? "<article " : "<article hidden ")).join("")}</div>`;
+    const rail = box.querySelector(".imp-rail");
+    lens(rail, false);
+    new ResizeObserver(() => lens(rail, false)).observe(rail);
+  }
+
+  // The lens goes to the chosen button turning over on itself like a card, as the tabs' glass pill does (js/ui.js):
+  // seen edge-on halfway, it turns toward where it goes, taking the new button's size, eased in and out with no
+  // overshoot, longer the further it goes. The rail stands up, so the lens turns over top to bottom (round its
+  // width); lying across on a narrow screen, it turns side to side as the tabs' does. Placed at once when the rail is
+  // drawn, shown again or resized, and when motion is to be less.
+  const lensAt = new WeakMap(); // rail -> the button the lens sits on
+  function lens(rail, glide) {
+    const glass = rail.querySelector(".imp-rail-lens");
+    const on = rail.querySelector('.imp-rail-btn[aria-selected="true"]');
+    if (!glass || !on || !on.offsetWidth) return;
+    const box = (b) => ({ x: b.offsetLeft, y: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight });
+    const to = box(on);
+    const was = lensAt.get(rail);
+    const from = was && was.isConnected && was !== on ? box(was) : null;
+    lensAt.set(rail, on);
+    Object.assign(glass.style, { left: `${to.x}px`, top: `${to.y}px`, width: `${to.w}px`, height: `${to.h}px` });
+    glass.classList.add("on");
+    if (!glide || !from || reduced.matches) return;
+    const all = [...rail.querySelectorAll(".imp-rail-btn")];
+    const steps = Math.abs(all.indexOf(on) - all.indexOf(was));
+    const dx = from.x + from.w / 2 - (to.x + to.w / 2), dy = from.y + from.h / 2 - (to.y + to.h / 2);
+    const sx = from.w / to.w, sy = from.h / to.h;
+    const across = getComputedStyle(rail).flexDirection === "row";
+    const turn = across ? (dx > 0 ? 180 : -180) : (dy < 0 ? 180 : -180); // toward where it goes
+    const axis = across ? "rotateY" : "rotateX";
+    // Its light is at its top, so its back would land upside down: edge-on halfway, where it is a thin line, it goes on
+    // turning the same way from the other side (+90 is -90 seen edge-on) and lands face up, with nothing jumping.
+    const mid = `translate(${dx / 2}px, ${dy / 2}px) scale(${(sx + 1) / 2}, ${(sy + 1) / 2})`;
+    glass.getAnimations().filter((a) => a.id === "turn").forEach((a) => a.cancel());
+    const anim = glass.animate([
+      { transform: `perspective(700px) translate(${dx}px, ${dy}px) scale(${sx}, ${sy}) ${axis}(0deg)`, offset: 0 },
+      { transform: `perspective(700px) ${mid} ${axis}(${turn / 2}deg)`, offset: 0.5 },
+      { transform: `perspective(700px) ${mid} ${axis}(${-turn / 2}deg)`, offset: 0.5 },
+      { transform: `perspective(700px) translate(0px, 0px) scale(1, 1) ${axis}(0deg)`, offset: 1 },
+    ], { duration: Math.min(820, 520 + (steps - 1) * 70), easing: "cubic-bezier(0.4, 0, 0.2, 1)" });
+    anim.id = "turn";
+  }
+
+  // A list chosen in the rail opens beside it, coming in from the rail's side.
+  function open(btn, focus = false) {
+    const rail = btn.closest(".imp-rail");
+    const tab = rail.dataset.tab;
+    if (focus) btn.focus({ preventScroll: true });
+    if (chosen[tab] === btn.dataset.list && btn.getAttribute("aria-selected") === "true") return;
+    chosen[tab] = btn.dataset.list;
+    rail.querySelectorAll(".imp-rail-btn").forEach((b) => {
+      const on = b === btn;
+      b.setAttribute("aria-selected", String(on));
+      b.tabIndex = on ? 0 : -1;
+    });
+    const view = rail.parentElement.querySelector(".imp-view");
+    view.querySelectorAll(".imp-card").forEach((c) => {
+      const on = c.dataset.list === btn.dataset.list;
+      c.hidden = !on;
+      c.classList.remove("imp-in");
+      if (on && !reduced.matches) {
+        void c.offsetWidth;
+        c.classList.add("imp-in");
+      }
+    });
+    lens(rail, true);
+    // On a narrow screen the rail lies across and scrolls: the list chosen comes into view in it.
+    if (rail.scrollWidth > rail.clientWidth) btn.scrollIntoView({ block: "nearest", inline: "nearest", behavior: reduced.matches ? "auto" : "smooth" });
+    window.TGLog?.log("improve", "open", btn.dataset.list);
   }
 
   function group(kind, g) {
@@ -60,7 +162,7 @@
         <p class="imp-q" dir="auto">${esc(item.title)}</p><p class="imp-sub" dir="auto">${esc(item.question)}</p>
         <p class="imp-meta">${chip(tr("html.improve.contradicted", { n: item.count }), "peach")}<span class="imp-when">${when(item.at)}</span></p>
         ${item.document_id && item.collection === "mine" ? `<div class="imp-actions">${button("remove", "html.improve.remove")}</div>` : ""}</li>`)));
-    questions.innerHTML = parts.join("");
+    part(questions, "questions", parts);
   }
 
   function drawFiles() {
@@ -92,7 +194,7 @@
       <ol class="imp-versions">${v.versions.map((one) => `<li data-document="${one.id}">${chip(tr("html.improve.version", { n: one.version, m: v.versions.length }), one.latest ? "mint" : "")}
         ${chip(tr(one.latest ? "html.improve.latest" : "html.improve.older"), one.latest ? "mint" : "peach")}${chip(tr("html.improve.passages", { n: one.passages }))}
         <span class="imp-when">${when(one.added_at)}</span>${one.latest ? "" : button("remove", "html.improve.remove")}</li>`).join("")}</ol></li>`)));
-    files.innerHTML = parts.join("");
+    part(files, "files", parts);
   }
 
   function draw() {
@@ -166,8 +268,22 @@
   }
 
   page.addEventListener("click", (e) => {
+    const list = e.target.closest(".imp-rail-btn");
+    if (list) return open(list);
     const btn = e.target.closest(".imp-btn");
     if (btn && !btn.disabled) act(btn);
+  });
+  // The rail by keyboard, as a row of tabs: the arrows go to the next or the previous list, Home and End to the ends.
+  page.addEventListener("keydown", (e) => {
+    const btn = e.target.closest(".imp-rail-btn");
+    if (!btn) return;
+    const all = [...btn.closest(".imp-rail").querySelectorAll(".imp-rail-btn")];
+    const at = all.indexOf(btn);
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    const to = step ? all[(at + step + all.length) % all.length] : e.key === "Home" ? all[0] : e.key === "End" ? all[all.length - 1] : null;
+    if (!to) return;
+    e.preventDefault();
+    open(to, true);
   });
 
   // The page reads the report each time it is shown (pages.js shows it by taking its hidden away).
