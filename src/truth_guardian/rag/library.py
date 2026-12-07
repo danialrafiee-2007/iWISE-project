@@ -235,6 +235,15 @@ class Library:
         with self._lock:
             return [Passage(*row) for row in self._db.execute("SELECT text, page, place, role FROM passages WHERE document_id = ? ORDER BY id", (document_id,))]
 
+    def hits_of(self, document_id: int, limit: int | None = None) -> list[Hit]:
+        """A document's first passages in its order, as a search gives passages, for a run that reads the document itself:
+        the agent asked to read a file just added (rag/agent.py, D-344)."""
+        query = """SELECT p.id, p.document_id, d.name, d.collection, p.page, p.text, p.place, p.role, d.reviewed_at FROM passages p
+                   JOIN documents d ON d.id = p.document_id WHERE d.id = ? ORDER BY p.id LIMIT ?"""
+        with self._lock:
+            rows = self._db.execute(query, (document_id, -1 if limit is None else limit)).fetchall()
+        return [Hit(*row[:6], 1.0, 1.0, row[6], row[7], row[8] is not None) for row in rows]
+
     def second_of(self, document_id: int) -> tuple[str, str] | None:
         """A second model's transcript of a recording: (model, text), kept when it was added."""
         with self._lock:
