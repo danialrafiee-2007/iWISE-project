@@ -1621,7 +1621,8 @@
     if (!pathsBox || !PATHS.length) return;
     const path = PATHS.find((x) => x.key === pathShown) || PATHS[0];
     const steps = path.steps.map((s, i) => s.path
-      ? `<li class="pa-step pa-handoff"><span class="pa-no">${i + 1}</span>${s.when ? `<span class="pa-when" dir="auto">${esc(tr(`html.ag.paths.when.${s.when}`))}</span>` : ""}<button type="button" class="pa-go" data-path="${s.path}">${esc(tr("html.ag.paths.then", { t: tr(`html.ag.paths.${s.path}.t`) }))}</button></li>`
+      // D-350: the step's two columns are its number and one box: its when beside the button, as a step of nodes.
+      ? `<li class="pa-step pa-handoff"><span class="pa-no">${i + 1}</span><div class="pa-nodes">${s.when ? `<span class="pa-when" dir="auto">${esc(tr(`html.ag.paths.when.${s.when}`))}</span>` : ""}<button type="button" class="pa-go" data-path="${s.path}">${esc(tr("html.ag.paths.then", { t: tr(`html.ag.paths.${s.path}.t`) }))}</button></div></li>`
       : `<li class="pa-step"><span class="pa-no">${i + 1}</span><div class="pa-nodes">${s.when ? `<span class="pa-when" dir="auto">${esc(tr(`html.ag.paths.when.${s.when}`))}</span>` : ""}`
         + `${s.nodes.map(pathNode).join("")}</div></li>`).join("");
     const end = (key) => `<span class="pa-end tone-${toneOf(PARTS.find((q) => q.key === key))}">${EMBLEM(key)}${esc(partShort(key))}</span>`;
