@@ -3342,3 +3342,150 @@ button.pa-code:hover, button.pa-code:focus-visible { border-color: #39d98a; colo
 .cr-wait { color: var(--ink-soft); }
 .ab-models .ab-lic { font-size: 0.82rem; }
 .ab-why { display: block; margin-bottom: 3px; color: var(--ink); }
+
+/* ---- D-343: Model performance in the Team and About pages' colours and glass, as the owner asked ----
+   Its three tabs kept the previous site's warm panels (sage fading to cream, a hairline of #e4ddca), cream fields and
+   buttons, and a colour of its own for every card of the two decks. Now they take what Team and About are made of:
+   (1) the panels are the About cards' white glass, the large ones under the Team cards' green-to-peach strip in its
+   pane of glass; (2) the wells, fields and the decks' fields are pale mint and white glass, a little mint light at the
+   top and peach at the foot; (3) the decks' cards are the strip's greens and peaches (js/check.js GLOW, js/fool.js
+   TONES) under a pane of glass: a reflection over the upper part, a softer light across, a bright rim; (4) the buttons
+   are the Team page's glass pills: the main one peach as "Read more", the others white, the chosen chip mint, and
+   TG_LIAR's in its own red under the same glass. Only this page: the report window keeps its own look. */
+.page[data-page="models"] {
+  --tg-strip:
+    linear-gradient(180deg, rgb(255 255 255 / 0.32) 0%, rgb(255 255 255 / 0.1) 46%, rgb(255 255 255 / 0) 47%),
+    linear-gradient(115deg, rgb(255 255 255 / 0) 30%, rgb(255 255 255 / 0.15) 42%, rgb(255 255 255 / 0) 54%),
+    radial-gradient(80% 140% at 0% 0%, #2d6b56 0%, rgb(45 107 86 / 0) 60%),
+    linear-gradient(100deg, var(--banner-from), #3f7d68 45%, #d9b49a 85%, var(--peach-warm));
+  --tg-glass-white:
+    linear-gradient(180deg, rgb(255 255 255 / 0.85) 0%, rgb(255 255 255 / 0.4) 50%, rgb(255 255 255 / 0.18) 51%),
+    linear-gradient(180deg, rgb(238 245 241 / 0.55), rgb(214 230 222 / 0.45));
+  --tg-glass-white-shadow: inset 0 1px 1px rgb(255 255 255 / 0.95), inset 0 -2px 4px rgb(var(--emerald) / 0.1), 0 4px 12px -6px rgb(var(--emerald) / 0.45);
+}
+/* (1) The panels: the form, the answer, the agent's rows and every card of a result. */
+.page[data-page="models"] :is(.ck-form-card, .fool-answer, #panel-agent .rp-card,
+  .ck-results .rp-card, .ck-results .rp-claim, .fool-results .rp-card, .fool-results .rp-claim) {
+  border-color: rgb(255 255 255 / 0.75);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.9), rgb(250 252 251 / 0.78));
+  box-shadow: var(--lift), var(--bevel-light);
+}
+/* The large ones under the strip, as a Team card: the form, the answer, the agent's two rows and the decks' fields. */
+.page[data-page="models"] :is(.ck-form-card, .fool-answer, #panel-agent .tab-body > .rp-card, .ex-deck, .tk-stage) {
+  position: relative; overflow: hidden; padding-top: 24px;
+}
+.page[data-page="models"] :is(.ck-form-card, .fool-answer, #panel-agent .tab-body > .rp-card, .ex-deck, .tk-stage)::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 12px; z-index: 0; pointer-events: none;
+  background: var(--tg-strip);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -1px 0 rgb(255 255 255 / 0.6);
+}
+.page[data-page="models"] .tk-stage { padding-top: 12px; }
+/* (2) Wells and fields: pale mint glass, white fields with a mint edge. */
+.page[data-page="models"] :is(.rp-well, .rp-lane, .own, .ck-why li, .fool-source, .fool-unfit-note) {
+  border-color: rgb(var(--emerald) / 0.1);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(238 247 242 / 0.8) 100%);
+}
+.page[data-page="models"] .fool-source:hover { background: linear-gradient(180deg, rgb(255 255 255 / 0.6), rgb(253 230 210 / 0.55)); }
+.page[data-page="models"] .fool-source.open { border-color: #efc29c; background: linear-gradient(180deg, #fff1e5, #fde6d2); }
+.page[data-page="models"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select) {
+  border-color: rgb(var(--emerald) / 0.16);
+  background: rgb(255 255 255 / 0.88);
+  box-shadow: inset 0 1px 2px rgb(var(--emerald) / 0.06);
+}
+.page[data-page="models"] .ex-deck, .page[data-page="models"] .tk-stage {
+  border: 1px solid rgb(255 255 255 / 0.75);
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgb(214 244 232 / 0.8) 0%, rgb(214 244 232 / 0) 62%),
+    radial-gradient(90% 70% at 100% 100%, rgb(241 220 203 / 0.75) 0%, rgb(241 220 203 / 0) 66%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.9), rgb(250 252 251 / 0.78));
+  box-shadow: var(--lift), var(--bevel-light);
+}
+.page[data-page="models"] .fool-apply-row {
+  border-color: rgb(255 255 255 / 0.8);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.86), rgb(238 247 242 / 0.7));
+  box-shadow: var(--lift), var(--bevel-light);
+}
+.page[data-page="models"] .score { border: 1px solid rgb(255 255 255 / 0.75); background: linear-gradient(180deg, rgb(255 255 255 / 0.92), rgb(250 252 251 / 0.78)); }
+.page[data-page="models"] .tk-dots::before { background: rgb(var(--emerald) / 0.16); }
+.page[data-page="models"] .tk-dot span { border-color: #fff; background: #b9d3c7; }
+.page[data-page="models"] .tk-dot:hover span { background: #8fbcaa; }
+.page[data-page="models"] .tk-dot[aria-selected="true"] span { background: rgb(var(--emerald)); }
+/* (3) The decks' cards under a pane of glass; their chips frosted. An example's card is its colour at the top, as the
+   strip's light end, darkening to the foot where its words are (mixed with less green, a peach came out a grey brown). */
+.page[data-page="models"] .ex-card {
+  background: linear-gradient(158deg, color-mix(in oklab, var(--glow) 80%, #24392f) 0%, color-mix(in oklab, var(--glow) 30%, #1b2a23) 52%, #14211b 100%);
+}
+.page[data-page="models"] .ex-card::before,
+.page[data-page="models"] .tk-face::after {
+  border-radius: inherit;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.18) 0%, rgb(255 255 255 / 0.05) 34%, rgb(255 255 255 / 0) 35%),
+    linear-gradient(115deg, rgb(255 255 255 / 0) 30%, rgb(255 255 255 / 0.1) 42%, rgb(255 255 255 / 0) 54%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.page[data-page="models"] :is(.ex-chip, .tk-chip) {
+  border-color: rgb(255 255 255 / 0.5);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.34) 0%, rgb(255 255 255 / 0.12) 50%, rgb(255 255 255 / 0.05) 51%);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.5);
+}
+/* (4) The buttons as the Team page's glass pills. */
+.page[data-page="models"] .btn-primary {
+  border: 1px solid rgb(255 255 255 / 0.7);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.5) 0%, rgb(255 255 255 / 0.14) 50%, rgb(255 255 255 / 0) 51%),
+    linear-gradient(180deg, rgb(242 176 139 / 0.92) 0%, rgb(230 152 109 / 0.9) 55%, rgb(217 132 90 / 0.92) 100%);
+  color: #3a1d0c;
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.9), inset 0 -2px 5px rgb(120 50 20 / 0.18), 0 8px 18px -10px rgb(230 152 109 / 0.95);
+  transition: filter 200ms ease, translate 200ms ease;
+}
+.page[data-page="models"] .btn-primary:not(:disabled):hover { filter: brightness(1.05); translate: 0 -1px; }
+.page[data-page="models"] .btn-primary.liar-btn {
+  border-color: rgb(255 255 255 / 0.35);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.3) 0%, rgb(255 255 255 / 0.08) 50%, rgb(255 255 255 / 0) 51%),
+    linear-gradient(180deg, #8a3445, #561a27);
+  color: var(--on-dark);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.45), 0 8px 18px -10px rgb(122 36 52 / 0.9);
+}
+.page[data-page="models"] .btn-primary:disabled,
+.page[data-page="models"] .ck-form .ck-submit:disabled {
+  opacity: 1; border-color: rgb(255 255 255 / 0.8); background: var(--tg-glass-white); color: #7d918a; box-shadow: var(--tg-glass-white-shadow);
+}
+.page[data-page="models"] :is(.btn-ghost, .chip, .ex-arrow) {
+  border: 1px solid rgb(255 255 255 / 0.85);
+  background: var(--tg-glass-white);
+  color: var(--ink);
+  box-shadow: var(--tg-glass-white-shadow);
+}
+.page[data-page="models"] :is(.btn-ghost, .chip, .ex-arrow):not(:disabled):hover { filter: brightness(1.04); }
+.page[data-page="models"] :is(.chip[aria-pressed="true"], .chip[aria-checked="true"], .chip[aria-selected="true"]) {
+  border-color: rgb(255 255 255 / 0.75);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0.12) 50%, rgb(255 255 255 / 0) 51%),
+    linear-gradient(180deg, rgb(159 224 201 / 0.8), rgb(118 186 168 / 0.62));
+  color: #0b2a22;
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.9), inset 0 -2px 4px rgb(var(--emerald) / 0.12), 0 3px 8px -4px rgb(var(--emerald) / 0.45);
+}
+/* Check an agent's own rules name its panel (an id, lines above), so its chips, buttons and wells are named so here too. */
+.page[data-page="models"] #panel-agent :is(.chip, .btn-ghost) {
+  border: 1px solid rgb(255 255 255 / 0.85); background: var(--tg-glass-white); color: var(--ink); box-shadow: var(--tg-glass-white-shadow);
+}
+.page[data-page="models"] #panel-agent .chip[aria-pressed="true"] {
+  border-color: rgb(255 255 255 / 0.75);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0.12) 50%, rgb(255 255 255 / 0) 51%),
+    linear-gradient(180deg, rgb(159 224 201 / 0.8), rgb(118 186 168 / 0.62));
+  color: #0b2a22;
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.9), inset 0 -2px 4px rgb(var(--emerald) / 0.12), 0 3px 8px -4px rgb(var(--emerald) / 0.45);
+}
+.page[data-page="models"] #panel-agent :is(.rp-well, .own) {
+  border-color: rgb(var(--emerald) / 0.1);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(238 247 242 / 0.8) 100%);
+}
+.page[data-page="models"] .check-offline {
+  border-color: rgb(255 255 255 / 0.75);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0.12) 50%, rgb(255 255 255 / 0) 51%),
+    linear-gradient(180deg, rgb(214 244 232 / 0.85), rgb(178 226 208 / 0.7));
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.9), 0 3px 8px -4px rgb(var(--emerald) / 0.4);
+}

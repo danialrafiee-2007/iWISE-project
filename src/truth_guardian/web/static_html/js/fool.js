@@ -33,31 +33,19 @@
   const num = (x, d = 2) => (x == null ? "–" : new Intl.NumberFormat(loc(), { minimumFractionDigits: d, maximumFractionDigits: d }).format(x));
   const int = (x, digits = 1) => new Intl.NumberFormat(loc(), { minimumIntegerDigits: digits }).format(x);
   const pct = (x) => (x == null ? "–" : new Intl.NumberFormat(loc(), { style: "percent", maximumFractionDigits: 0 }).format(x));
-  // The previous site's eight tricks, in its order, then the twelve added in D-337, each with its card's colours.
+  // The previous site's eight tricks, in its order, then the twelve added in D-337.
   const KINDS = ["number", "entity", "negation", "role_swap", "addition", "antonym", "quantifier", "certainty",
     "date", "time", "unit", "scale", "swap_numbers", "swap_names", "job", "family", "gender", "direction", "bound", "cause"];
-  const FILL = {
-    number: "linear-gradient(150deg,#0f766e,#134e4a 55%,#042f2e)",
-    entity: "linear-gradient(150deg,#1d4ed8,#1e3a8a 55%,#0b1437)",
-    negation: "linear-gradient(150deg,#be123c,#7f1d1d 55%,#2a0a0f)",
-    role_swap: "linear-gradient(150deg,#7c3aed,#4c1d95 55%,#1a0b33)",
-    addition: "linear-gradient(150deg,#b45309,#78350f 55%,#2a1405)",
-    antonym: "linear-gradient(150deg,#0e7490,#164e63 55%,#06202a)",
-    quantifier: "linear-gradient(150deg,#4d7c0f,#365314 55%,#121c06)",
-    certainty: "linear-gradient(150deg,#a21caf,#701a75 55%,#24062a)",
-    date: "linear-gradient(150deg,#4338ca,#312e81 55%,#0f0c3a)",
-    time: "linear-gradient(150deg,#c2410c,#7c2d12 55%,#2a0e05)",
-    unit: "linear-gradient(150deg,#047857,#064e3b 55%,#02201a)",
-    scale: "linear-gradient(150deg,#0369a1,#0c4a6e 55%,#041c2b)",
-    swap_numbers: "linear-gradient(150deg,#db2777,#831843 55%,#2b0717)",
-    swap_names: "linear-gradient(150deg,#475569,#1e293b 55%,#0b1120)",
-    job: "linear-gradient(150deg,#78716c,#44403c 55%,#1c1917)",
-    family: "linear-gradient(150deg,#15803d,#14532d 55%,#06200f)",
-    gender: "linear-gradient(150deg,#9333ea,#581c87 55%,#1d0833)",
-    direction: "linear-gradient(150deg,#0891b2,#1e3a8a 55%,#0a1433)",
-    bound: "linear-gradient(150deg,#dc2626,#991b1b 55%,#2d0a0a)",
-    cause: "linear-gradient(150deg,#ca8a04,#713f12 55%,#241304)",
-  };
+  // Each card in the Team cards' greens and peaches, in turn, so the cards next to each other differ (D-343; before, a
+  // colour of its own for each trick).
+  const TONES = [
+    "linear-gradient(150deg,#3f7d68,#1d4a3c 55%,#0b241c)", // forest
+    "linear-gradient(150deg,#e6986d,#9a5634 55%,#2e160a)", // copper
+    "linear-gradient(150deg,#76baa8,#2d6b56 55%,#0e2c23)", // sage
+    "linear-gradient(150deg,#d9b49a,#7a5a44 55%,#241811)", // sand
+    "linear-gradient(150deg,#2d6b56,#11352b 55%,#06211e)", // the banner's green
+  ];
+  const FILL = Object.fromEntries(KINDS.map((kind, i) => [kind, TONES[i % TONES.length]]));
 
   const FOOL_PAGE = 20; // the answers one page of the game holds
   let answers = [];

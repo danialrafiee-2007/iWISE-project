@@ -23,8 +23,8 @@
   const MAX_FILE_BYTES = 10_000_000;
   const ACCEPT = ".pdf,.docx,.txt,.md,.markdown,.html,.htm,.csv,.json,.log";
   const LONG_SOURCES = 60_000;
-  // A colour for each example's card stripe.
-  const GLOW = ["#fb7185", "#c4b5fd", "#a78bfa", "#fbbf24", "#34d399", "#60a5fa", "#2dd4bf", "#f472b6", "#fb923c", "#93c5fd", "#5eead4", "#e879f9"];
+  // A colour for each example's card and the light behind it: the Team cards' greens and peaches in turn (D-343).
+  const GLOW = ["#76baa8", "#e6986d", "#3f7d68", "#d9b49a", "#9fe0c9", "#f2b08b"];
   const exampleTitle = (e) => (has(`example.${e.id}.title`) ? tr(`example.${e.id}.title`) : e.title);
   const exampleAbout = (e) => (has(`example.${e.id}.about`) ? tr(`example.${e.id}.about`) : e.about);
 
