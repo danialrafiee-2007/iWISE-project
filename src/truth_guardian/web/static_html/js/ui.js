@@ -566,40 +566,104 @@
     sayText(card.querySelector(".tour-body"), t(step.body), Boolean(v));
     return v;
   }
-  // The frame on the word being said (from the recording's time; the said title's words come first, as in the card),
-  // measured again each frame, so it follows the words when the card changes size.
-  function sayWords() {
-    const voice = tour?.voice;
-    if (!voice) return;
+  // The lens on the word being said (D-356), as the owner asked from a picture of the first step, for every step: in the
+  // look of the rail's lens, a soft neon glass pill (clear glass, a white light at its top, emerald light from below, a
+  // pale mint rim and a glow that breathes) lies over the card's words and glides to each word as it is said, and the
+  // word under it is drawn larger, over the lens (--zoom: a fifth for a short word, a tenth for a long one, the lens's
+  // frosted glass softening the neighbours it reaches), both from the recording's time (the said title's words first, as in the card). The lens
+  // moves on a critically damped spring, so it eases onto each word with no overshoot and no jump, even when the voice is
+  // moved. On a new line it does not sweep back across the text: it goes on a little forward and fades where it was,
+  // while the card's second lens fades in at the new line's first word, coming in from the line's start. Its place is
+  // read again each frame, so it follows the words when the card changes size, and it fades when the voice ends. Without
+  // motion the lens is set on each word at once and no word grows; in a right-to-left page no word grows either, since
+  // a word drawn larger has to stand as a box of its own, which would reorder English words among Persian ones.
+  const LENS_TIME = 0.07; // s: the spring's time; the lens is on a word about a quarter of a second after it sets out
+  const LENS_LEAD = 0.1; // s: the lens and the zoom set out this much before the word is said, to be on it as it is
+  const LENS_IN = 14; // px: how far a new line's lens comes in from, and an old one goes on as it fades
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const zoomFor = (word) => (root.dir === "rtl" || still.matches ? 1 : Math.min(1.2, Math.max(1.1, 1 + 14 / Math.max(1, word.offsetWidth))));
+  const LENS_KEYS = ["x", "y", "w", "h"];
+  const newLens = (el) => ({ el, on: false, aim: null, line: null, x: 0, y: 0, w: 0, h: 0, v: { x: 0, y: 0, w: 0, h: 0 } });
+  // One step of a critically damped spring toward its aim (as Unity's SmoothDamp): held at the aim, never past it.
+  function spring(lens, key, aim, dt) {
+    const omega = 2 / LENS_TIME, x = omega * dt, decay = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+    const from = lens[key], change = from - aim, push = (lens.v[key] + omega * change) * dt;
+    let to = aim + (change + push) * decay, v = (lens.v[key] - omega * push) * decay;
+    if (aim - from > 0 === to > aim) { to = aim; v = 0; }
+    lens[key] = to;
+    lens.v[key] = v;
+  }
+  // Which word is being said, which lens is on it, and where each lens is going (in the card's own pixels).
+  function aimLens(voice) {
     const now = voice.audio.currentTime;
     let k = -1;
-    while (k + 1 < voice.times.length && voice.times[k + 1][1] <= now + 0.04) k += 1;
-    const mark = voice.card.querySelector(".tour-mark");
+    while (k + 1 < voice.times.length && voice.times[k + 1][1] <= now + LENS_LEAD) k += 1;
     const word = !voice.ended && k >= 0 ? voice.card.querySelectorAll(".tour-word")[k] : null;
     const was = voice.card.querySelector(".tour-word.now");
-    if (was !== word) { was?.classList.remove("now"); word?.classList.add("now"); }
-    if (mark && word) {
-      const at = [word.offsetLeft - 4, word.offsetTop - 1, word.offsetWidth + 8, word.offsetHeight + 2];
-      if (mark.dataset.at !== at.join()) {
-        // Along a line the frame slides to the next word; on a new line, or where it first shows, it is there at once.
-        mark.classList.toggle("jump", !mark.classList.contains("on") || mark.dataset.top !== String(at[1]));
-        Object.assign(mark.style, { left: `${at[0]}px`, top: `${at[1]}px`, width: `${at[2]}px`, height: `${at[3]}px` });
-        mark.dataset.at = at.join();
-        mark.dataset.top = String(at[1]);
+    if (was !== word) {
+      was?.classList.remove("now");
+      if (word) {
+        word.style.setProperty("--zoom", zoomFor(word).toFixed(3));
+        word.classList.add("now");
       }
-      mark.classList.add("on");
-    } else mark?.classList.remove("on");
+    }
+    let lens = voice.lenses[voice.at];
+    if (!word) {
+      if (lens.on) { lens.on = false; lens.el.classList.remove("on"); }
+      return;
+    }
+    const zoom = parseFloat(word.style.getPropertyValue("--zoom")) || 1;
+    const w = word.offsetWidth, h = word.offsetHeight, line = word.offsetTop;
+    const aim = { x: word.offsetLeft + w / 2, y: line + h / 2, w: w * zoom + 10, h: h * zoom + 6 };
+    if (!lens.on || lens.line !== line) {
+      const ahead = root.dir === "rtl" ? -1 : 1;
+      if (lens.on) {
+        lens.aim.x += ahead * LENS_IN;
+        lens.on = false;
+        lens.el.classList.remove("on");
+      }
+      voice.at = 1 - voice.at;
+      lens = voice.lenses[voice.at];
+      Object.assign(lens, { on: true, x: aim.x - ahead * LENS_IN, y: aim.y, w: aim.w * 0.92, h: aim.h * 0.92, v: { x: 0, y: 0, w: 0, h: 0 } });
+      lens.el.classList.add("on");
+    }
+    lens.aim = aim;
+    lens.line = line;
   }
-  // The frame is moved on every screen frame while the voice plays, and also by the tour's timer and when the voice is
-  // moved, so it keeps up where the browser draws few frames.
-  function followVoice(voice) {
-    cancelAnimationFrame(voice.raf);
-    const loop = () => {
+  // Each lens one step on its spring (dt in seconds; 0 only draws it where it is); true while one is still moving.
+  function moveLens(voice, dt) {
+    let moving = false;
+    for (const lens of voice.lenses) {
+      if (!lens.aim) continue;
+      for (const key of LENS_KEYS) {
+        if (still.matches) lens[key] = lens.aim[key];
+        else if (dt > 0) spring(lens, key, lens.aim[key], dt);
+        if (Math.abs(lens[key] - lens.aim[key]) > 0.05 || Math.abs(lens.v[key]) > 0.5) moving = true;
+      }
+      Object.assign(lens.el.style, {
+        width: `${lens.w.toFixed(2)}px`,
+        height: `${lens.h.toFixed(2)}px`,
+        transform: `translate(${(lens.x - lens.w / 2).toFixed(2)}px, ${(lens.y - lens.h / 2).toFixed(2)}px)`,
+      });
+    }
+    return moving;
+  }
+  // The lens is moved on every screen frame while the voice plays and until it has come to rest; the tour's timer, the
+  // voice starting, moved or ended wake it, so it keeps up where the browser draws few frames.
+  function sayWords() {
+    const voice = tour?.voice;
+    if (!voice || voice.raf) return;
+    let last = null;
+    const frame = (time) => {
+      voice.raf = 0;
       if (tour?.voice !== voice) return;
-      sayWords();
-      if (!voice.audio.paused && !voice.audio.ended) voice.raf = requestAnimationFrame(loop);
+      const dt = last === null ? 0 : Math.min(0.05, (time - last) / 1000);
+      last = time;
+      aimLens(voice);
+      const moving = moveLens(voice, dt);
+      if (moving || (!voice.audio.paused && !voice.audio.ended)) voice.raf = requestAnimationFrame(frame);
     };
-    loop();
+    voice.raf = requestAnimationFrame(frame);
   }
   function stopVoice() {
     const voice = tour?.voice;
@@ -607,7 +671,7 @@
     tour.voice = null;
     cancelAnimationFrame(voice.raf);
     voice.audio.pause();
-    voice.card.querySelector(".tour-mark")?.classList.remove("on");
+    for (const lens of voice.lenses) lens.el.classList.remove("on");
     voice.card.querySelector(".tour-word.now")?.classList.remove("now");
   }
   async function playVoice(current) {
@@ -620,9 +684,10 @@
     if (!v) return;
     const audio = new Audio(v.audio);
     const times = [...(v.title || []), ...v.words];
-    const voice = (tour.voice = { audio, v, card, times, raf: 0, ended: false, after: 0 });
+    const lenses = [...card.querySelectorAll(".tour-mark")].map(newLens);
+    const voice = (tour.voice = { audio, v, card, times, lenses, at: 0, raf: 0, ended: false, after: 0 });
     audio.addEventListener("ended", () => { voice.ended = true; if (tour?.voice === voice) sayWords(); });
-    audio.addEventListener("play", () => { voice.ended = false; followVoice(voice); });
+    audio.addEventListener("play", () => { voice.ended = false; if (tour?.voice === voice) sayWords(); });
     audio.addEventListener("seeked", () => { if (tour?.voice === voice) sayWords(); });
     try {
       await audio.play();
@@ -913,7 +978,7 @@
       <div class="tour-dim"></div>
       <div class="tour-spot"></div>
       <div class="tour-card" role="dialog" aria-modal="false" aria-labelledby="tour-title" tabindex="-1">
-        <span class="tour-mark" aria-hidden="true"></span>
+        <span class="tour-mark" aria-hidden="true"></span><span class="tour-mark" aria-hidden="true"></span>
         <div class="tour-head"><span class="tour-count"></span>
           <button type="button" class="tour-x" data-act="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
