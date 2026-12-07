@@ -37,6 +37,7 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const history = [];
   const uploads = new Set(); // files still being read
+  const added = []; // the library ids of the files added since the last question, sent online with the next (D-341)
   const MAX_DOC = 10_000_000;
   const MAX_MEDIA = 25_000_000;
   const MEDIA = /\.(png|jpe?g|webp|bmp|tiff?|gif|wav|mp3|m4a|ogg|opus|flac|aac|wma|weba|webm)$/i;
@@ -47,7 +48,9 @@
     if (!res.ok) {
       let detail = `HTTP ${res.status}`;
       try { detail = (await res.json()).detail || detail; } catch { /* not JSON */ }
-      throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+      const failed = new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+      failed.status = res.status; // 404 or 405 from /api/ask/both: a server started before it, asked the earlier way (D-341)
+      throw failed;
     }
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
@@ -100,9 +103,10 @@
       chip.classList.add("busy");
       try {
         const data = await base64(file);
-        await stream("/api/library/documents", { name: file.name, data, describe: true }, (event) => {
+        const kept = await stream("/api/library/documents", { name: file.name, data, describe: true }, (event) => {
           if (event.stage === "embedding" && event.total) state.textContent = `${Math.round((100 * event.done) / event.total)}%`;
         });
+        if (kept?.document?.id != null) added.push(kept.document.id);
         chip.classList.remove("busy");
         chip.classList.add("ok");
         state.textContent = "✓";
@@ -221,6 +225,7 @@
   const count = (n) => new Intl.NumberFormat(({ fa: "fa-IR", ar: "ar-u-nu-latn" })[lang()] || lang()).format(Number(n));
   const NOTES = [
     [/^answered online by a free model/, () => tr("html.free.n.main")],
+    [/^answered online at the same time as Truth Guardian wrote its own answer/, () => tr("html.both.n.main")],
     [/^(\d+) page\(s\) the model named could not be opened; they may not exist: (.*)$/, (m) => tr("html.free.n.missing", { n: count(m[1]), urls: m[2] })],
     [/^(\d+) page\(s\) the model named do not exist \(the address answers not found\): (.*)$/, (m) => tr("html.free.n.gone", { n: count(m[1]), urls: m[2] })],
     [/^(\d+) page\(s\) the model named could not be read; the site may keep programs out: (.*)$/, (m) => tr("html.free.n.shut", { n: count(m[1]), urls: m[2] })],
@@ -243,6 +248,8 @@
     [/^the local model answered in another language than the question's/, () => tr("html.lang.n.still")],
     [/^(\d+) passage\(s\) in a language the check does not read beside the answer's/, (m) => tr("html.lang.n.readable", { n: count(m[1]) })],
     [/^the model cited a document it was not given/, () => tr("html.full.n.cited")],
+    // Asked its name: its own record, not the documents (D-340).
+    [/^asked its name: Truth Guardian answered from its own record/, () => tr("html.self.n.record")],
   ];
   function noteText(note) {
     for (const [pattern, say] of NOTES) {
@@ -400,6 +407,94 @@
     return a.status === "checked" && a.report?.verdict === "hallucinated";
   }
 
+  // ---- The online answer and the Guardian's own, written at once and compared (D-341, the owner's strategy) ----
+  // The chat shows the online answer alone (the owner's word: only the online answer there); the Guardian's report holds
+  // the rest: the online answer with the sentences its check did not find in the sources marked, the Guardian's own
+  // answer from the documents and the offline encyclopedia, the two compared sentence by sentence, and the models.
+  const MARKED = ["contradicted", "unsupported", "insufficient_evidence", "contested"];
+  function markedHTML(a) {
+    const text = String(a.text || "");
+    let spans = [];
+    if (a.report) spans = a.report.claims.filter((c) => MARKED.includes(c.status) && c.end > c.start).map((c) => ({ start: c.start, end: c.end, status: c.status }));
+    else (a.light || []).filter((l) => l.status === "doubtful").forEach((l) => {
+      const at = text.indexOf(l.text);
+      if (at >= 0) spans.push({ start: at, end: at + l.text.length, status: "doubtful" });
+    });
+    spans = spans.sort((x, y) => x.start - y.start);
+    let html = "";
+    let at = 0;
+    for (const s of spans) {
+      if (s.start < at) continue;
+      const tip = s.status === "doubtful" ? tr("html.full.doubtful") : tr(`status.${s.status}`);
+      html += `${esc(text.slice(at, s.start))}<mark class="said ${s.status}" title="${esc(tip)}">${esc(text.slice(s.start, s.end))}</mark>`;
+      at = s.end;
+    }
+    return html + esc(text.slice(at));
+  }
+  const PAIR_TONE = { agree: "supports", partly: "disputed", disagree: "contradicts", unclear: "unjudged" };
+  const bySources = (s) => (s ? tr("html.both.bySources", { s: ["close", "doubtful"].includes(s) ? tr(`html.full.${s}`) : tr(`status.${s}`) }) : "");
+  // The comparison in the Guardian's report: its verdict, and each sentence of both answers with what the sources say of it.
+  function compareHTML(c) {
+    if (!c) return "";
+    const rows = [...c.online.map((r) => ({ ...r, from: "online" })), ...c.guardian.map((r) => ({ ...r, from: "guardian" }))];
+    const n = (status) => rows.filter((r) => r.status === status).length;
+    return `<div class="both-compare">
+      <h4>${esc(tr("html.both.compareTitle"))}</h4>
+      <p class="seen-verdict ${PAIR_TONE[c.verdict]}" dir="auto">${esc(tr(`html.both.c.${c.verdict}`, { a: count(n("agreed")), d: count(n("disputed")), t: count(rows.length) }))}</p>
+      ${rows.length ? `<ul class="light-list">${rows.map((r) => `<li class="${r.status === "disputed" ? "doubtful" : ""}"><span class="stance ${SECOND_TONE[r.status]}">${esc(tr(`html.second.st.${r.status}`))}</span><span class="rp-small">${esc(tr(`html.both.from.${r.from}`))}</span><span dir="auto">${esc(r.text)}</span>${r.sources ? `<span class="rp-small">${esc(bySources(r.sources))}</span>` : ""}</li>`).join("")}</ul>` : ""}
+    </div>`;
+  }
+  const hasAnswer = (a) => Boolean(a && a.text && a.status !== "no_answer");
+  // The chat: the online answer alone, or the Guardian's own when no online answer came; nothing else (D-341).
+  const shownOf = (pair) => (hasAnswer(pair.online) ? pair.online : pair.guardian || pair.online || { text: "", notes: pair.notes, citations: [] });
+  // The question at once to the online model and to the Guardian; each side's step shown on its own line until both
+  // answers and their comparison are ready, all shown together (the owner's choice). null when the server was started
+  // before /api/ask/both (404, or 405 as its pages answer every other address): then the page asks as before.
+  async function askBoth(question, code, box, ans) {
+    const sent = added.splice(0);
+    const state = { online: ans("html.both.o.asking", { p: "…" }), guardian: ans("html.both.g.search"), compare: "" };
+    let countdown = 0;
+    const draw = () => {
+      box.innerHTML = `<p class="thinking" dir="auto">${esc(ans("html.both.start"))}</p>
+        <p class="thinking both-step" dir="auto"><span class="both-side">${esc(ans("html.both.side.online"))}</span> ${esc(state.online)}</p>
+        <p class="thinking both-step" dir="auto"><span class="both-side">${esc(ans("html.both.side.guardian"))}</span> ${esc(state.guardian)}</p>
+        ${state.compare ? `<p class="thinking both-step" dir="auto">${esc(state.compare)}</p>` : ""}`;
+    };
+    draw();
+    try {
+      return await stream("/api/ask/both", { question, history: history.slice(-8), language: code || lang(), attached: sent }, (event) => {
+        if (event.type !== "stage" || !event.side) return;
+        if (event.side === "online") {
+          clearInterval(countdown);
+          if (event.stage === "online") state.online = ans("html.both.o.asking", { p: `${event.provider} · ${event.model}` });
+          if (event.stage === "sources") state.online = ans("html.both.o.sources");
+          if (event.stage === "check") state.online = ans("html.both.o.check");
+          if (event.stage === "waiting") {
+            let left = event.seconds;
+            state.online = ans("html.both.o.waiting", { s: left });
+            countdown = setInterval(() => { left = Math.max(0, left - 1); state.online = ans("html.both.o.waiting", { s: left }); draw(); }, 1000);
+          }
+        }
+        if (event.side === "guardian") {
+          if (event.stage === "search") state.guardian = ans("html.both.g.search");
+          if (event.stage === "encyclopedia" && event.query) state.guardian = ans("html.both.g.encyclopedia", { q: event.query });
+          if (event.stage === "write") state.guardian = ans("html.both.g.write");
+          if (event.stage === "check" || event.stage === "heal") state.guardian = ans("html.both.g.check");
+        }
+        if (event.side === "compare") state.compare = ans("html.both.compare");
+        draw();
+      });
+    } catch (err) {
+      if (err.status === 404 || err.status === 405) {
+        added.unshift(...sent);
+        return null;
+      }
+      throw err;
+    } finally {
+      clearInterval(countdown);
+    }
+  }
+
   // ---- "Truth Guardian check": the last answer's full report, in a window over the page (D-201) ----
   // It opens as the team's introductions do, softly, and its content scrolls inside it when it is longer than the screen.
   const checkBtn = document.getElementById("chat-check");
@@ -451,11 +546,34 @@
       <div id="chat-full-report"></div>
       ${a.light?.length ? `<div class="rp-card"><h4>${esc(tr(lightTitle(a)))}</h4>${lightHTML(a)}</div>` : ""}
       ${a.citations.length ? `<div class="rp-card full-sources">${sourcesHTML(a, true)}</div>` : ""}
-      ${(a.notes || []).length ? `<div class="rp-card"><h4>${esc(tr("html.full.notes"))}</h4>${a.notes.map(noteHTML).join("")}</div>` : ""}`;
+      ${(a.notes || []).length ? `<div class="rp-card"><h4>${esc(tr("html.full.notes"))}</h4>${a.notes.map(noteHTML).join("")}</div>` : ""}
+      ${last.both ? bothCards(last.both, last.answer) : ""}`;
     const body = fullBody.querySelector("#chat-full-report");
     if (a.report && window.TGReport) window.TGReport.render(body, a, { lang: code });
     else if (a.text) body.innerHTML = `<p class="msg-text" dir="auto">${esc(a.text)}</p>`;
     else body.remove(); // no answer written: the notes say why
+  }
+  // After the online answer's report (D-341): the Guardian's own answer with its verdict and sources, every sentence of
+  // both compared, what the encyclopedia was searched for, and the models that worked on the answer with their versions.
+  function bothCards(pair, shown) {
+    const own = shown === pair.online && pair.guardian?.text ? pair.guardian : null;
+    const cards = [];
+    // The online model was asked and gave no answer (or none came), so the chat shows the Guardian's own; asked its
+    // name, no model was asked, and nothing is said.
+    const asked = pair.online || (pair.notes || []).some((n) => n.startsWith("online:"));
+    if (shown === pair.guardian && asked) cards.push(`<div class="rp-card"><p class="rp-small" dir="auto">${esc(tr("html.both.noOnline"))}</p></div>`);
+    if (own) {
+      cards.push(`<div class="rp-card"><h4>${esc(tr("html.both.guardianTitle"))}</h4>${verdictLine(own)}
+        <p class="msg-text" dir="auto">${markedHTML(own)}</p>${lightHTML(own)}${(own.citations || []).length ? sourcesHTML(own) : ""}</div>`);
+    }
+    if (pair.comparison) cards.push(`<div class="rp-card">${compareHTML(pair.comparison)}</div>`);
+    if (pair.query) cards.push(`<div class="rp-card"><p class="rp-small" dir="auto">${esc(tr("html.both.query", { q: pair.query, list: (pair.articles || []).join(" · ") || "—" }))}</p></div>`);
+    if (pair.models?.length) {
+      cards.push(`<div class="rp-card"><h4>${esc(tr("html.both.models"))}</h4><ul class="light-list both-models">${pair.models.map((m) =>
+        `<li><span lang="en" dir="ltr">${esc(m.part)}</span>${m.model ? `<span class="rp-small mono" dir="ltr">${esc(m.model)}</span>` : ""}</li>`).join("")}</ul></div>`);
+    }
+    if ((pair.notes || []).length) cards.push(`<div class="rp-card"><h4>${esc(tr("html.full.notes"))}</h4>${pair.notes.map(noteHTML).join("")}</div>`);
+    return cards.join("");
   }
   // last: { question, lang } while its answer is checked, then with its answer, or with the error that came instead.
   function remember(entry) {
@@ -497,6 +615,27 @@
     box.innerHTML = `<p class="thinking" dir="auto">${esc(ans("html.chat.thinking"))}</p>`;
     remember({ question, lang: code }); // the button now opens this question's report, not the one before
     try {
+      // D-341: the question goes at once to the online model and to the Guardian, and both answers come back checked
+      // and compared. The page shows the online answer first, or the Guardian's own when no online answer came.
+      const paired = await askBoth(question, code, box, ans);
+      if (paired) {
+        const pair = paired.both;
+        const main = shownOf(pair);
+        const told = code || askedIn(main.text);
+        if (told) box.lang = told;
+        inLang(told, () => showAnswer(box, main));
+        if (paired.learned) window.TGLog?.log("chat", "learned online", paired.learned.question);
+        remember({ question, answer: main, both: pair, lang: told });
+        const line = (a, side) => a && window.TGLog?.log("chat", `answer · ${side}`, [a.generator, a.status, a.report?.verdict, a.report ? `risk ${(+a.report.risk).toFixed(2)}` : ""].filter(Boolean).join(" · "));
+        line(pair.online, "online");
+        line(pair.guardian, "Truth Guardian");
+        if (pair.comparison) window.TGLog?.log("chat", "compared", pair.comparison.verdict);
+        history.push({ role: "user", content: question.slice(0, 5000) });
+        if (main.text && !["no_data", "not_in_documents", "no_answer"].includes(main.status)) history.push({ role: "assistant", content: String(main.text).slice(0, 5000) });
+        fileList.innerHTML = "";
+        fileList.hidden = true;
+        return;
+      }
       let written = "";
       const result = await stream("/api/ask", { question, history: history.slice(-8), language: lang() }, (event) => {
         if (event.type === "text") written = event.text; // kept back until the Guardian has checked it

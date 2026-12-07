@@ -77,6 +77,7 @@ class Engine:
         self.error: str | None = None
         self.warm_seconds: float | None = None
         self.loaded: list[str] = []
+        self.details: dict[str, str] = {}  # each loaded model's version, as its line says it (rag/both.py lists them, D-341)
         self.say = say or (lambda line: None)
         self.readers = readers
         self._lock = threading.Lock()
@@ -84,6 +85,8 @@ class Engine:
     def _said(self, name: str, started: float, detail: str | None = None) -> None:
         """One loaded model's line: the seconds it took, its name and its version."""
         self.loaded.append(name)
+        if detail:
+            self.details[name] = detail
         if self.started is not None:
             self.marks[name] = time.perf_counter() - self.started
         self.say(f"  ok {time.perf_counter() - started:6.1f} s  {name}" + (f"  [{detail}]" if detail else ""))

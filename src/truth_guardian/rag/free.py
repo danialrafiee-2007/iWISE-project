@@ -223,6 +223,14 @@ NOTE = (
     "the model named and against Wikipedia articles it found itself, so a grounded verdict means the answer agrees with "
     "what was found, not that every page is right"
 )
+BOTH_NOTE = (
+    "answered online at the same time as Truth Guardian wrote its own answer; the Guardian checked it here against the pages "
+    "the model named, the sources it found online and its own documents and offline encyclopedia, so a grounded verdict "
+    "means the answer agrees with what was found, not that every page is right"
+)
+# What the files added with the question say (a recording's transcript, the words in an image), read on this computer and
+# given to the online model with the question (rag/both.py, D-341).
+ATTACHED = "The person added files with this question. What they say, read on this computer:\n"
 STANCES = ("supports", "contradicts", "unrelated", "missing", "not_found", "unjudged")
 
 
@@ -297,26 +305,11 @@ def who(service: Service) -> tuple[str, str | None, str]:
     return name, maker, PROVIDERS[service.name]["service"]
 
 
-# Truth Guardian's record of itself (D-338): how it was trained and how it works, from the About page and the README. The
-# online model gives it in short when asked its name, and an answer that calls itself Truth Guardian is checked against it,
-# in Persian for a Persian answer (the Persian check reads Persian sources only). It names no model or maker
-# (rag/selfname.py would take such a name, said of itself, as another model's).
-ABOUT = (
-    "Truth Guardian is a team's entry to the iWISE 2026 AI Challenge 4 on hallucination detection: it checks an AI's answer "
-    "against its sources before anyone relies on it. The team trained its own models, TG1 to TG7, on a Kaggle GPU with "
-    "public hallucination data such as RAGTruth, PsiloQA for Persian and SQuAD, and its own readers of speech and images, "
-    "TG_AUDIO and TG_IMAGE. It works in five stages on the computer it runs on: it finds the best evidence for each "
-    "sentence, measures independent signals, combines them into one calibrated risk, applies rules for difficult cases, "
-    "and writes a report that marks the exact words at fault, says why, and corrects them from the sources."
-)
-ABOUT_FA = (
-    "Truth Guardian طرح یک تیم برای چالش ۴ مسابقهٔ هوش مصنوعی iWISE 2026 دربارهٔ تشخیص توهم است: پاسخ یک هوش مصنوعی را "
-    "پیش از آنکه کسی به آن تکیه کند با منابعش می‌سنجد. تیم مدل‌های خودش، TG1 تا TG7، را روی GPU کگل با داده‌های عمومی "
-    "توهم مانند RAGTruth، PsiloQA برای فارسی و SQuAD آموزش داد و خواننده‌های گفتار و تصویرش، TG_AUDIO و TG_IMAGE، را هم. "
-    "در پنج مرحله روی همان رایانه کار می‌کند: برای هر جمله بهترین شاهد را پیدا می‌کند، نشانه‌های مستقل را می‌سنجد، آن‌ها را "
-    "به یک ریسک کالیبره‌شده تبدیل می‌کند، برای موارد دشوار قاعده به کار می‌برد و گزارشی می‌نویسد که کلمات نادرست را نشان "
-    "می‌دهد، دلیلش را می‌گوید و آن‌ها را از روی منابع اصلاح می‌کند."
-)
+# Truth Guardian's record of itself (D-338): how it was trained and how it works. The online model gives it in short when
+# asked its name, and an answer that calls itself Truth Guardian is checked against it, in the answer's language (the
+# Persian check reads Persian sources only). Kept with the other six languages in rag/selfname.py (D-340).
+ABOUT = selfname.ABOUT["en"]
+ABOUT_FA = selfname.ABOUT["fa"]
 
 
 def introduce(service: Service) -> str:
@@ -865,6 +858,19 @@ def _about_same(claim) -> bool:
     return bool(claim.evidence) and len(words(claim.text) & words(claim.evidence.text)) >= 2
 
 
+def _look(question: str, picture: bytes, root: Path, fetch) -> tuple[Service, str] | None:
+    """An online vision model's answer about the picture (rag/second.py's look): the service that wrote it and the answer,
+    or None when no vision service has a key or none answered."""
+    from truth_guardian.rag.second import look  # here, as rag/second.py reads this module
+
+    found = look(question, picture, root, fetch)
+    if not found:
+        return None
+    by, answer, _ = found
+    name, model = by.split("/", 1)
+    return Service(name, model, None), answer
+
+
 def answer_free(
     question: str,
     engine,
@@ -876,20 +882,38 @@ def answer_free(
     history: list[dict] | None = None,
     earlier: str = "",
     told: list[dict] | None = None,
+    more_sources: Callable[[str], list[dict]] | None = None,
+    picture: bytes | None = None,
+    attached: str = "",
 ) -> Answer:
     """A free model's answer, checked by the local Guardian against the pages it named and the Wikipedia articles found
     for it. `fetch` and `sleep` stand in for the network and the clock in tests. NotAvailable when no free service answers.
     history, earlier and told: the conversation, from rag/memory.py's context (D-252). A model with no answer gets the
-    status no_answer, unchecked, with its own words in `original` when it wrote any."""
+    status no_answer, unchecked, with its own words in `original` when it wrote any. With the Guardian's own answer
+    written at the same time (rag/both.py, D-341): more_sources gives, for the answer's words, the Guardian's own
+    sources to check it against too (its documents' passages and the offline encyclopedia's articles, as dicts with a
+    title and a text); picture, an image added with the question, which an online vision model looks at and answers
+    about; attached, what the files added with the question say, given to the model with the question."""
     started = time.perf_counter()
     emit = emit or (lambda event: None)
     stage = lambda name, **more: emit({"type": "stage", "stage": name, "t": round(time.perf_counter() - started, 2), **more})
     done = lambda **fields: Answer(question=question, searched_for=question, seconds=round(time.perf_counter() - started, 2), **fields)
+    if attached:
+        earlier = f"{earlier}\n\n{ATTACHED}{attached}".strip()
+    # An image added with the question goes to an online vision model with the question (D-341); with none that answers,
+    # the text models are asked with the words read in the files.
+    looked = _look(question, picture, root, fetch) if picture else None
+    if looked:
+        service, reply = looked
+        name, model = service.name, service.model
+        stage("online", provider=name, model=model)
     # Each free model in turn: a busy one, or one that refuses its key, hands the question to the next key at once; a
     # service that fails otherwise (down, too slow) is passed over with all its keys. Only the last is waited for, when
     # it asks for a short wait.
-    chain = providers(settings(root))
-    reply, failures, passed = None, [], set()
+    chain = [] if looked else providers(settings(root))
+    failures, passed = [], set()
+    if not looked:
+        reply = None
     for at, service in enumerate(chain):
         name, model = service.name, service.model
         if name in passed:
@@ -927,11 +951,12 @@ def answer_free(
             failures.append(f"{name}: {str(e)[:80]}")
             passed.add(name)
     else:
-        raise NotAvailable("no free service answered: " + "; ".join(failures))
+        if not looked:
+            raise NotAvailable("no free service answered: " + "; ".join(failures))
     generator = f"{GENERATOR}:{name}/{model}"
     _proceed(cancelled)
     text, urls = split_reply(reply)
-    if text and history and not same_language(question, text):
+    if text and history and not looked and not same_language(question, text):
         # An answer in another language than the question's is asked for once more without the latest turns, which pulled
         # it into theirs (D-256); kept only when that one is in the question's language.
         stage("online", provider=name, model=model)
@@ -1017,11 +1042,17 @@ def answer_free(
         sources.append({"title": f"World Bank: {name}", "url": url, "text": sentence, "opened": True, "state": "ok", "found_by": "guardian"})
     for name, url, sentence in on_works:
         sources.append({"title": f"OpenAlex: {name}", "url": url, "text": sentence, "opened": True, "state": "ok", "found_by": "guardian"})
+    # The Guardian's own sources, found while the model answered (rag/both.py, D-341): its documents' passages and the
+    # offline encyclopedia's articles nearest the answer, each once.
+    if more_sources is not None:
+        for own in more_sources(text):
+            if own.get("text", "").strip() and not any(s["text"] == own["text"] for s in sources):
+                sources.append({"url": "", "opened": True, "state": "ok", "found_by": "guardian", **own})
     # An answer that calls itself Truth Guardian is checked against the record the model was given of it (D-338), so its
     # words on how it was trained and how it works are judged by what is true of it, not by pages found for "your name".
     if "Truth Guardian" in selfname.names_in(text):
-        about = ABOUT_FA if (detect(text).code or "").split("-")[0].lower() == "fa" else ABOUT
-        sources.append({"title": "Truth Guardian: how it was trained and how it works", "url": "", "text": about, "opened": True, "state": "ok", "found_by": "guardian"})
+        about = selfname.ABOUT.get((detect(text).code or "").split("-")[0].lower(), ABOUT)
+        sources.append({"title": selfname.RECORD_TITLE, "url": "", "text": about, "opened": True, "state": "ok", "found_by": "guardian"})
 
     # What each source is before any check: a page that does not exist, one that could not be read, one with nothing on
     # the answer, or one to check against.
@@ -1053,7 +1084,7 @@ def answer_free(
                     s["state"] = "apart"
             opened = farsi
             first["apart"] = "unjudged"
-    notes = [NOTE]
+    notes = [BOTH_NOTE if more_sources is not None else NOTE]
     gone = [s["url"] for s in sources if s["state"] == "not_found"]
     shut = [s["url"] for s in sources if s["state"] == "blocked"]
     if gone:

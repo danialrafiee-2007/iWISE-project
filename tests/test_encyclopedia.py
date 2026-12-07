@@ -39,7 +39,10 @@ def fake_fetch(asked: list[str]):
             if "books.id=aaaa" in url:
                 return rss(("Eiffel Tower", "/content/wikipedia_en_top_nopic_2026-09/Eiffel_Tower"), ("Paris", "/content/wikipedia_en_top_nopic_2026-09/Paris"))
             return rss(("Eiffel Tower", "/content/wikipedia_en_all_mini_2026-09/Eiffel_Tower"), ("Gustave Eiffel", "/content/wikipedia_en_all_mini_2026-09/Gustave_Eiffel"))
-        return PAGES[url.split("127.0.0.1:1", 1)[-1]]
+        path = url.split("127.0.0.1:1", 1)[-1]
+        if path not in PAGES:
+            raise OSError(f"HTTP Error 404: Not Found ({path})")  # as urllib raises for kiwix-serve's 404
+        return PAGES[path]
     return fetch
 
 
@@ -66,6 +69,17 @@ def test_two_files_are_searched_in_turn_an_article_in_both_once():
     assert pages[0].text == "The Eiffel Tower was completed in 1889 ." and pages[0].url == "/content/wikipedia_en_top_nopic_2026-09/Eiffel_Tower"
     searches = [u for u in asked if "/search?" in u]
     assert len(searches) == 2 and all("format=xml" in u and "pageLength=3" in u and "pattern=eiffel+tower" in u for u in searches)
+
+
+def test_an_article_is_opened_by_its_title_from_the_file_holding_the_most_of_it():
+    asked: list[str] = []
+    book = ready(asked)
+    page = book.article("eiffel  Tower")
+    # Both files have it: the top file's whole article is longer than the mini file's opening.
+    assert (page.title, page.book, page.url) == ("Eiffel Tower", "wikipedia_en_top", "/content/wikipedia_en_top_nopic_2026-09/Eiffel_Tower")
+    assert page.text == "The Eiffel Tower was completed in 1889 ." and not any("/search?" in u for u in asked)
+    assert book.article("Gustave Eiffel").book == "wikipedia_en_all"  # in the mini file only
+    assert book.article("Statue of Liberty") is None and book.article("  ") is None
 
 
 def test_each_page_is_cut_to_the_lead():
