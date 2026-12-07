@@ -8,7 +8,7 @@
   if (!main) return;
   const pages = new Map([...main.querySelectorAll(".page")].map((el) => [el.dataset.page, el]));
   // The addresses this front end has a page for; the others (pages not built yet) show the home page.
-  const ROUTES = { "/": "home", "/models": "models", "/architecture": "architecture", "/team": "team", "/about": "about", "/contact": "contact" };
+  const ROUTES = { "/": "home", "/models": "models", "/architecture": "architecture", "/team": "team", "/about": "about", "/contact": "contact", "/improve": "improve" };
   // A reload, wherever it is done, opens the site again from the home page (D-205): the address goes back to "/" before
   // the page is chosen, so the opening plays and the home page comes after it, as on a first visit.
   const reloaded = performance.getEntriesByType("navigation")[0]?.type === "reload";
@@ -102,7 +102,7 @@
       if (!instant) enter(next, 60);
       current = next;
       window.TGLog?.log("page", "open", path);
-      const TITLES = { models: "html.models", architecture: "html.arch", team: "team.title", about: "about.title", contact: "contact.title" };
+      const TITLES = { models: "html.models", architecture: "html.arch", team: "team.title", about: "about.title", contact: "contact.title", improve: "html.improve" };
       document.title = name === "home" ? "Truth Guardian (HTML)" : `${tr(TITLES[name] || `${name}.title`)} · Truth Guardian`;
       if (section) setTimeout(() => scrollToSection(section), reduced ? 0 : 300);
     });

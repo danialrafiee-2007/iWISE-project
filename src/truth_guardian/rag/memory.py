@@ -156,16 +156,27 @@ class Memory:
         with self._lock:
             return self._db.execute("SELECT COUNT(*) FROM turns").fetchone()[0]
 
+    def _vectors(self) -> tuple[list[int], np.ndarray, np.ndarray]:
+        """Each turn's id and the vectors of its words and of its answer, oldest first, read once; call with the lock held."""
+        if self._index is None:
+            rows = self._db.execute("SELECT id, asked, answered FROM turns ORDER BY id").fetchall()
+            ids = [row[0] for row in rows]
+            asked = np.stack([np.frombuffer(row[1], dtype=np.float32) for row in rows]) if rows else np.zeros((0, 1), dtype=np.float32)
+            answered = np.stack([np.frombuffer(row[2], dtype=np.float32) for row in rows]) if rows else np.zeros((0, 1), dtype=np.float32)
+            self._index = (ids, asked, answered)
+        return self._index
+
+    def asked(self) -> tuple[list[int], np.ndarray]:
+        """Each turn's id and the vector of the person's words, oldest first, with no model asked: the Improvement page
+        groups questions alike by them (rag/improve.py, D-358)."""
+        with self._lock:
+            ids, asked, _ = self._vectors()
+        return ids, asked
+
     def closeness(self, query: str) -> tuple[list[int], np.ndarray, np.ndarray]:
         """Each turn's id, and how close the person's words and the answer are to the query."""
         with self._lock:
-            if self._index is None:
-                rows = self._db.execute("SELECT id, asked, answered FROM turns ORDER BY id").fetchall()
-                ids = [row[0] for row in rows]
-                asked = np.stack([np.frombuffer(row[1], dtype=np.float32) for row in rows]) if rows else np.zeros((0, 1), dtype=np.float32)
-                answered = np.stack([np.frombuffer(row[2], dtype=np.float32) for row in rows]) if rows else np.zeros((0, 1), dtype=np.float32)
-                self._index = (ids, asked, answered)
-            ids, asked, answered = self._index
+            ids, asked, answered = self._vectors()
         if not ids:
             return [], np.zeros(0), np.zeros(0)
         vector = np.asarray(self.encode([query], "query")[0], dtype=np.float32)

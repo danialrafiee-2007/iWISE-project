@@ -273,6 +273,11 @@
                  reads left to right on every page. -->
             <div class="pop pop-lang" id="lang-menu" role="menu" aria-label="Language" data-i18n-aria="lang.label" dir="ltr" hidden></div>
           </div>
+          <!-- The Improvement page (D-358), under the languages: what the questions show the documents lack, and each
+               document's life (js/improve.js). A page of its own, as the rail's other links. -->
+          <a class="rail-btn" href="/improve" data-page="improve" data-label="Improvement" aria-label="Improvement" data-i18n-label="html.improve">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 01-12.9 5.2"/><path d="M4.5 12a7.5 7.5 0 0112.9-5.2"/><path d="M17.6 3.6v3.3h-3.3"/><path d="M6.4 20.4v-3.3h3.3"/><path d="M12 9.6v4.8M9.6 12h4.8"/></svg>
+          </a>
 
           <span class="rail-line" aria-hidden="true"></span>
 
@@ -728,6 +733,27 @@
             <p class="form-status" id="contact-status" role="status" aria-live="polite" hidden></p>
           </form>
         </div>
+
+        <!-- Improvement (D-358): the improvement loop and the knowledge's life, in the Team page's colours, read from
+             /api/improve (rag/improve.py) each time the page opens; on the computer the site runs on every list with its
+             buttons, elsewhere the counts alone (js/improve.js). -->
+        <div class="page" data-page="improve" hidden>
+          <section class="banner" aria-labelledby="improve-title">
+            <div>
+              <h1 class="banner-title" id="improve-title"><span class="title-glow" aria-hidden="true"></span><span class="title-text" data-i18n="html.improve">Improvement</span></h1>
+              <p class="banner-text" data-i18n="html.improve.lead"></p>
+            </div>
+          </section>
+          <p class="card imp-note" id="improve-note" role="status" aria-live="polite" hidden></p>
+          <section class="imp-part" aria-labelledby="improve-q-title">
+            <h2 class="imp-part-title" id="improve-q-title" data-i18n="html.improve.questions">What the questions show</h2>
+            <div class="imp-grid" id="improve-questions"></div>
+          </section>
+          <section class="imp-part" aria-labelledby="improve-f-title">
+            <h2 class="imp-part-title" id="improve-f-title" data-i18n="html.improve.files">Knowledge lifecycle</h2>
+            <div class="imp-grid" id="improve-files"></div>
+          </section>
+        </div>
       </main>
     </div>
   </div>
@@ -751,6 +777,7 @@
   <script src="/js/agent.js?v=190"></script>
   <script src="/js/fool.js?v=190"></script>
   <script src="/js/chat.js?v=190"></script>
+  <script src="/js/improve.js?v=190"></script>
   <script src="/js/app.js?v=190"></script>
 </body>
 </html>

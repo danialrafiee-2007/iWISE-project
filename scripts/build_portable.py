@@ -41,6 +41,7 @@ LEFT_OUT = {
     "data/web/liar",  # this computer's rounds of the Liar (D-227): they stay here, as the person's own documents do
     "data/web/memory", "runtime/chat-training",  # this computer's conversation and the training examples made of it (D-252)
     "data/web/library/answers",  # the online answers learned on this computer, each with its report (D-255)
+    "data/web/retry",  # the files that could not be added on this computer, kept to be tried again (D-358)
 }
 # The chat's document library: the project's documents go into the package, the person's own never (D-214).
 LIBRARY = "data/web/library/library.sqlite"

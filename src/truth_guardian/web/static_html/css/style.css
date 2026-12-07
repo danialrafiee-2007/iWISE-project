@@ -3676,3 +3676,180 @@ html { cursor: var(--tg-cursor); }
 @media (prefers-reduced-motion: reduce), (hover: none) {
   .tg-trail { display: none; }
 }
+
+/* ---- The Improvement page (D-358), in the Team page's colours and glass: each list a card with a Team card's
+   green-to-peach cover strip under its pane of glass for its head, the title in white on it and its count the Team
+   page's mint glass pill; the card itself white glass with mint light at its top and peach at its foot, as the tour's
+   card. An item's main button is the peach glass pill of "Read more", the others white glass pills; its chips mint,
+   peach or soft red glass. Two lists side by side, one on a narrow screen. Its rail button is the rail's own. ---- */
+.imp-part { display: grid; gap: 12px; }
+.imp-part-title {
+  margin: 8px 4px 0;
+  font-family: "Fraunces TG", Georgia, "Times New Roman", serif;
+  font-weight: 500;
+  font-size: 1.35rem;
+  color: var(--ink);
+}
+.imp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.imp-note {
+  margin: 0;
+  padding: 14px 20px;
+  color: #6b3416;
+  font-size: 0.92rem;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.6) 0%, rgb(255 255 255 / 0.2) 50%, rgb(255 255 255 / 0.08) 51%),
+    linear-gradient(180deg, rgb(241 220 203 / 0.75), rgb(242 176 139 / 0.35));
+}
+.imp-card {
+  display: grid;
+  gap: 10px;
+  padding: 0 18px 18px;
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgb(214 244 232 / 0.6) 0%, rgb(214 244 232 / 0) 62%),
+    radial-gradient(90% 60% at 100% 100%, rgb(241 220 203 / 0.62) 0%, rgb(241 220 203 / 0) 66%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.93), rgb(250 252 251 / 0.86));
+  border: 1px solid rgb(255 255 255 / 0.75);
+  transition: transform 220ms, box-shadow 220ms;
+}
+.imp-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--lift-high), var(--bevel-light), 0 0 0 2px rgb(118 186 168 / 0.45);
+}
+.imp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 -18px;
+  padding: 14px 18px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.32) 0%, rgb(255 255 255 / 0.1) 46%, rgb(255 255 255 / 0) 47%),
+    linear-gradient(115deg, rgb(255 255 255 / 0) 30%, rgb(255 255 255 / 0.15) 42%, rgb(255 255 255 / 0) 54%),
+    radial-gradient(80% 140% at 0% 0%, #2d6b56 0%, rgb(45 107 86 / 0) 60%),
+    linear-gradient(100deg, var(--banner-from), #3f7d68 45%, #d9b49a 85%, var(--peach-warm));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -1px 0 rgb(255 255 255 / 0.6), inset 0 -10px 18px -12px rgb(0 0 0 / 0.3);
+}
+/* In Arabic and Persian the title stands at the right, so the strip turns round and its dark green stays under the
+   white title instead of its pale peach. */
+:root[dir="rtl"] .imp-head {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.32) 0%, rgb(255 255 255 / 0.1) 46%, rgb(255 255 255 / 0) 47%),
+    linear-gradient(245deg, rgb(255 255 255 / 0) 30%, rgb(255 255 255 / 0.15) 42%, rgb(255 255 255 / 0) 54%),
+    radial-gradient(80% 140% at 100% 0%, #2d6b56 0%, rgb(45 107 86 / 0) 60%),
+    linear-gradient(260deg, var(--banner-from), #3f7d68 45%, #d9b49a 85%, var(--peach-warm));
+}
+.imp-title {
+  margin: 0;
+  font-family: "Fraunces TG", Georgia, "Times New Roman", serif;
+  font-weight: 500;
+  font-size: 1.12rem;
+  color: #f4fff9;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+}
+.imp-count {
+  min-width: 2.2em;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.75);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0.12) 50%, rgb(255 255 255 / 0) 51%),
+    linear-gradient(180deg, rgb(159 224 201 / 0.8), rgb(118 186 168 / 0.62));
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.9), inset 0 -2px 4px rgb(var(--emerald) / 0.12), 0 3px 8px -4px rgb(0 0 0 / 0.35);
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #1f5a46;
+  font-variant-numeric: tabular-nums;
+}
+.imp-hint, .imp-foot, .imp-empty { margin: 0; color: var(--ink-soft); font-size: 0.86rem; line-height: 1.5; }
+.imp-foot { font-size: 0.82rem; }
+.imp-list {
+  display: grid;
+  gap: 8px;
+  max-height: 520px;
+  margin: 0;
+  padding: 2px;
+  overflow: auto;
+  list-style: none;
+}
+.imp-item {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid rgb(255 255 255 / 0.85);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.85) 0%, rgb(255 255 255 / 0.55) 50%, rgb(255 255 255 / 0.4) 51%),
+    linear-gradient(180deg, rgb(238 245 241 / 0.6), rgb(214 230 222 / 0.4));
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.95), inset 0 -2px 4px rgb(var(--emerald) / 0.06), 0 4px 12px -8px rgb(var(--emerald) / 0.45);
+}
+.imp-q { margin: 0; color: var(--ink); font-size: 0.94rem; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.imp-sub { margin: 0; color: var(--ink-soft); font-size: 0.84rem; line-height: 1.45; overflow-wrap: anywhere; }
+.imp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+.imp-chip {
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.75);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.9), rgb(232 241 236 / 0.75));
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.9), 0 2px 5px -3px rgb(var(--emerald) / 0.4);
+  color: #2f5446;
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.imp-chip-mint {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0.12) 50%, rgb(255 255 255 / 0) 51%),
+    linear-gradient(180deg, rgb(159 224 201 / 0.5), rgb(118 186 168 / 0.32));
+  color: #1f5a46;
+}
+.imp-chip-peach {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0.14) 50%, rgb(255 255 255 / 0) 51%),
+    linear-gradient(180deg, rgb(242 176 139 / 0.55), rgb(230 152 109 / 0.4));
+  color: #6b3416;
+}
+.imp-chip-red {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0.14) 50%, rgb(255 255 255 / 0) 51%),
+    linear-gradient(180deg, rgb(255 160 160 / 0.45), rgb(220 110 110 / 0.3));
+  color: #8f1f1f;
+}
+.imp-when { color: var(--ink-soft); font-size: 0.76rem; font-variant-numeric: tabular-nums; }
+.imp-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.imp-btn {
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.75);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.85) 0%, rgb(255 255 255 / 0.4) 50%, rgb(255 255 255 / 0.18) 51%),
+    linear-gradient(180deg, rgb(238 245 241 / 0.55), rgb(214 230 222 / 0.45));
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.95), inset 0 -2px 4px rgb(var(--emerald) / 0.1), 0 4px 12px -6px rgb(var(--emerald) / 0.45);
+  color: #1f5a46;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: var(--tg-hand);
+  transition: filter 200ms ease, translate 200ms ease;
+}
+.imp-btn-main {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.5) 0%, rgb(255 255 255 / 0.14) 50%, rgb(255 255 255 / 0) 51%),
+    linear-gradient(180deg, rgb(242 176 139 / 0.82) 0%, rgb(230 152 109 / 0.78) 55%, rgb(217 132 90 / 0.82) 100%);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.9), inset 0 -2px 5px rgb(120 50 20 / 0.18), 0 10px 22px -12px rgb(230 152 109 / 0.95);
+  color: #3a1d0c;
+}
+.imp-btn:hover:not(:disabled) { filter: brightness(1.05); translate: 0 -1px; }
+.imp-btn:disabled { opacity: 0.6; cursor: default; }
+.imp-versions { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.imp-versions li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.imp-versions .imp-btn { margin-inline-start: auto; min-height: 28px; }
+@media (max-width: 900px) {
+  .imp-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .imp-card, .imp-btn { transition: none; }
+  .imp-card:hover { transform: none; }
+  .imp-btn:hover:not(:disabled) { translate: none; }
+}

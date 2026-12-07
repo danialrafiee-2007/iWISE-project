@@ -496,10 +496,11 @@ def test_the_site_tour_walks_the_site_its_brain_and_every_page():
     tour = script[script.index("const STEPS = ["):script.index("].map((step) =>")]
     rows = [line for line in tour.splitlines() if 'id: "' in line]
     urls = [re.search(r'url: "([^"]+)"', r).group(1) for r in rows]
-    pages = ["/", "/models", "/architecture", "/team", "/about", "/contact"]
+    # D-358: the Improvement page, under the languages in the rail, comes after them.
+    pages = ["/", "/models", "/architecture", "/team", "/about", "/contact", "/improve"]
     assert urls == sorted(urls, key=pages.index) and set(urls) == set(pages)
     ids = [re.search(r'id: "(\w+)"', r).group(1) for r in rows]
-    assert len(ids) == len(set(ids)) and ids[:2] == ["welcome", "rail"] and ids[-2:] == ["tour", "languages"]
+    assert len(ids) == len(set(ids)) and ids[:2] == ["welcome", "rail"] and ids[-3:] == ["tour", "languages", "improve"]
     # D-354: the owner took the second map step (flow) out, and moved Evidence and Detection after the list.
     assert re.findall(r'graph: "([a-z]+)"', tour) == ["map", "verdict", "online", "answers", "meta", "detect"]
     assert tour.count('side: "left"') == 1 and tour.count('side: "top"') == 1 and tour.count("clear: ") == 1

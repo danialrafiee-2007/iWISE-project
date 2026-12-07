@@ -503,6 +503,8 @@
     { id: "contact", url: "/contact", target: '.page[data-page="contact"] .banner', seconds: 10 },
     { id: "tour", url: "/contact", target: '[data-tour="site"]', seconds: 10 },
     { id: "languages", url: "/contact", target: '[aria-controls="lang-menu"]', seconds: 11 },
+    // D-358: the Improvement page, opened behind its rail button under the languages; its voice comes from the owner.
+    { id: "improve", url: "/improve", target: '.rail a[data-page="improve"]', seconds: 15 },
   ].map((step) => ({ title: `html.tour.${step.id}.t`, body: `html.tour.${step.id}.b`, ...step }));
   const SECONDS = 8;
   const PAD = 10;
