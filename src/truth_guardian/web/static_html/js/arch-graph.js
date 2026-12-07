@@ -322,6 +322,9 @@
     x_rest: "circle", x_rad: "circle", x_draw: "brush", x_paint: "brush", x_tags: "tag", x_classes: "sun", x_act: "pointer",
     x_select: "pointer", x_hover: "pointer", x_drag: "zoom", x_zoom: "zoom", x_wheel: "back", x_meta: "code",
     i_sent: "scissors", a_docs: "document", a_media: "wave", t_p1lite: "marker", g_feat: "sliders", v_claimmap: "link", // D-290
+    a_both: "handshake", a_askb: "chat", a_attach: "document", a_query: "cloud", a_docsrc: "books", a_comp: "scales",
+    a_models: "list", e_ency: "wiki", e_wiki: "wiki", e_look: "search", e_near: "anchor", o_asks: "idcard",
+    o_record: "idcard", a_me: "idcard", // D-347
   };
   // A circle's sign at a size, centred, with its shadow, as the shield's tick has.
   function sign(id, kind, size) {
@@ -1618,7 +1621,7 @@
     if (!pathsBox || !PATHS.length) return;
     const path = PATHS.find((x) => x.key === pathShown) || PATHS[0];
     const steps = path.steps.map((s, i) => s.path
-      ? `<li class="pa-step pa-handoff"><span class="pa-no">${i + 1}</span><button type="button" class="pa-go" data-path="${s.path}">${esc(tr("html.ag.paths.then", { t: tr(`html.ag.paths.${s.path}.t`) }))}</button></li>`
+      ? `<li class="pa-step pa-handoff"><span class="pa-no">${i + 1}</span>${s.when ? `<span class="pa-when" dir="auto">${esc(tr(`html.ag.paths.when.${s.when}`))}</span>` : ""}<button type="button" class="pa-go" data-path="${s.path}">${esc(tr("html.ag.paths.then", { t: tr(`html.ag.paths.${s.path}.t`) }))}</button></li>`
       : `<li class="pa-step"><span class="pa-no">${i + 1}</span><div class="pa-nodes">${s.when ? `<span class="pa-when" dir="auto">${esc(tr(`html.ag.paths.when.${s.when}`))}</span>` : ""}`
         + `${s.nodes.map(pathNode).join("")}</div></li>`).join("");
     const end = (key) => `<span class="pa-end tone-${toneOf(PARTS.find((q) => q.key === key))}">${EMBLEM(key)}${esc(partShort(key))}</span>`;

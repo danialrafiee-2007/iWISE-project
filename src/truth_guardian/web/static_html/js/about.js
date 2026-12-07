@@ -248,7 +248,7 @@
     m3: ["verdict", ["g_heal", "v_help"]],
     m4: ["verdict", ["v_test"]],
     m5: [null, ["part:input", "part:evidence", "part:detect", "part:verdict", "part:answers"]],
-    m6: ["answers", ["a_gen", "a_check", "a_agent", "r_mem"]],
+    m6: ["answers", ["a_both", "a_gen", "a_check", "a_agent", "r_mem"]],
     m7: [null, []],
   };
   function showOnMap(id, tag) {

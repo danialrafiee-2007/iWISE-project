@@ -99,11 +99,28 @@ window.TG_ARCH = {
       { id: "a_agent", type: "hub", title: "agent.py", w: 0.55, src: "rag/agent.py", in: ["task"], out: ["steps with the Guardian's word"] },
       { id: "a_run", type: "leaf", group: "a_agent", title: "run_agent()", w: 0.7, src: "rag/agent.py:run_agent", in: ["task", "library"], out: ["AgentRun"] },
       { id: "a_calc", type: "leaf", group: "a_agent", title: "calculate()", w: 0.4, src: "rag/agent.py:calculate", in: ["expression"], out: ["number"] },
+      // D-347: the chat's question asked online and of the Guardian at once (rag/both.py, D-341), the offline
+      // encyclopedia the Guardian's own answer reads, and its own record when it is asked its name (D-340).
+      { id: "a_both", type: "hub", title: "both.py", w: 0.9, src: "rag/both.py", in: ["question", "conversation", "files added"], out: ["online answer", "the Guardian's own", "Comparison"] },
+      { id: "a_askb", type: "leaf", group: "a_both", title: "ask_both()", w: 0.9, src: "rag/both.py:ask_both", in: ["question", "library", "local model", "encyclopedia"], out: ["Both"] },
+      { id: "a_attach", type: "leaf", group: "a_both", title: "attached_of()", w: 0.4, src: "rag/both.py:attached_of", in: ["files added with the question"], out: ["the first image", "what they say"] },
+      { id: "a_query", type: "leaf", group: "a_both", title: "english_query()", w: 0.6, src: "rag/both.py:english_query", in: ["question", "latest turns"], out: ["English Wikipedia titles"] },
+      { id: "a_docsrc", type: "leaf", group: "a_both", title: "document_sources()", w: 0.5, src: "rag/both.py:document_sources", in: ["question", "library"], out: ["documents' passages for the online answer"] },
+      { id: "a_comp", type: "leaf", group: "a_both", title: "compare()", w: 0.8, src: "rag/both.py:compare", in: ["online answer", "the Guardian's own"], out: ["agree, partly, disagree or unclear"] },
+      { id: "a_models", type: "leaf", group: "a_both", title: "models_of()", w: 0.4, src: "rag/both.py:models_of", in: ["engine", "both answers"], out: ["the models that worked, with their versions"] },
+      { id: "e_ency", type: "hub", title: "encyclopedia.py", w: 0.75, src: "rag/encyclopedia.py", in: ["English titles", "words"], out: ["articles"] },
+      { id: "e_wiki", type: "leaf", group: "e_ency", title: "Encyclopedia", w: 0.7, src: "rag/encyclopedia.py:Encyclopedia", in: ["a title or words"], out: ["Page"] },
+      { id: "e_look", type: "leaf", group: "e_ency", title: "look_up()", w: 0.6, src: "rag/both.py:look_up", in: ["titles", "encyclopedia"], out: ["at most three articles"] },
+      { id: "e_near", type: "leaf", group: "e_ency", title: "nearest()", w: 0.5, src: "rag/both.py:nearest", in: ["article", "words"], out: ["its sentences nearest the question"] },
+      { id: "o_asks", type: "leaf", group: "o_self", title: "asks_name()", w: 0.5, src: "rag/selfname.py:asks_name", in: ["question"], out: ["asks its name or not"] },
+      { id: "o_record", type: "leaf", group: "o_self", title: "record()", w: 0.5, src: "rag/selfname.py:record", in: ["language"], out: ["its name, how it was trained and how it works"] },
+      { id: "a_me", type: "leaf", group: "a_check", title: "_about_me()", w: 0.5, src: "rag/answer.py:_about_me", in: ["question", "language"], out: ["Answer from its record, checked"] },
     ],
     flow: [
       ["a0", "a_lib"], ["a0", "a_gen"], ["a0", "a_check"], ["a0", "a_free"], ["a0", "a_sec"], ["a0", "a_agent"],
       ["a_chunks", "a_lib"], ["a_lib", "a_gen"], ["a_gen", "a_check"], ["a_check", "a_free"], ["a_free", "a_src"],
       ["a_src", "a_lab"], ["a_lab", "a_free"], ["a_seen", "a_check"], ["a_sec", "a_check"], ["a_agent", "a_lib"],
+      ["a_both", "a0"], ["a_both", "a_free"], ["a_both", "e_ency"],
     ],
   },
 
@@ -276,21 +293,24 @@ window.TG_ARCH = {
 // corner button.
 window.TG_ARCH_PARTS = [
   { key: "input", angle: -120, src: "language.py:route", in: ["answer", "sources", "question"], out: ["Route"], modules: ["m0", "g_lang", "m_sp", "m_ocr", "m_vis"] },
-  { key: "evidence", angle: -60, src: "retrieval.py:retrieve", in: ["BM25 ranks", "embedding ranks"], out: ["evidence indices"], modules: ["g_ret", "a_lib", "a_chunks", "m_ml", "e_enc"] },
+  { key: "evidence", angle: -60, src: "retrieval.py:retrieve", in: ["BM25 ranks", "embedding ranks"], out: ["evidence indices"], modules: ["g_ret", "a_lib", "a_chunks", "m_ml", "e_enc", "e_ency"] },
   { key: "detect", angle: 0, skills: true, src: "signals.py", in: ["sentences", "evidence"], out: ["per-sentence signals"], modules: ["t_p1", "t_p4", "t_p3", "t_p2", "t_p6", "t_p7", "d_p5", "g_sig", "d_nlim", "d_hhemm", "d_rules", "d_agree", "g_sym", "g_multi", "g_trace", "t0"] },
   { key: "verdict", angle: 60, src: "pipeline.py:analyze", in: ["Sample", "models"], out: ["Report"], modules: ["g_fus", "g_pipe", "g_rep", "g_exp", "g_heal", "v_triage", "v_help", "v_test"] },
   { key: "online", angle: 120, src: "rag/free.py:answer_free", in: ["question", "language"], out: ["Answer", "sources"], modules: ["a_free", "a_src", "a_lab", "a_sec", "a_seen", "o_self"] },
-  { key: "answers", angle: 180, src: "rag/answer.py:answer", in: ["question", "history"], out: ["Answer"], modules: ["a0", "a_gen", "a_check", "a_agent", "r_mem", "r_recall", "r_learn"] },
+  { key: "answers", angle: 180, src: "rag/both.py:ask_both", in: ["question", "conversation", "files added"], out: ["Both"], modules: ["a_both", "a0", "a_gen", "a_check", "a_agent", "r_mem", "r_recall", "r_learn"] },
   { key: "meta", hidden: true, src: "js/arch-graph.js:makeGraph", in: ["parts", "nodes", "flow"], out: ["the map"], modules: ["x0", "x_data", "x_sim", "x_draw", "x_act", "x_zoom"] },
 ];
-// The way an answer goes between the parts, drawn as the flow on the map; and back (D-262): an answer the verdict rejects
-// is asked online, and a healed answer is checked again. D-290, read against the code: the chat's question goes from
-// Input to the documents (/api/ask), which write from the library's closest passages (Evidence); a question the documents
-// do not answer goes online (chat.js not_in_documents); an online model with no answer, or none at all, sends it back to
-// look again on this computer (rag/recall.py); and an online answer the verdict passes is kept for offline (learned.keep).
+// The way an answer goes between the parts, drawn as the flow on the map; and back (D-262): a healed answer is checked
+// again. D-290, read against the code: the chat's question goes from Input to the Answers part, whose local model writes
+// from the library's closest passages (Evidence); an online answer the verdict passes is kept for offline (learned.keep).
+// D-347, after D-341: the chat's question goes online at the same time as to the Guardian's own answer (rag/both.py), so
+// no arrow waits for the documents to fail or the verdict to reject them; the online model names the encyclopedia's
+// articles (Online to Evidence), the documents' and the encyclopedia's passages check the online answer too (Evidence to
+// Online), and the online answer comes back to be compared with the Guardian's own (Online to Answers).
 window.TG_ARCH_FLOW = [["answers", "input"], ["online", "input"], ["input", "evidence"], ["evidence", "detect"], ["detect", "verdict"],
-  ["verdict", "online"], ["verdict", "detect"],
-  ["input", "answers"], ["evidence", "answers"], ["answers", "online"], ["online", "answers"], ["verdict", "answers"]];
+  ["verdict", "detect"],
+  ["input", "answers"], ["evidence", "answers"], ["answers", "online"], ["online", "answers"], ["verdict", "answers"],
+  ["online", "evidence"], ["evidence", "online"]];
 // What runs in each part (D-265), under the map as the Guardian's report draws its chain (index.html #arch-chain, chain
 // view in js/arch-graph.js): each part's modules as the map holds them, and the models used as they are inside them, each
 // with what it takes and gives (its node's in and out, read against the code) and, for a model the team made, its TG name
@@ -311,6 +331,7 @@ window.TG_ARCH_CHAIN = {
     { node: "a_lib", name: "multilingual E5 + BM25", kind: "used", made: "multilingual-e5-small (intfloat, MIT), used as it is, with BM25" },
     { node: "a_chunks" },
     { node: "m_ml", name: "multilingual-e5-small + mDeBERTa-v3-base-mnli-xnli", kind: "used", made: "multilingual-e5-small (intfloat, MIT) and mDeBERTa-v3-base-mnli-xnli (M. Laurer, MIT), used as they are" },
+    { node: "e_ency", name: "English Wikipedia · Kiwix", made: ["two English Wikipedia files by Kiwix/openZIM (text CC BY-SA 4.0): the most read articles in full and every article's opening, read offline through kiwix-serve (Kiwix, GPL-3.0), a separate program on 127.0.0.1", "chosen on 500 standard questions on Kaggle: the answer in the first five articles for 40.8%, against 28.4% for the openings alone; a search takes a few hundredths of a second", "since D-341 the chat's too: the online model names the English articles for the question, and at most three are opened by their titles for the Guardian's own answer and to check the online one"] },
   ],
   detect: [
     { node: "t_p1", name: "exact words", tag: "TG1", kind: "trained", made: ["from ModernBERT-base (Answer.AI, LightOn, Apache-2.0) on RAGTruth train (13,584 answers; 41,455 examples with the team's edits)", "exact words in flagged sentences, cross-fitted span F1 on RAGTruth dev 0.406 (TG_WORDS_LITE) → 0.581"] },
@@ -338,7 +359,7 @@ window.TG_ARCH_CHAIN = {
     { node: "g_heal" },
     { node: "v_triage", made: ["today's TG_FUSION on RAGTruth dev answers held out from setting the lines: hallucinated answers caught (sent to a person or blocked) 97.4%; hallucinated among the answers passed 6.0%, among the blocked 91.6%; grounded answers blocked 4.9%; answers passed · to a person · blocked 12.1% · 55.8% · 32.1%; hallucinations missed at the 10% conformal line, over 200 splits, 10.0%"] },
     { node: "v_help" },
-    { node: "v_test", made: ["Fool the Guardian: 432 edited answers that try to fool it"] },
+    { node: "v_test", made: ["Fool the Guardian: twenty tricks; its suite, 761 answers (701 with one lie, 60 left as they were), 759 measured through the running app on 2026-12-07", "the duel with TG_LIAR: its score from 0 for 0 each time the app starts (D-338)"] },
   ],
   online: [
     { node: "a_free", name: "Groq · NVIDIA · Cloudflare · Mistral · OpenRouter · Pollinations", kind: "online" },
@@ -346,11 +367,12 @@ window.TG_ARCH_CHAIN = {
     { node: "a_lab" },
     { node: "a_sec", name: "Groq Qwen vision · OpenRouter Nemotron VL · Groq Whisper", kind: "online" },
     { node: "a_seen" },
-    { node: "o_self" },
+    { node: "o_self", made: ["asked its name, Truth Guardian answers at once from its own record, in the seven languages, checked against it (D-340)"] },
   ],
   answers: [
-    { node: "a0", made: ["200 questions in five languages, for each 20 the documents answer and 20 they cannot; answered · the right article cited · 'not in the documents' said: English 95% · 95% · 95%, Arabic 95% · 95% · 90%, Spanish 100% · 95% · 90%, Russian 85% · 100% · 90%, Chinese 100% · 100% · 85%"] },
-    { node: "a_gen", name: "answers offline", tag: "TG_IMAGE", kind: "trained", made: "TG_IMAGE again, writing offline from the passages" },
+    { node: "a_both", made: ["each question in the chat asked online and of the Guardian at once; the page waits for both answers and their comparison, about one to two minutes on the team's laptop", "on the running app (D-341): “When was the Eiffel Tower completed and how tall is it?” in 95 s; the online model said 15 March 1889, contradicted by the sources (31 March) and disputed by the Guardian's own answer: they partly agree, 2 of 3 sentences agree, 1 disputed"] },
+    { node: "a0", made: ["on the documents alone, before the chat asked online at once (D-341): 200 questions in five languages, for each 20 the documents answer and 20 they cannot; answered · the right article cited · 'not in the documents' said: English 95% · 95% · 95%, Arabic 95% · 95% · 90%, Spanish 100% · 95% · 90%, Russian 85% · 100% · 90%, Chinese 100% · 100% · 85%"] },
+    { node: "a_gen", name: "answers offline", tag: "TG_IMAGE", kind: "trained", made: "TG_IMAGE again, writing offline from the passages, and for the chat's own answer from the offline encyclopedia's articles too" },
     { node: "a_check" },
     { node: "a_agent", made: ["the agent working from the documents: 7 of 8 tasks right (3 of 4 in Persian), 25 s at the median"] },
     { node: "r_mem" },
@@ -374,25 +396,29 @@ window.TG_ARCH_CHAIN = {
 // cases (html.ag.paths.when.<when>), and at the end what the person is shown. A step { path } hands the input to another
 // path (the whole check of an answer). The words of a step are its nodes' own (html.ag.<id>).
 window.TG_ARCH_PATHS = [
-  { key: "check", api: "POST /api/analyze · web/app.py check → web/engine.py analyze → pipeline.py analyze", steps: [
-    { nodes: ["g_route"] },
-    { nodes: ["i_sent"] },
-    { nodes: ["e_evid", "e_encode", "g_rrf", "g_bm25"] },
-    { nodes: ["g_check", "g_hhem", "g_detsig", "g_p3"] },
-    { nodes: ["g_p4"], when: "p4" },
-    { nodes: ["d_nlirows", "d_polar", "d_shift", "d_flip", "d_values", "d_calc", "d_mismatch"] },
-    { nodes: ["g_feat", "g_ens", "g_platt"] },
-    { nodes: ["t_p6risk"], when: "short" },
-    { nodes: ["t_p7kinds", "g_expl", "g_split"], when: "flagged" },
-    { nodes: ["d_omit", "d_conf", "d_cite"] },
-    { nodes: ["g_build"] },
-    { nodes: ["v_domain"], when: "profile" },
-    { nodes: ["v_diag", "g_conf", "v_policy", "v_card"] },
-    { nodes: ["g_apers", "t_p2rows"], when: "persian" },
-    { nodes: ["g_msig", "m_rank", "m_judge"], when: "multi" },
-    { nodes: ["v_claimmap"] },
+  // D-347: in the order the site shows them: the home page's chat (a question, the Guardian's own answer, the earlier
+  // online way, a recording or a picture added to it), then Model performance's tabs (Check an answer, Check an agent,
+  // Fool the Guardian); each path's steps in the order its code runs them.
+  // D-347, after D-341: the chat's question, at once online and to the Guardian's own answer, then the two compared.
+  { key: "both", api: "POST /api/ask/both · rag/both.py ask_both", steps: [
+    { nodes: ["o_asks", "o_record", "a_me"], when: "name" },
+    { nodes: ["a_attach"], when: "attached" },
+    { nodes: ["a_query"] },
+    { nodes: ["e_look", "e_wiki", "e_near"], when: "encyclopedia" },
+    { nodes: ["r_context", "a_genf"], when: "online" },
+    { nodes: ["r_said", "o_check"], when: "online" },
+    { nodes: ["a_wiki", "a_tav", "a_wb", "o_scholar", "a_wd", "a_docsrc"], when: "online" },
+    { nodes: ["a_af"], when: "online" },
+    { path: "check", when: "online" },
+    { nodes: ["a_st", "a_je"], when: "online" },
+    { path: "docs", when: "guardian" },
+    { nodes: ["a_comp", "a_agree"], when: "compared" },
+    { nodes: ["a_models"] },
+    { nodes: ["r_mem"] },
+    { nodes: ["r_keep"], when: "grounded" },
   ] },
   { key: "docs", api: "POST /api/ask · rag/answer.py answer", steps: [
+    { nodes: ["o_asks", "o_record", "a_me"], when: "name" },
     { nodes: ["r_againl"], when: "before" },
     { nodes: ["e_words", "a_fuse", "a_pass"] },
     { nodes: ["a_local", "a_rep"] },
@@ -404,24 +430,23 @@ window.TG_ARCH_PATHS = [
     { nodes: ["r_mem"] },
   ] },
   { key: "online", api: "POST /api/ask/free · rag/recall.py ask_online → rag/free.py answer_free", steps: [
-    { nodes: ["r_context"] },
     { nodes: ["r_online"] },
+    { nodes: ["r_context"] },
     { nodes: ["a_genf"] },
-    { nodes: ["o_check"] },
-    { nodes: ["r_said"] },
     { nodes: ["r_again"], when: "noanswer" },
-    { nodes: ["a_wiki", "a_wd", "a_tav", "a_wb", "o_scholar"] },
+    { nodes: ["r_said", "o_check"] },
+    { nodes: ["a_wiki", "a_tav", "a_wb", "o_scholar", "a_wd"] },
     { nodes: ["a_af"] },
     { path: "check" },
     { nodes: ["a_st", "a_je"] },
-    { nodes: ["r_keep"], when: "grounded" },
     { nodes: ["r_mem"] },
+    { nodes: ["r_keep"], when: "grounded" },
   ] },
   { key: "sound", api: "POST /api/library/documents · rag/media.py read_file", steps: [
     { nodes: ["a_media"] },
     { nodes: ["m_tr", "m_dec"] },
-    { nodes: ["a_hear"], when: "key" },
     { nodes: ["a_pass", "a_library"] },
+    { nodes: ["a_hear"], when: "key" },
     { path: "docs" },
     { nodes: ["a_agree"], when: "key" },
   ] },
@@ -431,8 +456,30 @@ window.TG_ARCH_PATHS = [
     { nodes: ["m_desc", "m_srv"] },
     { nodes: ["a_pass", "a_library"] },
     { path: "docs" },
+    { nodes: ["a_look"], when: "key" },
     { nodes: ["a_cs", "a_fi"], when: "image" },
-    { nodes: ["a_look", "a_agree"], when: "key" },
+    { nodes: ["a_agree"], when: "key" },
+  ] },
+  { key: "check", api: "POST /api/analyze · web/app.py check → web/engine.py analyze → pipeline.py analyze", steps: [
+    { nodes: ["g_route"] },
+    { nodes: ["i_sent"] },
+    { nodes: ["e_evid", "e_encode", "g_bm25", "g_rrf"] },
+    { nodes: ["g_check", "g_hhem", "g_p3"] },
+    { nodes: ["g_p4"], when: "p4" },
+    { nodes: ["g_detsig"], when: "shortsources" },
+    { nodes: ["d_polar", "d_shift", "d_flip", "d_values", "d_calc", "d_mismatch"] },
+    { nodes: ["g_feat", "g_ens", "g_platt"] },
+    { nodes: ["t_p6risk"], when: "short" },
+    { nodes: ["g_detsig"], when: "exact" },
+    { nodes: ["t_p7kinds", "g_split"], when: "flagged" },
+    { nodes: ["d_omit", "d_conf", "d_cite"] },
+    { nodes: ["g_build"] },
+    { nodes: ["g_expl"], when: "flagged" },
+    { nodes: ["v_domain"], when: "profile" },
+    { nodes: ["v_diag", "g_conf", "v_policy", "v_card"] },
+    { nodes: ["g_apers", "t_p2rows"], when: "persian" },
+    { nodes: ["g_msig", "m_rank", "m_judge"], when: "multi" },
+    { nodes: ["v_claimmap"] },
   ] },
   { key: "agent", api: "POST /api/agent · POST /api/agent/judge · POST /api/agent/run", steps: [
     { path: "check" },
@@ -457,11 +504,12 @@ window.TG_ARCH_FLOWS = {
   input_evidence: { by: "e_evid" },
   evidence_detect: { by: "e_premises" },
   detect_verdict: { by: "g_an" },
-  verdict_online: { file: "js/chat.js" },
   verdict_detect: { by: "g_healf" },
-  input_answers: { by: "a0" },
+  input_answers: { by: "a_askb" },
   evidence_answers: { by: "a_fuse" },
-  answers_online: { by: "r_online" },
-  online_answers: { by: "r_again" },
+  answers_online: { by: "a_askb" },
+  online_answers: { by: "a_comp" },
   verdict_answers: { by: "r_keep" },
+  online_evidence: { by: "a_query" },
+  evidence_online: { by: "a_docsrc" },
 };
