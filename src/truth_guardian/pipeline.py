@@ -1,7 +1,8 @@
 """Live analysis of one answer: compute signals, score with a saved fusion model, apply overrides, build the report.
 
 Around the score it adds the atomic claim carrying each error, meaning shifts (swapped roles override the score;
-overclaims become cautions), values of the sources put on the wrong subject (values.py), calculations recomputed (calc.py), conflicts between sources, citation checks, the key evidence the answer leaves out,
+overclaims become cautions), values of the sources put on the wrong subject (values.py), calculations recomputed (calc.py), a detail of a source
+sentence changed or two exchanged (mismatch.py), conflicts between sources, citation checks, the key evidence the answer leaves out,
 who is to blame (retriever, generator or conflicting sources), the conformal guarantee, the triage lane, the
 reliability card, each claim's contribution to the answer's risk and, for agent trajectories, the step timeline
 with the guardian's alerts. A domain profile (adapt.py) replaces the RAGTruth calibration for another domain.
@@ -15,7 +16,7 @@ import os
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
-from truth_guardian import calc, citations, completeness, conflicts, diagnosis, errortype, models, multicheck, persian, shortanswer, values
+from truth_guardian import calc, citations, completeness, conflicts, diagnosis, errortype, mismatch, models, multicheck, persian, shortanswer, values
 from truth_guardian.card import build_card
 from truth_guardian.claims import localize
 from truth_guardian.correct import suggest
@@ -28,7 +29,7 @@ from truth_guardian.guardian import Policy, replay
 from truth_guardian.heal import Healing
 from truth_guardian.heal import heal as heal_answer
 from truth_guardian.detector import available as detector_available, merged as merged_tokens, suspects
-from truth_guardian.overrides import apply_calc, apply_flips, apply_polarity, apply_shifts, apply_values, with_words
+from truth_guardian.overrides import apply_calc, apply_flips, apply_mismatch, apply_polarity, apply_shifts, apply_values, with_words
 from truth_guardian.report import DomainReport, LanguageReport, Report, ShortAnswerReport, SuspectWord, agent_report, build_report, completeness_report, verdict, with_diagnosis, with_guarantee, with_triage
 from truth_guardian.triage import BLOCK_FALSE_ALARM
 from truth_guardian.triage import Policy as TriagePolicy
@@ -92,6 +93,8 @@ def _risk(sample: Sample, model, per_signal: dict[str, list[dict]], keep: list[i
         prediction = apply_values(prediction, [per_signal["values"][i] for i in keep])
     if "calc" in per_signal:
         prediction = apply_calc(prediction, [per_signal["calc"][i] for i in keep])
+    if "mismatch" in per_signal:
+        prediction = apply_mismatch(prediction, [per_signal["mismatch"][i] for i in keep])
     return prediction.score
 
 
@@ -121,6 +124,7 @@ def analyze(
     use_flips: bool = True,
     use_values: bool = True,
     use_calc: bool = True,
+    use_mismatch: bool = True,
     use_short: bool = True,
     use_kind: bool = True,
     use_detector: bool = True,
@@ -146,6 +150,7 @@ def analyze(
     overrides = [*(["polarity"] if use_polarity else []), *(["shifts"] if use_shifts else []), *(["flips"] if use_flips else [])]
     overrides += ["values"] if use_values else []
     overrides += ["calc"] if use_calc else []
+    overrides += ["mismatch"] if use_mismatch else []
     overrides += ["detector"] if use_detector and detector_available() else []
     overrides += ["nearly"] if use_nearly else []  # a caution only: it changes no score (D-331)
     signal_fns = signal_fns or {name: SIGNALS[name][1] for name in [*model.signals, *overrides]}
@@ -180,6 +185,8 @@ def analyze(
         prediction = apply_values(prediction, per_signal["values"])
     if use_calc and "calc" in per_signal:
         prediction = apply_calc(prediction, per_signal["calc"])
+    if use_mismatch and "mismatch" in per_signal:
+        prediction = apply_mismatch(prediction, per_signal["mismatch"])
     short = shortanswer.risk(sample) if use_short and shortanswer.applies(sample) else None
     if short is not None:  # an answer of a few words with a question: the short-answer check decides (D-232)
         prediction = shortanswer.apply(prediction, short, model.thresholds)
@@ -199,7 +206,7 @@ def analyze(
         spans = [(s.start, s.end) for s in sentences if (s.start, s.end) in flagged]
         for span, probabilities in zip(spans, errortype.kinds(sample, spans)):
             rows_of[span]["p7_kind"] = probabilities
-    fixes = [calc.fixes(row) + values.fixes(row) + suggest(sample, s) if (s.start, s.end) in flagged else [] for s, row in zip(sentences, merged)]
+    fixes = [calc.fixes(row) + values.fixes(row) + mismatch.fixes(row) + suggest(sample, s) if (s.start, s.end) in flagged else [] for s, row in zip(sentences, merged)]
     premise_for = lambda text: premises(sample, [Sentence(0, len(text), text)])[0]
     focus = [localize(s, row, premise_for, consistency) if (s.start, s.end) in flagged else [] for s, row in zip(sentences, merged)]
     agent = None

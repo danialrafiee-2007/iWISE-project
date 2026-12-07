@@ -42,6 +42,7 @@
     [/^it puts a value of the sources on the wrong subject: the source it restates has (?<v>.*) here$/s, "valueHas"],
     [/^it puts a value of the sources on the wrong subject$/, "value"],
     [/^the calculation does not hold: (?<d>.*)$/s, "calc"],
+    [/^it changes a detail of the source: (?<d>.*)$/s, "changes"],
     [/^the sources disagree: (?<a>.+?) says "(?<x>.*)", (?<b>.+?) says "(?<y>.*)"; the answer follows (?<c>.+)$/s, "disagree"],
     [/^cites document (?<a>.+), but the passage that matches this claim is in document (?<b>.+)$/, "cites"],
     [/^a source sentence it nearly repeats says otherwise: "(?<x>.*)"$/s, "nearly"],
@@ -74,14 +75,16 @@
     // A sentence in which an online answer names itself (rag/selfname.py, D-251).
     [/^it names another model as itself: (?<x>.+); the answer was written by (?<w>.+)$/s, "selfWrong"],
     [/^it names the model that wrote it: (?<w>.+)$/s, "selfRight"],
-    // The detail after "it swaps who did what:", "it claims more than the sources:", "the calculation does not hold:"
-    // (shifts.py, flips.py, calc.py).
+    // The detail after "it swaps who did what:", "it claims more than the sources:", "the calculation does not hold:",
+    // "it changes a detail of the source:" (shifts.py, flips.py, calc.py, mismatch.py).
     [/^the source has (?<a>.+) acting on (?<b>.+), the answer the reverse$/s, "x.swap"],
     [/^the source says "(?<w>.*)", the answer "(?<x>.*)"$/s, "x.quantifier"],
     [/^the source hedges with "(?<h>.*)", the answer states it as fact$/s, "x.hedge"],
     [/^with "(?<r>.*)" for "(?<w>.*)" the sources support it$/s, "x.flip"],
     [/^(?<a>.+) to (?<b>.+) is a rise of (?<p>[\d.]+%)$/, "x.rise"],
     [/^(?<a>.+) to (?<b>.+) is a fall of (?<p>[\d.]+%)$/, "x.fall"],
+    [/^"(?<x>.*)" where the source sentence it restates has "(?<w>.*)"$/s, "x.changed"],
+    [/^"(?<x>.*)" and "(?<y>.*)" are exchanged: the source sentence it restates has them the other way round$/s, "x.exchanged"],
   ];
   // A number in a sentence, in the report's digits: 3, 0.43, 10% (a year keeps its four digits together). What the
   // sentence quotes (x, y, w, r) stays as written.
