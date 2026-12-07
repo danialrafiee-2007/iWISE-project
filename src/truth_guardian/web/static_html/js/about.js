@@ -104,9 +104,9 @@
     },
     m4: {
       facts: [
-        ["Fool the Guardian", "you change an answer, the Guardian has to catch it (432 answers)"],
+        ["Fool the Guardian", "you slip a lie into an answer, by one of 20 tricks or your own edit, and the Guardian has to catch it · suite: 761 answers (701 with one lie, 60 left as they were), 759 measured through the running app on 2026-12-07"],
         ["TG_LIAR", "the team's own code (C3): the local model (today TG_IMAGE) told to slip in one subtle lie · 2026-11-27: the Guardian caught 39 of 107, 17 in the right place · 255 hard examples for TG3"],
-        ["score", "kept for both sides"],
+        ["score", "the duel's, for both sides, from 0 for 0 each time the app starts"],
         ["code", "liar.py · perturb.py · js/fool.js"],
       ],
       go: [["try", "tab-fool"], ["map"]],
@@ -126,12 +126,13 @@
     m6: {
       facts: [
         ["library", "documents, recordings and pictures, cut into passages (rag/library.py)"],
-        ["answer", "written from the passages by TG_IMAGE, on this computer"],
-        ["check", "the whole Guardian on every answer before it is shown"],
-        ["online", "a free model when the documents hold none; the Guardian's own sources, each labelled"],
-        ["measured", "200 questions, 5 languages: answered 85–100%, 'not in the documents' said 85–95%"],
+        ["answer", "the Guardian's own, written by TG_IMAGE on this computer from the passages and the offline encyclopedia"],
+        ["online", "asked at the same time: a free model, checked against the pages it named, sources found online, the documents and the encyclopedia"],
+        ["check", "the whole Guardian on both answers, then each sentence of one against the other; the chat shows the online one"],
+        ["name", "asked its name, it answers from its own record (Truth Guardian)"],
+        ["measured", "documents alone, before both were asked: 200 questions, 5 languages: answered 85–100%, 'not in the documents' said 85–95%"],
         ["agent", "8 tasks from the documents: 7 right (3 of 4 in Persian), 25 s median"],
-        ["code", "rag/library.py · rag/answer.py · rag/free.py · rag/agent.py · js/chat.js"],
+        ["code", "rag/library.py · rag/answer.py · rag/both.py · rag/free.py · rag/encyclopedia.py · rag/selfname.py · rag/agent.py · js/chat.js"],
       ],
       go: [["chat"], ["map"]],
     },

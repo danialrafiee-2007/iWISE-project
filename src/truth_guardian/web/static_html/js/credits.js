@@ -52,7 +52,7 @@
     { group: "media", name: "COCO val · TextVQA validation · FLEURS test text", use: "imageTest", size: [["–", ""]], src: ["TextVQA", "FLEURS"] },
     // D-305: the first speech reader's FLEURS dev recordings went with its measure (D-304); Tesseract's photos stay.
     { group: "media", name: "TextVQA · MTVQA", use: "mediaEval", size: [["450", "questions"]], src: ["TextVQA", "MTVQA"] },
-    { group: "own", name: "Fool the Guardian", use: "fool", size: [["432", "answers"]], src: [] },
+    { group: "own", name: "Fool the Guardian", use: "fool", size: [["761", "answers"]], src: [] },
     { group: "own", name: "Challenge cases", use: "cases", size: [["120", "answers"], ["40", "runs"]], src: [] },
     { group: "own", name: "RAG documents", use: "rag", size: [["28", "docs"]], src: [] },
     { group: "own", name: "TG_LIAR's hard examples (C3)", use: "liar", size: [["255", "examples"]], src: [] },
