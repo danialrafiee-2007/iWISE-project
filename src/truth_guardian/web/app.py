@@ -210,6 +210,13 @@ class AskFreeIn(_Strict):
     local: Literal["not_in_documents", "untrusted"] | None = Field(default=None, description="why the question came online: the documents held no answer, or theirs did not pass the check (D-252)")
 
 
+class AskBothIn(_Strict):
+    question: str = Field(min_length=1, max_length=MAX_QUESTION)
+    history: Annotated[list[TurnIn], Field(max_length=20)] = []
+    language: str | None = Field(default=None, pattern=r"^[A-Za-z]{2,3}([_-][A-Za-z]{2,8})?$", description="the interface's language, for a question too short to tell its own")
+    attached: Annotated[list[int], Field(max_length=10)] = Field(default=[], description="the library ids of the files added with the question, sent to the online model too (D-341)")
+
+
 class LearnedIn(_Strict):
     on: bool = Field(description="keep the online answers the Guardian finds grounded, to answer them offline next time (D-222)")
 
@@ -1050,6 +1057,39 @@ def create_app(
                 except (HTTPException, OSError, ValueError):
                     kept = None  # keeping is a help; the answer is shown all the same
             return {"answer": found.model_dump(mode="json"), "learned": kept}
+
+        return _stream(work, log, "online", body.question)
+
+    @app.post("/api/ask/both")
+    def ask_both(body: AskBothIn) -> StreamingResponse:
+        """The home page's question, sent at once to the online model and to the Guardian (rag/both.py, D-341): the
+        online answer checked against the pages it named, the sources found online and the Guardian's own; the Guardian's
+        own answer from the documents and the offline encyclopedia, written by the local model and checked; and each
+        sentence of each compared with the other. The answer the page shows first is kept in the conversation, and an
+        online answer found grounded is kept to be answered offline next time (D-222)."""
+        from truth_guardian.rag import both, encyclopedia, learned
+
+        ready()
+
+        def work(emit, cancelled) -> dict:
+            try:
+                books = shelf()
+            except HTTPException:
+                books = None  # no library on this computer: online only
+            history = [turn.model_dump() for turn in body.history]
+            found = both.ask_both(body.question, Watched(emit), books, writers().get("local"), memory() if books is not None else None, history,
+                                  body.language, emit, cancelled, root=root, attached=body.attached, encyclopedia=encyclopedia.shared())
+            shown = found.online if found.online is not None and found.online.text and found.online.status != "no_answer" else found.guardian
+            if shown is not None:
+                keep_turn(body.question, shown)
+            record, kept = (learned.record_of(found.online) if found.online is not None else None), None
+            if record is not None and learned.settings(root)["on"]:
+                try:
+                    entry = learned.keep(shelf(), record, root)
+                    kept = {"id": entry.id, "question": record["question"], "record": record} if entry else None
+                except (HTTPException, OSError, ValueError):
+                    kept = None  # keeping is a help; the answers are shown all the same
+            return {"both": found.model_dump(mode="json"), "learned": kept}
 
         return _stream(work, log, "online", body.question)
 

@@ -529,7 +529,8 @@ def test_the_activity_log_button_window_and_the_site_records():
     assert "localStorage.removeItem(STORE)" in script and "localStorage.setItem" not in script and "/api/activity/download" not in script
     assert "const together = ()" in script and "table(together())" in script and "if (!marked) { marked = true; return; }" in script
     app = (ROOT / "src" / "truth_guardian" / "web" / "app.py").read_text(encoding="utf-8")
-    assert "class Watched:" in app and app.count("Watched(emit)") == 2  # the Guardian's steps reach the log during an answer
+    # The Guardian's steps reach the log during an answer: the documents', the online one and both at once (D-341).
+    assert "class Watched:" in app and app.count("Watched(emit)") == 3
     hooks = {"pages.js": '"page", "open"', "chat.js": '"chat", "ask"', "arch-graph.js": '"code opened"', "ui.js": '"tour"', "app.js": '"lamp"'}
     for name, hook in hooks.items():
         assert hook in (HTML / "js" / name).read_text(encoding="utf-8"), name
