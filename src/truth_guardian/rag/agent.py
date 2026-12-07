@@ -21,7 +21,7 @@ import re
 import threading
 import time
 import unicodedata
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -45,6 +45,17 @@ FELL_BACK = "the agent could not finish by itself, so this is the answer without
 ENCYCLOPEDIA = "encyclopedia"  # the collection an encyclopedia article is told as
 ENCYCLOPEDIA_NOTE = "the documents did not hold it, so the answer was written from the offline encyclopedia (English Wikipedia on this computer) and checked against its articles"
 SEARCH_HITS = 3
+READ_PASSAGES = 8  # of each document the person added and asked the agent to read, its first passages (D-344)
+# The task when the person added documents and wrote none (D-344): what they say, in the interface's language.
+READ_TASK = {
+    "en": "What does {names} say?",
+    "fa": "در {names} چه آمده است؟",
+    "ar": "ماذا يقول {names}؟",
+    "fr": "Que dit {names} ?",
+    "es": "¿Qué dice {names}?",
+    "ru": "О чём говорится в {names}?",
+    "zh": "{names}里写了什么？",
+}
 # What the local model's 4,096 tokens can hold of what the tools said: the latest in full, the older ones shortened.
 FULL_OBSERVATIONS = 2
 FULL_CHARS, SHORT_CHARS = 1_800, 250
@@ -221,12 +232,22 @@ def run_agent(
     emit: Callable[[dict], None] | None = None,
     cancelled: threading.Event | None = None,
     encyclopedia: bool = False,
+    documents: Sequence[int] = (),
 ) -> AgentRun:
     """encyclopedia: also offer the offline encyclopedia, when setup has put it here, and answer from it a task the
-    documents do not hold."""
+    documents do not hold. documents: the library ids of documents the person added to ask about, read before the first
+    turn; with no task, the task is what they say (READ_TASK)."""
     started = time.perf_counter()
     emit = emit or (lambda event: None)
     stage = lambda name: emit({"type": "stage", "stage": name, "t": round(time.perf_counter() - started, 2)})
+    known = {entry.id: entry for entry in library.documents()} if documents else {}
+    given = [known[i] for i in dict.fromkeys(documents) if i in known]
+    if not task.strip() and not given:
+        raise ValueError("the documents to read are no longer in the library: add the file again, or write a task")
+    if not task.strip():
+        asked_in = (language or "en").replace("_", "-").split("-")[0].lower()
+        task = READ_TASK.get(asked_in, READ_TASK["en"]).format(names=", ".join(entry.name for entry in given))
+        emit({"type": "task", "task": task})
     guardian = AgentGuardian(task, policy)
     book = _encyclopedia.shared() if encyclopedia else None
     book = book if book is not None and book.installed() else None
@@ -313,6 +334,27 @@ def run_agent(
         fields = found.model_dump(exclude={"seconds", "cost_usd", "generator", "question", "searched_for"})
         fields["notes"] = [*found.notes, FELL_BACK]
         return done(**fields)
+
+    # The documents the person added to ask about are read first, as a tool reads, so the agent has their words before
+    # its first turn (D-344): search finds passages close to its words, not a file by its name, and a short file's words
+    # ("برای توقف: Ctrl+C", on the owner's app) are close to no question about them.
+    for entry in given:
+        _proceed(cancelled)
+        stage("read")
+        hits = library.hits_of(entry.id, READ_PASSAGES)
+        lines = []
+        for hit in hits:
+            if all(seen.passage_id != hit.passage_id for seen in tools.hits):
+                tools.hits.append(hit)
+            number = next(n for n, seen in enumerate(tools.hits, 1) if seen.passage_id == hit.passage_id)
+            lines.append(f"[{number}] ({_where(hit)})\n{hit.text}")
+        output = "\n\n".join(lines) or "This document holds no text."
+        if entry.passages > len(hits):
+            output += "\n\n(The document goes on: search it for more.)"
+        seen_calls.add(("read", entry.name))
+        watch("action", f"read: {entry.name}", "read", output)
+        turns.append(("action", f"read: {entry.name}"))
+        turns.append(("observation", output))
 
     finish_now = False
     for turn in range(MAX_TURNS):

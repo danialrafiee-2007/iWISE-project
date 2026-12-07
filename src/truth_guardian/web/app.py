@@ -31,7 +31,7 @@ from typing import Annotated, Literal
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, Response, StreamingResponse
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from truth_guardian import liar, models
 from truth_guardian.heal import apply as apply_changes
@@ -222,12 +222,19 @@ class LearnedIn(_Strict):
 
 
 class AgentRunIn(_Strict):
-    task: str = Field(min_length=1, max_length=MAX_QUESTION)
+    task: str = Field(default="", max_length=MAX_QUESTION, description="empty when documents are given: the agent then says what they say (D-344)")
+    documents: list[int] = Field(default_factory=list, max_length=10, description="the person's documents added from the page, read before the agent's first turn")
     collections: Annotated[list[Literal["mine", "project", "learned"]], Field(min_length=1, max_length=3)] = ["mine", "project", "learned"]
     generator: Literal["local"] = "local"
     policy: Literal["strict", "lenient"] = "strict"
     language: str | None = Field(default=None, pattern=r"^[A-Za-z]{2,3}([_-][A-Za-z]{2,8})?$", description="the interface's language, for a task too short to tell its own")
     encyclopedia: bool = Field(default=False, description="also the offline encyclopedia, when setup has put it on this computer (rag/encyclopedia.py)")
+
+    @model_validator(mode="after")
+    def _something_to_do(self) -> "AgentRunIn":
+        if not self.task.strip() and not self.documents:
+            raise ValueError("write a task, or add a document for the agent to read")
+        return self
 
 
 def _stream(work: Callable[[Callable[[dict], None], threading.Event], dict], log: activity.ActivityLog | None = None, kind: str = "", head: str = "") -> StreamingResponse:
@@ -958,10 +965,11 @@ def create_app(
         from truth_guardian.rag.agent import run_agent
 
         def work(emit, cancelled) -> dict:
-            found = run_agent(body.task, books, engine, writer, tuple(body.collections), body.policy, body.language, emit, cancelled, encyclopedia=body.encyclopedia)
+            found = run_agent(body.task, books, engine, writer, tuple(body.collections), body.policy, body.language, emit, cancelled,
+                              encyclopedia=body.encyclopedia, documents=body.documents)
             return {"answer": found.model_dump(mode="json")}
 
-        return _stream(work, log, "agent", body.task)
+        return _stream(work, log, "agent", body.task or f"read documents {body.documents}")
 
     @app.get("/api/device")
     def device_report() -> dict:

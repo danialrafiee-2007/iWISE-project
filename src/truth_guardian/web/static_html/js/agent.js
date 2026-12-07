@@ -146,6 +146,10 @@
   let useEncyclopedia = true;
   const withEncyclopedia = () => !!encyclopedia?.installed && useEncyclopedia;
   let localReady = null; // whether the local model can run on this computer (/api/ask/generators)
+  // The documents added from this tab and read (D-344): with no task written, the agent reads them and says what they
+  // say, so the button runs once one is added, the box left empty.
+  const added = () => uploads.filter((u) => u.state === "ok" && u.id != null);
+  const canRun = () => localReady !== false && (!!task.trim() || added().length > 0);
   // This computer (/api/device): on a strong one TG5 reads each run by itself; on one like the team's laptop it is asked
   // on a button with the time it takes there; without its model it answers at once that it is not here.
   let device = null;
@@ -387,12 +391,13 @@
     if (entry.state === "bad") return;
     try {
       const data = await base64(file);
-      await stream("/api/library/documents", { name: file.name, data, describe: false }, (e) => {
+      const kept = await stream("/api/library/documents", { name: file.name, data, describe: false }, (e) => {
         if (e.stage !== "embedding" || !e.total) return;
         entry.pct = Math.round((100 * e.done) / e.total);
         const mark = root.querySelector(`[data-up="${at}"] .mono`);
         if (mark) mark.textContent = `${entry.pct}%`;
       });
+      entry.id = kept?.document?.id ?? null; // read first when the agent runs with no task written (D-344)
       entry.state = "ok";
       docs.add("mine");
       window.TGLog?.log("agent", "document added", `${file.name} (${Math.round(file.size / 1024)} KB)`);
@@ -425,19 +430,24 @@
 
   async function runLive() {
     const words = task.trim();
-    if (!words || live?.controller) return;
+    const read = words ? [] : added();
+    if ((!words && !read.length) || live?.controller) return;
     clearInterval(clock);
     const controller = new AbortController();
-    // This run's own record: Reset may drop it mid-run, and then nothing of it is drawn again.
-    const mine = { task: words, steps: [], stage: "think", stageAt: performance.now(), startedAt: performance.now(), endedAt: 0, text: "", result: null, error: null, cancelled: false, controller, reading: null };
+    // This run's own record: Reset may drop it mid-run, and then nothing of it is drawn again. With no task written, the
+    // server says the task it gave the agent (a "task" event); until then the files' names stand for it.
+    const mine = { task: words || read.map((u) => u.name).join(", "), steps: [], stage: read.length ? "read" : "think", stageAt: performance.now(), startedAt: performance.now(), endedAt: 0, text: "", result: null, error: null, cancelled: false, controller, reading: null };
     live = mine;
-    window.TGLog?.log("agent", "live run", words);
+    window.TGLog?.log("agent", "live run", mine.task);
     draw();
     clock = setInterval(tickClock, 250);
     try {
-      const result = await stream("/api/agent/run", { task: words, collections: [...docs], policy, language: lang(), ...(withEncyclopedia() ? { encyclopedia: true } : {}) }, (e) => {
+      const result = await stream("/api/agent/run", { task: words, ...(read.length ? { documents: read.map((u) => u.id) } : {}), collections: [...docs], policy, language: lang(), ...(withEncyclopedia() ? { encyclopedia: true } : {}) }, (e) => {
         if (live !== mine) return;
-        if (e.type === "stage") {
+        if (e.type === "task") {
+          mine.task = e.task;
+          draw();
+        } else if (e.type === "stage") {
           mine.stage = e.stage;
           mine.stageAt = performance.now();
           tickClock();
@@ -680,7 +690,7 @@
         ${policyChips()}
         ${localReady === false ? `<p class="rp-warn">${esc(tr("agent.live.noModel"))}</p>` : ""}
         <div class="chips">
-          <button type="button" class="btn-primary" data-act="live" ${running || localReady === false || !task.trim() ? "disabled" : ""}>${esc(tr("agent.live.run"))}</button>
+          <button type="button" class="btn-primary" data-act="live" ${running || !canRun() ? "disabled" : ""}>${esc(tr("agent.live.run"))}</button>
           ${running ? `<button type="button" class="btn-ghost" data-act="cancel">${esc(tr("agent.live.cancel"))}</button>` : ""}
         </div>
       </div>
@@ -738,7 +748,7 @@
     taskBox?.addEventListener("input", (e) => {
       task = e.target.value;
       const go = root.querySelector('[data-act="live"]');
-      if (go) go.disabled = !!live?.controller || localReady === false || !task.trim();
+      if (go) go.disabled = !!live?.controller || !canRun();
     });
     root.querySelector("[data-encyclopedia]")?.addEventListener("click", () => { useEncyclopedia = !useEncyclopedia; draw(); });
     root.querySelectorAll("[data-doc]").forEach((b) => b.addEventListener("click", () => {
