@@ -7,7 +7,7 @@ from pathlib import Path  # noqa: E402
 
 # Temporary files stay on the project's own drive, in runtime/tmp (git and the package leave it out, D-214), never in the
 # system's temp folder: each test's tmp_path, tempfile, and the programs a test starts. Get-Truth-Guardian.bat's tests
-# make their test drive there, and the file asks for about 9 GB free on it (D-335).
+# make their test drive there and ask the file for 1 GB free on it (D-335, D-372).
 TMP = Path(__file__).resolve().parents[1] / "runtime" / "tmp"
 TMP.mkdir(parents=True, exist_ok=True)
 os.environ["TEMP"] = os.environ["TMP"] = str(TMP)
