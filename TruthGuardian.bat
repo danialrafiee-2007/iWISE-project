@@ -12,6 +12,11 @@ rem Everything the app needs is kept inside this folder (uv, Python, the package
 rem runtime\), so after one setup the whole folder can be copied to another Windows computer and run offline there.
 
 setlocal EnableExtensions DisableDelayedExpansion
+rem Double-clicked in a folder with the source code alone (GitHub's "Download ZIP", or a clone that was never set up:
+rem nothing installed and no models, which are not in the repository since D-373), the launcher hands over to
+rem Get-Truth-Guardian.bat beside it, which downloads and sets up everything in its own folder and starts the app (D-375).
+rem Only a start with no options: Get-Truth-Guardian.bat itself always calls this file with "setup" or "--port".
+if "%~1"=="" if not exist "%~dp0.venv\Scripts\python.exe" if not exist "%~dp0models\fusion\LATEST" goto code_only
 chcp 65001 >nul
 cd /d "%~dp0"
 title Truth Guardian
@@ -265,3 +270,37 @@ exit /b 1
 if "%PAUSE_AT_END%"=="1" if /i not "%MODE%"=="start" pause
 endlocal
 exit /b 0
+
+rem ---------------------------------------------------------------------------------------------------------------
+:code_only
+title Truth Guardian
+echo.
+echo   Truth Guardian: hallucination detection for RAG and agent answers
+echo.
+rem Installed already? Get-Truth-Guardian.bat leaves its copy in "<drive>:\iWISE_Truth Guardian" and the set-up project in
+rem its TruthGuardian folder: then this starts that copy, as the desktop shortcut does, with no download. TG_FOLDER, for
+rem tests only, is another folder name, as in Get-Truth-Guardian.bat.
+set "TG_LOOK=%TG_FOLDER%"
+if not defined TG_LOOK set "TG_LOOK=iWISE_Truth Guardian"
+set "INSTALLED="
+for /f "delims=" %%r in ('%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "foreach ($d in [IO.DriveInfo]::GetDrives()) { if ($d.DriveType -ne 'Fixed' -or -not $d.IsReady) { continue }; $r=Join-Path $d.RootDirectory.FullName $env:TG_LOOK; if ((Test-Path -LiteralPath (Join-Path $r 'Get-Truth-Guardian.bat')) -and (Test-Path -LiteralPath (Join-Path $r 'TruthGuardian\.venv\Scripts\python.exe'))) { $r; break } }" ^<nul') do set "INSTALLED=%%r"
+if defined INSTALLED goto code_only_installed
+echo   This folder holds only the project's source code, as GitHub's "Download ZIP" gives it: no models and nothing
+echo   set up yet.
+if not exist "%~dp0Get-Truth-Guardian.bat" goto code_only_alone
+echo   Get-Truth-Guardian.bat, beside this file, now downloads the whole project, sets it up and starts it.
+echo.
+call "%~dp0Get-Truth-Guardian.bat"
+exit /b
+:code_only_installed
+echo   This folder holds only the project's source code. Truth Guardian is installed in
+echo   %INSTALLED%\TruthGuardian and starts from there, as the desktop shortcut does.
+echo.
+call "%INSTALLED%\Get-Truth-Guardian.bat" start
+exit /b
+:code_only_alone
+echo   To download and set up everything, download this one file, double-click it, and it does the rest:
+echo   https://github.com/danialrafiee-2007/iWISE-project/releases/latest/download/Get-Truth-Guardian.bat
+echo.
+pause
+exit /b 1
