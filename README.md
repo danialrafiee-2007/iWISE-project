@@ -148,7 +148,10 @@ current keeps crawling along the traces; a click sends the logo to the top of th
 (a chat that answers from the person's files and the project's documents and checks every answer before it is shown,
 with three lamps for the local models, the free online models and the Guardian), **Model performance** (check an
 answer, reliability with the calibration diagram, check an agent, fool the Guardian), **Architecture** (the engine's
-real code as a live map, every node opening its code), **Team**, **About** and **Contact**. A 26-step tour walks the
+real code as a live map, every node opening its code), **Team**, **About**, **Contact** and **Improvement** (D-358,
+D-361: the questions kept on this computer that got no answer or whose answer the Guardian flagged, which a bot asks
+the free online models again while the site is idle, keeping the answers the Guardian finds grounded; the page only
+shows). A 35-step tour, in the owner's recorded voice (D-365), walks the
 judges through the site and its brain, and the activity log (bottom corner) shows what the page and the engine do,
 live, with the project's history, downloadable as CSV or JSON. The first site, in React with bought visual layers, was
 removed for the final project (D-214); its strings live on in `src/truth_guardian/web/i18n`.
@@ -391,9 +394,11 @@ on a laptop CPU) or take `models/detector/full` from there.
 The `Dockerfile` builds the whole app into one CPU-only Linux image (locked packages with the CPU build of PyTorch,
 datasets with checksums, the two language models at pinned revisions, the ONNX export and the example cache; internet
 needed for the build only) that runs offline on Docker Engine or Docker Desktop. `compose.yaml` runs it on this
-computer only, with a health check that waits for the models:
+computer only, with a health check that waits for the models. The trained models are not in this repository (D-373),
+so a fresh clone takes the ones the image needs from the public Hugging Face repo first (6 MB):
 
 ```bash
+hf download Majid1511360/truth-guardian-models --revision e905eb39705a61a1910b28b47454392a0ab38787 --local-dir . --include "models/fusion/**" "models/fusion-multilingual/**" "models/tracer/**" "models/profiles/**"
 docker compose up -d --build     # then http://127.0.0.1:7860; "docker compose ps" shows healthy when ready
 ```
 
@@ -406,8 +411,8 @@ hf auth login
 uv run python scripts/deploy_space.py --space your-name/truth-guardian --access-code choose-a-code
 ```
 
-A public Space shows its files, including the built front end with the purchased layers, and lets anyone pull the
-image; settle those licences first (`docs/CREDITS.md`) or pass `--private`.
+A public Space shows its files and lets anyone pull the image, while until 16 February 2027 the project's licence lets
+only the competition's organisers and judges use it (see Licence below); pass `--private` until then.
 
 ## Benchmark
 
@@ -431,7 +436,7 @@ One folder holds everything, and nothing that belongs to the project lies beside
 | `data/` | datasets, cached examples, the document library | no |
 | `runtime/` | uv, Python, the package cache, the language models, the readers; `rag-eval/` and `npm-cache/` are working files that stay out of the package | no |
 | `.venv/` | built by the launcher from `runtime/`, for this folder only | no |
-| `dist/` | the judges' package, written by `scripts/build_portable.py` | no |
+| `dist/` | the portable package, written by `scripts/build_portable.py` (no longer the judges' download, D-372) | no |
 
 To keep it this way: use a branch, not a second clone or copy; keep lasting working files under `runtime/` and add any new
 folder there to `LEFT_OUT` in `scripts/build_portable.py`; test a package in a temporary folder and remove it afterwards.
