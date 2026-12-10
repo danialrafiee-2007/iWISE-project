@@ -1,41 +1,59 @@
-"""Get-Truth-Guardian.bat (D-213): the one file a judge downloads to fetch the whole project and run it."""
+"""Get-Truth-Guardian.bat (D-213, D-372): the one file a judge downloads to fetch the project, set it up and run it.
+
+Since D-372 the code comes from GitHub and everything else (the models, the encyclopedia, kiwix-serve, llama.cpp, the
+helper models, the site's own record) from the public Hugging Face repo at one pinned revision, each file checked
+against the repo's manifest.json; the online helpers' keys come with the code, locked (deploy/api-keys.enc)."""
 
 import functools
+import hashlib
 import http.server
+import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import threading
+import zipfile
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 BAT = ROOT / "Get-Truth-Guardian.bat"
+TEXT = BAT.read_text(encoding="ascii")
 
 
 def test_the_download_file_asks_for_a_drive_and_makes_its_folder_there():
-    text = BAT.read_text(encoding="utf-8")
-    assert 'set "FOLDER=iWISE_Truth Guardian"' in text
-    assert 'set /p "DRIVE=' in text and r'set "ROOT=%DRIVE%:\%FOLDER%"' in text
+    assert 'set "FOLDER=iWISE_Truth Guardian"' in TEXT
+    assert 'set /p "DRIVE=' in TEXT and r'set "ROOT=%DRIVE%:\%FOLDER%"' in TEXT
+    assert re.search(r'set "NEED_GB=\d+"', TEXT) and "not enough room" in TEXT
 
 
-def test_it_downloads_the_latest_release_checks_every_part_and_starts_the_package():
-    text = BAT.read_text(encoding="utf-8")
-    assert re.search(r'set "BASE=https://github\.com/%REPO%/releases/latest/download"', text)
-    for name in ("package.txt", "SHA256SUMS.txt", "README-FIRST.txt"):
-        assert f'call :fetch "{name}"' in text, name
-    assert "Get-FileHash -Algorithm SHA256" in text and "-C -" in text  # every part checked; broken downloads resume
-    # D-224: it unpacks the parts itself and runs the project's own launcher; the judges meet these two files only.
-    assert r'"%TAR%" -xf "%PART%" -C "%APP%"' in text and r'call "%APP%\TruthGuardian.bat" %*' in text
-    assert "Start-Truth-Guardian" not in text
+def test_the_code_comes_from_github_and_the_rest_from_hugging_face_at_one_revision():
+    assert 'set "REPO=danialrafiee-2007/iWISE-project"' in TEXT and "https://github.com/%REPO%/archive/%REF%.zip" in TEXT
+    assert 'set "HF_REPO=Majid1511360/truth-guardian-models"' in TEXT
+    assert re.search(r'set "HF_REV=[0-9a-f]{40}"', TEXT)  # a revision, never a branch that moves
+    assert "/manifest.json" in TEXT and "Get-FileHash -Algorithm SHA256" in TEXT and "-C -" in TEXT
+    assert re.search(r'set "UV_SHA256=[0-9a-f]{64}"', TEXT)  # uv's own build, checked
+    assert r'call "%APP%\TruthGuardian.bat" setup' in TEXT
+
+
+def test_the_keys_travel_locked_and_only_the_apps_own():
+    """D-372: deploy/api-keys.enc holds no key in the clear; the .bat holds the key that opens it."""
+    assert re.search(r'set "KEYS_PASS=[0-9a-f]{64}"', TEXT) and r'set "KEYS_FILE=deploy\api-keys.enc"' in TEXT
+    locked = ROOT / "deploy" / "api-keys.enc"
+    if not locked.exists():
+        pytest.skip("no locked keys file here")
+    raw = locked.read_text(encoding="ascii").strip()
+    assert raw.startswith("VEdLM")  # base64 of the TGK1 mark, then only the lock's bytes
+    assert "API_KEY" not in raw and "hf_" not in raw
 
 
 def test_it_installs_nothing_and_keeps_windows_line_endings():
     raw = BAT.read_bytes()
-    assert raw.count(b"\r\n") == raw.count(b"\n")  # cmd misreads a batch file with bare line feeds and Persian text
+    assert raw.count(b"\r\n") == raw.count(b"\n")  # cmd misreads a batch file with bare line feeds
     assert not raw.startswith(b"\xef\xbb\xbf")  # a byte-order mark would break "@echo off"
     text = raw.decode("utf-8").lower()
     for forbidden in ("runas", "reg add", "setx", "msiexec", "winget", "choco "):
@@ -59,24 +77,31 @@ def test_the_repository_keeps_every_batch_file_with_crlf_line_ends():
 
 
 def test_its_messages_are_in_english_only():
-    """D-217: the console of Windows 10 draws Persian letters as empty boxes; the Persian guide is README-FIRST.txt."""
+    """D-217: the console of Windows 10 draws Persian letters as empty boxes."""
     assert BAT.read_bytes().isascii()
 
 
-# ---- the whole file at work, against a small release served on this computer (D-217) ----
+# ---- the whole file at work, against a small project and a small Hugging Face repo on this computer ----
 
 windows = pytest.mark.skipif(sys.platform != "win32", reason="cmd.exe only")
 FOLDER = "iWISE_Truth Guardian"
 OFFLINE = "http://127.0.0.1:9"  # nothing listens there: no internet
+KEYS = b"GROQ_API_KEY=test-groq\nTAVILY_API_KEY=test-tavily\n"
+FILES = {  # the small Hugging Face repo: a model, a path with a space, and the site's own record
+    "models/fusion/model.joblib": b"model " * 300,
+    "runtime/encyclopedia/a zim file.zim": b"zim " * 500,
+    "data/web/memory/memory.sqlite": b"record " * 50,
+}
+RUN = "$t=[IO.File]::ReadAllText($env:SELF); $a=$t.IndexOf('#'+'KEYS:'); $b=$t.IndexOf('#'+'PS1:'); & ([ScriptBlock]::Create($t.Substring($a+6, $b-$a-6)))"
 
 
-def _builder():
-    import importlib.util
-
-    spec = importlib.util.spec_from_file_location("build_portable", ROOT / "scripts" / "build_portable.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+def lock(folder: Path) -> None:
+    """The keys locked into folder/deploy/api-keys.enc by the .bat's own lock, as scripts/make_api_keys.py does."""
+    (folder / "deploy").mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ, SELF=str(BAT), APP=str(folder), TG_KEYS_MODE="lock", KEYS_FILE=r"deploy\api-keys.enc",
+               KEYS_PASS=re.search(r'set "KEYS_PASS=([0-9a-f]{64})"', TEXT).group(1))
+    subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", RUN], input=KEYS, env=env,
+                   check=True, capture_output=True)
 
 
 @pytest.fixture
@@ -91,49 +116,68 @@ def drive(tmp_path):
 
 
 @pytest.fixture
-def release(tmp_path, monkeypatch):
-    """A small package, built by the real build script and served the way the Release serves it: every file side by side."""
-    builder = _builder()
-    install = tmp_path / "install"
-    for name in ["src/app.py", "README.md", "runtime/python/cpython-3.13.17-x/python.exe", *[f"models/file{i}.txt" for i in range(10)]]:
-        (install / name).parent.mkdir(parents=True, exist_ok=True)
-        (install / name).write_bytes(name.encode() * 20)
-    (install / "TruthGuardian.bat").write_bytes(b"@echo off\r\necho STARTED %*\r\nexit /b 0\r\n")
-    system32 = tmp_path / "system32"
-    system32.mkdir()
-    for name in builder.VC_RUNTIME:
-        (system32 / name).write_bytes(name.encode())
-    monkeypatch.setattr(builder, "SYSTEM32", system32)
-    out = tmp_path / "package"
-    builder.build(install, out, limit=1500)
-    served = tmp_path / "release"
-    served.mkdir()
-    for path in [*(out / "packages").iterdir(), out / builder.GUIDE]:  # no starter: the release no longer carries it (D-224)
-        shutil.copyfile(path, served / path.name)
+def source(tmp_path):
+    """The code as GitHub's archive gives it: one folder in a ZIP. Its TruthGuardian.bat only says how it was called;
+    a stand-in uv is already in runtime, so nothing is fetched from GitHub's releases."""
+    top = tmp_path / "source" / "iWISE-project-main"
+    (top / "src").mkdir(parents=True)
+    (top / "src" / "app.py").write_text("print('app')\n", encoding="ascii")
+    (top / "TruthGuardian.bat").write_bytes(b"@echo off\r\necho STARTED %*\r\nexit /b 0\r\n")
+    (top / "runtime" / "uv").mkdir(parents=True)
+    (top / "runtime" / "uv" / "uv.exe").write_bytes(b"uv")
+    lock(top)
+    archive = tmp_path / "source.zip"
+    with zipfile.ZipFile(archive, "w") as z:
+        for path in top.rglob("*"):
+            z.write(path, path.relative_to(top.parent).as_posix())
+    return archive
 
+
+def serve(folder: Path):
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *args):
             pass
 
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(served)))
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(folder)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    yield f"http://127.0.0.1:{server.server_address[1]}"
+    return server
+
+
+@pytest.fixture
+def hub(tmp_path):
+    """A small Hugging Face repo served on this computer: its files and its manifest.json, as the real one is laid out."""
+    folder = tmp_path / "hub"
+    rows = []
+    for path, data in FILES.items():
+        (folder / path).parent.mkdir(parents=True, exist_ok=True)
+        (folder / path).write_bytes(data)
+        rows.append({"path": path, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "part": "test"})
+    (folder / "manifest.json").write_text(json.dumps({"files": rows}), encoding="utf-8")
+    server = serve(folder)
+    yield f"http://127.0.0.1:{server.server_address[1]}", folder
     server.shutdown()
 
 
-def get(drive: str, base: str, tmp_path, answers: str) -> subprocess.CompletedProcess:
-    """Get-Truth-Guardian.bat run by cmd.exe itself, its questions answered from a file, its desktop a folder of the test."""
+def get(drive: str, tmp_path, source, base: str, answers: str = "", start: bool = False) -> subprocess.CompletedProcess:
+    """Get-Truth-Guardian.bat run by cmd.exe itself, its question answered from a file, its desktop a folder of the test."""
     (tmp_path / "answers.txt").write_text(answers, encoding="ascii")
     desktop = tmp_path / "desktop"
     desktop.mkdir(exist_ok=True)
     # TG_DRIVE: the drive offered first is the test's own, so that even an answer lost on the way never reaches a real drive.
-    sandbox = {"TG_RELEASE_BASE": base, "TG_DESKTOP": str(desktop), "TG_DRIVE": drive, "SystemDrive": str(tmp_path / "system-drive"),
-               "USERPROFILE": str(tmp_path / "profile"), "NO_PROXY": "127.0.0.1", "no_proxy": "127.0.0.1"}
+    sandbox = {"TG_SOURCE_ZIP": str(source), "TG_HF_BASE": base, "TG_NEED_GB": "1", "TG_DESKTOP": str(desktop),
+               "TG_DRIVE": drive, "SystemDrive": str(tmp_path / "system-drive"), "USERPROFILE": str(tmp_path / "profile"),
+               "NO_PROXY": "127.0.0.1", "no_proxy": "127.0.0.1"}
+    # A copy of the file, run from the test's own folder: a free.local.env next to the project's copy must never be read.
+    bat = tmp_path / "download" / BAT.name
+    bat.parent.mkdir(exist_ok=True)
+    shutil.copyfile(BAT, bat)
+    if start:
+        bat = os.path.join(folder_on(drive), "Get-Truth-Guardian.bat")
     with open(tmp_path / "answers.txt", "rb") as stdin:
-        done = subprocess.run(f'cmd /d /s /c ""{BAT}""', capture_output=True, text=True, encoding="utf-8", errors="replace",
-                              timeout=300, stdin=stdin, env={**os.environ, **sandbox})
+        done = subprocess.run(f'cmd /d /s /c ""{bat}" {"start" if start else ""}"', capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", timeout=300, stdin=stdin, env={**os.environ, **sandbox})
     folders = [line.split("Folder:", 1)[1].strip() for line in done.stdout.splitlines() if "Folder:" in line]
-    assert all(folder == folder_on(drive) for folder in folders), done.stdout
+    assert all(folder == os.path.join(folder_on(drive), "TruthGuardian") for folder in folders), done.stdout
     return done
 
 
@@ -141,70 +185,83 @@ def folder_on(drive: str) -> str:
     return os.path.join(f"{drive}:" + os.sep, FOLDER)
 
 
-def shortcut_target(link) -> str:
-    command = f"(New-Object -ComObject WScript.Shell).CreateShortcut('{link}').TargetPath"
-    return subprocess.run(["powershell", "-NoProfile", "-Command", command], capture_output=True, text=True, check=True).stdout.strip()
+def shortcut(link) -> tuple[str, str]:
+    command = f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{link}'); $s.TargetPath; $s.Arguments"
+    out = subprocess.run(["powershell", "-NoProfile", "-Command", command], capture_output=True, text=True, check=True).stdout
+    target, arguments = (out.splitlines() + ["", ""])[:2]
+    return target.strip(), arguments.strip()
 
 
 @windows
-def test_one_run_downloads_unpacks_frees_the_parts_makes_the_shortcut_and_starts(drive, release, tmp_path):
-    first = get(drive, release, tmp_path, f"{drive}\n\ny\n")
-    root = folder_on(drive)
-    packages = os.path.join(root, "packages")
-    assert first.returncode == 0 and "STARTED" in first.stdout, first.stdout + first.stderr
-    assert "Overall:" in first.stdout and "All" in first.stdout and "checked" in first.stdout
-    assert os.path.isfile(os.path.join(root, "TruthGuardian", "src", "app.py")), first.stdout
-    assert not [name for name in os.listdir(packages) if name.endswith((".zip", ".part"))]  # about 5 GB back
-    assert os.path.isfile(os.path.join(packages, "package.txt")) and os.path.isfile(os.path.join(root, "Get-Truth-Guardian.bat"))
-    link = tmp_path / "desktop" / "Truth Guardian.lnk"
-    assert link.is_file() and shortcut_target(link).lower() == os.path.join(root, "TruthGuardian", "TruthGuardian.bat").lower()
-    assert all(not name.startswith("unpacked-") for name in os.listdir(packages))  # the notes live in the project now
+def test_one_run_fetches_the_code_and_every_file_opens_the_keys_and_starts(drive, source, hub, tmp_path):
+    base, _ = hub
+    first = get(drive, tmp_path, source, base, f"{drive}\n")
+    app = Path(folder_on(drive), "TruthGuardian")
+    assert first.returncode == 0 and "STARTED setup" in first.stdout, first.stdout + first.stderr
+    assert re.search(r"STARTED --port \d+", first.stdout) and "All 3 files are here and checked" in first.stdout
+    assert (app / "src" / "app.py").is_file()
+    for path, data in FILES.items():
+        assert (app / path).read_bytes() == data, path
+    assert (app / "free.local.env").read_bytes() == KEYS and "keys of the online helpers are in place" in first.stdout
+    assert Path(folder_on(drive), "Get-Truth-Guardian.bat").is_file()
+    target, arguments = shortcut(tmp_path / "desktop" / "Truth Guardian.lnk")
+    assert target.lower() == os.path.join(folder_on(drive), "Get-Truth-Guardian.bat").lower() and arguments == "start"
 
-    again = get(drive, release, tmp_path, "\n")
-    assert any(line.strip().startswith(f"{drive}:") and "already here" in line for line in again.stdout.splitlines()), again.stdout
-    assert again.returncode == 0 and "already set up" in again.stdout and "STARTED" in again.stdout
-    assert "Downloading" not in again.stdout and "Two questions" not in again.stdout
+    # Run again: nothing is fetched again, and a damaged file is fetched again while the site's own record is kept.
+    model = app / "models/fusion/model.joblib"
+    model.write_bytes(b"x" * model.stat().st_size)
+    record = app / "data/web/memory/memory.sqlite"
+    record.write_bytes(b"the judge's own memory")
+    zim = app / "runtime/encyclopedia/a zim file.zim"
+    stamp = zim.stat().st_mtime_ns
+    again = get(drive, tmp_path, source, base, "\n")
+    assert again.returncode == 0 and "STARTED setup" in again.stdout, again.stdout + again.stderr
+    assert any(line.strip().startswith(f"{drive}:") and "already here" in line for line in again.stdout.splitlines())
+    assert model.read_bytes() == FILES["models/fusion/model.joblib"]
+    assert record.read_bytes() == b"the judge's own memory" and zim.stat().st_mtime_ns == stamp
 
-    offline = get(drive, OFFLINE, tmp_path, "\n")
-    assert offline.returncode == 0 and "No connection to GitHub" in offline.stdout and "STARTED" in offline.stdout
-    assert "curl:" not in offline.stdout + offline.stderr  # its own words say it, not curl's
-
-
-@windows
-def test_no_means_the_parts_stay_and_no_shortcut_is_made(drive, release, tmp_path):
-    done = get(drive, release, tmp_path, f"{drive}\nn\nn\n")
-    packages = os.path.join(folder_on(drive), "packages")
-    assert done.returncode == 0 and "STARTED" in done.stdout, done.stdout + done.stderr
-    assert [name for name in os.listdir(packages) if name.endswith(".zip")]
-    assert not (tmp_path / "desktop" / "Truth Guardian.lnk").exists()
-
-
-@windows
-def test_without_internet_and_nothing_downloaded_it_says_so(drive, tmp_path):
-    stopped = get(drive, OFFLINE, tmp_path, f"{drive}\n")
-    assert stopped.returncode == 1 and "could not be read" in stopped.stdout and "STARTED" not in stopped.stdout
+    # Without internet it starts what is already here.
+    offline = get(drive, tmp_path, tmp_path / "no-source.zip", OFFLINE, "\n")
+    assert offline.returncode == 0 and "STARTED --port" in offline.stdout, offline.stdout + offline.stderr
+    assert "No connection to GitHub" in offline.stdout and "No connection to Hugging Face" in offline.stdout
 
 
 @windows
-def test_without_internet_a_download_not_finished_says_to_connect_and_run_again(drive, release, tmp_path):
-    done = get(drive, release, tmp_path, f"{drive}\nn\nn\n")
-    assert done.returncode == 0
-    root = folder_on(drive)
-    shutil.rmtree(os.path.join(root, "TruthGuardian"))
-    packages = os.path.join(root, "packages")
-    for name in os.listdir(packages):
-        if name.startswith("unpacked-"):
-            os.remove(os.path.join(packages, name))
-    os.remove(os.path.join(packages, sorted(n for n in os.listdir(packages) if n.endswith(".zip"))[-1]))
-    stopped = get(drive, OFFLINE, tmp_path, "\nn\nn\n")
-    assert stopped.returncode == 1 and "not finished" in stopped.stdout and "STARTED" not in stopped.stdout
+def test_a_keys_file_already_there_is_kept_and_one_beside_the_file_wins(drive, source, hub, tmp_path):
+    base, _ = hub
+    app = Path(folder_on(drive), "TruthGuardian")
+    app.mkdir(parents=True)
+    (app / "free.local.env").write_bytes(b"GROQ_API_KEY=the owner's\n")
+    done = get(drive, tmp_path, source, base, f"{drive}\n")
+    assert done.returncode == 0 and (app / "free.local.env").read_bytes() == b"GROQ_API_KEY=the owner's\n"
 
 
 @windows
-def test_the_size_is_told_rounded_as_people_read_it(drive, release, tmp_path):
-    """D-217: 5134 MB is "about 5 GB" in what the file says (the room it asks for is still rounded up)."""
-    served = tmp_path / "release" / "package.txt"
-    served.write_bytes(served.read_bytes().replace(b"TOTAL_MB=1\r\n", b"TOTAL_MB=5134\r\n"))
-    done = get(drive, release, tmp_path, f"{drive}\nn\nn\n")
-    assert done.returncode == 0 and "about 5 GB" in done.stdout and "about 6 GB" not in done.stdout, done.stdout
-    assert "of 5.0 GB" in done.stdout
+def test_the_shortcut_starts_on_a_free_port(drive, source, hub, tmp_path):
+    base, _ = hub
+    assert get(drive, tmp_path, source, base, f"{drive}\n").returncode == 0
+    port = int(Path(folder_on(drive), "TruthGuardian", "runtime", "port.txt").read_text().strip())
+    held = socket.socket()
+    held.bind(("127.0.0.1", port))
+    held.listen()  # another program holds the port of the last start
+    try:
+        done = get(drive, tmp_path, source, base, start=True)
+    finally:
+        held.close()
+    moved = re.search(r"STARTED --port (\d+)", done.stdout)
+    assert done.returncode == 0 and moved and int(moved.group(1)) != port, done.stdout + done.stderr
+
+
+@windows
+def test_a_file_missing_from_hugging_face_is_named_and_nothing_starts(drive, source, hub, tmp_path):
+    base, folder = hub
+    (folder / "models/fusion/model.joblib").unlink()
+    done = get(drive, tmp_path, source, base, f"{drive}\n")
+    assert done.returncode == 1 and "files are missing" in done.stdout and "STARTED" not in done.stdout
+
+
+@windows
+def test_without_internet_and_nothing_here_it_says_so(drive, tmp_path):
+    stopped = get(drive, tmp_path, tmp_path / "no-source.zip", OFFLINE, f"{drive}\n")
+    assert stopped.returncode == 1 and "could not be downloaded from GitHub" in stopped.stdout
+    assert "STARTED" not in stopped.stdout
