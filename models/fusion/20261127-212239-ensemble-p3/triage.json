@@ -1,9 +1,0 @@
-{
-  "model_version": "20261127-212239-ensemble-p3",
-  "data": "ragtruth_dev.jsonl",
-  "pass_below": 0.14674737806265475,
-  "block_from": 0.6863083008019418,
-  "pass_error": 0.1,
-  "block_false_alarm": 0.05,
-  "confidence": 0.9
-}
