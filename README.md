@@ -24,6 +24,16 @@ Entry for iWISE 2026 AI & Web Programming Challenge, AI Challenge 4.
   <b>Dear judges: download only this one file with the button above and double-click it; everything else is automatic.</b>
 </p>
 
+<!-- D-377: the team's demo film, in its own release, not needed to install. -->
+<p align="center">
+  <a href="https://github.com/danialrafiee-2007/iWISE-project/releases/download/demo-film-20261210/Truth-Guardian-demo-film-1080p.mp4">
+    <img alt="Download the demo film" src="https://img.shields.io/badge/Watch-Demo%20film%20%283%3A32%29-1f6f8b?style=for-the-badge&logo=youtube&logoColor=white">
+  </a><br>
+  <sub>The team's demo film (3 min 32 s, 1080p, 73 MB, MP4), in its own
+  <a href="https://github.com/danialrafiee-2007/iWISE-project/releases/tag/demo-film-20261210">release</a>; it is not
+  needed to install or run the project.</sub>
+</p>
+
 <p align="center">
   Took GitHub's green <b>Code</b> button, <b>Download ZIP</b>, instead? That ZIP is the source code alone, without the
   models. Unzip it and double-click <code>TruthGuardian.bat</code> in it: the first time it runs
@@ -448,7 +458,7 @@ installer's own copy of `Get-Truth-Guardian.bat` in the folder above it and the 
 
 ## Documentation
 
-- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-376)
+- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-377)
 - `docs/AI_USAGE.md`: AI tools used, by whom, for what, and how outputs were verified
 - `docs/CREDITS.md`: datasets, models and libraries with their licences
 - `NOTICE` and `docs/MODEL_LICENSES.md`: each model the team trained or made, by its TG name, with its base model,
