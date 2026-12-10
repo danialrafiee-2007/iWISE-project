@@ -24,6 +24,13 @@ Entry for iWISE 2026 AI & Web Programming Challenge, AI Challenge 4.
   <b>Dear judges: download only this one file with the button above and double-click it; everything else is automatic.</b>
 </p>
 
+<p align="center">
+  Took GitHub's green <b>Code</b> button, <b>Download ZIP</b>, instead? That ZIP is the source code alone, without the
+  models. Unzip it and double-click <code>TruthGuardian.bat</code> in it: the first time it runs
+  <code>Get-Truth-Guardian.bat</code>, which downloads and sets up the whole project as above; after that it starts the
+  installed copy, as the desktop shortcut does, with no new download (D-375).
+</p>
+
 <p align="center"><sub>The link always gives the newest release's file; the
 <a href="https://github.com/danialrafiee-2007/iWISE-project/releases/latest">release page</a> lists its SHA-256 to check
 it before running. The rest of this repository is the project's source code, tests and documents.</sub></p>
@@ -70,7 +77,12 @@ published in a public Release.
 ## Quick start (Windows)
 
 Double-click `TruthGuardian.bat`. It checks that everything is in place, starts the web app offline and opens it in
-the browser. To prepare the folder, install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run
+the browser. In a folder with the source code alone (GitHub's Download ZIP, or a clone never set up: nothing installed
+and no models), it starts the copy that `Get-Truth-Guardian.bat` installed in `<drive>:\iWISE_Truth Guardian`, as the
+desktop shortcut does; with none installed yet, it hands over to `Get-Truth-Guardian.bat` beside it, which sets up the
+whole project there, as the judges' download does (D-375). To set up this folder itself, take the
+trained models from the public Hugging Face repo first (the `hf download` command under Docker below; they are not in
+this repository, D-373), install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run
 `TruthGuardian.bat setup` once with internet: it installs Python and the packages, downloads the datasets (checksums
 verified) and the language models, builds the processed data and the fast HHEM export, warms up and caches the
 examples, and skips whatever is already there.
