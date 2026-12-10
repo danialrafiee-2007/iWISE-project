@@ -35,6 +35,26 @@ Entry for iWISE 2026 AI & Web Programming Challenge, AI Challenge 4.
 <a href="https://github.com/danialrafiee-2007/iWISE-project/releases/latest">release page</a> lists its SHA-256 to check
 it before running. The rest of this repository is the project's source code, tests and documents.</sub></p>
 
+## What Truth Guardian does
+
+An AI system that answers from documents (RAG) or works in steps with tools (an agent) can say things its sources do
+not hold. Truth Guardian reads the answer beside the sources it was given, or an agent's whole run, and says which
+claims rest on the sources, which contradict them and which have nothing behind them. It marks the exact words, names
+the kind of error, recomputes the calculations, and gives a risk that reads as a probability.
+
+- **The checking models run on the computer, on its processor, with no internet.** The team trained most of them
+  (TG1 to TG7, TG_AUDIO, TG_IMAGE; see [The team's models](#the-teams-models)). TG_FUSION, the team's fusion model,
+  weighs their signals into one verdict.
+- **English, Persian and other languages.** English answers go to the full English engine. Persian answers over
+  Persian sources go to TG2. Arabic, Chinese, French, Russian and Spanish go to TG_FUSION_MULTI. Any other mix gets a
+  lighter check of numbers, dates and names, and the report says so.
+- **Text, sound and images.** A recording or an image becomes text the Guardian can check: TG_AUDIO hears speech,
+  Tesseract reads the words in an image, and TG_IMAGE describes it, marked as an opinion.
+- **Online help is free only.** No paid service is used. Free online models answer beside the Guardian in the chat;
+  the Guardian's own verdict always comes from the models on the computer.
+- **Nothing is trained on what it sees.** The models stay as they were measured. "Learning" means keeping answers the
+  Guardian has checked, so they can be given offline next time (D-222).
+
 ## For judges: one download
 
 **One file does everything:** download `Get-Truth-Guardian.bat` ([direct link](https://github.com/danialrafiee-2007/iWISE-project/releases/latest/download/Get-Truth-Guardian.bat)) from the latest
@@ -44,270 +64,242 @@ there; a new install needs about 48 GB). Then it runs on its own (D-372):
 - It downloads the source code from this repository.
 - It downloads everything else from the public Hugging Face repo
   [`Majid1511360/truth-guardian-models`](https://huggingface.co/Majid1511360/truth-guardian-models), at one fixed
-  revision: the models, the offline encyclopedia (Wikipedia through Kiwix), llama.cpp's server, the helper models, and
-  the site's own record (its memory, library, Improvement queue and the Liar's rounds).
+  revision: 409 files, 38.6 GB. These are the models, the offline encyclopedia (Wikipedia through Kiwix), llama.cpp's
+  server, the helper models, and the site's own record (its memory, library, Improvement queue and the Liar's rounds).
 - It checks every file against that repo's `manifest.json` by its SHA-256.
-- It installs Python and the packages into the folder with `TruthGuardian.bat setup`, which also builds the datasets
-  from their official sources.
+- It downloads uv (Python's manager, SHA-256 checked) and runs `TruthGuardian.bat setup`, which installs Python and the
+  packages into the folder and builds the datasets from their official sources.
 - It opens the online helpers' keys, which come locked with the code in `deploy/api-keys.enc`.
-- It chooses a free port, puts a **Truth Guardian** shortcut on the desktop and opens the app in the browser, offline
-  from then on.
+- It chooses a free port from 8765, puts a **Truth Guardian** shortcut on the desktop and opens the app in the
+  browser.
 
 A broken download resumes where it stopped. Run again, it fetches only what is new or missing and never replaces the
 record already on the computer. Without internet, it starts the copy already there. It installs nothing in Windows and
 needs no administrator (D-213, D-217, D-372). Windows may warn about a file from the internet: choose **More info**,
 then **Run anyway**. The release page gives the file's SHA-256, to check it first.
 
-Until D-372 the download fetched a ready-made package. `scripts/build_portable.py` still makes one: it turns a finished
-install into one folder with everything the setup steps produce, so whoever receives it has nothing to download or wait
-for beyond the first unpacking: they copy the folder, double-click
-`Start-Truth-Guardian.bat`, and the app opens in the browser, offline. `README-FIRST.txt` in the folder says this in
-English and Persian. To make it, after `TruthGuardian.bat setup`:
+**Needs:** Windows 10 (version 1803) or newer, 64-bit; about 48 GB free on the chosen drive; 16 GB of memory; internet
+for the first download only.
 
-```bash
-.venv/Scripts/python.exe scripts/build_portable.py --out D:/dist/TruthGuardian-Portable
-```
+## Running it
 
-The app is split into zip parts under 2 GB, for GitHub Releases and FAT32 drives. It carries the Visual C++ runtime beside
-Python for a clean Windows, and the same data as the Docker image: no raw datasets, training data or locked test sets, so
-`scripts/build_data.py` and the evaluation scripts need `TruthGuardian.bat setup` first. No key file or log goes in, and
-nothing bought from elsewhere (the first site and its purchased layers left the project in D-214), so the package can be
-published in a public Release.
-
-## Quick start (Windows)
-
-Double-click `TruthGuardian.bat`. It checks that everything is in place, starts the web app offline and opens it in
-the browser. In a folder with the source code alone (GitHub's Download ZIP, or a clone never set up: nothing installed
-and no models), it starts the copy that `Get-Truth-Guardian.bat` installed in `<drive>:\iWISE_Truth Guardian`, as the
-desktop shortcut does; with none installed yet, it hands over to `Get-Truth-Guardian.bat` beside it, which sets up the
-whole project there, as the judges' download does (D-375). To set up this folder itself, take the
-trained models from the public Hugging Face repo first (the `hf download` command under Docker below; they are not in
-this repository, D-373), install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run
-`TruthGuardian.bat setup` once with internet: it installs Python and the packages, downloads the datasets (checksums
-verified) and the language models, builds the processed data and the fast HHEM export, warms up and caches the
-examples, and skips whatever is already there.
-
-Setup keeps everything the app needs inside the project folder, in `runtime/`: uv, Python 3.13, the package cache and
-the language models (about 2 GB, not committed). After it, **the whole folder can be copied to another 64-bit Windows
-computer and runs there offline, with nothing to install**. On the first start in a new folder the launcher rebuilds
-`.venv` from `runtime/` without internet (about 20 seconds), so `.venv` itself need not be copied. Other systems use
-the Docker image below. Code run directly (tests, scripts, `uv run`) keeps the language models in `runtime/hf` too
-unless `HF_HOME` says otherwise, so nothing is downloaded into the user profile.
-
-Setup also fetches the models for sound, images and other languages, and the large weights of the language models, from
-their official sources, checking each against `scripts/media_models.json`; a download that breaks resumes where it
-stopped. If some could not be fetched, setup says so instead of reporting success, `TruthGuardian.bat check` lists them,
-and running setup again fetches only what is missing. Two models do not come from setup: the exact-word detector
-(`models/detector/full`, and the ModernBERT detector behind the suspect words, `models/detector/modernbert`; training
-the first takes about 7 hours with `scripts/train_detector.py --full`, the second was trained on a Kaggle GPU; without
-ModernBERT the first marks words in flagged claims only, and without either flagged claims mark the whole sentence) and the fast HHEM export behind the published numbers (`models/onnx`; without it setup
-downloads HHEM's models and rebuilds it). Both are in the public Hugging Face repo with every other model (D-373):
-`Get-Truth-Guardian.bat` downloads them, or copy them from there into this folder, keeping their paths, before setup.
+After the install, the **Truth Guardian** shortcut on the desktop finds a free port and starts the app, with no
+internet needed. Keep its black window open while using the app; close it to stop the app. In the project folder,
+`TruthGuardian.bat` does the same and more:
 
 | Command | What it does |
 |---|---|
 | `TruthGuardian.bat` | start the web app (port 8765) and open the browser; if it is already running, just open it |
-| `TruthGuardian.bat setup` | once, with internet: install and download everything into this folder |
+| `TruthGuardian.bat setup` | once, with internet: install Python and the packages and build everything into this folder |
 | `TruthGuardian.bat check` | list what is present and what is missing |
 | `TruthGuardian.bat test` | run the test suite |
 | `TruthGuardian.bat smoke` | end-to-end check of the web app against the real models |
+| `TruthGuardian.bat help` | the commands and options |
 
-Options: `--port N`, `--no-browser`. On other systems the same steps are `uv sync` and
-`uv run python -m truth_guardian.web --prepare` once, then `uv run --offline python -m truth_guardian.web`
-(`--check` prints the checklist).
+Options: `--port N`, `--no-browser`. In a folder with the source code alone (GitHub's Download ZIP, or a clone never
+set up: nothing installed and no models), a start with no options runs the copy that `Get-Truth-Guardian.bat`
+installed, or, with none yet, hands over to `Get-Truth-Guardian.bat` beside it (D-375).
 
-## Setup
+**Starting.** The app opens full screen in its own browser window, in English (D-238; F11 leaves full screen). Its
+black window first lists every model the app runs (`TruthGuardian.bat check` prints the same list), then loads each one
+with its version and the seconds it took (D-236). The Guardian is ready in about 86 seconds from a cold disk and 38
+seconds warm on the team's laptop; the home page shows a countdown until then (D-338). The sound and image readers load
+after it.
 
-Requires [uv](https://docs.astral.sh/uv/) and Python 3.12+.
+**Memory.** The app holds about 13.6 GB of committed memory and the image model's server about 2.2 GB (D-236); the
+team's laptop has 16 GB. TG5, the judge of a whole agent run, needs about 10 GB more at its peak and starts only when
+a run is judged: on a computer with at least 12 cores and 32 GB the page asks it by itself, on a smaller one it offers
+a button (D-273, `web/device.py`).
 
-```bash
-uv sync
-uv run pytest
-```
+**What goes online.** The checking models never do. With internet, free online models answer in the chat beside the
+Guardian, give a second reading of images and recordings, and the Improvement page's bot asks unanswered questions
+again (`TG_REQUERY=0` turns it off). The keys come locked with the code and are opened into `free.local.env`
+(`free.example.env` lists the names). Without keys, a keyless service and Wikipedia still answer. Without internet, the
+Guardian answers alone from the documents and the offline encyclopedia.
 
-After the first `uv sync` and the first model downloads, run everything offline so no command depends on the network
-(uv otherwise re-checks the spaCy model URL, and Hugging Face re-checks model files):
-
-```bash
-HF_HUB_OFFLINE=1 uv run --offline pytest
-```
-
-Optional, once: export HHEM to ONNX for a faster live pipeline (same scores, about 34% faster per answer):
-
-```bash
-HF_HUB_OFFLINE=1 uv run --offline python scripts/export_onnx.py
-```
-
-## Web app
-
-`TruthGuardian.bat` starts it on http://127.0.0.1:8765 and opens the page full screen, in English (D-238; F11 leaves
-full screen). Its window first lists every model the
-app runs (`TruthGuardian.bat check` prints the same list), then loads each one with its version and the seconds it took
-(D-236): the Guardian's models, the English, Persian and other-language checks, in about 40 seconds on the project's
-CPU, then the readers of sound and images. Together they reserve about 16 GB of memory (13.6 GB the app, 2.2 GB the
-image model's server), part of it in Windows' page file:
-
-```bash
-uv run --offline python -m truth_guardian.web
-```
+## The site
 
 The site is plain HTML5, CSS3 and JavaScript in `src/truth_guardian/web/static_html`: no framework, no build step, no
-CDN or online font, nothing that needs Node. It opens on a board coming to life (D-239): circuit traces in the logo's
-green grow from all four edges toward the middle with a spark of lightning, green or red, at each head and sink into
-a dark hole there; then lightning weaves a round metal guard as a basket is woven, two strands crossing on every
-outline of its ring, its eight lit tabs, its shield plate and the logo until each closes, the name rises beneath, and
-current keeps crawling along the traces; a click sends the logo to the top of the page and the site opens there. It is one page whose parts change softly, with a rail on the left: **Home**
-(a chat that answers from the person's files and the project's documents and checks every answer before it is shown,
-with three lamps for the local models, the free online models and the Guardian), **Model performance** (check an
-answer, reliability with the calibration diagram, check an agent, fool the Guardian), **Architecture** (the engine's
-real code as a live map, every node opening its code), **Team**, **About**, **Contact** and **Improvement** (D-358,
-D-361: the questions kept on this computer that got no answer or whose answer the Guardian flagged, which a bot asks
-the free online models again while the site is idle, keeping the answers the Guardian finds grounded; the page only
-shows). A 35-step tour, in the owner's recorded voice (D-365), walks the
-judges through the site and its brain, and the activity log (bottom corner) shows what the page and the engine do,
-live, with the project's history, downloadable as CSV or JSON. The first site, in React with bought visual layers, was
-removed for the final project (D-214); its strings live on in `src/truth_guardian/web/i18n`.
+CDN or online font, nothing that needs Node. The first site, in React with bought visual layers, was removed for the
+final project (D-214).
+
+It opens on a board coming to life (D-239). Circuit traces in the logo's green grow from the edges toward the middle;
+lightning weaves a round metal guard, its eight tabs turning clockwise, and the name rises beneath, with crackle, hum
+and a spoken "Truth Guardian" (D-244, D-355). A click, a scroll, a touch or a key sends the logo to the top, and the
+emerald turns to glass so the site shows through (D-349).
+
+It is one page whose parts change softly, with a rail on the left (on the right in Persian and Arabic):
+
+| Page | What it holds |
+|---|---|
+| **Home** | the chat: a question goes to a free online model and to the Guardian at once, and the two answers are checked and compared (see [The home chat](#the-home-chat)) |
+| **Model performance** | three tabs: **Check an answer**, **Check an agent**, **Fool the Guardian** (see [Model performance](#model-performance)) |
+| **Architecture** | the engine's real code as a live map in six parts around the Guardian, every node opening its code; then **What runs in each part** and **How each input goes through**, step by step through the code and the models |
+| **Team** | the team |
+| **About** | eight tabs: **Progress** (a live chart of every measured step of the models), **The challenge**, **How it works**, **Where it runs**, **Sources and licences**, **Data**, **Models**, **Results** (with the reliability diagram) |
+| **Contact us** | a message sent by e-mail to the team (below) |
+| **Improvement** | what the questions asked on this computer show, and what was done about them (see [Improvement](#improvement)) |
+
+At the bottom of the rail are the **site tour**, the **language** menu, **Improvement** and three lamps: the local
+models, the free online models and the Guardian. The tour walks the judges through the site and its brain in 35 steps,
+in the owner's recorded voice in English (other languages show the words without the voice), with a soft lens moving
+over each word as it is said (D-354, D-356, D-365). The **activity log**, a button in the bottom corner, shows in three
+tabs what the person does on the page, what the engine does, live, and the project's history, downloadable as CSV or
+JSON; the engine's rows are also kept in `runtime/logs`.
 
 The interface speaks English, Arabic, Chinese, French, Russian, Spanish and Persian (the globe in the rail; every start
-opens in English, D-238); Persian and
-Arabic pages read right to left. English answers over English sources go to the English engine; Arabic, Chinese, French,
-Russian and Spanish (also across languages) go to a separate, experimental multilingual check (multilingual E5 and
-mDeBERTa NLI, D-137, D-138), which on its dev set ranks answers at 0.77 to 0.85 AUROC by language but sees fewer kinds of
-error than the English engine. Persian answers over Persian sources go to the Persian check (D-230): an exact-word
-detector trained on a Kaggle GPU for Persian (TG1's multilingual mDeBERTa, then PsiloQA in 14 languages), which on
-PsiloQA's Persian dev ranks answers at 0.885 AUROC (0.788 before that training) and finds the wrong words at span F1 0.668,
-against labels GPT-4o wrote; any other mix with Persian gets a lighter check of numbers, dates and names, and the page says so.
-The language comes from the texts, never from the interface.
-On real media, with the first readers (D-139, `scripts/evaluate_media.py`; Whisper Small and the base Qwen3-VL-2B, since
-replaced by the team's TG_AUDIO and TG_IMAGE, D-234, whose own measures are in the list below): Whisper hears read
-speech with 5.5 to 13% word errors in Spanish,
-English, Russian and French (33% Arabic, 22% of Chinese characters) and names the language every time, and the chain
-then tells a transcript from one with a changed fact at 0.74 to 0.78 AUROC (0.65 Chinese). Photos of scenes are another
-matter: Tesseract, built for documents, reads the answer's words in only 4 to 26% of them, so the check finds little
-evidence there and calls most answers unsupported; documents and screenshots read well.
+opens in English, D-238); Persian and Arabic pages read right to left. The translations were made with AI and have not
+yet been read by native speakers. Answers and reports come in the question's language (D-249), and the check is chosen
+from the language of the texts.
 
-The Contact page is the other part that uses the internet: its server sends each message by SMTP to the team's mailbox
-(majidrafiee1404@gmail.com, fixed in `contact.py`). Copy `smtp.example.env` to `smtp.local.env` (ignored by git and
-Docker) and fill in the sending account, for Gmail an app password; or set `TG_SMTP_USER` and `TG_SMTP_PASSWORD` in the
-environment. Without them the page says that sending is not set up, and everything else stays offline.
+The **Contact us** page sends each message by SMTP to the team's mailbox (fixed in `contact.py`). Copy
+`smtp.example.env` to `smtp.local.env` (ignored by git) and fill in the sending account, for Gmail an app password; or
+set `TG_SMTP_USER` and `TG_SMTP_PASSWORD` (and, if needed, `TG_SMTP_HOST` and `TG_SMTP_PORT`). Without them the page
+opens the visitor's own e-mail program with the message ready.
 
-### Document library (the RAG's first part, D-163)
+## The home chat
 
-Files the person adds and the project's own documents are cut into passages of about 120 words that keep their page,
-embedded once with multilingual E5 and kept in `data/web/library/library.sqlite`, offline. Search fuses meaning with word
-search, in any checked language and across them. `GET /api/library` lists, `POST /api/library/documents` adds a file with its
-progress streamed, `DELETE /api/library/documents/{id}` removes one of the person's own, and `POST /api/library/search`
-returns the closest passages and `enough`, whether they are close enough to hold an answer. On XQuAD
-(`scripts/evaluate_retrieval.py`, half its articles held out) the right paragraph is in the top five 98.8 to 100% of the time in
-the same language and 89.2 to 99.0% over English; encyclopaedia paragraphs are an easy case, so real documents will do
-less well. `enough` is weaker: it refuses 57 to 90% of questions the library cannot answer in the same language, and across
-languages only the clearly unrelated.
+A question, typed or spoken (TG_AUDIO writes the words into the box), with any documents, recordings or images added
+by the paperclip, goes two ways at once (D-341, `rag/both.py`, `POST /api/ask/both`):
 
-A recording or an image goes in as text (D-165): what was said with its time, the words read in the image, and the image
-model's description, marked as its opinion. `POST /api/library/read` shows what was extracted without adding it, and
-`POST /api/library/reviewed` adds it as a person corrected it, marked as reviewed (D-167).
-Readers make mistakes: speech has 5.5 to 32.7% word errors and text in photographs reads poorly, and Persian is unmeasured.
+1. **Online.** A free online model answers. It is given the question, the words read from the files and the
+   conversation's memory.
+2. **The Guardian.** The local model writes its own answer from the person's documents, the project's documents and the
+   offline encyclopedia.
 
-### Asking the documents (the RAG, D-164, D-168, D-169)
+Both answers are checked against sources by the Guardian on this computer, then compared sentence by sentence: agreed,
+disputed or unclear. The chat shows the online answer, or the Guardian's own when no online answer came. The answer
+stands alone in its bubble; **Truth Guardian check** opens the full report in a window over the page (D-253). The report
+holds each claim with its verdict and the words that carry it, the claim map (TG_CLAIMMAP: each claim, the evidence it
+rests on and its source), the calculations recomputed (TG_CALC), the suspect words underlined, every source with its
+label, and the models that took part. A flagged answer is healed and checked again.
 
-The page `/ask` is where text, sound and images meet. A document, a recording or an image is added from the conversation or the
-library's tab; what was read in a recording or an image is shown for review first, beside the file. A question then searches all
-of it, the model writes from the closest passages and looks at their images, and every answer carries how it was checked and its
-sources. Its other tabs check an answer about a recording or an image (D-135). This is one system of several models, not one
-model: the readers turn files into text, which is what the Guardian can check. On made-up files, answers needing two or three
-files of different kinds had every part right in 8 of 8 questions (`scripts/evaluate_mixed.py`); real photographs and noisy
-recordings are untested.
+- **The local model** is TG_IMAGE, the team's Qwen3-VL-2B, as a GGUF file served by llama.cpp's `llama-server` on
+  127.0.0.1 (context 4,096 tokens, four threads, no GPU). It writes at most 400 tokens and cites its passages as [n].
+- **The online models** are tried in order: Groq, NVIDIA, Cloudflare Workers AI, Mistral and OpenRouter, each with up
+  to ten keys used in turn, then Pollinations, which needs no key (one answer every 45 seconds). `TG_FREE_PROVIDER`
+  forces one service (`rag/free.py`).
+- **The sources the Guardian reads** for an online answer: the pages the model named, Wikipedia in the question's
+  language and in English, a Tavily web search (for Persian, also one over nine reliable Persian sites, D-196), facts
+  from Wikidata, World Bank figures and OpenAlex works (D-197), and the person's documents and the encyclopedia. Each
+  source is labelled: supports, contradicts, unrelated, could not be opened, or read but not judged.
+- **Memory** (D-252, `rag/memory.py`). The conversation is kept on this computer (`data/web/memory/memory.sqlite`, up
+  to 2,000 turns). The online model gets the last six turns and the six closest to the question; the person's own words
+  become a source, labelled as theirs. When the online model has no answer, the Guardian looks again on this computer
+  and says where it looked (`rag/recall.py`).
+- **What it learned online** (D-222, `rag/learned.py`). An online answer the Guardian finds grounded, with a source that
+  supports it and none that contradicts it, is kept in the library's own collection (at most 100). The next time the
+  question, or one close to it, is asked, the local model answers offline from those words and the Guardian checks that
+  answer again. The judges' download brings the team's own record from Hugging Face (D-372); this repository keeps the
+  project's own six examples, `data/web/learned_seed.json` (`scripts/build_learned_seed.py`).
+- **Its own name.** The online model is told what it is, what it says about itself is checked, and "What is your name?"
+  is answered from the record (D-251, D-340).
 
-`POST /api/ask` answers a question from the library and streams its stages, its text and the result. The closest passages go
-to the local model (Qwen3-VL-2B), which cites them as [n]. When nothing
-is close enough, the answer says the documents do not say, without calling a model. The Guardian checks every answer against
-the passages it was given and its verdict is shown beside it; a Persian answer gets the Persian check over Persian passages
-and a lighter check, labelled as such, over others, and an answer
-resting on the image model's description is marked as an opinion and not checked.
+A question with its online answer takes about one to two minutes on the team's laptop (D-341). Without internet the
+Guardian answers alone. `POST /api/ask` and `POST /api/ask/free` remain, for a server older than `/api/ask/both` and
+for recall.
 
-Measured on the local model (`scripts/evaluate_answers.py`, final run of D-172). On held-out XQuAD articles, 90 of 100
-questions whose article is left out say the documents do not say and none ends as a grounded answer, and the right article is
-shown 95 to 100% of the time. On 28 real documents in seven languages (`eval/rag_documents`, questions written by us), no
-answerable question of 56 was stopped, the expected words are in 51, and 19 of 21 without an answer say so. What it does not do:
-a verdict says an answer rests on its sources, not that it answers the question; outside English the check calls many right
-answers uncertain (of 44 right answers in six languages, 22 were grounded), and neither check can judge a bare short answer
-such as "308", so the model is asked for whole sentences (D-172).
+### The document library
 
-When the documents hold no answer, `POST /api/ask/free` (D-191, `rag/free.py`) asks online instead, with no Claude and
-nothing paid: a free model answers (Groq or OpenRouter when their keys are in `free.local.env`, see `free.example.env`;
-otherwise Pollinations, which needs no key and gives one answer every 45 seconds) and names the pages it relied on. The
-Guardian then reads those pages (Wikipedia's API for Wikipedia articles, Jina Reader for the rest, cleaned of markup) and
-finds its own sources on Wikipedia in the question's language and in English, never from the model's choice. The local
-engine checks every claim against all of them, and each source is labelled: supports, contradicts, unrelated, could not
-be opened (a page the model named that does not open may not exist), or read but not judged (the light check of a
-language no full check reads, such as Persian over sources in another language). The verdict is the local engine's, not another model's opinion; a
-grounded verdict means the answer agrees with what was found, and Wikipedia does not hold everything. The HTML chat calls
-it by itself, and its "Truth Guardian check" button shows the last answer's full report under the chat.
-`scripts/free_trial.py` runs ten mixed questions through it and keeps every answer with its sources and labels.
+Files the person adds and the project's own documents are cut into passages of up to 120 words that keep their page,
+embedded once with multilingual E5 and kept in `data/web/library/library.sqlite`, offline (D-163). Search fuses meaning
+with word search (E5 and BM25), in any checked language and across them. `GET /api/library` lists,
+`POST /api/library/documents` adds a file with its progress streamed, `DELETE /api/library/documents/{id}` removes one
+of the person's own, and `POST /api/library/search` returns the closest passages and `enough`, whether they are close
+enough to hold an answer. On XQuAD (`scripts/evaluate_retrieval.py`, half its articles held out) the right paragraph is
+in the top five 98.8 to 100% of the time in the same language and 89.2 to 99.0% over English; encyclopaedia paragraphs
+are an easy case, so real documents will do less well. `enough` is weaker: it refuses 57 to 90% of questions the library
+cannot answer in the same language, and across languages only the clearly unrelated. A recording or an image goes in as
+text (D-165): what was said with its time, the words read in the image, and the image model's description, marked as
+its opinion.
 
-**What it learned online (D-222, `rag/learned.py`).** An online answer the Guardian finds grounded, with a source that
-supports it and none that contradicts it, is kept in the library's own collection, `learned`: the question, the answer
-and the supporting sources' own words. The next time the question, or one close to it, is asked, the library finds it
-there, so the local model answers offline from those words, and the Guardian checks that answer again before it is
-shown. Nothing is trained: the models stay as measured on the locked test sets, and only the library grows. The keeping
-runs in the background and the page no longer shows it (D-238); the API still lists what is kept, removes any of it and
-switches the keeping off (`GET /api/learned`, `POST /api/learned/settings`, `DELETE /api/learned/{id}`). A person's questions stay on their
-computer. The judges' download brings the team's own record from the public Hugging Face repo (D-372), and this
-repository keeps the project's own examples, `data/web/learned_seed.json`, which
-`scripts/build_learned_seed.py` made by asking the running app twelve questions of general knowledge online and writing
-the six answers the Guardian kept, unchanged.
+### The offline encyclopedia
 
-### The agent (D-170)
+English Wikipedia in two files from Kiwix (`top_nopic`, 2.75 GB, and `all_mini`, 14.39 GB), served on this computer
+only by kiwix-serve, a separate program (D-326, `rag/encyclopedia.py`). The home chat's Guardian reads it, and the agent
+can use it as a tool. A search with five articles takes about 0.67 seconds; for 500 test questions the answer was in
+the five articles found 40.8% of the time. Offline, an English question is searched as it is and one in another language is
+not; online, the online model names the articles to read (D-341).
 
-On the same page, "Agent, step by step" lets the model decide in several steps what to search for and work out, with the live
-Guardian reading each step as it happens. Its tools only read: searching the library, listing the documents, and arithmetic. An
-answer stating what no tool returned goes back once, and a second time ends the run with no answer shown; the finished answer is
-then checked with the agent's log. `POST /api/agent/run` streams its steps. On made-up files with the local model
-(`scripts/evaluate_agent.py`), 7 of 8 English tasks were right, sums among them, and all 3 without an answer said so, in about 30 s
-each. In Persian it is much weaker: 3 of 4 held the right words, one with a wrong weekday, which the light check now marks, and
-one with a misspelled name, which it cannot see. A name the task writes in Persian no longer draws the live guardian's objection
-when the agent thinks in English: 1 of 4 Persian runs drew one, against 3 before (D-172).
+## Model performance
 
-### Sound and images (media readers, D-125)
+### Check an answer
 
-The challenge announced text only; sound and images are the project's own additions, with local readers in
-`src/truth_guardian/media`, offline like the rest. Video was dropped (D-140). Each turns a file
-into text segments that say where they came from (a box in the image, a time range in the sound), which language and
-script, and how sure the reader is; an unknown or uncertain language, silence or a weak reading goes to review instead
-of being guessed.
+An answer with its question and sources, checked by the whole Guardian, with the report described above, a domain
+profile to choose (TG_PROFILES) and **Heal this answer** (`POST /api/heal`). Its cards hold 14 ready examples and then
+a queue of 2,257 labelled development answers, a few at a time (D-318). The task (question and answer, summary, data to
+text) is told from the texts (D-339).
 
-| Input | Reader | Model (the team's trained ones in `models/m1` and `models/m2`; Tesseract's in `runtime/multimodal`, checked against `MODEL_MANIFEST.json`) |
+### Check an agent
+
+Two ways in (D-320, D-323):
+1. **A ready run**: one of five runs, or one written by hand in plain lines or opened from a `.txt` file.
+2. **Our agent, live**: the local model works in steps with tools that only read (search the library, list the
+   documents, calculate, and, when ticked, the offline encyclopedia), with the live Guardian reading each step as it
+   happens (D-170, `POST /api/agent/run`). An answer stating what no tool returned goes back once; a second time ends
+   the run with no answer. A file added with no task: the agent says what it holds (D-345).
+
+Both end with TG_TRACER's word on each step and TG5's word on the whole run (`rag/agentjudge.py`,
+`POST /api/agent/judge`). TG5 reads the run with Qwen3.6-35B-A3B, used as it is, through llama.cpp on this computer
+(D-273). Tool outputs and documents are data to the agent, never instructions: an instruction found in a file is said
+back, never followed (D-170). The agent's own measures (D-172: 7 of 8 English tasks right, all 3 without an answer said
+so, about 30 seconds each; Persian much weaker) were taken with the base Qwen3-VL-2B, before TG_IMAGE, and were not run
+again.
+
+### Fool the Guardian
+
+Twenty tricks that change an answer (an opposite word, a stronger quantifier, a dropped hedge and others) on a deck of
+cards, each with how often today's Guardian catches it (D-321, D-337), and **TG_LIAR's turn**: the local model slips one
+subtle lie into an answer for the Guardian to find (D-227). A board counts the duel and starts at 0 at each start of the
+app (D-338). Measured with today's Guardian on 761 answers: quantifier edits caught 50%, certainty edits 40%, opposite
+words 43%, with 16.7% of unedited answers flagged (D-321).
+
+## Improvement
+
+The Improvement page only shows; nothing on it changes anything (D-358, D-361). Its first tab, **What the questions
+show**, lists from the conversation kept on this computer the questions that got no answer, the answers the Guardian
+flagged and those only an online model could answer. Its second, **Knowledge lifecycle**, shows the documents, their
+versions and the queue.
+
+Behind it, a bot (`rag/requery.py`, `data/web/improve/requery.sqlite`) asks each unanswered or flagged question again,
+one at a time and only while the site is idle: the models ready and free, no request from a person for 90 seconds, and
+the free services online. A person's request stops its try. It asks the free online model the question alone, and the
+Guardian checks the answer against the pages it named and those it finds. A right answer is kept in the library, to be
+given offline next time. A question gets three tries, then again after an hour and after six hours; every try is kept
+with why it was wrong. `TG_REQUERY=0` turns the bot off.
+
+## Sound and images
+
+The challenge announced text only; sound and images are the project's own additions, read on this computer, offline
+(`src/truth_guardian/media`; video was dropped, D-140). Each reader turns a file into text segments that say where they
+came from (a box in the image, a time range in the sound), which language and script, and how sure the reader is; an
+unknown language, silence or a weak reading goes to review instead of being guessed.
+
+| Input | Reader | Model |
 |---|---|---|
-| Sound | `speech.py` | TG_AUDIO: Whisper large-v3-turbo trained by the team on FLEURS (D-234; Whisper Small removed, D-237); through faster-whisper (CTranslate2 int8), language per segment |
-| Text in images | `ocr.py` | Tesseract 5.5 (inside the `tesserocr` package) with tessdata_fast: the script first, then a few likely languages |
-| What an image shows | `vision.py` | TG_IMAGE: Qwen3-VL-2B trained by the team (D-234; the base model removed, D-237); GGUF through llama.cpp's `llama-server` in `runtime/tools`, an opinion, never proof |
-| Other languages' text | `multilingual.py` | multilingual E5 (retrieval) and mDeBERTa NLI, read by the multilingual check (D-138) |
+| Sound | `speech.py` | **TG_AUDIO**: Whisper large-v3-turbo trained by the team on FLEURS (D-234), through faster-whisper (CTranslate2 int8), the language told per segment |
+| Text in images | `ocr.py` | Tesseract 5.5 (inside the tesserocr package) with tessdata_fast: the script first, then a few likely languages |
+| What an image shows | `vision.py` | **TG_IMAGE**: Qwen3-VL-2B trained by the team (D-234), as GGUF through llama.cpp's `llama-server`; an opinion, never proof |
 
-Their Python packages come with the default `media` dependency group (`uv sync`), not with the Docker image; setup
-fetches the model files (`scripts/fetch_media_models.py`). `GET /api/media/status`
-shows, per reader, whether its files are present, its runtime is installed, it has run on known samples and its quality
-has been evaluated, four separate things; `POST /api/media/read` reads one file. `uv run python scripts/media_pilot.py`
-draws samples with known content, runs every reader on them with the network cut off and records what it read, its time
-and its peak memory in `eval/results/media_pilot.json`. Those samples are synthetic: they show the readers work, not how
-well they do on real media, which still needs labelled data.
+TG_AUDIO's word error rate on FLEURS test is 9.2% over seven languages (Persian 13.1%), against 22.1% for the speech
+model the app had before, at about 2.6 minutes of CPU per minute of speech. TG_IMAGE keeps the first two
+sentences of its description, where it names far fewer objects that are not in the picture (CHAIRi 0.072 against the
+base model's 0.116). Tesseract, built for documents, reads the answer's words in only 4 to 26% of photographs of
+scenes; documents and screenshots read well.
 
-In the chat a recording or an image is added like a document: what was read in it becomes text the Guardian can
-check, and an answer about an image is checked against what the OCR reader read in it (D-199). A free online model gives
-a second, independent reading of the same image or recording, and the Guardian marks each sentence agreed, disputed or
-unclear (D-200). The browser asks for the microphone once; it allows it on `localhost` and `127.0.0.1`, not on a plain
-`http://` address of another computer.
-
-To change the site, edit the files in `src/truth_guardian/web/static_html` and reload the page; after changing a Python
-file the Architecture page shows, run `uv run python scripts/build_arch_source.py` so its code map shows the code as it
-is (a test fails until then).
+An answer about an image is checked against what the OCR reader read in it (D-199). With internet, a free online model
+gives a second, independent reading of the same image or recording, and the Guardian marks each sentence agreed,
+disputed or unclear (D-200). `GET /api/media/status` shows, per reader, whether its files are present, its runtime is
+installed, it has run on known samples and its quality has been evaluated; `POST /api/media/read` reads one file. The
+browser asks for the microphone once; it allows it on localhost and 127.0.0.1, not on a plain http:// address of
+another computer.
 
 ## Results
 
-The locked test sets were opened twice, each time with the system as the app runs it and the thresholds chosen on RAGTruth
-dev: at the end of the Guardian's build (D-109), and after the RAG and the checks of phase 5 were added (D-172). The table
-gives the second; the fusion model is the same, only the rules around it grew. Every run is logged in `eval/locked_runs.log`
-and the reports are in `eval/results`. The web app's About page shows them in its Results (Model performance's Reliability
-tab, which showed them before, was removed in D-304).
+The locked test sets were opened twice, each time with the system as the app ran it and the thresholds chosen on
+RAGTruth dev: at the end of the Guardian's build (D-109, 2026-10-24), and after the RAG and the checks of phase 5 were
+added (D-172, 2026-11-07). The table gives the second. Every run is logged in `eval/locked_runs.log` and the reports are
+in `eval/results`. The About page shows them in its Results.
 
 | Locked test set | Answers | Truth Guardian AUROC | Best baseline AUROC |
 |---|---|---|---|
@@ -317,30 +309,32 @@ tab, which showed them before, was removed in D-304).
 | HaluEval summary | 1,000 | 0.691 (first: 0.694) | 0.642 (B1) |
 
 On RAGTruth test: F1 0.717 (first: 0.721; flagging every answer gives 0.518), character-level span F1 0.325 (0.302),
-calibration error 0.069 (0.061).
-On AgentHallu (462 natural agent runs) the learned tracer, TG_TRACER, the same one the app runs, finds the exact faulty
-step in 32% of hallucinating runs against 18% for a random step, but tells faithful from hallucinating runs barely better
-than chance (AUROC 0.534; on AgentHallu dev 0.562 out of fold, on the team's own 220 runs 0.760). TG5, the offline judge
-of a whole run, reaches 0.647 (95% CI 0.571 to 0.717) on all 231 AgentHallu dev runs and was not run on the locked set.
-
-Today's TG_FUSION, with TG3 and TG4 (D-231), came after both openings and was not measured on the locked sets: on
-RAGTruth dev its answer AUROC is 0.884 to 0.906 on Kaggle (95% CI 0.888 to 0.922), 0.904 for the copy the app runs,
-rebuilt here with the app's scikit-learn. Every model's own measure is on the Architecture page, under the map.
+calibration error 0.069 (0.061). On AgentHallu (462 natural agent runs) TG_TRACER, the same one the app runs, finds the
+exact faulty step in 32% of hallucinating runs against 18% for a random step, but tells faithful from hallucinating
+runs barely better than chance (AUROC 0.534).
 
 External reference: LettuceDetect, a published detector fine-tuned on RAGTruth train itself (so RAGTruth test is its
 home ground), scored on the same answers. On RAGTruth test it ranks answers less well (AUROC 0.827 against 0.856) but
 finds the wrong words better (span F1 0.395 against 0.325); on HaluEval it scores 0.779 / 0.717 / 0.541 for QA /
-dialogue / summary against our 0.933 / 0.670 / 0.691. See D-109 and D-172
+dialogue / summary against our 0.933 / 0.670 / 0.691. See D-109 and D-172.
 
-Calibration: a risk reads as a probability on RAGTruth (calibration error 0.034 on dev, 0.069 on the locked test, with
-the system of 2026-11-07). On HaluEval, a domain the model never saw, it is 0.188 until a domain profile recalibrates it
-(D-111). Today's TG_FUSION, its own risk before the app's routing and rules, has 0.025 on RAGTruth dev and 0.192 on
-HaluEval dev (D-304, `scripts/evaluate_calibration.py --today`, no locked set read); the About page's Results draw its
-reliability diagram. A whole check takes 8.75 seconds on average on this project's laptop CPU (p50 7.14, p95 18.32,
-35 seconds to start cold; 20 RAGTruth dev answers, `scripts/benchmark_speed.py`, D-304).
+**After both openings** the team trained TG1 to TG7, TG_AUDIO and TG_IMAGE (D-228 to D-235) and rebuilt TG_FUSION
+with TG3 and TG4. The locked sets were not opened again for them: each was chosen and measured on development data
+only. Today's TG_FUSION has an answer AUROC of 0.906 on RAGTruth dev on Kaggle (95% CI 0.888 to 0.922; 0.884 before
+TG4), 0.904 for the copy the app runs (D-231). Its own risk has a calibration error of 0.025 on RAGTruth dev and 0.192
+on HaluEval dev, a domain it never saw, until a domain profile recalibrates it (D-304; the About page draws the
+reliability diagram). TG5 judges whole agent runs at AUROC 0.647 (95% CI 0.571 to 0.717) on all 231 AgentHallu dev
+runs, against TG_TRACER's 0.562 (D-273). Every model's own measure is on the Architecture page and in the About page's
+Models.
 
-The five harder cases the challenge description names were measured on 100 answers and agent runs written for them,
-each paired with a faithful version (`benchmark/challenge_cases.json`, run once, D-110):
+**Speed.** A whole check took 8.75 seconds on average on the team's laptop CPU (p50 7.14, p95 18.32; 20 RAGTruth dev
+answers, `scripts/benchmark_speed.py`, D-304). D-322 then made it about 30% faster without changing what it says: on 20
+dev answers sent to the running app with its readers loaded, the mean went from 11.55 to 8.07 seconds and the median
+from 10.84 to 7.25 (`eval/results/stage_timing_d322.json`).
+
+**The five harder cases** the challenge description names were measured on 100 answers and agent runs written for
+them, each paired with a faithful version, with the system of 2026-10-22, before TG1 to TG7
+(`benchmark/challenge_cases.json`, run once, D-110):
 
 | Case | Answer flagged | What the case needs | Faithful twins flagged |
 |---|---|---|---|
@@ -350,133 +344,133 @@ each paired with a faithful version (`benchmark/challenge_cases.json`, run once,
 | Documents with low relevance or too little evidence | 100% | retriever blamed 45%, else the generator | honest answers 20% |
 | Multi-step agents that generate or revise information | 45% | step where it began 45%, run stopped 55% | 0% (5% stopped) |
 
-The risk still ranks the wrong answers above their faithful twins (AUROC 0.94, 1.00, 1.00 and 0.87 for mixed,
-unsupported, weak sources and agents); the misses are answers just under the line, and an agent that keeps an
-outdated value after a newer tool result is not caught (0 of 5). See D-110 in `docs/DECISIONS.md` for the full record.
+The risk still ranked the wrong answers above their faithful twins (AUROC 0.94, 1.00, 1.00 and 0.87 for mixed,
+unsupported, weak sources and agents); the misses were answers just under the line, and an agent that keeps an
+outdated value after a newer tool result was not caught (0 of 5).
 
-### After the first locked test (measured on development data only)
+## The team's models
 
-The locked sets were opened twice: first at the end of the Guardian's build (D-109), then once more after phase 5 (D-172),
-as the Results above say. Of the changes below, the domain profiles, the exact words, the overclaims and the agent study
-(D-113 to D-116) came between the two openings, and the second opening measured the whole system with them; the models
-the team trained on Kaggle (D-228 to D-235, TG1 to TG7, TG_AUDIO and TG_IMAGE) came after both, and the locked sets were
-not opened for them. Each was chosen and measured on development and external development data only. A second opening makes
-the locked numbers somewhat less clean than a single one would be, which is why the table above shows both runs:
+Every model the team trained or made carries a TG name (D-278; the earlier records call TG1 to TG7 P1 to P7,
+TG_AUDIO M1 and TG_IMAGE M2). The team claims only what its training added; the base model keeps its makers' name and
+licence. Each was measured on development data, never on the locked sets. Training ran on Kaggle.
 
-- **Domain profiles** (D-113): from 50 labelled answers of a new domain, a profile re-weights the model's evidence and
-  recalibrates its risk. On HaluEval answers the profiles did not see: dialogue AUROC 0.683 to 0.723, summary 0.699 to
-  0.789, calibration error about 0.24 to 0.07, verdict accuracy 60% to 68% and 58% to 72%. QA ranking was already high
-  (0.916). Profiles never use answer length, which on HaluEval alone separates the labels (QA 0.98 AUROC). Fitted
-  again for today's TG_FUSION (D-279, TG_PROFILES), on the 450 answers a domain they did not see: QA 0.874 to 0.912,
-  dialogue 0.660 to 0.725, summary 0.658 to 0.791.
-- **Exact words** (D-115): a token-level detector trained on all of RAGTruth train narrows each flagged sentence to
-  its marked words. RAGTruth dev span F1 0.371 to 0.406 (threshold chosen on one half of dev, measured on the other).
-- **Suspect words** (D-228): the detector is now ModernBERT-base, fine-tuned on the same examples on a Kaggle GPU. Its
-  words narrow a flagged claim as before (dev span F1 0.409) and, on their own in any sentence, are underlined in the
-  answer as suspect words, which do not change the verdict: dev span F1 0.511, both cross-fitted as above. With today's
-  fusion model (TG3 and TG4), which flags more sentences, its exact words in the flagged sentences reach 0.581 (D-235). The locked
-  test sets were not reopened for it. It costs about 4.4 seconds per answer on this computer's CPU, against 0.6 for the
-  MiniLM detector it replaces (both timed on the same 60 dev answers).
-- **The whole source at once** (D-231, TG4): a second ModernBERT-base, trained on a Kaggle GPU to read the whole answer
-  beside the whole sources (up to 4,096 tokens), is the fusion model's sixth signal beside TG3, and its words are now the
-  suspect words. RAGTruth dev answer AUROC 0.884 to 0.906 (rebuilt here 0.904), sentence AUROC 0.887 to 0.928,
-  calibration error 0.034 to 0.021, summaries 0.748 to 0.773; suspect-word span F1 0.511 to 0.603. It learned on long
-  sources and reads short ones poorly, so answers over sources under 100 words keep the model before it. About 1.1
-  seconds more per answer.
-- **Short answers** (D-232, TG6): an answer of a few words ("308") with a question is decided by a check trained on a
-  Kaggle GPU (the multilingual NLI model on SQuAD) to tell whether it answers the question by the sources. On the app's
-  own XQuAD cases AUROC rose from about 0.5 to 0.978 in English and 0.974 to 0.996 in Spanish, Arabic, Russian and
-  Chinese (trained on English only); right answers not shown as grounded fell from 75–80% to 5–7%. It decides only when
-  the sources hold the answer's words; other answers keep the usual checks.
-- **Kind of error** (D-233, TG7): a flagged claim is called a conflict with the sources or baseless, evident or subtle, by a check
-  trained on a Kaggle GPU on RAGTruth's four labels, where no rule proves it. On the sentences the app flags in RAGTruth dev, telling
-  conflicts from other errors went from 0.682 (it never said conflict) to 0.948 accuracy, macro F1 0.405 to 0.940.
-- **Speech and images** (D-234, TG_AUDIO, TG_IMAGE): the readers are the team's own. Speech is read by Whisper large-v3-turbo trained on FLEURS: on this project's CPU its word error rate is 0.13 in Persian (Whisper Small 0.56) and 0.09 over seven languages (0.22), at about 2.6 minutes of CPU per minute of speech. Images are described by Qwen3-VL-2B trained to do what the request asks (copy, answer, translate, say whether something is there), and with no request it keeps the first two sentences of its description, where it names far fewer objects that are not there: on 300 COCO dev images, objects named that are not in the picture (CHAIRi) 0.072 in those two sentences, against 0.116 in the base model's whole description (0.152 in its own whole description), and those sentences name 57% of the objects there instead of 33%.
-- **Overclaims** (D-114): stronger quantifiers and dropped hedges now count as hallucinations when confirmed, with
-  settings chosen on train. Fool the Guardian: quantifier edits caught 37% to 57%, hedge edits 20% to 37%; opposite
-  words unchanged at 45%.
-- **Agents** (D-116): three fixes tried out of fold on AgentHallu dev made no difference; detection stays near chance.
+| Name | What it does | Started from | Measured improvement |
+|---|---|---|---|
+| TG1 | exact words in flagged sentences | ModernBERT-base | span F1 on RAGTruth dev 0.406 → 0.581 |
+| TG2 | Persian and other languages | mDeBERTa-v3-base | answer AUROC on PsiloQA Persian dev 0.788 → 0.885 |
+| TG3 | meaning flips | nli-deberta-v3-base | TG_FUSION's answer AUROC 0.849 → 0.884 |
+| TG4 | the whole source at once (long context) | ModernBERT-base | suspect words span F1 0.511 → 0.603; TG_FUSION 0.884 → 0.906 |
+| TG5 | whole agent runs | Qwen3.6-35B-A3B, used as it is (not trained) | AUROC 0.647 on 231 AgentHallu dev runs (TG_TRACER 0.562) |
+| TG6 | short answers ("308") | mDeBERTa-v3-base-mnli-xnli | AUROC on the app's XQuAD cases: English 0.495 → 0.978, four other languages 0.974 to 0.996 |
+| TG7 | kind of error (conflict or baseless) | TG4 | accuracy on 830 flagged dev sentences 0.682 → 0.948 |
+| TG_AUDIO | speech | Whisper large-v3-turbo | word error rate over seven languages 0.221 (the speech model before) → 0.092 (Persian 0.560 → 0.131) |
+| TG_IMAGE | images | Qwen3-VL-2B-Instruct | objects named that are not there (CHAIRi) 0.116 → 0.072 |
+| TG_FUSION | the verdict | the team's own | answer AUROC 0.884 → 0.906 with TG3 and TG4 |
+| TG_FUSION_MULTI | other languages' verdict | the team's own | dev AUROC Spanish 0.849, Chinese 0.844, French 0.814, Arabic 0.770 |
+| TG_TRACER | the faulty step of an agent run | the team's own | AUROC 0.562 out of fold on AgentHallu dev; 0.760 on the team's 220 runs |
+| TG_PROFILES | domain profiles | the team's own | on HaluEval answers they did not see: QA 0.874 → 0.912, dialogue 0.660 → 0.725, summary 0.658 → 0.791 |
+| TG_WORDS_LITE | exact words when TG1 is missing | all-MiniLM-L6-v2 | span F1 0.406 |
 
-The exact-word detector (90 MB), like every model, is in the public Hugging Face repo, not in this repository (D-373);
-without it the app marks whole sentences. Train it with `uv run python scripts/train_detector.py --full` (about 7 hours
-on a laptop CPU) or take `models/detector/full` from there.
+Features the team made in code: TG_CLAIMMAP (the claim map), TG_CALC (calculations recomputed and fixed: 14 of 15
+wrong ones caught, none of 22 right ones flagged) and TG_LIAR (the local model slipping one lie into an answer: 255
+hard examples for TG3). `NOTICE` and `docs/MODEL_LICENSES.md` give each one's data, licence and full measures.
 
-## Online demo and Docker
+## Setting up a clone in place
 
-The `Dockerfile` builds the whole app into one CPU-only Linux image (locked packages with the CPU build of PyTorch,
-datasets with checksums, the two language models at pinned revisions, the ONNX export and the example cache; internet
-needed for the build only) that runs offline on Docker Engine or Docker Desktop. `compose.yaml` runs it on this
-computer only, with a health check that waits for the models. The trained models are not in this repository (D-373),
-so a fresh clone takes the ones the image needs from the public Hugging Face repo first (6 MB):
+`Get-Truth-Guardian.bat` is the way to install. To set up a clone of this repository in its own folder instead (for
+development, on Windows: the sound and image readers, llama.cpp and kiwix-serve are set up on Windows only):
 
-```bash
-hf download Majid1511360/truth-guardian-models --revision e905eb39705a61a1910b28b47454392a0ab38787 --local-dir . --include "models/fusion/**" "models/fusion-multilingual/**" "models/tracer/**" "models/profiles/**"
-docker compose up -d --build     # then http://127.0.0.1:7860; "docker compose ps" shows healthy when ready
-```
+1. Take the models, the encyclopedia, the tools and the site's record from the public Hugging Face repo, 406 files,
+   38.6 GB (`data/web` replaces this folder's own record):
+   ```bash
+   hf download Majid1511360/truth-guardian-models models/ runtime/ data/web/ --revision e905eb39705a61a1910b28b47454392a0ab38787 --local-dir .
+   ```
+2. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run `TruthGuardian.bat setup` once with
+   internet. Its eight steps:
+   1. Python 3.13 and the packages locked in `uv.lock`, kept in `runtime/`;
+   2. the datasets and WordNet, from pinned sources with their checksums (`scripts/download_data.py`);
+   3. the processed datasets (`scripts/build_data.py`);
+   4. the Fool-the-Guardian suite (`scripts/build_perturbations.py`);
+   5. the TG-Agent trajectories (`scripts/build_tg_agent.py`);
+   6. the HHEM ONNX export, if it is not there (`scripts/export_onnx.py`; without it the app is about a third slower);
+   7. the helper models (tessdata_fast, multilingual E5, mDeBERTa NLI and the weights of the language models) and
+      llama.cpp, checked against `scripts/media_models.json`;
+   8. the language models warmed up and the examples cached (`python -m truth_guardian.web --prepare`).
+3. `TruthGuardian.bat check` lists what is present and what is missing.
 
-`docs/DOCKER.md` has every command, the measured requirements (2 GB of memory for the container), what the image holds,
-the security settings and the tested setups. `TG_ACCESS_CODE` asks every visitor for that code (any user name); without
-it the app is open. `TG_ALLOWED_HOSTS` adds host names the server accepts. To give the judges a link, put it on a Hugging Face Space with your own account:
+Everything stays inside the folder (`runtime/` holds uv, Python, the package cache, the language models, the readers,
+llama.cpp, kiwix-serve and the encyclopedia), so a set-up folder can be copied to another 64-bit Windows computer and
+runs there offline; on the first start in a new folder the launcher rebuilds `.venv` from `runtime/` without internet.
+Code run directly keeps the language models in `runtime/hf` too, unless `HF_HOME` says otherwise.
 
-```bash
-hf auth login
-uv run python scripts/deploy_space.py --space your-name/truth-guardian --access-code choose-a-code
-```
+Tests: `TruthGuardian.bat test`, or after the first sync `HF_HUB_OFFLINE=1 uv run --offline pytest` (offline, uv and
+Hugging Face do not check the network). The last full run passed 1,136 tests with 1 skipped (2026-12-07, D-353). To
+change the site, edit the files in `src/truth_guardian/web/static_html` and reload the page; after changing a Python
+file the Architecture page shows, run `uv run python scripts/build_arch_source.py` so its code map shows the code as it
+is (a test fails until then).
 
-A public Space shows its files and lets anyone pull the image, while until 16 February 2027 the project's licence lets
-only the competition's organisers and judges use it (see Licence below); pass `--private` until then.
+## Older routes
+
+These were made for earlier versions and are kept for the record; they do not set up the finished project.
+
+- **Docker and a Hugging Face Space.** `Dockerfile`, `compose.yaml`, `docs/DOCKER.md` and `scripts/deploy_space.py`
+  were last updated on 2026-10-27, for the text-only app of that time. They do not hold the sound and image readers,
+  TG1 to TG7, TG_IMAGE, llama.cpp or the encyclopedia, and the finished project has no Linux version.
+- **The ready-made package.** Until D-372 the judges' download fetched a package that `scripts/build_portable.py` makes
+  from a finished install (zip parts under 2 GB, started with `Start-Truth-Guardian.bat`). The texts in
+  `deploy/portable/` still describe that download.
 
 ## Benchmark
 
-`benchmark/` holds TG-Bench, the project's mini-benchmark of controlled edits and agent runs, with its own README.
+`benchmark/` holds TG-Bench, the project's mini-benchmark of controlled edits and agent runs, with its own README
+(from 2026-10-25, with the system of that time), and `challenge_cases.json`, the five harder cases above.
 
 ## Data format
 
-Every dataset is converted to one JSONL format defined in `src/truth_guardian/schema.py`.
-Each line is a `Sample`: question, documents, answer, optional evidence and agent log, labels and meta.
+Every dataset is converted to one JSONL format defined in `src/truth_guardian/schema.py`. Each line is a `Sample`: `id`,
+`question` (optional), `documents`, `answer`, optional `evidence`, `agent_log` and `labels`, and `meta`.
 `meta.group_id` ties samples that share a source; a group never crosses train/dev/test splits.
 
 ## Project layout
 
-One folder holds everything, and nothing that belongs to the project lies beside it (D-171).
+One folder holds everything (D-171). An installed copy is `<drive>:\iWISE_Truth Guardian\TruthGuardian`, with the
+installer's own copy of `Get-Truth-Guardian.bat` in the folder above it and the shortcut on the desktop.
 
 | Path | What it holds | In git |
 |---|---|---|
-| `src/truth_guardian/` | the Guardian, the RAG (`rag/`), the readers (`media/`), the web app (`web/`) | yes |
-| `tests/`, `scripts/`, `eval/`, `benchmark/`, `docs/`, `deploy/` | tests, tools, measures and their results, TG-Bench, documents, the package's starter | yes |
-| `models/` | every trained model, profile and export, kept in the public Hugging Face repo `Majid1511360/truth-guardian-models`, which the judges' download fetches (D-373) | no |
-| `data/` | datasets, cached examples, the document library | no |
-| `runtime/` | uv, Python, the package cache, the language models, the readers; `rag-eval/` and `npm-cache/` are working files that stay out of the package | no |
+| `src/truth_guardian/` | the Guardian, the RAG (`rag/`), the readers (`media/`), the web app and the site (`web/`) | yes |
+| `tests/`, `scripts/`, `eval/`, `benchmark/`, `docs/` | tests, tools, measures and their results, TG-Bench, documents | yes |
+| `deploy/` | the locked keys of the online helpers (`api-keys.enc`, D-372), and the older package's and Space's texts | yes |
+| `models/` | every trained model, profile and export, from the public Hugging Face repo (D-373) | no |
+| `data/` | the datasets (`raw`, `processed` with the locked sets, which never leave the computer, `features`) and the site's record (`web`: memory, library, Improvement queue, the Liar's rounds) | only `data/web/learned_seed.json` |
+| `runtime/` | uv, Python, the package cache, the language models, the readers, llama.cpp, kiwix-serve, the encyclopedia, logs and temporary files | no |
 | `.venv/` | built by the launcher from `runtime/`, for this folder only | no |
-| `dist/` | the portable package, written by `scripts/build_portable.py` (no longer the judges' download, D-372) | no |
-
-To keep it this way: use a branch, not a second clone or copy; keep lasting working files under `runtime/` and add any new
-folder there to `LEFT_OUT` in `scripts/build_portable.py`; test a package in a temporary folder and remove it afterwards.
 
 ## Documentation
 
+- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-376)
 - `docs/AI_USAGE.md`: AI tools used, by whom, for what, and how outputs were verified
-- `docs/CREDITS.md`: datasets, models and libraries with their licenses
-- `LICENSE`: the project's own licence (D-274), closed until 16 February 2027 and Apache-2.0 from then
-- `NOTICE` and `docs/MODEL_LICENSES.md`: each model the team trained or made, by its TG name (D-278), with its base
-  model, training data, measured improvement and licence (D-275)
-- `docs/DECISIONS.md`: key technical decisions and why
-- `docs/DOCKER.md`: running the app in Docker, its requirements and what was tested
-- `benchmark/README.md`: TG-Bench data card
+- `docs/CREDITS.md`: datasets, models and libraries with their licences
+- `NOTICE` and `docs/MODEL_LICENSES.md`: each model the team trained or made, by its TG name, with its base model,
+  training data, measured improvement and licence (D-275, D-278)
+- `LICENSE`: the project's own licence (D-274)
+- `docs/DEMO.md`: the demo's script
+- `docs/DATA_CARD.md` and `docs/DATA_CARD_MULTILINGUAL.md`: the processed datasets
+- `docs/ANNOTATION_GUIDE.md`: the guide for labelling claims
+- `docs/DOCKER.md`: the older Docker route
+- `benchmark/README.md`: TG-Bench's data card
+- `AGENTS.md`: the owner's rules for any AI agent working on the project
 
 ## Licence
 
-Until **16 February 2027** the project is closed: all rights are reserved, and only the organisers and judges of the
-iWISE 2026 competition may download, install, run, test and evaluate it and reproduce its results (and IWISE may use
-its title, summary, team information, images and demonstration footage as the competition's rules allow). From
-16 February 2027 it is open under the **Apache License 2.0**, without anything further from the team. This covers the
-team's own code, documents, data and trained models; everything made by others keeps its own licence, listed in
-`docs/CREDITS.md`. The full text is in `LICENSE` (D-274).
+Until 16 February 2027 the project is closed: all rights are reserved, and only the organisers and judges of the iWISE
+2026 competition may download, install, run, test and evaluate it and reproduce its results (and IWISE may use its
+title, summary, team information, images and demonstration footage as the competition's rules allow). From 16 February
+2027 it is open under the Apache License 2.0, without anything further from the team. This covers the team's own code,
+documents, data and trained models; everything made by others keeps its own licence, listed in `docs/CREDITS.md`. The
+full text is in `LICENSE` (D-274).
 
-Two of the team's models follow their training data instead (D-275): **TG6** (short answers, trained on SQuAD) opens
-under **CC BY-SA 4.0**, and **TG_IMAGE** (images, whose data holds outputs of Claude and GPT-4o mini) is for
-**non-commercial research and teaching only**. Every model the team trained or made carries a **TG name** (TG for Truth
-Guardian, D-278): TG1 to TG7 (P1 to P7 in the earlier records), TG_AUDIO (M1), TG_IMAGE (M2), TG_FUSION, TG_FUSION_MULTI,
-TG_TRACER, TG_WORDS_LITE and TG_PROFILES, and the features TG_CLAIMMAP, TG_CALC and TG_LIAR; the team claims only what
-its training improved, and the base model keeps its makers' name and licence. `NOTICE` lists each one with its base model and measured improvement, and it stays with any copy, changed or
-not. Details per model: `docs/MODEL_LICENSES.md`.
+Two of the team's models follow their training data instead (D-275): TG6 (short answers, trained on SQuAD) opens under
+CC BY-SA 4.0, and TG_IMAGE (images, whose data holds outputs of Claude and GPT-4o mini) is for non-commercial research
+and teaching only. `NOTICE` lists each model with its base model and measured improvement, and it stays with any copy,
+changed or not.
