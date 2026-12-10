@@ -12,36 +12,48 @@ Entry for iWISE 2026 AI & Web Programming Challenge, AI Challenge 4.
 
 <p align="center">
   <b>Judges: this one file is all you need.</b><br>
-  1. Click the button above: <code>Get-Truth-Guardian.bat</code> downloads (15 KB).<br>
+  1. Click the button above: <code>Get-Truth-Guardian.bat</code> downloads (23 KB).<br>
   2. Double-click it. If Windows says it protected your PC, choose <b>More info</b>, then <b>Run anyway</b>.<br>
-  3. Press <b>Enter</b> three times (drive, free the space after unpacking, desktop shortcut) and wait:<br>
-  it downloads the whole project, checks it, and opens Truth Guardian in your browser, offline from then on.<br>
+  3. Press <b>Enter</b> once for the drive it offers (it lists every drive's free space; about 48 GB is needed) and wait:<br>
+  it downloads the code and the models, checks every file, sets everything up and opens Truth Guardian in your browser,
+  offline from then on.<br>
   Next time: the <b>Truth Guardian</b> shortcut on the desktop.
 </p>
 
-<p align="center" dir="rtl">
-  <b>داوران محترم: فقط همین یک فایل را با دکمهٔ بالا دانلود کنید و روی آن دوبار کلیک کنید؛ بقیهٔ کارها خودکار است.</b>
+<p align="center">
+  <b>Dear judges: download only this one file with the button above and double-click it; everything else is automatic.</b>
 </p>
 
 <p align="center"><sub>The link always gives the newest release's file; the
 <a href="https://github.com/danialrafiee-2007/iWISE-project/releases/latest">release page</a> lists its SHA-256 to check
 it before running. The rest of this repository is the project's source code, tests and documents.</sub></p>
 
-## For judges: the ready-made package
+## For judges: one download
 
 **One file does everything:** download `Get-Truth-Guardian.bat` ([direct link](https://github.com/danialrafiee-2007/iWISE-project/releases/latest/download/Get-Truth-Guardian.bat)) from the latest
-[Release](https://github.com/danialrafiee-2007/iWISE-project/releases/latest) and double-click it. Its questions all
-come first: which drive to use (it makes the folder `iWISE_Truth Guardian` there), whether to delete the downloaded
-parts once they are unpacked (about 5 GB back) and whether to put a shortcut on the desktop. Then it runs on its own:
-it downloads the latest ready-made package (the whole source code with its tests and documents, Python with every
-package, and every model) with the whole download's progress and the time left, checks each part against its SHA-256,
-unpacks it and opens the app in the browser, offline from then on. A broken download resumes where it stopped; run
-again, the file skips what is done and starts the app, and without internet it starts the copy already there. It
-installs nothing in Windows and needs no administrator (D-213, D-217). Windows may warn about a file from the
-internet: choose **More info**, then **Run anyway**; the release page gives the file's SHA-256 to check it first.
+[Release](https://github.com/danialrafiee-2007/iWISE-project/releases/latest) and double-click it. Its one question
+comes first: which drive to use (it lists every drive with its free space and makes the folder `iWISE_Truth Guardian`
+there; a new install needs about 48 GB). Then it runs on its own (D-372):
+- It downloads the source code from this repository.
+- It downloads everything else from the public Hugging Face repo
+  [`Majid1511360/truth-guardian-models`](https://huggingface.co/Majid1511360/truth-guardian-models), at one fixed
+  revision: the models, the offline encyclopedia (Wikipedia through Kiwix), llama.cpp's server, the helper models, and
+  the site's own record (its memory, library, Improvement queue and the Liar's rounds).
+- It checks every file against that repo's `manifest.json` by its SHA-256.
+- It installs Python and the packages into the folder with `TruthGuardian.bat setup`, which also builds the datasets
+  from their official sources.
+- It opens the online helpers' keys, which come locked with the code in `deploy/api-keys.enc`.
+- It chooses a free port, puts a **Truth Guardian** shortcut on the desktop and opens the app in the browser, offline
+  from then on.
 
-`scripts/build_portable.py` turns a finished install into one folder with everything the setup steps produce, so whoever
-receives it has nothing to download or wait for beyond the first unpacking: they copy the folder, double-click
+A broken download resumes where it stopped. Run again, it fetches only what is new or missing and never replaces the
+record already on the computer. Without internet, it starts the copy already there. It installs nothing in Windows and
+needs no administrator (D-213, D-217, D-372). Windows may warn about a file from the internet: choose **More info**,
+then **Run anyway**. The release page gives the file's SHA-256, to check it first.
+
+Until D-372 the download fetched a ready-made package. `scripts/build_portable.py` still makes one: it turns a finished
+install into one folder with everything the setup steps produce, so whoever receives it has nothing to download or wait
+for beyond the first unpacking: they copy the folder, double-click
 `Start-Truth-Guardian.bat`, and the app opens in the browser, offline. `README-FIRST.txt` in the folder says this in
 English and Persian. To make it, after `TruthGuardian.bat setup`:
 
@@ -77,8 +89,8 @@ and running setup again fetches only what is missing. Two models do not come fro
 (`models/detector/full`, and the ModernBERT detector behind the suspect words, `models/detector/modernbert`; training
 the first takes about 7 hours with `scripts/train_detector.py --full`, the second was trained on a Kaggle GPU; without
 ModernBERT the first marks words in flagged claims only, and without either flagged claims mark the whole sentence) and the fast HHEM export behind the published numbers (`models/onnx`; without it setup
-downloads HHEM's models and rebuilds it). Both are in the ready-made package: copy them from its unpacked `TruthGuardian`
-folder into this one, keeping their paths, before setup.
+downloads HHEM's models and rebuilds it). Both are in the public Hugging Face repo with every other model (D-373):
+`Get-Truth-Guardian.bat` downloads them, or copy them from there into this folder, keeping their paths, before setup.
 
 | Command | What it does |
 |---|---|
@@ -225,7 +237,8 @@ there, so the local model answers offline from those words, and the Guardian che
 shown. Nothing is trained: the models stay as measured on the locked test sets, and only the library grows. The keeping
 runs in the background and the page no longer shows it (D-238); the API still lists what is kept, removes any of it and
 switches the keeping off (`GET /api/learned`, `POST /api/learned/settings`, `DELETE /api/learned/{id}`). A person's questions stay on their
-computer: the ready-made package carries only the project's own examples, `data/web/learned_seed.json`, which
+computer. The judges' download brings the team's own record from the public Hugging Face repo (D-372), and this
+repository keeps the project's own examples, `data/web/learned_seed.json`, which
 `scripts/build_learned_seed.py` made by asking the running app twelve questions of general knowledge online and writing
 the six answers the Guardian kept, unchanged.
 
@@ -369,8 +382,9 @@ the locked numbers somewhat less clean than a single one would be, which is why 
   words unchanged at 45%.
 - **Agents** (D-116): three fixes tried out of fold on AgentHallu dev made no difference; detection stays near chance.
 
-The exact-word detector (90 MB) is not in the repository; without it the app marks whole sentences. Train it with
-`uv run python scripts/train_detector.py --full` (about 7 hours on a laptop CPU) or copy `models/detector/full`.
+The exact-word detector (90 MB), like every model, is in the public Hugging Face repo, not in this repository (D-373);
+without it the app marks whole sentences. Train it with `uv run python scripts/train_detector.py --full` (about 7 hours
+on a laptop CPU) or take `models/detector/full` from there.
 
 ## Online demo and Docker
 
@@ -413,7 +427,7 @@ One folder holds everything, and nothing that belongs to the project lies beside
 |---|---|---|
 | `src/truth_guardian/` | the Guardian, the RAG (`rag/`), the readers (`media/`), the web app (`web/`) | yes |
 | `tests/`, `scripts/`, `eval/`, `benchmark/`, `docs/`, `deploy/` | tests, tools, measures and their results, TG-Bench, documents, the package's starter | yes |
-| `models/` | the trained fusion models and profiles; the exact-word detector and the fast HHEM come from the ready-made package (see Quick start) | partly |
+| `models/` | every trained model, profile and export, kept in the public Hugging Face repo `Majid1511360/truth-guardian-models`, which the judges' download fetches (D-373) | no |
 | `data/` | datasets, cached examples, the document library | no |
 | `runtime/` | uv, Python, the package cache, the language models, the readers; `rag-eval/` and `npm-cache/` are working files that stay out of the package | no |
 | `.venv/` | built by the launcher from `runtime/`, for this folder only | no |

@@ -39,28 +39,9 @@ node_modules/
 eval/predictions/
 eval/*_run.log
 data/features/
-models/fusion/*/model.joblib
-models/tracer/*/model.joblib
-!models/fusion/20261022-082833-ensemble/model.joblib
-!models/fusion/20261127-212239-ensemble-p3/model.joblib
-!models/fusion/20261128-094628-ensemble-p3-p4/model.joblib
-!models/tracer/20261022-083040-tracer/model.joblib
-models/onnx/*/
-models/detector/
-# The P3 cross-encoder (D-229), 704 MB: in the ready-made package, like the detector
-models/p3/
-# The P4 long-context detector (D-231), 289 MB: in the ready-made package, like P3
-models/p4/
-# The P6 short-answer check (D-232), 558 MB: in the ready-made package, like P3 and P4
-models/p6/
-# The P7 kind-of-error check (D-233), 299 MB: in the ready-made package, like P3, P4 and P6
-models/p7/
-# M1 (speech, Whisper large-v3-turbo trained on Kaggle, CTranslate2 int8) and M2 (the image model, GGUF): the readers (D-234),
-# in the ready-made package
-models/m1/
-models/m2/
-# P5's offline reader of an agent run (D-273): Qwen3.6-35B-A3B GGUF IQ2_M, 13 GB, from the team's Hugging Face repo
-models/p5-agent-judge/
+# Every model (the fusion models, the tracer, the profiles, the ONNX export, the trained checks and readers) lives in
+# the public Hugging Face repo Majid1511360/truth-guardian-models, which Get-Truth-Guardian.bat downloads (D-373).
+models/
 # data/web holds this computer's library and caches; the project's learned examples (D-222) are kept in git.
 data/web/*
 !data/web/learned_seed.json
