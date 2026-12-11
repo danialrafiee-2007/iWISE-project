@@ -171,6 +171,20 @@ def test_confirmed_role_swap_overrides_and_explains():
     assert claim.status == "contradicted" and "swaps who did what" in claim.explanation and claim.evidence.text == "Brazil defeated Germany."
 
 
+def test_a_flagged_claim_names_the_source_its_evidence_came_from():
+    """D-385: a check that finds a changed detail gives the source sentence alone; the report adds its document, so the
+    page shows the source's number (a file's name) beside it."""
+    def swapped(sample, sentences):
+        return [{"shift_kind": "role_swap", "shift_candidate": 1, "shift_confirmed": 1, "shift_overrides": 1, "shift_entailment": 0.9,
+                 "shift_spans": [[0, 6], [16, 23]], "shift_evidence": "Brazil   defeated Germany.", "shift_detail": "the source has brazil acting on germany, the answer the reverse"} for _ in sentences]
+
+    sources = ["The final was played in Rio.", "In the semi-final, Brazil defeated\nGermany. The crowd was large."]
+    report = analyze(make_sample("Germany defeated Brazil.", sources), trained_model(), use_polarity=False,
+                     signal_fns={**SIGNAL_FNS, "shifts": swapped}, encode=fake_encode)
+    (claim,) = report.claims
+    assert claim.status == "contradicted" and claim.evidence.document_id == "source2"
+
+
 def test_answer_following_one_of_two_disagreeing_sources_is_contested():
     sources = ["The Eiffel Tower is 324 metres tall, including its antennas.", "The Eiffel Tower is 300 metres tall, including its antennas."]
     report = run(make_sample("The Eiffel Tower is 300 metres tall, including its antennas.", sources), classify=always_contradiction)
