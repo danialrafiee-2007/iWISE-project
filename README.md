@@ -306,10 +306,10 @@ another computer.
 
 ## Results
 
-The locked test sets were opened twice, each time with the system as the app ran it and the thresholds chosen on
-RAGTruth dev: at the end of the Guardian's build (D-109, 2026-10-24), and after the RAG and the checks of phase 5 were
-added (D-172, 2026-11-07). The table gives the second. Every run is logged in `eval/locked_runs.log` and the reports are
-in `eval/results`. The About page shows them in its Results.
+The locked answer test sets were opened twice, each time with the system as the app ran it and the thresholds chosen
+on RAGTruth dev: at the end of the Guardian's build (D-109, 2026-10-24), and after the RAG and the checks of phase 5
+were added (D-172, 2026-11-07). The table gives the second. Every run is logged in `eval/locked_runs.log` and the
+reports are in `eval/results`. The About page shows them in its Results.
 
 | Locked test set | Answers | Truth Guardian AUROC | Best baseline AUROC |
 |---|---|---|---|
@@ -319,23 +319,27 @@ in `eval/results`. The About page shows them in its Results.
 | HaluEval summary | 1,000 | 0.691 (first: 0.694) | 0.642 (B1) |
 
 On RAGTruth test: F1 0.717 (first: 0.721; flagging every answer gives 0.518), character-level span F1 0.325 (0.302),
-calibration error 0.069 (0.061). On AgentHallu (462 natural agent runs) TG_TRACER, the same one the app runs, finds the
-exact faulty step in 32% of hallucinating runs against 18% for a random step, but tells faithful from hallucinating
-runs barely better than chance (AUROC 0.534).
+calibration error 0.069 (0.061). On AgentHallu (462 natural agent runs) TG_TRACER, the same one the app runs, finds
+the exact faulty step in 32% of hallucinating runs against 18% for a random step, but tells faithful from
+hallucinating runs barely better than chance (AUROC 0.534). TG5, the judge of a whole run, was run once on the same
+462 runs on 2026-12-11, on Kaggle GPUs with the app's own code and model file (D-381): AUROC 0.666 (95% CI 0.613 to
+0.719), with 165 of 303 hallucinating runs caught at the 0.5 line and 44 false alarms among 159 faithful ones. It
+ranks planning (0.762), reasoning (0.734) and tool-use (0.703) mistakes well, and cannot tell retrieval mistakes from
+faithful runs (0.469). Its dev measure was run again first and came out the same, 0.647.
 
 External reference: LettuceDetect, a published detector fine-tuned on RAGTruth train itself (so RAGTruth test is its
 home ground), scored on the same answers. On RAGTruth test it ranks answers less well (AUROC 0.827 against 0.856) but
 finds the wrong words better (span F1 0.395 against 0.325); on HaluEval it scores 0.779 / 0.717 / 0.541 for QA /
 dialogue / summary against our 0.933 / 0.670 / 0.691. See D-109 and D-172.
 
-**After both openings** the team trained TG1 to TG7, TG_AUDIO and TG_IMAGE (D-228 to D-235) and rebuilt TG_FUSION
-with TG3 and TG4. The locked sets were not opened again for them: each was chosen and measured on development data
-only. Today's TG_FUSION has an answer AUROC of 0.906 on RAGTruth dev on Kaggle (95% CI 0.888 to 0.922; 0.884 before
-TG4), 0.904 for the copy the app runs (D-231). Its own risk has a calibration error of 0.025 on RAGTruth dev and 0.192
-on HaluEval dev, a domain it never saw, until a domain profile recalibrates it (D-304; the About page draws the
-reliability diagram). TG5 judges whole agent runs at AUROC 0.647 (95% CI 0.571 to 0.717) on all 231 AgentHallu dev
-runs, against TG_TRACER's 0.562 (D-273). Every model's own measure is on the Architecture page and in the About page's
-Models.
+**After both openings** the team trained TG1 to TG7, TG_AUDIO and TG_IMAGE (D-228 to D-235) and rebuilt TG_FUSION with
+TG3 and TG4. The locked sets were not opened again for them, except once for TG5 (above): each was chosen and measured
+on development data only. Today's TG_FUSION has an answer AUROC of 0.906 on RAGTruth dev on Kaggle (95% CI 0.888 to
+0.922; 0.884 before TG4), 0.904 for the copy the app runs (D-231). Its own risk has a calibration error of 0.025 on
+RAGTruth dev and 0.192 on HaluEval dev, a domain it never saw, until a domain profile recalibrates it (D-304; the
+About page draws the reliability diagram). TG5 judges whole agent runs at AUROC 0.647 (95% CI 0.571 to 0.717) on all
+231 AgentHallu dev runs, against TG_TRACER's 0.562 (D-273), and 0.666 on the locked test (D-381). Every model's own
+measure is on the Architecture page and in the About page's Models.
 
 **Speed.** A whole check took 8.75 seconds on average on the team's laptop CPU (p50 7.14, p95 18.32; 20 RAGTruth dev
 answers, `scripts/benchmark_speed.py`, D-304). D-322 then made it about 30% faster without changing what it says: on 20
@@ -362,7 +366,8 @@ outdated value after a newer tool result was not caught (0 of 5).
 
 Every model the team trained or made carries a TG name (D-278; the earlier records call TG1 to TG7 P1 to P7,
 TG_AUDIO M1 and TG_IMAGE M2). The team claims only what its training added; the base model keeps its makers' name and
-licence. Each was measured on development data, never on the locked sets. Training ran on Kaggle.
+licence. Each was measured on development data; TG_TRACER (D-109) and TG5 (D-381) were also run on the locked agent
+test. Training ran on Kaggle.
 
 | Name | What it does | Started from | Measured improvement |
 |---|---|---|---|
@@ -370,7 +375,7 @@ licence. Each was measured on development data, never on the locked sets. Traini
 | TG2 | Persian and other languages | mDeBERTa-v3-base | answer AUROC on PsiloQA Persian dev 0.788 → 0.885 |
 | TG3 | meaning flips | nli-deberta-v3-base | TG_FUSION's answer AUROC 0.849 → 0.884 |
 | TG4 | the whole source at once (long context) | ModernBERT-base | suspect words span F1 0.511 → 0.603; TG_FUSION 0.884 → 0.906 |
-| TG5 | whole agent runs | Qwen3.6-35B-A3B, used as it is (not trained) | AUROC 0.647 on 231 AgentHallu dev runs (TG_TRACER 0.562) |
+| TG5 | whole agent runs | Qwen3.6-35B-A3B, used as it is (not trained) | AUROC 0.647 on 231 AgentHallu dev runs (TG_TRACER 0.562); 0.666 on the 462 locked runs (TG_TRACER 0.534) |
 | TG6 | short answers ("308") | mDeBERTa-v3-base-mnli-xnli | AUROC on the app's XQuAD cases: English 0.495 → 0.978, four other languages 0.974 to 0.996 |
 | TG7 | kind of error (conflict or baseless) | TG4 | accuracy on 830 flagged dev sentences 0.682 → 0.948 |
 | TG_AUDIO | speech | Whisper large-v3-turbo | word error rate over seven languages 0.221 (the speech model before) → 0.092 (Persian 0.560 → 0.131) |

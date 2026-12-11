@@ -27,3 +27,4 @@
 2026-11-06T23:51:31+00:00	5c608a0	final	data/processed/locked/halueval_qa.jsonl	eval/predictions/final__halueval_qa.jsonl
 2026-11-06T23:56:06+00:00	5c608a0	final	data/processed/locked/halueval_dialogue.jsonl	eval/predictions/final__halueval_dialogue.jsonl
 2026-11-07T00:27:22+00:00	5c608a0	final	data/processed/locked/halueval_summary.jsonl	eval/predictions/final__halueval_summary.jsonl
+2026-12-11T11:43:20+00:00	67637ab	TG5 on Kaggle GPUs (scripts/kaggle_tg5_locked.py, dev again then locked once)	data/processed/locked/agenthallu_test.jsonl	eval/results/tg5__agenthallu_test.json

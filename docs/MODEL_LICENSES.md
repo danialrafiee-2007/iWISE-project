@@ -55,7 +55,8 @@ the team did is stated under the name TG5: the model and its data synced (the fi
 its checksum, to the team's Hugging Face repo beside every judge's answers on AgentHallu dev, and connected to the app
 offline through llama.cpp) and a strong measurement: AUROC 0.647 (95% CI 0.571-0.717) on all 231 AgentHallu dev runs,
 chosen after the team measured the other judges it tried on the same runs (0.544 to 0.721; the 0.721 one needs an
-online service) and its tracer (0.562). `NOTICE` says the same.
+online service) and its tracer (0.562). Run once on the locked AgentHallu test (462 runs, 2026-12-11, D-381), it reached
+AUROC 0.666 (95% CI 0.613-0.719), against the tracer's 0.534 there. `NOTICE` says the same.
 
 ## What the release has to carry
 

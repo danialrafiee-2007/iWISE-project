@@ -11,7 +11,8 @@ So the reader here is Qwen3.6-35B-A3B (Qwen, Apache-2.0: 35B parameters, about 3
 team), quantized to GGUF IQ2_M (13 GB, bartowski's file, copied unchanged to the team's Hugging Face repo as
 p5-agent-judge/), in models/p5-agent-judge. Asked once, with the run read whole and no training on AgentHallu, it
 reached AUROC 0.647 (95% interval 0.571 to 0.717) on all 231 runs (training/p5-agents/results/
-p5_offline_judge_result.md). It answers whether a run went wrong; the tracer still answers where it began. The live
+p5_offline_judge_result.md), and 0.666 (0.613 to 0.719) on the 462 runs of the locked AgentHallu test, run once on
+2026-12-11 (D-381). It answers whether a run went wrong; the tracer still answers where it began. The live
 guardian's warnings and stops do not change, and the reader's answer stands beside the report without changing its
 verdict.
 
@@ -62,6 +63,13 @@ MEASURED = {
     "set": "AgentHallu dev", "runs": 231, "hallucinated": 140, "auroc": 0.647, "ci95": [0.571, 0.717], "tracer": 0.562,
     "line": 0.5, "caught": 68, "false_alarms": 29, "faithful": 91,
 }
+# Its one run on the locked AgentHallu test (D-381, eval/results/tg5__agenthallu_test.json): the same file, question and
+# 0.5 line on Kaggle GPUs with llama.cpp b12969, after the dev measure above was run again there and came out the same;
+# TG_TRACER's on those runs is D-109's
+LOCKED = {
+    "set": "AgentHallu test (locked)", "runs": 462, "hallucinated": 303, "auroc": 0.666, "ci95": [0.613, 0.719],
+    "tracer": 0.534, "line": 0.5, "caught": 165, "false_alarms": 44, "faithful": 159, "date": "2026-12-11",
+}
 
 # The question exactly as measured (training/p5-agents/p5_llamacpp_judge_kaggle.py): a change here is a new reader to
 # measure again.
@@ -85,6 +93,7 @@ class RunJudgement(BaseModel):
     tokens: int | None = Field(default=None, description="The run's length as the model read it")
     detail: str = Field(default="", description="Why there is no answer, when there is none")
     measured: dict = Field(default_factory=lambda: dict(MEASURED))
+    locked: dict = Field(default_factory=lambda: dict(LOCKED))
 
 
 def enabled() -> bool:

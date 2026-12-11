@@ -171,6 +171,7 @@
   ];
   const AGENTS = [
     ["TG5 · AgentHallu dev", "231 runs", "AUROC 0.647 (95% CI 0.571–0.717)"],
+    ["TG5 · AgentHallu test (locked, 2026-12-11, D-381)", "462 runs", "AUROC 0.666 (95% CI 0.613–0.719); at its 0.5 line 165 of 303 caught, 44 of 159 faithful flagged"],
     ["TG_TRACER · AgentHallu dev, out of fold", "231 runs", "AUROC 0.562"],
     ["TG_TRACER · the team's agent runs", "220 runs", "AUROC 0.760; the step within one of the right one in 83%"],
     ["TG_TRACER · AgentHallu test (locked, 2026-10-24, D-109, this tracer)", "462 runs", "AUROC 0.534; the exact faulty step in 32%, within one in 57% (a random step 18%)"],
@@ -347,7 +348,7 @@
         head: [th(tr("html.ab.col.case")), th(tr("html.ab.col.samples"), true), th("AUROC", true), th(tr("html.ab.col.detail"))],
         rows: CASES.map((c) => tableRow(c, [3])), note: `${tr("html.ab.note.cases")} ${system}` },
       { key: "results:agents", tag: `231 + 220 + 462 ${tr("html.unit.runs")}`, title: tr("html.ab.rg.agents"), fewEn: true,
-        few: "TG5 0.647 · TG_TRACER 0.562 · the team's runs 0.760 · locked 0.534",
+        few: "TG5 0.647, locked 0.666 · TG_TRACER 0.562 · the team's runs 0.760 · locked 0.534",
         head: [th(tr("html.col.set")), th(tr("html.col.size"), true), th(tr("html.ab.col.result"))], rows: AGENTS.map((c) => tableRow(c, [2])) },
       { key: "results:langs", tag: "TG2 · TG_FUSION_MULTI · TG6", tagEn: true, title: tr("html.ab.rg.langs"), fewEn: true,
         few: "Persian 0.788 → 0.885 · es 0.849 · zh 0.844 · fr 0.814 · ar 0.770 · short answers 0.97–1.00",
