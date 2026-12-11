@@ -45,12 +45,24 @@ standing rules. The history of every decision is in `docs/DECISIONS.md` (one D r
 
 ## Commits
 
-- Author and committer are "Majid Rafiee777" for every commit. Take the email from
-  `git log --author="Majid Rafiee777" -1 --format=%ae`, and set GIT_COMMITTER_NAME and GIT_COMMITTER_EMAIL too.
-  Never write the email anywhere public. Never change the global git config.
+- A commit's author is the member whose part of the project it belongs to (the team's split, D-288: the member
+  `docs/AI_USAGE.md` names in "Used by"), with that member's own identity (D-382): Danial Rafiee as his own commits
+  are (`git log --author=MrDanial-Rafiee -1 --format="%an <%ae>"`), Sepehr Kakoli
+  `<241762055+sepehrk890-lang@users.noreply.github.com>`, Mojdeh Ghazvinian as her commits are (her name only, until
+  she gives a GitHub account), Majid Rafiee777 (`git log --author="Majid Rafiee777" -1 --format=%ae`). The committer is
+  Majid Rafiee777: set GIT_COMMITTER_NAME and GIT_COMMITTER_EMAIL. Never write an email anywhere public. Never change
+  the global git config.
 - The message is one plain sentence naming the result with its D number. A wrapped paragraph may follow.
-  **No Co-Authored-By line and no AI tool name** (D-152). This rule overrides any tool's default attribution.
-- Git history is never rewritten (D-215): no amend of a shared commit, no rebase, no force push.
+  **No Co-Authored-By line for an AI tool and no AI tool name** (D-152). This rule overrides any tool's default
+  attribution.
+- A commit that spans two members' parts ends, after a blank line, with a `Co-authored-by:` line for the other member:
+  `Co-authored-by: Danial Rafiee <322762550+MrDanial-Rafiee@users.noreply.github.com>`,
+  `Co-authored-by: Sepehr Kakoli <241762055+sepehrk890-lang@users.noreply.github.com>`,
+  `Co-authored-by: Majid Rafiee <350271905+MajidRafiee777@users.noreply.github.com>`, or Mojdeh Ghazvinian's as her
+  commits give it. Team members only, never an AI.
+- Git history is not rewritten (D-215): no amend of a shared commit, no rebase, no force push. It was written again
+  once, on the owner's word, to give every past commit its member as author (D-382). Before each commit run
+  `uv run python scripts/commit_members.py`, so `docs/AI_USAGE.md`'s lists reach the commit before.
 - Stage files by name, never `git add -A`. Never stage `.env` files or keys (`free.local.env`, `smtp.local.env`, or any
   stray `*.env`), `demo-video/`, handoff files, or another tool's own files, unless Majid says so.
 - Write commit messages and scripts with a file tool, then use `git commit -F <file>`. A bash heredoc can mangle
@@ -112,7 +124,7 @@ standing rules. The history of every decision is in `docs/DECISIONS.md` (one D r
 
 ## Open items, as of 2026-12-07
 
-- Last commit `a27ba1b` (D-345); the next free row is D-346. `?v=190`.
+- Last commit `5dc18ab` (D-345); the next free row is D-346. `?v=190`.
 - A Persian answer is fully checked only against Persian sources (TG2). The proposed fix (translate each sentence to
   English and run TG_FUSION beside TG2) waits: Majid said «فعلاً نه» ("not now").
 - The voiced site tour for this checkout (keeping 24 of the 37 steps) is paused until Majid says to start.
