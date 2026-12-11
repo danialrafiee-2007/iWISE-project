@@ -39,7 +39,7 @@ from pathlib import Path
 
 STARTED = time.time()
 GITHUB = "danialrafiee-2007/iWISE-project"
-COMMIT = "67637abf0d6e212d6b58af742d295b29e86bddc8"  # main, 2026-12-10 (D-377)
+COMMIT = "0578d3c56a62ff764d5e9e3fdbeca27ac5c9d83b"  # main, 2026-12-10 (D-377)
 AGENTHALLU_ZIP = "https://codeload.github.com/liuxuannan/AgentHallu/zip/9ffe8bc888feaf15d89833f4b0e3c4697f44acc1"
 AGENTHALLU_SHA = "ea2e13a0f1542df8685ad033f8c4dc904c52fb7c53a2bdc1c1a762dea0ea010e"
 HF_REPO = "Majid1511360/truth-guardian-models"
