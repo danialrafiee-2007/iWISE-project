@@ -249,6 +249,13 @@ def best_evidence(sample: Sample, sentence: Sentence) -> Evidence | None:
     return Evidence(text=sentences[i], document_id=owners[i]) if scores[i] > 0 else None
 
 
+def _owner(sample: Sample, text: str) -> str | None:
+    """The document a source sentence came from: the checks that find a changed detail give the sentence alone, and the
+    page shows its source's number only with the document (D-385)."""
+    plain = " ".join(text.split())
+    return next((d.id for d in sample.documents if plain and plain in " ".join(d.text.split())), None)
+
+
 def _cautions(row: dict, citation: CitationCheck | None) -> list[str]:
     cautions = []
     if row.get("near_confirmed") and row.get("near_evidence"):  # D-331: shown, the risk unchanged
@@ -306,6 +313,8 @@ def claim_report(
         evidence = Evidence(text=row["m_evidence"])
     else:
         evidence = best_evidence(sample, sentence)
+    if evidence is not None and evidence.document_id is None:
+        evidence = evidence.model_copy(update={"document_id": _owner(sample, evidence.text)})
     if risk < threshold and not row.get("pol_confirmed"):
         return ClaimReport(start=sentence.start, end=sentence.end, text=sentence.text, status="supported", risk=risk, evidence=evidence, explanation="the sources support this claim", action="keep", **extras)
     explanation = explain_sentence(row, sentence.start, sentence.end)

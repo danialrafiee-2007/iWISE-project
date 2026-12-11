@@ -17,6 +17,7 @@ team's TG models, the models they start from and the free online services the ch
 
 | Date | Tool / model | Used by | Purpose | Components affected | Verification by the team | Verified by |
 |---|---|---|---|---|---|---|
+| 2026-12-12 | Claude Code (Claude Opus 5.5) | Danial Rafiee, Majid Rafiee | Checked the two file buttons from the file to the report (Check an answer's Add from files, Check an agent's Add your own document) with real files on the running app, adding nothing to the library; the gap it found fixed: a claim the special checks flag now names the source its evidence came from (D-385) | `src/truth_guardian/report.py`, `tests/test_report_and_pipeline.py`, `docs/DECISIONS.md`, `docs/AI_USAGE.md` | Text, Markdown, HTML, CSV, Word and a 27-page PDF read through `/api/documents` and an unsupported file refused; an answer checked against two of them; a new test that fails without the fix and passes with it; the whole test suite | Danial Rafiee, Majid Rafiee |
 | 2026-12-12 | Claude Code (Claude Opus 5.5) | Majid Rafiee | Closed the owner's review of the six OpenAI Codex rows (2026-12-07 to 2026-12-10: the demo-video skill and its runtime, OpenMontage, SadTalker and the Codex competition presentations, D-362 to D-364 and D-378): "Verified by" set to Majid Rafiee on his word (D-384). | `docs/AI_USAGE.md`, `docs/DECISIONS.md` | The six rows found by the cell "Pending Majid review" and changed in that cell only; every row counted after (seven columns each, none left pending); the commit lists written again by `scripts/commit_members.py`. | Majid Rafiee |
 | 2026-12-12 | Claude Code (Claude Opus 5.5) | Majid Rafiee | Docker and the Hugging Face Space taken out of the project and of every commit, after a check that the finished project does not use them; the missing row for D-117 and D-119 in this disclosure and D-288's line on commit authors (D-383) | `README.md`, `docs/DECISIONS.md`, `docs/AI_USAGE.md`, `pyproject.toml`, `free.example.env`, `smtp.example.env`, `scripts/build_portable.py`, `src/truth_guardian/rag/` (`library.py`, `free.py`), `src/truth_guardian/web/` (`__main__.py`, `app.py`, `contact.py`, `doctor.py`, `engine.py`, `static_html/`), `tests/` (`test_rag_library.py`, `test_web_api.py`, `test_intro.py`), the Docker and Space files, git history | The launcher, the judges' download and the code searched for any use of Docker first; every rewritten commit compared with its original: the same author, dates and committer, the same message apart from the Docker lines, the same files apart from those taken out; the Hugging Face model repo and the judges' revision reached; tests | Majid Rafiee |
 | 2026-12-11 | Claude Code (Claude Opus 5.5) | Majid Rafiee | Every commit on `main` written again with the member whose part of the project it belongs to as its author and a `Co-authored-by:` line where it spans two parts, nothing else changed; the AI usage rows of the parts set right name the same members; the lists of each member's commits and the script that writes them from git (D-382). | git history of `main`, the release tags, Sepehr's branch and the local branches; `docs/AI_USAGE.md` (rows' "Used by" and "Verified by", Each commit by member), `scripts/commit_members.py`, `AGENTS.md` (Commits), `docs/DECISIONS.md`, and the commit hashes cited in `eval/locked_runs.log`, `eval/results/final__*.json`, `eval/results/tg5__agenthallu_test.json`, `scripts/kaggle_tg5_locked.py` | Each of the 247 commits read against the files it changed and its rows, 30 set right by hand with the reason; for all 220 written again, the tree, author date, committer and message checked equal but for the author and the co-author lines; the trees of `main`, the release tags and Sepehr's branch equal to before; the members' accounts read from GitHub's contributors list and public API; GitHub's `main` read back after the push | Majid Rafiee |
@@ -329,7 +330,7 @@ to the app, the licence and stage R.
 <!-- commits-by-member:start -->
 ### Each commit by member (D-382)
 
-Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `37000d0` (2026-12-12), 248 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
+Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `689b567` (2026-12-12), 249 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
 
 <details><summary><b>Danial Rafiee</b>: 92 commits (82 as author, 10 as co-author)</summary>
 
@@ -473,7 +474,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `37000d0` (202
 
 </details>
 
-<details><summary><b>Majid Rafiee</b>: 153 commits (140 as author, 13 as co-author)</summary>
+<details><summary><b>Majid Rafiee</b>: 154 commits (141 as author, 13 as co-author)</summary>
 
 | Commit | Date | Author | Co-author | What it did |
 |---|---|---|---|---|
@@ -630,6 +631,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `37000d0` (202
 | [`a948afa`](https://github.com/danialrafiee-2007/iWISE-project/commit/a948afa8f3b8e8e0d3411fb8cb8c78d5ba092a99) | 2026-12-11 | Majid Rafiee |  | TG5 was run once on the locked AgentHallu test on Kaggle GPUs and reached AUROC 0.666 against the tracer's 0.534; the agent page, About, Credits, Architecture and the docs give it (D-381) |
 | [`c4203be`](https://github.com/danialrafiee-2007/iWISE-project/commit/c4203be3962c23056651582c70d0e44190e2e3e7) | 2026-12-11 | Majid Rafiee |  | Every commit on main has as its author the member whose part of the project it belongs to, with a co-author line where it spans two parts, and the AI usage file lists each member's commits (D-382) |
 | [`37000d0`](https://github.com/danialrafiee-2007/iWISE-project/commit/37000d05fe8133d0de6713610ddb684b0044816d) | 2026-12-12 | Majid Rafiee | Danial Rafiee | Docker and the Hugging Face Space leave the project and its history; the AI usage row D-117 and D-119 lacked (D-383) |
+| [`689b567`](https://github.com/danialrafiee-2007/iWISE-project/commit/689b5679a6f0a714f44ea53326df5ec0615c10a1) | 2026-12-12 | Majid Rafiee |  | The six AI usage rows that waited for the owner's review are verified by him, and no row is pending now (D-384) |
 
 </details>
 
