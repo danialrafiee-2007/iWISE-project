@@ -140,8 +140,8 @@ class Engine:
                 self._said(f"domain profiles ({len(self.profiles)})", step, ", ".join(sorted(self.profiles)))
             elif any((self.root / "models" / "profiles").glob("*.json")):
                 self.say("  --          domain profiles: fitted for an earlier fusion model, not this one (the Domain profile menu is hidden)")
-            # The multilingual check needs its fusion model and the two models it reads with (runtime/multimodal), which
-            # the Docker image leaves out; without them answers outside English get NotChecked("not_installed").
+            # The multilingual check needs its fusion model and the two models it reads with (runtime/multimodal); without
+            # them answers outside English get NotChecked("not_installed").
             self.multilingual, self.multilingual_manifest = None, None
             readers = [models_dir() / multilingual.E5, models_dir() / multilingual.NLI]
             if (self.root / "models" / "fusion-multilingual" / "LATEST").exists() and all(p.is_dir() for p in readers):

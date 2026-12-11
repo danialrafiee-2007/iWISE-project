@@ -5,7 +5,7 @@ Long checks stream newline-delimited JSON events ({"type": "stage" | "check" | "
 contract as the Python API (report.py). Inputs are capped, nothing is fetched from the internet, no path is taken
 from the user, and only localhost host names are accepted (against DNS rebinding). The one exception to staying offline
 is the Contact page, whose messages the server sends by SMTP when the owner has set up a mail account (contact.py). For a hosted demo,
-TG_ALLOWED_HOSTS adds host names (comma-separated, "*.hf.space" style) and TG_ACCESS_CODE asks every visitor for
+TG_ALLOWED_HOSTS adds host names (comma-separated, "*.example.org" style) and TG_ACCESS_CODE asks every visitor for
 that code (HTTP basic authentication, any user name).
 """
 
@@ -820,7 +820,7 @@ def create_app(
                 media_lock.release()
 
     def shelf():
-        """The library opens on first use. It reads with multilingual E5, which the Docker image leaves out."""
+        """The library opens on first use. It reads with multilingual E5."""
         nonlocal library
         if library is None:
             from truth_guardian.media import models_dir, multilingual

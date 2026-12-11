@@ -2,7 +2,7 @@
   "name": "final",
   "data": "data/processed/locked/ragtruth_test.jsonl",
   "predictions": "eval/predictions/final__ragtruth_test.jsonl",
-  "commit": "3ef4996",
+  "commit": "228d093",
   "timestamp": "2026-11-06T23:45:52+00:00",
   "threshold": 0.4538356475415264,
   "sentence_threshold": 0.31042325738681364,

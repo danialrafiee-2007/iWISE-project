@@ -424,13 +424,10 @@ change the site, edit the files in `src/truth_guardian/web/static_html` and relo
 file the Architecture page shows, run `uv run python scripts/build_arch_source.py` so its code map shows the code as it
 is (a test fails until then).
 
-## Older routes
+## Older route
 
-These were made for earlier versions and are kept for the record; they do not set up the finished project.
+This was made for an earlier version and is kept for the record; it does not set up the finished project.
 
-- **Docker and a Hugging Face Space.** `Dockerfile`, `compose.yaml`, `docs/DOCKER.md` and `scripts/deploy_space.py`
-  were last updated on 2026-10-27, for the text-only app of that time. They do not hold the sound and image readers,
-  TG1 to TG7, TG_IMAGE, llama.cpp or the encyclopedia, and the finished project has no Linux version.
 - **The ready-made package.** Until D-372 the judges' download fetched a package that `scripts/build_portable.py` makes
   from a finished install (zip parts under 2 GB, started with `Start-Truth-Guardian.bat`). The texts in
   `deploy/portable/` still describe that download.
@@ -455,7 +452,7 @@ installer's own copy of `Get-Truth-Guardian.bat` in the folder above it and the 
 |---|---|---|
 | `src/truth_guardian/` | the Guardian, the RAG (`rag/`), the readers (`media/`), the web app and the site (`web/`) | yes |
 | `tests/`, `scripts/`, `eval/`, `benchmark/`, `docs/` | tests, tools, measures and their results, TG-Bench, documents | yes |
-| `deploy/` | the locked keys of the online helpers (`api-keys.enc`, D-372), and the older package's and Space's texts | yes |
+| `deploy/` | the locked keys of the online helpers (`api-keys.enc`, D-372), and the older package's texts | yes |
 | `models/` | every trained model, profile and export, from the public Hugging Face repo (D-373) | no |
 | `data/` | the datasets (`raw`, `processed` with the locked sets, which never leave the computer, `features`) and the site's record (`web`: memory, library, Improvement queue, the Liar's rounds) | only `data/web/learned_seed.json` |
 | `runtime/` | uv, Python, the package cache, the language models, the readers, llama.cpp, kiwix-serve, the encyclopedia, logs and temporary files | no |
@@ -472,7 +469,6 @@ installer's own copy of `Get-Truth-Guardian.bat` in the folder above it and the 
 - `docs/DEMO.md`: the demo's script
 - `docs/DATA_CARD.md` and `docs/DATA_CARD_MULTILINGUAL.md`: the processed datasets
 - `docs/ANNOTATION_GUIDE.md`: the guide for labelling claims
-- `docs/DOCKER.md`: the older Docker route
 - `benchmark/README.md`: TG-Bench's data card
 - `AGENTS.md`: the owner's rules for any AI agent working on the project
 

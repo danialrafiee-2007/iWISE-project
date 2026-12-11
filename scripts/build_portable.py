@@ -5,7 +5,7 @@
 
 The package is a folder: deploy/portable's two files, Get-Truth-Guardian.bat (D-217: it finishes or updates the folder
 from the Release, and starts it offline) and the app in zip parts, each small enough for GitHub Releases and a FAT32 drive.
-It holds the same data as the Docker image (no raw datasets, training data or locked test sets) and no key, log or cache
+It holds only the data the app reads (no raw datasets, training data or locked test sets) and no key, log or cache
 of this computer. The Visual C++ runtime goes beside Python, since a clean Windows may not have it.
 """
 

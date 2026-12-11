@@ -155,10 +155,10 @@ def test_only_localhost_host_names_are_served(client):
 
 
 def test_a_hosted_demo_accepts_its_host_and_asks_for_the_access_code(monkeypatch):
-    monkeypatch.setenv("TG_ALLOWED_HOSTS", "*.hf.space")
+    monkeypatch.setenv("TG_ALLOWED_HOSTS", "*.example.org")
     monkeypatch.setenv("TG_ACCESS_CODE", "judge-2027")
     with TestClient(create_app(FakeEngine(), ExampleStore(ROOT), load=False)) as c:
-        host = {"host": "team-truth-guardian.hf.space"}
+        host = {"host": "truth-guardian.example.org"}
         assert c.get("/api/health", headers=host).status_code == 200
         refused = c.get("/api/examples", headers=host)
         assert refused.status_code == 401 and refused.headers["www-authenticate"].startswith("Basic")

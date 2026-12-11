@@ -3,8 +3,8 @@
 This is the one part of the app that uses the internet, and only when someone sends a message. The mail account is the
 owner's and never sits in the code: TG_SMTP_USER and TG_SMTP_PASSWORD (for Gmail an app password, made in the Google
 account's security settings), optionally TG_SMTP_HOST (default smtp.gmail.com) and TG_SMTP_PORT (587 with STARTTLS;
-465 means SSL), as environment variables or as KEY=value lines in smtp.local.env in the project folder, which git and
-Docker ignore (smtp.example.env shows the lines). The recipient is fixed here, so the form cannot send mail anywhere
+465 means SSL), as environment variables or as KEY=value lines in smtp.local.env in the project folder, which git
+ignores (smtp.example.env shows the lines). The recipient is fixed here, so the form cannot send mail anywhere
 else; the visitor's address goes in Reply-To.
 """
 
