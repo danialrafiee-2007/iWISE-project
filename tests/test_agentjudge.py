@@ -1,6 +1,7 @@
 """P5's detection, offline: a large open model on this computer reads the whole agent run (rag/agentjudge.py, D-273).
 No test starts the 13 GB model: the server is stood in for, and the switch is off unless a test turns it on."""
 
+import json
 import math
 
 import pytest
@@ -121,3 +122,18 @@ def test_the_api_answers_with_the_readers_word():
         found = client.post("/api/agent/judge", json={"question": "When?", "steps": steps}).json()
         assert found["state"] == "off" and found["measured"]["runs"] == 231 and found["measured"]["auroc"] == 0.647
         assert client.post("/api/agent/judge", json={"steps": []}).status_code == 422
+
+
+def test_its_one_run_on_the_locked_agent_test_is_the_report_and_every_answer_carries_it():
+    """D-381: TG5 run once on the locked AgentHallu test on Kaggle GPUs; LOCKED is that report, rounded as the site shows
+    it, the dev measure run again there came out as MEASURED, and every judgement carries both."""
+    report = json.loads((ROOT / "eval" / "results" / "tg5__agenthallu_test.json").read_text(encoding="utf-8"))["report_as_printed"]
+    held, at = report["locked"], report["locked"]["at_0_5"]
+    locked = agentjudge.LOCKED
+    assert (locked["runs"], locked["hallucinated"]) == (held["runs"], held["hallucinated"]) == (462, 303) and held["failed"] == 0
+    assert locked["auroc"] == round(held["auroc"], 3) == 0.666 and locked["ci95"] == held["auroc_ci95"]
+    assert (locked["caught"], locked["false_alarms"], locked["faithful"]) == (at["caught"], at["false_alarms"], at["of_faithful"])
+    assert locked["tracer"] == report["tracer_on_locked"] and locked["line"] == agentjudge.MEASURED["line"]
+    assert round(report["dev"]["auroc"], 3) == agentjudge.MEASURED["auroc"] and report["dev"]["at_0_5"]["caught"] == agentjudge.MEASURED["caught"]
+    assert agentjudge.RunJudgement(state="off").locked == locked
+

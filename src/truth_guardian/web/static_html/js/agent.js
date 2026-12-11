@@ -277,7 +277,7 @@
     } else if (j.state === "asking") {
       body = `<p class="rp-small">${esc(tr("agent.judgeAsking", { model: m }))}</p>`;
     } else if (j.state === "answered") {
-      const k = j.measured || {};
+      const k = j.measured || {}, L = j.locked || {};
       body = `<div class="tracer-row judge-row"><span class="pill ${j.went_wrong ? "contradicted" : "supported"}">${esc(tr(j.went_wrong ? "agent.judgeWrong" : "agent.judgeRight"))}</span>
           <div class="bar ${j.went_wrong ? "bad" : "ok"}"><span style="width:${Math.max(2, j.probability * 100).toFixed(0)}%"></span></div><span class="mono">${pct(j.probability)}</span></div>
         <p class="rp-text">${esc(tr("agent.judgeChance", { p: pct(j.probability) }))}</p>
@@ -285,7 +285,8 @@
         ${j.reason ? `<p class="rp-small"><span>${esc(tr("agent.judgeReason", { reason: "" }))}</span><span dir="ltr">${esc(j.reason)}</span></p>` : ""}
         <p class="rp-small">${esc(tr("agent.judgeNote", { model: m, s: num(j.seconds, 0) }))}</p>
         <p class="rp-small">${esc(tr("agent.judgeMeasured", { n: int(k.runs ?? 0), a: num(k.auroc, 3), t: num(k.tracer, 3), c: int(k.caught ?? 0), h: int(k.hallucinated ?? 0), f: int(k.false_alarms ?? 0), g: int(k.faithful ?? 0) }))}
-          ${(k.ci95 || []).length === 2 ? esc(tr("agent.judgeInterval", { lo: num(k.ci95[0], 3), hi: num(k.ci95[1], 3) })) : ""}</p>`;
+          ${(k.ci95 || []).length === 2 ? esc(tr("agent.judgeInterval", { lo: num(k.ci95[0], 3), hi: num(k.ci95[1], 3) })) : ""}</p>
+        ${L.auroc != null && (L.ci95 || []).length === 2 ? `<p class="rp-small">${esc(tr("agent.judgeLocked", { n: int(L.runs ?? 0), a: num(L.auroc, 3), lo: num(L.ci95[0], 3), hi: num(L.ci95[1], 3), t: num(L.tracer, 3), c: int(L.caught ?? 0), h: int(L.hallucinated ?? 0), f: int(L.false_alarms ?? 0), g: int(L.faithful ?? 0) }))}</p>` : ""}`;
     } else {
       const key = j.state === "no_model" ? "agent.judgeNoModel" : j.state === "off" ? "agent.judgeOff" : "agent.judgeFailed";
       body = `<p class="rp-small">${esc(tr(key, { detail: j.detail || "" }))}</p>`;

@@ -99,6 +99,11 @@ def test_p5s_offline_reader_tells_why_it_came_and_its_measure_from_the_agent_api
     assert credits.p5_reader(tmp_path, measured)["improved"] == (
         "offline detection, AUROC on AgentHallu dev (231 runs): 0.562 (TG_TRACER) → 0.647 (95% CI 0.571–0.717)")
     assert credits.p5_reader(tmp_path, {})["improved"] is None
+    locked = {"runs": 462, "auroc": 0.666, "ci95": [0.613, 0.719], "tracer": 0.534}  # its one locked run (D-381)
+    assert credits.p5_reader(tmp_path, measured, locked)["improved"] == (
+        "offline detection, AUROC on AgentHallu dev (231 runs): 0.562 (TG_TRACER) → 0.647 (95% CI 0.571–0.717); once on the "
+        "locked AgentHallu test (462 runs): 0.534 (TG_TRACER) → 0.666 (95% CI 0.613–0.719)")
+    assert "locked AgentHallu test (462 runs): 0.534 (TG_TRACER) → 0.666" in credits.p5_reader(tmp_path)["improved"]
     # Named as NOTICE names the team's work on it, with the reader beside the name; never "trained by the team".
     row = lambda: next(r for r in credits.about_models(tmp_path, [])["rows"] if r["key"] == "p5")
     assert row()["model"].startswith("Qwen3.6-35B-A3B") and not row()["team"]

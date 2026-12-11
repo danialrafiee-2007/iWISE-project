@@ -55,8 +55,8 @@
       facts: [
         ["live guardian", "each step of the run checked as it happens"],
         ["TG_TRACER", "the team's own → the step where it went wrong · AUROC out of fold 0.562 · the team's runs 0.760, the step within one in 83% · locked AgentHallu test 0.534 (D-109)"],
-        ["TG5", "Qwen3.6-35B-A3B IQ2_M as it is, offline (llama.cpp) → AUROC 0.647 (95% CI 0.571–0.717)"],
-        ["data", "all 231 AgentHallu dev runs"],
+        ["TG5", "Qwen3.6-35B-A3B IQ2_M as it is, offline (llama.cpp) → AUROC 0.647 (95% CI 0.571–0.717) · locked AgentHallu test 0.666 (95% CI 0.613–0.719, D-381)"],
+        ["data", "all 231 AgentHallu dev runs; the 462 locked test runs once (D-381)"],
         ["code", "tracer.py · rag/agentjudge.py"],
       ],
       go: [["try", "tab-agent"], ["map"]],
