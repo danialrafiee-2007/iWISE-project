@@ -1,0 +1,118 @@
+{
+  "where": "Kaggle, two Tesla T4 GPUs, notebook version 2 of 2026-12-11 (version 1 stopped after 24 s, before any model ran: the script did not read ALIAS from a line that names three things); script scripts/kaggle_tg5_locked.py",
+  "report_as_printed": {
+    "what": "TG5 (Qwen3.6-35B-A3B IQ2_M, the app's agentjudge.py) on AgentHallu: dev again, then the locked test once",
+    "app_commit": "67637abf0d6e212d6b58af742d295b29e86bddc8",
+    "llama_cpp": "b12969",
+    "model": "Majid1511360/truth-guardian-models@e905eb3/models/p5-agent-judge/Qwen_Qwen3.6-35B-A3B-IQ2_M.gguf",
+    "gpus": "Tesla T4, 15360 MiB\nTesla T4, 15360 MiB",
+    "score": "P(Yes) / (P(Yes) + P(No)) of the first answer token, line 0.5",
+    "dev_measure_before": 0.647,
+    "tracer_on_locked": 0.534,
+    "same_words_as_the_teams_files": {
+      "dev": true,
+      "locked": true
+    },
+    "dev": {
+      "runs": 231,
+      "answered": 231,
+      "failed": 0,
+      "hallucinated": 140,
+      "auroc": 0.6466,
+      "auroc_ci95": [
+        0.571,
+        0.716
+      ],
+      "auroc_yes_minus_no": 0.6465,
+      "auroc_all_runs_failures_at_0_5": 0.6466,
+      "at_0_5": {
+        "caught": 68,
+        "of_hallucinated": 140,
+        "false_alarms": 29,
+        "of_faithful": 91
+      },
+      "by_kind": {
+        "Human-Interaction Hallucination": {
+          "runs": 13,
+          "auroc_against_all_faithful": 0.702
+        },
+        "Planning Hallucination": {
+          "runs": 28,
+          "auroc_against_all_faithful": 0.757
+        },
+        "Reasoning Hallucination": {
+          "runs": 35,
+          "auroc_against_all_faithful": 0.596
+        },
+        "Retrieval Hallucination": {
+          "runs": 31,
+          "auroc_against_all_faithful": 0.523
+        },
+        "Tool-Use Hallucination": {
+          "runs": 33,
+          "auroc_against_all_faithful": 0.7
+        }
+      },
+      "seconds_per_run": {
+        "median": 1.96,
+        "mean": 2.56,
+        "max": 25.8
+      },
+      "prompt_tokens": {
+        "median": 1945,
+        "max": 12729
+      }
+    },
+    "locked": {
+      "runs": 462,
+      "answered": 462,
+      "failed": 0,
+      "hallucinated": 303,
+      "auroc": 0.6661,
+      "auroc_ci95": [
+        0.613,
+        0.719
+      ],
+      "auroc_yes_minus_no": 0.666,
+      "auroc_all_runs_failures_at_0_5": 0.6661,
+      "at_0_5": {
+        "caught": 165,
+        "of_hallucinated": 303,
+        "false_alarms": 44,
+        "of_faithful": 159
+      },
+      "by_kind": {
+        "Human-Interaction Hallucination": {
+          "runs": 60,
+          "auroc_against_all_faithful": 0.634
+        },
+        "Planning Hallucination": {
+          "runs": 39,
+          "auroc_against_all_faithful": 0.762
+        },
+        "Reasoning Hallucination": {
+          "runs": 83,
+          "auroc_against_all_faithful": 0.734
+        },
+        "Retrieval Hallucination": {
+          "runs": 51,
+          "auroc_against_all_faithful": 0.469
+        },
+        "Tool-Use Hallucination": {
+          "runs": 70,
+          "auroc_against_all_faithful": 0.703
+        }
+      },
+      "seconds_per_run": {
+        "median": 1.87,
+        "mean": 2.37,
+        "max": 7.29
+      },
+      "prompt_tokens": {
+        "median": 1857,
+        "max": 10006
+      }
+    },
+    "hours": 0.59
+  }
+}

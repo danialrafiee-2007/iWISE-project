@@ -36,8 +36,8 @@ standing rules. The history of every decision is in `docs/DECISIONS.md` (one D r
 - **The app he opened on port 8765 is his.** Never close or restart it. Test on another port
   (`TruthGuardian.bat --port 8790 --no-browser`). Python changes reach 8765 only when he restarts it; static files are
   served without caching, so a page reload shows JS, CSS and JSON changes.
-- **Locked test sets** (RAGTruth test, HaluEval) open only on his explicit word. They have been opened twice
-  (D-109, D-172).
+- **Locked test sets** (RAGTruth test, HaluEval, the AgentHallu test) open only on his explicit word. The answer sets
+  have been opened twice (D-109, D-172), the AgentHallu test twice (TG_TRACER in D-109, TG5 in D-381).
 - **Everything is downloaded and saved on drive E:.** C: is nearly full. Temporary files go in
   `TruthGuardian\runtime\tmp` (D-335). `tests/conftest.py` and `TruthGuardian.bat` already point TEMP/TMP there. Set
   HF_HOME and UV_CACHE_DIR to the project's `runtime` folder, never to the default C: caches.

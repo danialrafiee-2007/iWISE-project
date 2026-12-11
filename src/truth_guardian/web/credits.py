@@ -207,15 +207,16 @@ def licences_2027(root: Path) -> dict[str, str]:
     return found
 
 
-def p5_reader(root: Path, measured: dict | None = None) -> dict | None:
+def p5_reader(root: Path, measured: dict | None = None, locked: dict | None = None) -> dict | None:
     """TG5's offline reader (D-273) and its measure, from the constant the Agent page's API returns too
     (rag/agentjudge.py MEASURED): its detection AUROC, with its 95% interval, and the tracer's, the offline answer it
-    replaced, so a new measure there shows here. None while the reader's file is not on this computer."""
+    replaced, and its one run on the locked AgentHallu test (LOCKED, D-381), so a new measure there shows here. None while
+    the reader's file is not on this computer."""
     if not any((root / "models" / "p5-agent-judge").glob("*.gguf")):
         return None
     if measured is None:
         try:
-            from truth_guardian.rag.agentjudge import MEASURED as measured
+            from truth_guardian.rag.agentjudge import LOCKED as locked, MEASURED as measured
         except Exception:
             measured = {}
     auroc, tracer, ci = measured.get("auroc"), measured.get("tracer"), measured.get("ci95") or []
@@ -224,7 +225,13 @@ def p5_reader(root: Path, measured: dict | None = None) -> dict | None:
         return {"improved": None}
     told = f"{tracer} (TG_TRACER) → {auroc}" if tracer is not None else f"{auroc}"
     span = f" (95% CI {ci[0]}–{ci[1]})" if len(ci) == 2 else ""
-    return {"improved": f"offline detection, {where}: {told}{span}"}
+    held = ""
+    if locked and locked.get("auroc") is not None:
+        lci = locked.get("ci95") or []
+        held = (f"; once on the locked AgentHallu test ({locked.get('runs')} runs): "
+                + (f"{locked['tracer']} (TG_TRACER) → " if locked.get("tracer") is not None else "") + f"{locked['auroc']}"
+                + (f" (95% CI {lci[0]}–{lci[1]})" if len(lci) == 2 else ""))
+    return {"improved": f"offline detection, {where}: {told}{span}{held}"}
 
 
 def _latest(folder: Path) -> str | None:
