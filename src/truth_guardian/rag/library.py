@@ -8,8 +8,7 @@ whether the closest passage is close enough for the library to hold an answer (D
 
 Recordings and images come in through their readers (rag/media.py).
 
-Everything stays in one SQLite file under data/web, which is the one folder the Docker image may write to and which the
-ready-made package carries. Nothing here reaches the network.
+Everything stays in one SQLite file under data/web, which the ready-made package carries. Nothing here reaches the network.
 """
 
 import hashlib
@@ -48,7 +47,7 @@ WORD_WEIGHT = 0.25
 # A passage just under the line still counts when it holds this share of the question's words (D-168).
 WORD_MARGIN, WORD_SHARE = 0.02, 0.5
 PROJECT_FILES = (
-    "README.md", "docs/DEMO.md", "docs/DECISIONS.md", "docs/DATA_CARD.md", "docs/DATA_CARD_MULTILINGUAL.md", "docs/DOCKER.md", "docs/CREDITS.md",
+    "README.md", "docs/DEMO.md", "docs/DECISIONS.md", "docs/DATA_CARD.md", "docs/DATA_CARD_MULTILINGUAL.md", "docs/CREDITS.md",
     "docs/AI_USAGE.md", "benchmark/README.md",
 )
 SCHEMA = """
@@ -314,7 +313,11 @@ class Library:
         return Found(hits, best, close_enough(best, enough_line(detect(query).code, index.rows[closest][6]) - margin, query, index.rows[closest][5]))
 
     def ensure_project(self, root: Path) -> int:
-        """Adds the project's own documents, replacing one whose text changed; returns how many were added."""
+        """Adds the project's own documents, replacing one whose text changed and dropping one the project no longer
+        lists (D-383); returns how many were added."""
+        for entry in self.documents(PROJECT):
+            if entry.name not in PROJECT_FILES:
+                self.remove(entry.id, PROJECT)
         added = 0
         for relative in PROJECT_FILES:
             path = root / relative

@@ -16,7 +16,7 @@ from truth_guardian.web.app import STATIC
 SETUP = (
     "run TruthGuardian.bat setup once with internet"
     if sys.platform == "win32"
-    else "run python -m truth_guardian.web --prepare once with internet (in Docker: rebuild the image, docker compose build)"
+    else "run python -m truth_guardian.web --prepare once with internet"
 )
 
 

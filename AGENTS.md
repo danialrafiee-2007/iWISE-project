@@ -124,7 +124,7 @@ standing rules. The history of every decision is in `docs/DECISIONS.md` (one D r
 
 ## Open items, as of 2026-12-07
 
-- Last commit `5dc18ab` (D-345); the next free row is D-346. `?v=190`.
+- Last commit `c71cc7e` (D-345); the next free row is D-346. `?v=190`.
 - A Persian answer is fully checked only against Persian sources (TG2). The proposed fix (translate each sentence to
   English and run TG_FUSION beside TG2) waits: Majid said «فعلاً نه» ("not now").
 - The voiced site tour for this checkout (keeping 24 of the 37 steps) is paused until Majid says to start.

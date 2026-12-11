@@ -193,7 +193,14 @@ def test_the_projects_documents_are_added_once_and_replaced_when_they_change(tmp
     assert "hallucinations" in shelf.search("Truth Guardian", (PROJECT,), k=1).hits[0].text
 
 
-def test_the_library_lives_under_the_one_folder_docker_may_write_to(tmp_path):
+def test_a_project_document_the_project_no_longer_lists_leaves_the_library(tmp_path, shelf):
+    (tmp_path / "README.md").write_text("Truth Guardian checks answers.", encoding="utf-8")
+    shelf.add("docs/OLD.md", b"An older route the project no longer has.", PROJECT)
+    assert shelf.ensure_project(tmp_path) == 1
+    assert [e.name for e in shelf.documents(PROJECT)] == ["README.md"]
+
+
+def test_the_library_lives_in_one_file_under_data_web(tmp_path):
     books = open_library(tmp_path, fake_encode)
     assert (tmp_path / "data" / "web" / "library" / "library.sqlite").is_file()
     books.close()

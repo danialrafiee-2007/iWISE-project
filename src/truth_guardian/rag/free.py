@@ -22,7 +22,7 @@ does not know, in any of the seven languages; such an answer is not checked but 
 Guardian looks again on this computer (rag/recall.py).
 
 Free services, tried in this order (D-251, fastest first as measured on 2026-12-01): Groq, NVIDIA, Cloudflare Workers AI,
-Mistral and OpenRouter when their keys are set (free.local.env, which git and Docker ignore; free.example.env shows the
+Mistral and OpenRouter when their keys are set (free.local.env, which git ignores; free.example.env shows the
 lines; the owner fills it in, never the code), each with up to ten keys (GROQ_API_KEY, GROQ_API_KEY_2 ... _10) taken in
 turn, so their limits are shared, and the next one tried at once when one is at its limit; then Pollinations, which
 needs no key and allows one answer every 45 seconds from one address: a wait it asks for is waited once and told. Each
