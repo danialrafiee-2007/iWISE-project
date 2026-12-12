@@ -36,3 +36,24 @@ def test_actions_are_ignored_unless_watched():
     assert quiet.observe(step(1, "action", "call lookup(id=98765)")) is None
     strict = AgentGuardian("Find the record.", watch_actions=True)
     assert strict.observe(step(1, "action", "call lookup(id=98765)")).level == "stop"
+
+
+def test_a_fact_from_the_documents_given_with_a_run_is_not_an_invention():
+    """D-386: the passages the agent was given before its first step are known from the start, like the question."""
+    given = "The Marlow Public Library was designed by the architect Helen Ward in 1931."
+    guardian = AgentGuardian("Who designed the Marlow Public Library?", given=given)
+    assert guardian.observe(step(1, "thought", "The library was designed by Helen Ward in 1931.")) is None
+    alert = guardian.observe(step(2, "thought", "It was rebuilt in 1987 by Omar Haddad."))
+    assert alert.level == "stop" and "the documents given" in alert.reason
+
+
+def test_replay_reads_the_documents_given_but_not_the_tools_outputs_as_given():
+    from truth_guardian.guardian import replay
+    from truth_guardian.pipeline import make_sample
+
+    steps = [{"step": 1, "kind": "thought", "content": "Helen Ward designed it in 1931."},
+             {"step": 2, "kind": "answer", "content": "Helen Ward designed it in 1931."}]
+    question = "Who designed the Marlow Public Library?"
+    alone = replay(make_sample("Helen Ward designed it in 1931.", [], question, steps))
+    given = replay(make_sample("Helen Ward designed it in 1931.", ["The library was designed by Helen Ward in 1931."], question, steps))
+    assert [a.step for a in alone if a.level == "stop"] == [1] and given == []

@@ -115,3 +115,17 @@ def test_semantic_rows_compare_each_step_with_the_latest_tool_output():
     assert rows["steps"][1]["prev_support"] == 0.2 and rows["steps"][1]["self_doubt"] == 1.0
     assert seen[0] == ("The record is 1:43.20", "Probably the record is 1:39.87.")
     assert rows["answer"]["answer_support"] == 0.2 and rows["answer"]["answer_unsupported"] >= 1
+
+
+def test_the_documents_given_with_a_run_are_known_from_the_first_step_and_a_datasets_are_not():
+    """D-386: only the documents a person gives (source1, source2, ...) count as known before the first step; a
+    dataset's task and tool outputs keep the time rule, so its runs are traced as they were measured."""
+    from truth_guardian.pipeline import make_sample
+    from truth_guardian.tracer import given_to
+
+    steps = [{"step": 1, "kind": "thought", "content": "The bridge is 412 metres long."},
+             {"step": 2, "kind": "answer", "content": "It is 412 metres long."}]
+    alone = make_sample("It is 412 metres long.", [], "How long is the bridge?", steps)
+    given = make_sample("It is 412 metres long.", ["The bridge is 412 metres long."], "How long is the bridge?", steps)
+    assert given_to(alone) == "" and given_to(given) == "The bridge is 412 metres long."
+    assert trace(alone)[0].unsupported and not trace(given)[0].unsupported

@@ -1,6 +1,8 @@
 // Check an agent, as on the previous site's agent page (pages/Agent.tsx), with two ways in (D-320):
-// 1. A ready run: pick a ready-made agent run or write one by hand in plain lines (D-323), choose how strict the live Guardian is, and watch
-//    the steps arrive one by one; each is checked only against the question and the tool outputs before it, and the
+// 1. Another agent's run ("ready"): write an agent run by hand in plain lines (D-323), or take a sample of TG-Agent dev, a few at a time from
+//    a random place, that only fills the box (D-386), with the documents the agent was given (pasted or read from files,
+//    D-386); choose how strict the live Guardian is, press the button, and watch
+//    the steps arrive one by one; each is checked only against the question, the documents given and the tool outputs before it, and the
 //    Guardian stops the run at the step where it would have stepped in.
 // 2. Our agent, live: the project's own agent (rag/agent.py, /api/agent/run) does a task from the documents now. Each
 //    turn it says what it will do and uses a tool that only reads (search the documents, list them, calculate); the
@@ -13,7 +15,7 @@
 // back; and both end the same way: TG_TRACER's suspicion for every step, TG5's word on the whole run (D-273: a large
 // open model on this computer, Qwen3.6-35B-A3B, 13 GB; nothing is sent anywhere), and the final answer's report. For a
 // ready run these come at once; for a live run they come on a button, since on a slow processor they take minutes.
-// Server: /api/examples (the agents), /api/examples/{id}, /api/agent (streamed, its result is the report),
+// Server: /api/examples/agents (the samples), /api/examples/{id}, /api/agent (streamed, its result is the report),
 // /api/agent/judge (TG5's word on the run), /api/ask/generators (whether the local model can run), /api/agent/run.
 
 (() => {
@@ -48,9 +50,18 @@
     [/^(?:observation|tool output|result|مشاهده|نتیجه|خروجی ابزار)$/i, "observation"],
   ];
   const HEAD = /^(?:[-*•]\s*|\d+[.)]\s*)?([^:：]{1,24}?)\s*[:：]\s?(.*)$/;
+  // The kind of step a line begins, or null for a line without a label.
+  const kindOf = (line) => { const head = line.match(HEAD); return (head && LABELS.find(([label]) => label.test(head[1].trim()))?.[1]) || null; };
   const LIMITS = { steps: 30, step: 5000, question: 1000 }; // as /api/agent takes them (web/app.py MAX_STEPS, MAX_STEP, MAX_QUESTION)
-  const RUN_FILES = ".txt,.text,.md,.markdown,.log";
+  // One file button (the owner, D-386): a text file written as a run goes into the run box, any other file is a document.
+  const RUN_TYPES = /\.(?:txt|md|markdown|log)$/i;
   const MAX_RUN_FILE = 200_000;
+  // D-386: the documents the agent was given with a run written by hand (the passages it retrieved, or had before its
+  // first step), taken as the Check page takes its sources: /api/documents reads a file into parts, ten boxes at most.
+  const MAX_GIVEN = 10; // web/app.py MAX_SOURCES
+  const MAX_GIVEN_BYTES = 10_000_000; // web/documents.py MAX_BYTES
+  const GIVEN_FILES = ".pdf,.docx,.txt,.md,.markdown,.html,.htm,.csv,.json,.log";
+  const tp = (key, n, vars) => tr(n === 1 && has(`${key}.one`) ? `${key}.one` : `${key}.other`, { n: int(n), ...vars });
 
   function plainRun(r) {
     const lines = r.question ? [`Question: ${r.question}`] : [];
@@ -66,17 +77,21 @@
     let question = "";
     const steps = [];
     let more = null; // what a line without a label goes on with
-    String(text).replace(/\r\n?/g, "\n").split("\n").forEach((raw, i) => {
+    const lines = String(text).replace(/\r\n?/g, "\n").split("\n");
+    // D-386, the owner: text in which no line begins with a step's label is the agent's answer, whole, and is checked as
+    // one. With a label somewhere, a first line without one is more likely a slip, and is told.
+    const plain = !lines.some((raw) => kindOf(raw.trim()));
+    if (plain) steps.push({ step: 1, kind: "answer", content: lines.join("\n") });
+    else lines.forEach((raw, i) => {
       const line = raw.trim();
       if (!line) return;
-      const head = line.match(HEAD);
-      const kind = head ? LABELS.find(([label]) => label.test(head[1].trim()))?.[1] : null;
+      const kind = kindOf(line);
       if (!kind) {
         if (!more) throw new Error(tr("agent.own.unlabelled", { n: i + 1 }));
         more(line);
         return;
       }
-      const words = head[2].trim();
+      const words = line.match(HEAD)[2].trim();
       if (kind === "question") {
         question = words;
         more = (t) => { question += `\n${t}`; };
@@ -104,7 +119,21 @@
     });
     const answer = [...steps].reverse().find((x) => x.kind === "answer");
     if (!answer) throw new Error(tr("agent.own.noAnswer"));
-    return { question: question || null, steps, answer: answer.content };
+    return { question: question || null, steps, answer: answer.content, plain };
+  }
+
+  // Whether a text file is a run rather than a document: its first line begins with a step's label, two lines at least
+  // have one, and one at most asks the question (a page of questions and answers asks many).
+  function looksLikeRun(text) {
+    const kinds = [];
+    for (const raw of String(text).replace(/\r\n?/g, "\n").split("\n")) {
+      const line = raw.trim();
+      if (!line) continue;
+      const kind = kindOf(line);
+      if (!kinds.length && !kind) return false;
+      if (kind) kinds.push(kind);
+    }
+    return kinds.length >= 2 && kinds.filter((k) => k === "question").length <= 1 && kinds.some((k) => k !== "question");
   }
 
   // The live way has no sample tasks (the owner, D-330): the person writes their own.
@@ -114,8 +143,15 @@
   const FROM_ENCYCLOPEDIA = "the documents did not hold it, so the answer was written from the offline encyclopedia";
 
   let mode = "ready"; // "ready": a ready-made or pasted run; "live": our agent, run now (D-320)
-  let examples = [];
-  let current = null; // the chosen example's id
+  // The samples (D-386, the owner): TG-Agent dev's runs, SAMPLES at a time from a random place, plain buttons that only
+  // fill the run box; the check starts with its button, so a document can be added first. The one in the box, while its
+  // text is unchanged, is known by its label, shown beside the Guardian's word once checked.
+  const SAMPLES = 4;
+  let samples = [];
+  let pool = { total: 0, from: 0 };
+  let sampleFrom = null; // { id, text, category, step }: the sample last put in the box
+  let sampleTaking = false;
+  const inBox = () => !!sampleFrom && custom === sampleFrom.text;
   let policy = "strict";
   let run = null; // { question, steps, answer, report }
   let shown = 0;
@@ -124,10 +160,12 @@
   let busy = false;
   let error = null;
   let card = null;
-  let custom = plainRun(SAMPLE); // the run written by hand (D-323)
-  let ownOpen = false; // whether its box is open, kept across drawings
-  let ownNote = ""; // the file just opened into it
+  let custom = ""; // the run written by hand (D-323); it opens empty, the sample shows only as a guide (the owner, D-386)
   let ownError = ""; // which line of it to mend, told under the box (not as a run that failed)
+  let given = [""]; // the documents given with it, one box each; an empty box under the last filled one (D-386)
+  let givenNames = [null]; // the file each box came from
+  let givenNote = null; // { text, bad }: what the last files added came to
+  let givenReading = false;
   let drawnShown = 0; // how many steps the last drawing showed: the ones after it are the steps just reached
   let judged = null; // TG5's word on the ready run: { state: "asking" } until it answers
   let judgeAsk = 0; // which run the reader's answer belongs to: an answer for an earlier run is dropped
@@ -173,8 +211,6 @@
   const icon = (paths, cls) => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
 
   const kindName = (k) => (has(`agent.kind.${k}`) ? tr(`agent.kind.${k}`) : k);
-  const exampleTitle = (e) => (has(`example.${e.id}.title`) ? tr(`example.${e.id}.title`) : e.title);
-  const exampleAbout = (e) => (has(`example.${e.id}.about`) ? tr(`example.${e.id}.about`) : e.about);
 
   // The server's streamed answers, one JSON event per line, read as they come; the last is "result" or "error".
   async function stream(url, payload, onEvent = () => {}, signal = undefined) {
@@ -209,7 +245,7 @@
   }
 
   // ---- 1. A ready run ----
-  async function start(body, steps, question, answer) {
+  async function start(body, parsed, kept, sample) {
     clearTimeout(timer);
     busy = true;
     error = null;
@@ -224,7 +260,7 @@
     try {
       const result = await stream("/api/agent", { ...body, policy });
       if (ask !== judgeAsk) return;
-      run = { question, steps, answer, report: result.report, body };
+      run = { question: parsed.question || "", steps: parsed.steps, answer: parsed.answer, plain: parsed.plain, report: result.report, body, given: kept, sample };
       playing = true;
       if (judgeByItself()) askJudge(body, (got) => { judged = got; });
       else judged = { state: "offer" };
@@ -273,7 +309,7 @@
     const m = modelName(j.model);
     let body;
     if (j.state === "offer") {
-      body = `<button type="button" class="btn-ghost" data-act="judge">${esc(tr("agent.judgeAsk"))}</button>${deviceHTML()}`;
+      body = `<button type="button" class="btn-primary" data-act="judge">${esc(tr("agent.judgeAsk"))}</button>${deviceHTML()}`; // peach, to be seen (the owner, D-386)
     } else if (j.state === "asking") {
       body = `<p class="rp-small">${esc(tr("agent.judgeAsking", { model: m }))}</p>`;
     } else if (j.state === "answered") {
@@ -336,41 +372,67 @@
     }, shown === 0 ? 300 : STEP_MS);
   }
 
-  async function pick(id) {
-    current = id;
-    const res = await fetch(`/api/examples/${encodeURIComponent(id)}`);
-    const { example: e } = await res.json();
-    await start({ example_id: id }, e.agent_steps, e.question ?? "", e.answer);
+  // A few samples from `from` (below zero: a random place), then the next few, round to the beginning at the end.
+  async function loadSamples(from) {
+    try {
+      const res = await fetch(`/api/examples/agents?start=${from}&count=${SAMPLES}`);
+      const got = await res.json();
+      samples = got.items || [];
+      pool = { total: got.total || 0, from: got.start || 0 };
+    } catch {
+      samples = [];
+    }
+    draw();
+  }
+
+  // A sample into the box, as lines; nothing is checked until the button is pressed (the owner, D-386). A report of the
+  // run before is put away, so it is not read as this one's; the documents added stay.
+  async function takeSample(id) {
+    if (busy || sampleTaking) return;
+    sampleTaking = true;
+    draw();
+    try {
+      const res = await fetch(`/api/examples/${encodeURIComponent(id)}`);
+      const { example: e } = await res.json();
+      custom = plainRun({ question: e.question ?? "", steps: e.agent_steps || [] });
+      sampleFrom = { id, text: custom, category: e.category || null, step: e.responsible_step ?? null };
+      clearTimeout(timer);
+      judgeAsk += 1;
+      run = null;
+      shown = 0;
+      drawnShown = 0;
+      playing = false;
+      judged = null;
+      error = null;
+      ownError = "";
+      window.TGLog?.log("agent", "sample taken", id);
+    } catch (err) {
+      ownError = tr("agent.failed", { error: err.message });
+    } finally {
+      sampleTaking = false;
+      draw();
+      root.querySelector("#agent-own")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
   }
 
   function runCustom() {
+    if (!custom.trim()) {
+      // Nothing of the person's own to check: the documents alone are not a run, and the sample is only a guide (D-386).
+      ownError = tr("agent.own.needed");
+      return draw();
+    }
     try {
       const parsed = parseRun(custom);
-      current = null;
-      ownNote = "";
       ownError = "";
-      start({ question: parsed.question, steps: parsed.steps, answer: parsed.answer }, parsed.steps, parsed.question || "", parsed.answer);
+      const kept = given.map((s, i) => ({ text: s.trim(), name: givenNames[i] ? givenNames[i].split(" · ")[0] : null })).filter((s) => s.text);
+      const body = { question: parsed.question, steps: parsed.steps, answer: parsed.answer, ...(kept.length ? { sources: kept.map((s) => s.text), source_names: kept.map((s) => s.name) } : {}) };
+      // An answer alone, with no document, question or tool's output, has nothing to be checked against.
+      if (!kept.length && !parsed.question && !parsed.steps.some((x) => x.observation)) throw new Error(tr("agent.own.needsSource"));
+      start(body, parsed, kept, inBox() ? sampleFrom : null);
     } catch (e) {
       ownError = e.message;
       draw();
     }
-  }
-
-  async function openRun(file) {
-    if (!file) return;
-    if (file.size > MAX_RUN_FILE) {
-      ownError = tr("agent.own.tooBig", { name: file.name, kb: Math.round(MAX_RUN_FILE / 1000) });
-      return draw();
-    }
-    try {
-      custom = await file.text();
-      ownNote = tr("agent.own.loaded", { name: file.name });
-      ownError = "";
-      ownOpen = true;
-    } catch (e) {
-      ownError = e.message;
-    }
-    draw();
   }
 
   // ---- The person's own documents, added from the live way (D-323), read and embedded on this computer ----
@@ -380,6 +442,96 @@
     reader.onerror = () => reject(reader.error || new Error(file.name));
     reader.readAsDataURL(file);
   });
+
+  // ---- The documents given with a run written by hand (D-386): pasted, or read from files by /api/documents ----
+  function givenRoom() {
+    if (given.length < MAX_GIVEN && given[given.length - 1].trim()) { given.push(""); givenNames.push(null); }
+  }
+
+  function placeGiven(parts, labels) {
+    let placed = 0;
+    for (let k = 0; k < parts.length; k++) {
+      const empty = given.findIndex((s) => !s.trim());
+      if (empty >= 0) { given[empty] = parts[k]; givenNames[empty] = labels[k]; }
+      else if (given.length < MAX_GIVEN) { given.push(parts[k]); givenNames.push(labels[k]); }
+      else break;
+      placed++;
+    }
+    return placed;
+  }
+
+  async function addGiven(files) {
+    if (!files.length) return;
+    givenReading = true;
+    givenNote = null;
+    draw();
+    const done = [];
+    let short = false;
+    try {
+      for (const file of files) {
+        if (RUN_TYPES.test(file.name) && file.size <= MAX_RUN_FILE) {
+          const text = await file.text().catch(() => "");
+          if (looksLikeRun(text)) {
+            custom = text;
+            ownError = "";
+            done.push(tr("agent.files.asRun", { name: file.name }));
+            window.TGLog?.log("agent", "run opened", file.name);
+            continue;
+          }
+        }
+        if (file.size > MAX_GIVEN_BYTES) { givenNote = { text: tr("form.tooBig", { name: file.name, mb: num(file.size / 1e6, 1) }), bad: true }; continue; }
+        let read;
+        try {
+          const res = await fetch("/api/documents", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: file.name, data: await base64(file) }) });
+          if (!res.ok) {
+            let detail = `HTTP ${res.status}`;
+            try { detail = (await res.json()).detail || detail; } catch { /* not JSON */ }
+            throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+          }
+          read = await res.json();
+        } catch (e) {
+          givenNote = { text: tr("form.fileError", { name: file.name, error: e.message }), bad: true };
+          continue;
+        }
+        const n = read.parts.length;
+        const labels = read.parts.map((_, k) => (n > 1 ? `${file.name} · ${k + 1}/${n}` : file.name));
+        const placed = placeGiven(read.parts, labels);
+        const size = `${read.pages ? tp("form.pages", read.pages) : ""}${tr("form.chars", { n: int(read.chars) })}`;
+        done.push(placed === n ? tp("form.addedAs", n, { name: file.name, size }) : tr("form.partial", { placed: int(placed), n: int(n), name: file.name, max: int(MAX_GIVEN) }));
+        window.TGLog?.log("agent", "document given", `${file.name} (${Math.round(file.size / 1024)} KB)`);
+        if (placed < n) { short = true; break; }
+      }
+      if (done.length) givenNote = { text: tr("form.added", { list: done.reduce((a, b) => tr("form.list", { a, b })) }), bad: short };
+    } finally {
+      givenReading = false;
+      draw();
+    }
+  }
+
+  function givenHTML() {
+    givenRoom();
+    return `
+          <fieldset class="ck-sources agent-given" id="agent-given">
+            <legend class="field">${esc(tr("agent.given"))}</legend>
+            <p class="rp-small">${esc(tr("agent.given.help"))}</p>
+            ${given.map((s, i) => `
+              <div class="ck-source">
+                <span class="ck-n mono" aria-hidden="true">[${int(i + 1)}]</span>
+                <div class="field">
+                  ${givenNames[i] ? `<span class="rp-small mono" dir="auto">${esc(tr("form.from", { name: givenNames[i] }))}</span>` : ""}
+                  <textarea data-given="${i}" dir="auto" rows="3" maxlength="20000" aria-label="${esc(tr("form.source", { i: int(i + 1) }))}" placeholder="${esc(tr("form.sourcePlaceholder"))}">${esc(s)}</textarea>
+                </div>
+                ${given.length > 1 && (s.trim() || i < given.length - 1) ? `<button type="button" class="ck-remove" data-given-remove="${i}" aria-label="${esc(tr("form.remove", { i: int(i + 1) }))}">×</button>` : ""}
+              </div>`).join("")}
+            <div class="chips ck-indent">
+              <input type="file" id="agent-given-files" multiple accept="${GIVEN_FILES}" hidden>
+              <label for="agent-given-files" class="chip file-btn${givenReading ? " off" : ""}">${esc(givenReading ? tr("form.reading") : tr("form.addFiles"))}</label>
+              <span class="rp-small">${esc(tr("agent.files.types"))}</span>
+            </div>
+            ${givenNote ? `<p class="rp-small ck-indent${givenNote.bad ? " bad" : ""}" role="status">${esc(givenNote.text)}</p>` : ""}
+            ${inBox() ? `<p class="rp-small ck-indent">${esc(tr("agent.sample.note"))}</p>` : ""}
+          </fieldset>`;
+  }
 
   async function addDoc(file) {
     const entry = { name: file.name, state: "busy", pct: null, error: "" };
@@ -491,16 +643,17 @@
       clearTimeout(timer);
       judgeAsk += 1;
       run = null;
-      current = null;
+      sampleFrom = null;
       shown = 0;
       drawnShown = 0;
       playing = false;
       judged = null;
       error = null;
       custom = "";
-      ownNote = "";
       ownError = "";
-      ownOpen = true;
+      given = [""];
+      givenNames = [null];
+      givenNote = null;
     }
     window.TGLog?.log("agent", "reset", mode);
     draw();
@@ -585,9 +738,31 @@
   }
 
   // ---- The page ----
-  const seg = (now, items) => `<div class="agent-modes" role="group">${items.map(([v, key]) => `<button type="button" class="chip" data-mode="${v}" aria-pressed="${now === v}">${esc(tr(key))}</button>`).join("")}</div>`;
+  const seg = (now, items) => `<div class="agent-modes" role="group">${items.map(([v, key]) => `<div class="agent-mode"><button type="button" class="chip" data-mode="${v}" aria-pressed="${now === v}" aria-describedby="agent-mode-${v}">${esc(tr(key))}</button><span class="rp-small" id="agent-mode-${v}">${esc(tr(`${key}Note`))}</span></div>`).join("")}</div>`;
   const policyChips = () => `<div class="chips" role="radiogroup" aria-label="${esc(tr("agent.policyLabel"))}"><span class="rp-small">${esc(tr("agent.policy"))}</span>
     ${["strict", "lenient"].map((p) => `<button type="button" class="chip" role="radio" data-policy="${p}" aria-checked="${policy === p}" aria-pressed="${policy === p}">${esc(tr(`agent.${p}`))}</button>`).join("")}</div>`;
+
+  // The samples' row: a few of TG-Agent dev's runs by their question, which of them these are, and the next few.
+  function samplesHTML() {
+    if (!pool.total) return "";
+    const last = pool.from + samples.length;
+    return `
+        <div class="agent-samples">
+          <p class="rp-small">${esc(tr("agent.samples.lead", { n: int(pool.total), run: tr("agent.run") }))}
+            <span class="mono">${esc(tr("agent.samples.count", { a: int(pool.from + 1), b: int(last > pool.total ? last - pool.total : last), n: int(pool.total) }))}</span></p>
+          <div class="chips">${samples.map((x) => `<button type="button" class="chip agent-sample" data-sample="${esc(x.id)}" aria-pressed="${inBox() && sampleFrom.id === x.id}" title="${esc(x.title)}" ${busy || sampleTaking ? "disabled" : ""}><span dir="auto">${esc(short(x.title, 64))}</span></button>`).join("")}
+            <button type="button" class="btn-ghost" data-act="more-samples" ${busy || sampleTaking ? "disabled" : ""}>${esc(tr("agent.samples.more"))}</button></div>
+        </div>`;
+  }
+
+  // What TG-Agent dev says of a sample: the kind of error planted and its step, or that none was.
+  function sampleKind(x) {
+    const kind = { "synthetic: fabricated fact": "fabricated", "synthetic: ignored tool error": "tool", "synthetic: answer addition": "addition" }[x.category];
+    return kind ? tr(`agent.sample.kind.${kind}`, { i: int(x.step ?? 0) }) : tr("agent.sample.kind.clean");
+  }
+
+  // The final answer's card names what it was checked against: the documents given, the tools' outputs, or both.
+  const finalTitle = (r) => !r.given?.length ? "agent.finalTitle" : r.steps.some((x) => x.observation) ? "agent.finalTitle.both" : "agent.finalTitle.given";
 
   function readyHTML() {
     const a = agent();
@@ -597,29 +772,27 @@
     const tg = card?.guardian;
     return `
       <div class="rp-card">
-        <h4>${esc(tr("agent.pick"))}</h4>
-        <div class="chips">${examples.map((e) => `<button type="button" class="chip" data-example="${esc(e.id)}" aria-pressed="${current === e.id}" ${busy ? "disabled" : ""}>${esc(exampleTitle(e))}</button>`).join("")}</div>
-        ${current ? `<p class="rp-small">${esc(exampleAbout(examples.find((e) => e.id === current) || {}))}</p>` : ""}
+        <h4>${esc(tr("agent.runTitle"))}</h4>
+        <p class="rp-small">${esc(tr("agent.own.help"))}</p>
+        ${samplesHTML()}
+        <textarea class="agent-task agent-own" id="agent-own" rows="9" dir="auto" spellcheck="false" aria-label="${esc(tr("agent.own.label"))}" placeholder="${esc(plainRun(SAMPLE))}">${esc(custom)}</textarea>
+        ${givenHTML()}
         ${policyChips()}
-        <details class="own" ${ownOpen ? "open" : ""}><summary>${esc(tr("agent.own"))}</summary>
-          <p class="rp-small">${esc(tr("agent.own.help"))}</p>
-          <textarea class="agent-task agent-own" id="agent-own" rows="9" dir="auto" spellcheck="false" aria-label="${esc(tr("agent.own.label"))}">${esc(custom)}</textarea>
-          <div class="chips">
-            <button type="button" class="btn-primary" id="agent-run" ${busy ? "disabled" : ""}>${esc(tr("agent.run"))}</button>
-            <button type="button" class="btn-ghost" data-act="open-run" ${busy ? "disabled" : ""}>${esc(tr("agent.own.open"))}</button>
-            <input type="file" id="agent-own-file" accept="${RUN_FILES}" hidden>
-          </div>
-          ${ownNote ? `<p class="rp-small">${esc(ownNote)}</p>` : ""}
-          ${ownError ? `<p class="rp-warn" role="alert">${esc(ownError)}</p>` : ""}
-        </details>
+        <div class="chips">
+          <button type="button" class="btn-primary" id="agent-run" ${busy ? "disabled" : ""}>${esc(tr("agent.run"))}</button>
+        </div>
+        ${ownError ? `<p class="rp-warn" role="alert">${esc(ownError)}</p>` : ""}
       </div>
       ${busy ? `<div class="rp-card"><h4>${esc(tr("agent.preparing"))}</h4><p class="rp-small">${esc(tr("agent.preparingText"))}</p></div>` : ""}
       ${error ? `<p class="rp-warn">${esc(tr("agent.failed", { error }))}</p>` : ""}
       ${a && run ? `
         ${run.question ? `<p class="rp-text"><span class="rp-small">${esc(tr("agent.task"))}</span> ${esc(run.question)}</p>` : ""}
+        ${run.plain ? `<p class="rp-text agent-plain">${esc(tr("agent.own.asAnswer"))} ${esc(tr("agent.own.toAnswer", { tab: tr("nav.analyze") }))}</p>` : ""}
+        ${run.sample ? `<p class="rp-text agent-label"><span class="rp-small">${esc(tr("agent.sample.label"))}</span> ${esc(sampleKind(run.sample))}</p>` : ""}
+        ${run.given?.length ? `<p class="rp-text"><span class="rp-small">${esc(tr("agent.givenShown"))}</span> <span dir="auto">${esc(run.given.map((g, i) => `[${int(i + 1)}] ${g.name || short(g.text, 60)}`).join(" · "))}</span></p>` : ""}
         <div class="agent-head rp-card ${halted ? "halted" : ""}" aria-live="polite">
           <span class="agent-state">${esc(halted ? tr("agent.stopped") : finished ? tr("agent.finished") : tr("agent.watching"))}</span>
-          <span class="rp-small">${esc(halted ? tr("agent.stoppedText", { i: int(agent().guardian_stop ?? 0) }) : finished ? (agent().guardian_stop == null ? tr("agent.letFinish") : tr("agent.pastStop")) : tr("agent.progress", { i: int(Math.max(1, shown)), n: int(run.steps.length) }))}</span>
+          <span class="rp-small">${esc(halted ? tr(stop === run.steps.length - 1 ? "agent.stoppedLast" : "agent.stoppedText", { i: int(agent().guardian_stop ?? 0) }) : finished ? (agent().guardian_stop == null ? tr("agent.letFinish") : tr("agent.pastStop")) : tr("agent.progress", { i: int(Math.max(1, shown)), n: int(run.steps.length) }))}</span>
           <div class="chips">
             <button type="button" class="btn-primary" data-act="play" ${finished || (halted && !playing) ? "disabled" : ""}>${esc(playing ? tr("common.pause") : shown === 0 ? tr("agent.play") : tr("agent.resume"))}</button>
             <button type="button" class="btn-ghost" data-act="next" ${finished ? "disabled" : ""}>${esc(tr("agent.next"))}</button>
@@ -628,14 +801,14 @@
           </div>
         </div>
         <div class="rp-card gp-trail"><h4>${esc(tr("agent.trajectory"))}</h4>${pathHTML({
-          steps: run.steps, alertFor: (s) => a?.alerts?.find((x) => x.step === s.step) || null, shown, stop, finished, playing, suspected: a.suspected_step, live: false,
+          steps: run.steps, alertFor: (s) => a?.alerts?.find((x) => x.step === s.step) || null, shown, stop, finished, playing, suspected: run.plain ? null : a.suspected_step, live: false,
         })}</div>
         ${finished || halted ? judgeHTML(judged) : ""}
         ${finished ? `
           <div class="rp-grid">
             <div class="rp-main">
-              ${tracerHTML(a)}
-              <div class="rp-card"><h4>${esc(tr("agent.finalTitle"))}</h4><div id="agent-final"></div></div>
+              ${run.plain ? "" : tracerHTML(a) /* one step alone has no place where an error began */}
+              <div class="rp-card"><h4>${esc(tr(finalTitle(run)))}</h4><div id="agent-final"></div></div>
             </div>
             <aside class="rp-side">
               ${tg ? `<div class="rp-card"><h4>${esc(tr("agent.measuredTitle"))}</h4><p class="rp-small">${esc(tr("agent.measured", { a: pct(tg.strict?.stop_tpr), b: pct(tg.strict?.stop_fpr), c: pct(tg.strict?.stop_on_responsible_step), d: pct(tg.lenient?.stop_tpr), e: pct(tg.lenient?.stop_fpr) }))}</p></div>` : ""}
@@ -734,17 +907,37 @@
   function draw() {
     root.innerHTML = `
       <div class="rp-card agent-ways">${seg(mode, [["ready", "agent.mode.ready"], ["live", "agent.mode.live"]])}
-        <button type="button" class="btn-ghost agent-reset" data-act="reset" title="${esc(tr("agent.resetTitle"))}">${esc(tr("agent.reset"))}</button></div>
+        <button type="button" class="btn-primary agent-reset" data-act="reset" title="${esc(tr("agent.resetTitle"))}">${esc(tr("agent.reset"))}</button></div>
       ${mode === "live" ? liveHTML() : readyHTML()}`;
 
     root.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => { mode = b.dataset.mode; drawnShown = 0; draw(); }));
-    root.querySelectorAll("[data-example]").forEach((b) => b.addEventListener("click", () => pick(b.dataset.example)));
+    root.querySelectorAll("[data-sample]").forEach((b) => b.addEventListener("click", () => takeSample(b.dataset.sample)));
     root.querySelectorAll("[data-policy]").forEach((b) => b.addEventListener("click", () => { policy = b.dataset.policy; draw(); }));
     root.querySelector("#agent-own")?.addEventListener("input", (e) => { custom = e.target.value; });
-    root.querySelector("details.own")?.addEventListener("toggle", (e) => { ownOpen = e.target.open; });
-    root.querySelector("#agent-own-file")?.addEventListener("change", (e) => { openRun(e.target.files[0]); e.target.value = ""; });
     root.querySelector("#agent-doc-file")?.addEventListener("change", (e) => { [...e.target.files].forEach(addDoc); e.target.value = ""; });
     root.querySelector("#agent-run")?.addEventListener("click", runCustom);
+    root.querySelectorAll("[data-given]").forEach((box) => box.addEventListener("input", (e) => {
+      const i = Number(box.dataset.given);
+      given[i] = e.target.value;
+      if (i === given.length - 1 && e.target.value.trim() && given.length < MAX_GIVEN) {
+        draw(); // an empty box under it, the caret kept where it was
+        const again = root.querySelector(`[data-given="${i}"]`);
+        again?.focus();
+        again?.setSelectionRange(again.value.length, again.value.length);
+      }
+    }));
+    root.querySelectorAll("[data-given-remove]").forEach((b) => b.addEventListener("click", () => {
+      const i = Number(b.dataset.givenRemove);
+      given.splice(i, 1);
+      givenNames.splice(i, 1);
+      if (!given.length) { given = [""]; givenNames = [null]; }
+      draw();
+    }));
+    root.querySelector("#agent-given-files")?.addEventListener("change", (e) => { addGiven([...(e.target.files || [])]); e.target.value = ""; });
+    const givenBox = root.querySelector("#agent-given");
+    givenBox?.addEventListener("dragover", (e) => { if (e.dataTransfer?.types.includes("Files")) { e.preventDefault(); givenBox.classList.add("drop"); } });
+    givenBox?.addEventListener("dragleave", (e) => { if (!givenBox.contains(e.relatedTarget)) givenBox.classList.remove("drop"); });
+    givenBox?.addEventListener("drop", (e) => { e.preventDefault(); givenBox.classList.remove("drop"); addGiven([...e.dataTransfer.files]); });
     const taskBox = root.querySelector("#agent-task");
     taskBox?.addEventListener("input", (e) => {
       task = e.target.value;
@@ -760,9 +953,9 @@
     root.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", () => {
       const act = b.dataset.act;
       if (act === "reset") return reset();
+      if (act === "more-samples") return loadSamples(pool.total ? (pool.from + samples.length) % pool.total : -1);
       if (act === "live") return runLive();
       if (act === "cancel") return live?.controller?.abort();
-      if (act === "open-run") return root.querySelector("#agent-own-file")?.click();
       if (act === "add-doc") return root.querySelector("#agent-doc-file")?.click();
       if (act === "read") return readLive();
       if (act === "judge" && run?.body) return askJudge(run.body, (got) => { judged = got; });
@@ -781,7 +974,7 @@
     tickClock();
   }
 
-  fetch("/api/examples").then((r) => r.json()).then((e) => { examples = e.agents || []; draw(); }).catch(() => {});
+  loadSamples(-1);
   fetch("/api/model-card").then((r) => r.json()).then((c) => { card = c; draw(); }).catch(() => {});
   fetch("/api/ask/generators").then((r) => r.json()).then((g) => { localReady = !!g.local; draw(); }).catch(() => { localReady = false; draw(); });
   fetch("/api/device").then((r) => r.json()).then((d) => { device = d; draw(); }).catch(() => {});

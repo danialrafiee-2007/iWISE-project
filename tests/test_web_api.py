@@ -185,6 +185,17 @@ def test_agent_needs_steps_and_an_answer(client):
     assert client.engine.calls[-1][0].documents[0].text == "It opened in 1932."
 
 
+def test_a_ready_run_takes_the_documents_the_agent_was_given(client):
+    """D-386: Check a ready run takes the documents the agent retrieved, as the Check page takes its sources; an empty
+    box is left out and a file's name goes with its text."""
+    steps = [{"step": 1, "kind": "thought", "content": "The bridge is 412 metres long."}, {"step": 2, "kind": "answer", "content": "It is 412 metres long."}]
+    body = {"question": "How long?", "steps": steps, "sources": ["The bridge is 412 metres long.", "  "], "source_names": ["bridge.pdf", None]}
+    assert events(client.post("/api/agent", json=body))[-1]["type"] == "result"
+    sample = client.engine.calls[-1][0]
+    assert [(d.id, d.text, d.origin) for d in sample.documents] == [("source1", "The bridge is 412 metres long.", "bridge.pdf")]
+    assert client.post("/api/agent", json={**body, "sources": ["x"] * 11}).status_code == 422
+
+
 def test_fool_edit_errors_are_explained(client):
     answers = client.get("/api/fool/answers").json()["items"]
     if not answers:
@@ -324,3 +335,42 @@ def test_the_activity_log_writes_day_files_and_keeps_questions_short(tmp_path):
     assert len(rows) == 2 and len(rows[0]["detail"]) <= 400
     assert list((tmp_path / "logs").glob("activity-*.jsonl"))
     assert activity.short("a " * 100, 20).endswith("…")
+
+
+def test_the_agent_samples_come_a_few_at_a_time_from_a_random_place_with_their_label(client):
+    """D-386, the owner: Check a ready run offers every run of TG-Agent dev, a few at a time; a start below zero is a
+    random place, the next few follow round the end, and a sample comes with its steps and its dataset label."""
+    first = client.get("/api/examples/agents?count=4").json()
+    if not first["total"]:
+        pytest.skip("TG-Agent dev is not on this computer")
+    # Every run of the file is offered (a computer set up anew builds a run less than the 220 measured).
+    total = sum(1 for line in (ROOT / "data" / "processed" / "tg_agent_dev.jsonl").open(encoding="utf-8") if line.strip())
+    assert first["total"] == total > 200 and len(first["items"]) == 4 and 0 <= first["start"] < total
+    assert set(first["items"][0]) == {"id", "title"}
+    end = client.get(f"/api/examples/agents?start={total - 2}&count=4").json()
+    again = client.get("/api/examples/agents?start=0&count=2").json()
+    assert end["start"] == total - 2 and [e["id"] for e in end["items"][2:]] == [e["id"] for e in again["items"]]
+    starts = {client.get("/api/examples/agents").json()["start"] for _ in range(12)}
+    assert len(starts) > 1  # a random place each time the page opens
+    shown = [e["title"] for e in client.get("/api/examples/agents?start=0&count=12").json()["items"]]
+    assert len(set(shown)) == len(shown)  # the runs of one question are not offered at once
+    e = client.get(f"/api/examples/{first['items'][0]['id']}").json()["example"]
+    assert e["agent_steps"] and e["origin"] == "TG-Agent dev" and "category" in e and "responsible_step" in e
+    planted = client.get("/api/examples/tgagent-fabricated_fact-ragtruth-14730").json()["example"]
+    assert planted["category"] == "synthetic: fabricated fact" and planted["responsible_step"] == 3
+    clean = client.get("/api/examples/tgagent-clean-ragtruth-15180").json()["example"]
+    assert clean["category"] is None and clean["responsible_step"] is None
+
+
+def test_an_answer_alone_is_refused_in_words_and_checked_once_a_document_is_given(client):
+    """D-386, the owner: text with no step label is sent as a run of one step, the agent's answer. With a document it is
+    checked; with no document, question or tool's output there is nothing to check it against, and that is said (it was
+    a failure of the server before)."""
+    alone = {"steps": [{"step": 1, "kind": "answer", "content": "The bridge is 412 metres long."}], "answer": "The bridge is 412 metres long."}
+    for url in ("/api/agent", "/api/agent/judge"):
+        refused = client.post(url, json=alone)
+        assert refused.status_code == 422 and "document" in refused.json()["detail"]
+    assert client.post("/api/agent", json={**alone, "sources": ["  "]}).status_code == 422
+    ran = events(client.post("/api/agent", json={**alone, "sources": ["The bridge is 412 metres long."]}))
+    assert ran[-1]["type"] == "result"
+    assert events(client.post("/api/agent", json={**alone, "question": "How long is the bridge?"}))[-1]["type"] == "result"

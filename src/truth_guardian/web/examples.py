@@ -43,6 +43,9 @@ class Example(BaseModel):
     gold_spans: list[GoldSpan] = Field(default_factory=list)
     profile: str | None = None
     queue: str | None = None  # the set of the queue of questions it comes from (D-318), else a ready-made example
+    # An agent run's dataset label (D-386): the kind of error planted and the step it was planted at; none if clean.
+    category: str | None = None
+    responsible_step: int | None = None
 
     def sample(self) -> Sample:
         sample = make_sample(self.answer, self.sources, self.question, self.agent_steps or None, sample_id=self.id)
@@ -192,6 +195,31 @@ def agent_examples(root: Path) -> list[Example]:
     return out
 
 
+# ---- The agent samples (D-386, the owner): Check a ready run offers every run of TG-Agent dev, a few at a time in an
+# order set by a hash of each id, from a random place; a sample only fills the run box, and its dataset label is shown
+# beside the Guardian's word after the check. Each run holds the tools' outputs it is checked against. Never a test set.
+def agent_pool(root: Path) -> list[Example]:
+    path = root / "data" / "processed" / "tg_agent_dev.jsonl"
+    if not path.exists():
+        return []
+    # The runs of one source (its clean run and the ones with an error planted) share a question: each group's first
+    # run comes before any group's second, so the same question is not offered twice at once.
+    key = lambda text: hashlib.sha256(f"tg-web-v1:agent-pool:{text}".encode()).hexdigest()
+    runs = sorted((s for s in read_jsonl(path) if s.agent_log and s.meta.split == "dev"), key=lambda s: key(s.id))
+    rank: dict[str, int] = {}
+    order = []
+    for s in runs:
+        group = s.meta.group_id or s.id
+        order.append((rank.get(group, 0), key(group), s))
+        rank[group] = rank.get(group, 0) + 1
+    out = []
+    for _, _, s in sorted(order, key=lambda x: x[:2]):
+        e = from_sample(s, _clip(s.question or s.answer), "", "TG-Agent dev")
+        out.append(e.model_copy(update={"category": s.labels.category if s.labels.response == "hallucinated" else None,
+                                        "responsible_step": s.labels.responsible_step}))
+    return out
+
+
 # ---- The queue of questions (D-318): Check an answer's cards after the ready-made ones, twenty at a time, drawn from the
 # development answers people labelled, so a judge sees answers the page was not built around and the annotators' word
 # beside the Guardian's. RAGTruth dev (good answers of a card's length) and HaluEval dev (QA, dialogue, summary; each
@@ -280,6 +308,8 @@ class ExampleStore:
         self._queue: list[Example] | None = None
         self._queued: dict[str, Example] = {}
         self._queue_lock = threading.Lock()
+        self._pool: list[Example] | None = None
+        self._pooled: dict[str, Example] = {}
 
     def queue(self) -> list[Example]:
         """The queue of questions (D-318), read once, when first asked for: the app starts without it, and none of its
@@ -290,11 +320,22 @@ class ExampleStore:
                 self._queued = {e.id: e for e in self._queue}
             return self._queue
 
+    def pool(self) -> list[Example]:
+        """The agent samples (D-386), read once, when first asked for."""
+        with self._queue_lock:
+            if self._pool is None:
+                self._pool = agent_pool(self.root)
+                self._pooled = {e.id: e for e in self._pool}
+            return self._pool
+
     def find(self, example_id: str) -> Example | None:
         found = self.examples.get(example_id) or self.agents.get(example_id)
         if found is None:
             self.queue()
             found = self._queued.get(example_id)
+        if found is None:
+            self.pool()
+            found = self._pooled.get(example_id)
         return found
 
     def _path(self, example_id: str) -> Path:

@@ -16,7 +16,7 @@ from typing import Literal, NamedTuple
 
 from truth_guardian.names import written_in
 from truth_guardian.schema import AgentStep, Sample
-from truth_guardian.tracer import StepTrace, TraceState
+from truth_guardian.tracer import StepTrace, TraceState, given_to
 
 MIN_NEW_VALUES = 1
 AFTER_ERROR_NOVELTY = 0.5
@@ -37,9 +37,12 @@ class AgentGuardian:
         min_new_values: int = MIN_NEW_VALUES,
         watch_actions: bool = False,
         after_error_novelty: float | None = AFTER_ERROR_NOVELTY,
+        given: str = "",
     ):
+        """given: the documents a person gave with a ready run, known from the first step like the question (D-386)."""
         self.question = question
-        self.state = TraceState(question)
+        self.given = given
+        self.state = TraceState(question, None, given)
         self.policy = policy
         self.min_new_values = min_new_values
         self.watch_actions = watch_actions
@@ -62,7 +65,8 @@ class AgentGuardian:
         elif checked and len(t.unsupported) >= self.min_new_values:
             values = ", ".join(sorted({a.text for a in t.unsupported})[:3])
             level = "stop" if self.policy == "strict" else "warning"
-            alert = Alert(step.step, level, f"introduces {values}, absent from the question and every tool output so far")
+            known = "the question, the documents given" if self.given else "the question"
+            alert = Alert(step.step, level, f"introduces {values}, absent from {known} and every tool output so far")
         elif t.tool_error:
             alert = Alert(step.step, "warning", "the tool returned an error; the next step must not report results anyway")
         self.last_tool_failed = t.tool_error
@@ -76,7 +80,7 @@ class AgentGuardian:
 
 def replay(sample: Sample, policy: Policy = "strict") -> list[Alert]:
     """The alerts the live guardian would have raised on a finished trajectory."""
-    guardian = AgentGuardian(sample.question, policy)
+    guardian = AgentGuardian(sample.question, policy, given=given_to(sample))
     for step in sample.agent_log or []:
         guardian.observe(step)
     return guardian.alerts

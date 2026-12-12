@@ -243,7 +243,10 @@ text) is told from the texts (D-339).
 ### Check an agent
 
 Two ways in (D-320, D-323):
-1. **A ready run**: one of five runs, or one written by hand in plain lines or opened from a `.txt` file.
+1. **Another agent's run** (D-386): written in plain lines, opened from a text file, or one of TG-Agent dev's runs, four
+   at a time from a random place. The documents the agent was given can be added, pasted or from PDF, Word, HTML,
+   Markdown or text files, and the run is checked against them beside its tools' outputs. Text with no step's label is
+   checked as the agent's answer.
 2. **Our agent, live**: the local model works in steps with tools that only read (search the library, list the
    documents, calculate, and, when ticked, the offline encyclopedia), with the live Guardian reading each step as it
    happens (D-170, `POST /api/agent/run`). An answer stating what no tool returned goes back once; a second time ends

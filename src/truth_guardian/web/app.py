@@ -15,6 +15,7 @@ import binascii
 import json
 import os
 import queue
+import random
 import secrets
 import smtplib
 import sys
@@ -117,6 +118,9 @@ class AgentIn(_Strict):
     steps: Annotated[list[StepIn], Field(max_length=MAX_STEPS)] = []
     answer: str | None = Field(default=None, max_length=MAX_ANSWER)
     policy: Literal["strict", "lenient"] = "strict"
+    # D-386: the documents the agent retrieved or had before its first step, as the Check page takes its sources.
+    sources: Annotated[list[Annotated[str, Field(max_length=MAX_SOURCE)]], Field(max_length=MAX_SOURCES)] = []
+    source_names: Annotated[list[Annotated[str, Field(max_length=255)] | None], Field(max_length=MAX_SOURCES)] = []
 
 
 class EditIn(_Strict):
@@ -498,6 +502,17 @@ def create_app(
         brief = lambda e: {k: getattr(e, k) for k in ("id", "title", "about", "origin", "task", "queue", "profile")}
         return {"total": len(items), "start": start, "items": [brief(e) for e in chosen]}
 
+    @app.get("/api/examples/agents")
+    def agent_samples(start: int = -1, count: int = 4) -> dict:
+        """Check a ready run's samples (D-386): count of TG-Agent dev's runs from start, round to the beginning at the end;
+        a start below zero is a random place. A sample's steps and its label come with /api/examples/{id}."""
+        items = store.pool()
+        if not items:
+            return {"total": 0, "start": 0, "items": []}
+        start = random.randrange(len(items)) if start < 0 else start % len(items)
+        chosen = [items[(start + k) % len(items)] for k in range(min(max(1, min(count, 12)), len(items)))]
+        return {"total": len(items), "start": start, "items": [{"id": e.id, "title": e.title} for e in chosen]}
+
     @app.get("/api/examples/{example_id}")
     def get_example(example_id: str) -> dict:
         """An example's input and its annotators' label, with no report: the page checks it (D-351)."""
@@ -538,7 +553,12 @@ def create_app(
         if not split_sentences(answer):
             raise HTTPException(422, "the trajectory has no final answer")
         steps = [s.model_dump(exclude_none=True) for s in body.steps]
-        return make_sample(answer, [], body.question or None, steps, sample_id="agent-input")
+        # The documents given with the run are checked beside the tools' outputs, and the tracer knows them from the
+        # first step (tracer.given_to, D-386); empty boxes are left out.
+        kept = [(text, name) for text, name in zip(body.sources, [*body.source_names, *[None] * len(body.sources)]) if text.strip()]
+        if not kept and not (body.question or "").strip() and not any((s.observation or "").strip() for s in body.steps):
+            raise HTTPException(422, "give a document, a question or a tool's output to check the answer against")
+        return make_sample(answer, [t for t, _ in kept], body.question or None, steps, sample_id="agent-input", origins=[n for _, n in kept])
 
     @app.post("/api/agent")
     def agent(body: AgentIn) -> StreamingResponse:
