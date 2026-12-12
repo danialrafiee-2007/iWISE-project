@@ -18,6 +18,13 @@ long sources and reads short ones poorly (over a 13-word source it called a chan
 read only when the question and the sources hold at least MIN_WORDS words (every RAGTruth dev answer does); shorter
 ones keep the rules' type until P7 is trained on short sources too. Without models/p7 nothing changes.
 
+It read everything up to MAX_LENGTH tokens again for every claim, so a check beside a file of four pages waited two minutes
+for it. Now it reads at most READS tokens for a claim (D-392): the question and the sources whole when they fit, as before,
+else the source sentences closest to the claim (nearest()). READS was chosen on RAGTruth train among 512, 1,024 and 1,536
+and measured on dev: of 120 wrong sentences whose sources stood inside a file of about 4,000 tokens the kind was told right for 0.700
+whole and 0.767 with the closest sentences, of about 8,000 tokens 0.733 and 0.750; of the 41 in dev whose own sources pass
+READS, 32 and 32 (scripts/evaluate_error_types_long.py).
+
 Where P7 is not asked, a claim whose number or name is in no source was always called a conflict, also when no source
 speaks of it at all. differs() tells the two apart (D-387): it is a conflict when a source sentence the models read says the
 same thing with another value, and baseless otherwise. It reads the part of the sentence that holds the value ("opened in
@@ -35,10 +42,11 @@ from pathlib import Path
 import numpy as np
 
 from truth_guardian.schema import Sample
-from truth_guardian.text import content_words
+from truth_guardian.text import content_words, split_sentences
 
 FOLDER = Path(__file__).resolve().parents[2] / "models" / "p7"
 MAX_LENGTH = 4096  # as trained
+READS = 1024  # the tokens of the question and the sources it reads for a claim; longer ones give their sentences closest to it
 OPEN, CLOSE = "⟦", "⟧"
 LABELS = ("evident conflict", "subtle conflict", "evident baseless information", "subtle baseless information")
 CONFLICT_LINE = 0.5  # the probability of the two conflict labels together, as measured on Kaggle
@@ -99,10 +107,49 @@ def _probabilities(premise_text: str, answer: str) -> tuple[float, ...]:
         return tuple(round(float(p), 5) for p in torch.softmax(model(**encoded).logits[0].float(), dim=-1))
 
 
-def kinds(sample: Sample, spans: list[tuple[int, int]]) -> list[list[float]]:
+def nearest(sample: Sample, claims: list[str], limit: int, encode=None) -> list[str]:
+    """What P7 reads for each claim: the question and the sources whole when they hold at most `limit` tokens, else the
+    source sentences closest to the claim (the hybrid search of the other models) that fit in it, in the sources' order."""
+    from truth_guardian import models
+    from truth_guardian.evidence import _evidence
+    from truth_guardian.retrieval import ranked
+    from truth_guardian.signals import _bm25
+
+    whole = premise(sample)
+    tokenizer = _model()[0]
+    if len(tokenizer(whole)["input_ids"]) <= limit:
+        return [whole] * len(claims)
+    encode = encode or models.encode
+    texts = tuple(d.text for d in sample.documents if d.source != "question")
+    places = [(k, s.start, s.end) for k, text in enumerate(texts) for s in split_sentences(text)]
+    if not places:
+        return [whole] * len(claims)
+    evidence = _evidence(encode, texts)
+    bm25 = _bm25(tuple(evidence.sentences))
+    sizes = [len(ids) for ids in tokenizer(evidence.sentences, add_special_tokens=False)["input_ids"]]
+    question = (sample.question or "").strip()
+    room = limit - len(tokenizer(question)["input_ids"])
+    read = []
+    for claim, embedding in zip(claims, encode(claims)):
+        left, kept = room, []
+        for i in ranked(claim, embedding, evidence, bm25, len(places)):
+            if sizes[i] < left:
+                kept.append(i)
+                left -= sizes[i] + 1
+        # What stood between two kept neighbours stays as it was; a line break stands where sentences were left out.
+        text = ""
+        for at, i in enumerate(kept := sorted(kept)):
+            k, start, end = places[i]
+            joined = at and kept[at - 1] == i - 1 and places[i - 1][0] == k
+            text += (texts[k][places[i - 1][2]:start] if joined else "\n" if at else "") + texts[k][start:end]
+        read.append((f"{question}\n{text}" if question else text) if kept else whole)
+    return read
+
+
+def kinds(sample: Sample, spans: list[tuple[int, int]], limit: int = READS, encode=None) -> list[list[float]]:
     """The four labels' probabilities for each (start, end) of the answer, in LABELS order."""
-    text = premise(sample)
-    return [list(_probabilities(text, marked(sample.answer, a, b))) for a, b in spans]
+    texts = nearest(sample, [sample.answer[a:b] for a, b in spans], limit, encode)
+    return [list(_probabilities(text, marked(sample.answer, a, b))) for text, (a, b) in zip(texts, spans)]
 
 
 def conflict(probabilities: list[float]) -> bool:

@@ -38,6 +38,7 @@ media = [
     "ctranslate2==4.8.4",
     "faster-whisper==1.2.1",
     "pillow==13.0.0",
+    "pypdfium2==5.15.2",
     "tesserocr==2.12.0",
 ]
 study = [

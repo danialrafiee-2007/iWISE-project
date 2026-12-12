@@ -249,6 +249,50 @@
     return lines.length > PASSAGES ? [...lines.slice(0, PASSAGES - 1), lines.slice(PASSAGES - 1).join("\n")] : lines;
   }
 
+  // A PDF whose pages are pictures (D-391): what the two forms say when its words were read by the offline text reader,
+  // and, under a report, which of its sources were read so. A file is known by its name while the page is open.
+  const scanned = new Set();
+  const pageList = (pages) => {
+    const runs = [];
+    for (const p of pages) {
+      const last = runs[runs.length - 1];
+      if (last && p === last[last.length - 1] + 1) last[1] = p; else runs.push([p]);
+    }
+    const n = (x) => new Intl.NumberFormat(loc()).format(x);
+    return new Intl.ListFormat(loc(), { type: "unit" }).format(runs.map((r) => r.map(n).join("–")));
+  };
+  function scanNote(name, scans) {
+    scanned.delete(name);
+    if (!scans) return "";
+    const words = [];
+    if (scans.read.length) { scanned.add(name); words.push(tr("form.scan.read", { name, pages: pageList(scans.read) })); }
+    if (scans.unsure.length) words.push(tr("form.scan.unsure", { pages: pageList(scans.unsure) }));
+    if (scans.unread.length) words.push(tr("form.scan.unread", { name, pages: pageList(scans.unread) }) + (scans.why ? ` (${scans.why})` : ""));
+    return words.join(" ");
+  }
+  function scansHTML(names) {
+    const list = [...new Set((names || []).filter(Boolean).map((n) => n.split(" · ")[0]))].filter((n) => scanned.has(n));
+    return list.length ? `<p class="rp-warn">${esc(tr("form.scan.sources", { list: new Intl.ListFormat(loc(), { type: "unit" }).format(list) }))}</p>` : "";
+  }
+
+  // What became of each file or document given with the answer (D-388, the owner's word; on both check pages, D-392): read,
+  // with how many of the answer's sentences rest on it, or left out for its language. files: { name, at (its place among
+  // the sources) }; the parts of one long file are told together.
+  function filesHTML(r, files) {
+    if (!r?.claims || !files?.length) return "";
+    const told = new Map();
+    for (const { name, at } of files) {
+      const id = `source${at}`;
+      const file = told.get(name) || { name, at, rests: 0, left: null };
+      file.rests += r.claims.filter((c) => c.status === "supported" && c.evidence?.document_id === id).length;
+      file.left = (r.left_out || []).find((d) => d.document_id === id) || file.left;
+      told.set(name, file);
+    }
+    const n = (x) => new Intl.NumberFormat(loc()).format(x);
+    return `<h5 class="agent-cites-h">${esc(tr("agent.given.title"))}</h5><ol class="agent-cites">${[...told.values()].map((f) => `<li><span class="mono">[${n(f.at)}]</span> <b dir="auto">${esc(f.name)}</b> <span>${esc(
+      f.left ? tr("agent.given.left", { l: languageName(f.left.language) }) : tr(f.rests ? "agent.given.rests" : "agent.given.none", { n: n(f.rests) }))}</span></li>`).join("")}</ol>`;
+  }
+
   // The team's model whose risk this is, by its TG name (D-278): TG6 for an answer of a few words, TG2 for a Persian
   // answer, TG_FUSION_MULTI for the other languages, else TG_FUSION, the heart of the verdict; with TG_PROFILES when a
   // domain profile set it.
@@ -348,7 +392,7 @@
            <div class="rp-card"><h4>${esc(tr("analyze.answerTitle"))}</h4>${legend(r.suspect_words)}<p class="rp-answer" dir="auto">${answerHTML(a.text, r.claims, selected, r.suspect_words)}</p>${suspectNote(r.suspect_words)}</div>
            ${withMap ? map() : ""}
            ${claimHTML(r.claims[selected], r)}
-           ${leftOutHTML(r)}
+           ${leftOutHTML(r)}${scansHTML(a.names)}
            ${withMap ? (r.warnings || []).map((w) => `<p class="rp-warn">${sentenceHTML(w)}</p>`).join("") : ""}
            ${givenHTML(r)}`
         : `<div class="rp-grid">
@@ -357,7 +401,8 @@
                ${mapBelow ? "" : map()}
                ${claimHTML(r.claims[selected], r)}
                ${givenHTML(r)}
-               ${leftOutHTML(r)}
+               ${a.files?.length ? `<div class="rp-card">${filesHTML(r, a.files)}</div>` : ""}
+               ${leftOutHTML(r)}${scansHTML(a.names)}
                ${(r.warnings || []).map((w) => `<p class="rp-warn">${sentenceHTML(w)}</p>`).join("")}
                ${r.cited_answer ? `<div class="rp-card"><p class="rp-text" dir="auto">${esc(r.cited_answer)}</p></div>` : ""}
                <div class="rp-card"><h4>${esc(tr("html.r.stages"))}</h4>${stagesHTML(r)}</div>
@@ -426,5 +471,5 @@
     </ol>`;
   }
 
-  window.TGReport = { render, progress, evidenceField, passages, languageName, lightTitle, lightList };
+  window.TGReport = { render, progress, evidenceField, passages, scanNote, filesHTML, languageName, lightTitle, lightList };
 })();

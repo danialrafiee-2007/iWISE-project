@@ -239,7 +239,9 @@ not; online, the online model names the articles to read (D-341).
 An answer with its question and sources, checked by the whole Guardian, with the report described above, a domain
 profile to choose (TG_PROFILES) and **Heal this answer** (`POST /api/heal`). Its cards hold 14 ready examples and then
 a queue of 2,257 labelled development answers, a few at a time (D-318). The task (question and answer, summary, data to
-text) is told from the texts (D-339).
+text) is told from the texts (D-339). A file added before a card is chosen stays beside that card's own sources and is
+checked with it, and the report says of each file, here and in Check an agent, whether it was read and how many of the
+answer's sentences rest on it, also when the Guardian stopped the agent's run (D-392).
 
 **Evidence** given with an answer has its own optional box, here and in Check an agent (D-387). Each of its sentences is
 looked up in the sources: word for word, in other words, different, or in none. It never counts as a source beside them,
@@ -260,8 +262,9 @@ Two ways in (D-320, D-323):
 
 Both end with TG_TRACER's word on each step and TG5's word on the whole run (`rag/agentjudge.py`,
 `POST /api/agent/judge`). TG5 reads the run with Qwen3.6-35B-A3B, used as it is, through llama.cpp on this computer
-(D-273). Tool outputs and documents are data to the agent, never instructions: an instruction found in a file is said
-back, never followed (D-170). The agent's own measures (D-172: 7 of 8 English tasks right, all 3 without an answer said
+(D-273); it does not read the documents given with the run. Below its 50% line it clears nothing, and the page says so:
+138 of the 253 locked-test runs it put there held a hallucination (D-392). Tool outputs and documents are data to the
+agent, never instructions: an instruction found in a file is said back, never followed (D-170). The agent's own measures (D-172: 7 of 8 English tasks right, all 3 without an answer said
 so, about 30 seconds each; Persian much weaker) were taken with the base Qwen3-VL-2B, before TG_IMAGE, and were not run
 again.
 
@@ -297,7 +300,7 @@ unknown language, silence or a weak reading goes to review instead of being gues
 | Input | Reader | Model |
 |---|---|---|
 | Sound | `speech.py` | **TG_AUDIO**: Whisper large-v3-turbo trained by the team on FLEURS (D-234), through faster-whisper (CTranslate2 int8), the language told per segment |
-| Text in images | `ocr.py` | Tesseract 5.5 (inside the tesserocr package) with tessdata_fast: the script first, then a few likely languages |
+| Text in images, and scanned pages of a PDF | `ocr.py`, `scans.py` | Tesseract 5.5 (inside the tesserocr package) with tessdata_fast: the script first, then a few likely languages |
 | What an image shows | `vision.py` | **TG_IMAGE**: Qwen3-VL-2B trained by the team (D-234), as GGUF through llama.cpp's `llama-server`; an opinion, never proof |
 
 TG_AUDIO's word error rate on FLEURS test is 9.2% over seven languages (Persian 13.1%), against 22.1% for the speech
@@ -305,6 +308,14 @@ model the app had before, at about 2.6 minutes of CPU per minute of speech. TG_I
 sentences of its description, where it names far fewer objects that are not in the picture (CHAIRi 0.072 against the
 base model's 0.116). Tesseract, built for documents, reads the answer's words in only 4 to 26% of photographs of
 scenes; documents and screenshots read well.
+
+**A scanned PDF** goes to the same text reader, in both check pages, in the chat and for the live agent (D-391,
+`media/scans.py`): a page that is a picture is drawn with PDFium, four pages are read at a time (a 60-page scan in two
+minutes), and the wrapped lines of a paragraph are joined. A page with its own text keeps it. The page names the pages
+read from a scan, those that were hard to read and those with no words, and a report over such a source says that a
+letter or a digit may have been misread. On 51 pages of known text, spoilt as a 200 dpi scanner does, the words read
+right were 99.7% in English and Spanish, 99.6% in Italian, 97.5% in German, 95.3% in French, 94.8% in Arabic, 81.4% in
+Chinese (characters) and 72.5% in Persian (`eval/results/scans_20261212.json`).
 
 An answer about an image is checked against what the OCR reader read in it (D-199). With internet, a free online model
 gives a second, independent reading of the same image or recording, and the Guardian marks each sentence agreed,
@@ -319,7 +330,7 @@ The locked answer test sets were opened twice, each time with the system as the 
 on RAGTruth dev: at the end of the Guardian's build (D-109, 2026-10-24), and after the RAG and the checks of phase 5
 were added (D-172, 2026-11-07). The table gives the second. Every run is logged in `eval/locked_runs.log` and the
 reports are in `eval/results`. The About page shows them in its Results, with what the check pages gained on 2026-12-12
-on development data (D-386 to D-389, `eval/results/checks_20261212.json`).
+on development data (D-386 to D-392, `eval/results/checks_20261212.json`).
 
 | Locked test set | Answers | Truth Guardian AUROC | Best baseline AUROC |
 |---|---|---|---|
@@ -354,7 +365,12 @@ measure is on the Architecture page and in the About page's Models.
 **Speed.** A whole check took 8.75 seconds on average on the team's laptop CPU (p50 7.14, p95 18.32; 20 RAGTruth dev
 answers, `scripts/benchmark_speed.py`, D-304). D-322 then made it about 30% faster without changing what it says: on 20
 dev answers sent to the running app with its readers loaded, the mean went from 11.55 to 8.07 seconds and the median
-from 10.84 to 7.25 (`eval/results/stage_timing_d322.json`).
+from 10.84 to 7.25 (`eval/results/stage_timing_d322.json`). Beside a long file TG7 no longer reads the whole file for
+every claim but the sentences closest to it (D-392): a check beside a four-page PDF went from 146 to 47 seconds, and on
+120 RAGTruth dev sentences inside a file of about 4,000 tokens it told the kind of error right for 70% → 76.7%
+(`eval/results/error_types_long_20261212.json`). Loading the multilingual model no longer holds every other model to
+four threads of the processor: on an eight-core computer 26 ordinary checks went from 198 to 154 seconds in all, with no
+verdict changed.
 
 **The five harder cases** the challenge description names were measured on 100 answers and agent runs written for
 them, each paired with a faithful version, with the system of 2026-10-22, before TG1 to TG7

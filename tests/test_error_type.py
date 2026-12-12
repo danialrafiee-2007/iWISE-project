@@ -82,3 +82,25 @@ def test_the_real_model_gives_four_probabilities():
     probabilities = errortype.kinds(sample, [(0, len(sample.answer))])[0]
     assert len(probabilities) == 4 and abs(sum(probabilities) - 1) < 1e-3
     assert errortype.version().startswith("p7-modernbert-error-type:")
+
+
+def test_long_sources_give_only_the_sentences_closest_to_the_claim(monkeypatch):
+    """D-392: P7 read a whole file for every flagged sentence, over two minutes beside a file of four pages. Sources within
+    the limit are read whole, as it was measured; of longer ones it reads what is closest to the claim, in their order."""
+
+    class Words:
+        def __call__(self, text, **_):
+            one = lambda t: t.split()
+            return {"input_ids": one(text) if isinstance(text, str) else [one(t) for t in text]}
+
+    monkeypatch.setattr(errortype, "_model", lambda: (Words(), None))
+    filler = " ".join(f"Room {i} holds old maps and chairs." for i in range(60))
+    sample = make_sample("The tower is 330 metres tall.", [f"{filler} The tower is 300 metres tall. It was finished in 1889.", filler], "How tall is the tower?")
+    whole = errortype.premise(sample)
+    assert errortype.nearest(sample, ["The tower is 330 metres tall."], 10_000, fake_encode) == [whole]
+    (read,) = errortype.nearest(sample, ["The tower is 330 metres tall."], 60, fake_encode)
+    assert read.startswith("How tall is the tower?\n") and "The tower is 300 metres tall." in read
+    assert len(read.split()) <= 60 and len(whole.split()) > 800
+    kept = [line for line in read.split("\n")[1:]]
+    assert all(line in whole for line in kept)  # the sources' own words, what stood between two neighbours included
+    assert [whole.index(line) for line in kept] == sorted(whole.index(line) for line in kept)

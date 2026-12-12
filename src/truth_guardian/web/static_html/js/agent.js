@@ -307,7 +307,16 @@
     return `<p class="rp-small agent-device">${esc(tr("agent.device.line", { c: int(device.cores ?? 0), r: num(device.ram_gb, 0) }))}${esc(graphics)} ${esc(how)}</p>`;
   }
 
-  function judgeHTML(j) {
+  // Below its line TG5 clears nothing (D-392): more than half of the runs it put there on the locked test held a
+  // hallucination. So its word is then neither green nor "right": it says that it saw no error, what that is worth, that
+  // the Guardian's stop stands, and that it read the run without the documents given with it.
+  function notProof(L, { stop = null, given = false }) {
+    const held = (L.hallucinated ?? 0) - (L.caught ?? 0);
+    const under = held + (L.faithful ?? 0) - (L.false_alarms ?? 0);
+    return [under ? tr("agent.judgeNotProof", { k: int(held), n: int(under) }) : "", stop == null ? "" : tr("agent.judgeStopStands", { i: int(stop) }), given ? tr("agent.judgeNoDocuments") : ""].filter(Boolean).join(" ");
+  }
+
+  function judgeHTML(j, about = {}) {
     if (!j) return "";
     const m = modelName(j.model);
     let body;
@@ -317,9 +326,10 @@
       body = `<p class="rp-small">${esc(tr("agent.judgeAsking", { model: m }))}</p>`;
     } else if (j.state === "answered") {
       const k = j.measured || {}, L = j.locked || {};
-      body = `<div class="tracer-row judge-row"><span class="pill ${j.went_wrong ? "contradicted" : "supported"}">${esc(tr(j.went_wrong ? "agent.judgeWrong" : "agent.judgeRight"))}</span>
-          <div class="bar ${j.went_wrong ? "bad" : "ok"}"><span style="width:${Math.max(2, j.probability * 100).toFixed(0)}%"></span></div><span class="mono">${pct(j.probability)}</span></div>
-        <p class="rp-text">${esc(tr("agent.judgeChance", { p: pct(j.probability) }))}</p>
+      body = `<div class="tracer-row judge-row"><span class="pill ${j.went_wrong ? "contradicted" : "neutral"}">${esc(tr(j.went_wrong ? "agent.judgeWrong" : "agent.judgeSawNone"))}</span>
+          <div class="bar ${j.went_wrong ? "bad" : "none"}"><span style="width:${Math.max(2, j.probability * 100).toFixed(0)}%"></span></div><span class="mono">${pct(j.probability)}</span></div>
+        <p class="rp-text">${esc(tr("agent.judgeScore", { p: pct(j.probability), l: pct(k.line ?? 0.5) }))}</p>
+        ${j.went_wrong ? "" : `<p class="rp-small">${esc(notProof(L, about))}</p>`}
         ${j.first_wrong_step != null ? `<p class="rp-small">${esc(tr("agent.judgeStep", { i: int(j.first_wrong_step) }))}</p>` : ""}
         ${j.reason ? `<p class="rp-small"><span>${esc(tr("agent.judgeReason", { reason: "" }))}</span><span dir="ltr">${esc(j.reason)}</span></p>` : ""}
         <p class="rp-small">${esc(tr("agent.judgeNote", { model: m, s: num(j.seconds, 0) }))}</p>
@@ -472,6 +482,7 @@
     givenNote = null;
     draw();
     const done = [];
+    const scans = [];
     let short = false;
     try {
       for (const file of files) {
@@ -488,13 +499,10 @@
         if (file.size > MAX_GIVEN_BYTES) { givenNote = { text: tr("form.tooBig", { name: file.name, mb: num(file.size / 1e6, 1) }), bad: true }; continue; }
         let read;
         try {
-          const res = await fetch("/api/documents", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: file.name, data: await base64(file) }) });
-          if (!res.ok) {
-            let detail = `HTTP ${res.status}`;
-            try { detail = (await res.json()).detail || detail; } catch { /* not JSON */ }
-            throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
-          }
-          read = await res.json();
+          read = await stream("/api/documents/read", { name: file.name, data: await base64(file) }, (e) => {
+            const button = root.querySelector('label[for="agent-given-files"]');
+            if (button && e.stage === "scan") button.textContent = tr("form.scan.progress", { n: int(Math.min(e.done + 1, e.total)), m: int(e.total) });
+          });
         } catch (e) {
           givenNote = { text: tr("form.fileError", { name: file.name, error: e.message }), bad: true };
           continue;
@@ -505,9 +513,10 @@
         const size = `${read.pages ? tp("form.pages", read.pages) : ""}${tr("form.chars", { n: int(read.chars) })}`;
         done.push(placed === n ? tp("form.addedAs", n, { name: file.name, size }) : tr("form.partial", { placed: int(placed), n: int(n), name: file.name, max: int(MAX_GIVEN) }));
         window.TGLog?.log("agent", "document given", `${file.name} (${Math.round(file.size / 1024)} KB)`);
+        scans.push(window.TGReport?.scanNote(file.name, read.scans) || "");
         if (placed < n) { short = true; break; }
       }
-      if (done.length) givenNote = { text: tr("form.added", { list: done.reduce((a, b) => tr("form.list", { a, b })) }), bad: short };
+      if (done.length) givenNote = { text: [tr("form.added", { list: done.reduce((a, b) => tr("form.list", { a, b })) }), ...scans].filter(Boolean).join(" "), bad: short };
     } finally {
       givenReading = false;
       draw();
@@ -551,12 +560,13 @@
     try {
       const data = await base64(file);
       const kept = await stream("/api/library/documents", { name: file.name, data, describe: false }, (e) => {
-        if (e.stage !== "embedding" || !e.total) return;
+        if (!["embedding", "scan"].includes(e.stage) || !e.total) return;
         entry.pct = Math.round((100 * e.done) / e.total);
         const mark = root.querySelector(`[data-up="${at}"] .mono`);
-        if (mark) mark.textContent = `${entry.pct}%`;
+        if (mark) mark.textContent = e.stage === "scan" ? tr("form.scan.progress", { n: int(Math.min(e.done + 1, e.total)), m: int(e.total) }) : `${entry.pct}%`;
       });
       entry.id = kept?.document?.id ?? null; // read first when the agent runs with no task written (D-344)
+      entry.scan = kept?.document?.kind === "pdf" && !!kept.document.reader; // its words came from the text reader (D-391)
       entry.state = "ok";
       docs.add("mine");
       window.TGLog?.log("agent", "document added", `${file.name} (${Math.round(file.size / 1024)} KB)`);
@@ -774,23 +784,9 @@
   // evidence given with the answer only where there was neither (D-387).
   const finalTitle = (r) => r.report?.given?.as_source ? "agent.finalTitle.evidence" : !r.given?.length ? "agent.finalTitle" : r.steps.some((x) => x.observation) ? "agent.finalTitle.both" : "agent.finalTitle.given";
 
-  // Under the final answer, what became of each document given with the run (D-388, the owner's word): read, with how many
-  // of the answer's sentences rest on it, or left out for its language. The parts of one long file are told together.
-  function givenReadHTML() {
-    const r = run.report;
-    if (!r || !run.given?.length) return "";
-    const files = new Map();
-    run.given.forEach((g, i) => {
-      const id = `source${i + 1}`;
-      const key = g.name || id;
-      const file = files.get(key) || { name: g.name || short(g.text, 60), at: i + 1, rests: 0, left: null };
-      file.rests += r.claims.filter((c) => c.status === "supported" && c.evidence?.document_id === id).length;
-      file.left = r.left_out?.find((d) => d.document_id === id) || file.left;
-      files.set(key, file);
-    });
-    return `<h5 class="agent-cites-h">${esc(tr("agent.given.title"))}</h5><ol class="agent-cites">${[...files.values()].map((f) => `<li><span class="mono">[${int(f.at)}]</span> <b dir="auto">${esc(f.name)}</b> <span>${esc(
-      f.left ? tr("agent.given.left", { l: window.TGReport.languageName(f.left.language) }) : tr(f.rests ? "agent.given.rests" : "agent.given.none", { n: int(f.rests) }))}</span></li>`).join("")}</ol>`;
-  }
+  // What became of each document given with the run (D-388): under the final answer, and under the path of a run the
+  // Guardian stopped, where the final answer is not shown (D-392).
+  const givenReadHTML = () => (window.TGReport && run.given?.length ? window.TGReport.filesHTML(run.report, run.given.map((g, i) => ({ name: g.name || short(g.text, 60), at: i + 1 }))) : "");
 
   function readyHTML() {
     const a = agent();
@@ -832,7 +828,8 @@
         <div class="rp-card gp-trail"><h4>${esc(tr("agent.trajectory"))}</h4>${pathHTML({
           steps: run.steps, alertFor: (s) => a?.alerts?.find((x) => x.step === s.step) || null, shown, stop, finished, playing, suspected: run.plain ? null : a.suspected_step, live: false,
         })}</div>
-        ${finished || halted ? judgeHTML(judged) : ""}`}
+        ${halted && !finished && givenReadHTML() ? `<div class="rp-card">${givenReadHTML()}</div>` : ""}
+        ${finished || halted ? judgeHTML(judged, { stop: stop >= 0 ? a.guardian_stop : null, given: !!run.given?.length }) : ""}`}
         ${finished ? `
           <div class="${a ? "rp-grid" : ""}">
             <div class="rp-main">
@@ -889,7 +886,7 @@
         </div>
         ${uploads.length ? `<ul class="agent-files">${uploads.map((u, i) => `<li class="${u.state}" data-up="${i}"><span dir="auto">${esc(u.name)}</span>
           <span class="mono">${u.state === "busy" ? (u.pct == null ? "…" : `${u.pct}%`) : u.state === "ok" ? "✓" : "!"}</span>
-          ${u.state === "ok" ? `<span class="rp-small">${esc(tr("agent.live.added"))}</span>` : u.state === "bad" ? `<span class="rp-small bad">${esc(tr("agent.live.addFailed", { error: u.error }))}</span>` : ""}</li>`).join("")}</ul>` : ""}
+          ${u.state === "ok" ? `<span class="rp-small">${esc(tr("agent.live.added"))}${u.scan ? ` ${esc(tr("form.scan.sources", { list: u.name }))}` : ""}</span>` : u.state === "bad" ? `<span class="rp-small bad">${esc(tr("agent.live.addFailed", { error: u.error }))}</span>` : ""}</li>`).join("")}</ul>` : ""}
         ${policyChips()}
         ${localReady === false ? `<p class="rp-warn">${esc(tr("agent.live.noModel"))}</p>` : ""}
         <div class="chips">
@@ -960,6 +957,7 @@
       const i = Number(b.dataset.givenRemove);
       given.splice(i, 1);
       givenNames.splice(i, 1);
+      givenNote = null; // it may tell of the file just taken out
       if (!given.length) { given = [""]; givenNames = [null]; }
       draw();
     }));
@@ -998,7 +996,7 @@
     const final = root.querySelector("#agent-final");
     if (final && window.TGReport) {
       if (mode === "live" && live?.result) window.TGReport.render(final, { text: live.result.text, report: live.result.report }, { compact: true, withMap: true });
-      else if (run) window.TGReport.render(final, { text: run.answer, report: run.report, light: run.light }, { compact: true, withMap: true });
+      else if (run) window.TGReport.render(final, { text: run.answer, report: run.report, light: run.light, names: (run.given || []).map((g) => g.name) }, { compact: true, withMap: true });
     }
     drawnShown = mode === "live" ? (live?.steps.length || 0) : shown;
     tickClock();

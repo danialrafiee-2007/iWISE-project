@@ -188,9 +188,13 @@
     ["TG6 · short answers, Russian", "60", "0.541", "0.974"],
     ["TG6 · short answers, Chinese", "60", "0.518", "0.978"],
   ];
-  // D-389: what stages 1 and 2 of the check pages improved (D-386 to D-388; eval/results/checks_20261212.json).
+  // D-389: what stages 1 and 2 of the check pages improved (D-386 to D-388; eval/results/checks_20261212.json), and TG7 beside
+  // a long file (D-392; eval/results/error_types_long_20261212.json).
   const CHECKS = [
     ["Kind of error over sources under 100 words: conflict or baseless, told right (claims made from RAGTruth dev)", "300", "50.0%", "83.3%"],
+    ["Kind of error beside a file of about 4,000 tokens, told right (TG7, RAGTruth dev)", "120", "70%", "76.7%"],
+    ["Kind of error beside a file of about 8,000 tokens, told right (TG7, RAGTruth dev)", "120", "73.3%", "75%"],
+    ["Seconds for a check beside a four-page file, on an eight-core computer", "1", "146", "47"],
     ["The right source sentence among those shown beside a conflict (quoted conflicts of RAGTruth dev)", "87", "36.8%", "77.0%"],
     ["Evidence given with an answer, told right (RAGTruth dev; the rule's own draw)", "240", "–", "98.8%"],
     ["Evidence given with an answer, told right (RAGTruth dev; a second draw)", "240", "–", "96.3%"],
@@ -223,6 +227,17 @@
     ["MTVQA · Arabic", "100", "100%", "4%"],
     ["MTVQA · French", "100", "98%", "26%"],
     ["MTVQA · Russian", "100", "100%", "20%"],
+  ];
+  // D-391: the same reader on the scanned pages of a PDF (scans_20261212.json, as a 200 dpi scanner gives them).
+  const SCANS = [
+    ["English", "16", "99.7%", "96.4%"],
+    ["Spanish", "5", "99.7%", "100%"],
+    ["Italian", "5", "99.6%", "100%"],
+    ["German", "5", "97.5%", "87.5%"],
+    ["French", "5", "95.3%", "90.2%"],
+    ["Arabic", "5", "94.8%", "81.5%"],
+    ["Chinese", "5", "81.4%", "100%"],
+    ["Persian", "5", "72.5%", "62%"],
   ];
   const TRIAGE = [
     ["Hallucinated answers caught (sent to a person or blocked)", "97.4%"],
@@ -322,7 +337,11 @@
     }).join("");
     const ocr = `<div class="table-wrap"><table class="facts ab-table"><caption>${esc(tr("html.ab.here.ocr"))}</caption>
       <thead><tr>${[th(tr("html.col.set")), th(tr("html.ab.col.questions"), true), th(tr("html.ab.col.found"), true), th(tr("html.ab.col.read"), true)].join("")}</tr></thead>
-      <tbody>${OCR.map((r) => `<tr><td>${en(r[0])}</td><td class="num">${esc(r[1])}</td><td class="num">${esc(r[2])}</td><td class="num strong">${esc(r[3])}</td></tr>`).join("")}</tbody></table></div>`;
+      <tbody>${OCR.map((r) => `<tr><td>${en(r[0])}</td><td class="num">${esc(r[1])}</td><td class="num">${esc(r[2])}</td><td class="num strong">${esc(r[3])}</td></tr>`).join("")}</tbody></table></div>
+      <div class="table-wrap"><table class="facts ab-table"><caption>${esc(tr("html.ab.here.scans"))}</caption>
+      <thead><tr>${[th(tr("html.ab.col.lang")), th(tr("html.ab.col.pages"), true), th(tr("html.ab.col.words"), true), th(tr("html.ab.col.numbers"), true)].join("")}</tr></thead>
+      <tbody>${SCANS.map((r) => `<tr><td>${en(r[0])}</td><td class="num">${esc(r[1])}</td><td class="num strong">${esc(r[2])}</td><td class="num">${esc(r[3])}</td></tr>`).join("")}</tbody></table></div>
+      <p class="section-note">${esc(tr("html.ab.here.scansNote"))}</p>`;
     return `${speed}<h3 class="ab-here-h">${esc(tr("models.title"))}</h3><p class="section-note">${esc(tr("models.note"))}</p>
       <div class="media-models">${readers ? media : `<p class="section-note cr-wait">${esc(failed ? tr("models.error") : "…")}</p>`}</div>${ocr}`;
   }

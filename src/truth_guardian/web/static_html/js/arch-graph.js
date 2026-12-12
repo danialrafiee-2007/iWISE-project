@@ -293,7 +293,7 @@
   // Which sign each circle carries, by what it does; any other takes the module's or the function's sign.
   const ICON_OF = {
     m0: "pulse", g_lang: "globe", g_detect: "globe", g_route: "route", i_dates: "calendar", i_names: "person",
-    m_sp: "mic", m_tr: "wave", m_dec: "wave", m_ocr: "scan", m_rt: "text", m_sw: "scan", m_bs: "zoom",
+    m_sp: "mic", m_tr: "wave", m_dec: "wave", m_ocr: "scan", m_rt: "text", m_sw: "scan", m_bs: "zoom", m_pages: "document", m_scan: "scan",
     m_vis: "eye", m_desc: "eye", m_srv: "server",
     g_ret: "search", g_rrf: "merge", g_bm25: "text", a_lib: "books", a_library: "books", a_fuse: "merge", e_words: "text",
     a_chunks: "scissors", a_pass: "scissors", m_ml: "globe", m_rank: "search", m_judge: "scales",
@@ -301,7 +301,7 @@
     t_p1: "marker", t_p1det: "marker", t_p1sus: "alert", t_p4: "document", t_p4tok: "text", t_p4suit: "checklist",
     t_p4words: "marker", t_p3: "equals", t_p3risk: "gauge", t_p3sig: "equals", t_p2: "persian", t_p2rows: "rows",
     t_p2win: "windows", t_p6: "short", t_p6app: "checklist", t_p6risk: "gauge", t_p6on: "ruler",
-    t_p7: "tag", t_p7kinds: "tag", t_p7suit: "checklist", t_p7label: "tag",
+    t_p7: "tag", t_p7kinds: "tag", t_p7near: "search", t_p7suit: "checklist", t_p7label: "tag",
     d_p5: "robot", d_judge: "scales", d_stale: "clock", g_sig: "sliders", g_hhem: "shield", g_detsig: "marker",
     g_p3: "equals", g_p4: "document", d_nli: "split", d_nlim: "split", d_nlirows: "rows", d_hhemm: "shield", d_hhemsc: "gauge", d_rules: "ruler", d_calc: "calculator", d_values: "hash", d_mismatch: "swap",
     d_polar: "plusminus", d_shift: "swap", d_flip: "flip", d_agree: "handshake", d_cite: "quote", d_omit: "checklist",

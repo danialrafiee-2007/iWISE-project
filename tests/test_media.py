@@ -71,6 +71,25 @@ def test_boxes_found_in_a_turned_image_map_back_to_the_original(angle):
     assert ocr.unrotate(found, angle, original.size) == (40, 30, 80, 40)
 
 
+def test_loading_the_multilingual_model_does_not_slow_the_other_models(monkeypatch):
+    """D-392: torch's threads are one number for the whole app, so setting them to 4 here held TG7, TG4 and TG3 to half of an
+    eight-core processor from the first load on."""
+    import torch
+    import transformers
+
+    class Model:
+        config = type("Config", (), {"id2label": {0: "entailment"}})
+        float = eval = lambda self: self
+
+    asked = []
+    monkeypatch.setattr(torch, "set_num_threads", asked.append)
+    monkeypatch.setattr(transformers.AutoTokenizer, "from_pretrained", lambda *a, **k: None)
+    monkeypatch.setattr(transformers.AutoModelForSequenceClassification, "from_pretrained", lambda *a, **k: Model())
+    monkeypatch.setattr(multilingual, "_nli", None)
+    multilingual.nli()
+    assert asked == []
+
+
 def test_a_long_premise_is_read_in_overlapping_windows():
     assert multilingual.windows(list(range(10))) == [list(range(10))]
     chunks = multilingual.windows(list(range(1000)))

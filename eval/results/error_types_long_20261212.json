@@ -1,0 +1,169 @@
+{
+ "p7": "p7-modernbert-error-type:575a58f74b1f",
+ "seed": 392,
+ "train": {
+  "long, over 512": {
+   "tokens": 762,
+   "whole": {
+    "sentences": 120,
+    "conflicts": 54,
+    "right": 0.9833,
+    "macro_f1": 0.9832,
+    "seconds_a_claim": 1.21
+   },
+   "512": {
+    "sentences": 120,
+    "conflicts": 54,
+    "right": 0.975,
+    "macro_f1": 0.9747,
+    "seconds_a_claim": 1.09
+   }
+  },
+  "long, over 1024": {
+   "tokens": 1334,
+   "whole": {
+    "sentences": 120,
+    "conflicts": 38,
+    "right": 1.0,
+    "macro_f1": 1.0,
+    "seconds_a_claim": 3.02
+   },
+   "1024": {
+    "sentences": 120,
+    "conflicts": 38,
+    "right": 1.0,
+    "macro_f1": 1.0,
+    "seconds_a_claim": 1.83
+   }
+  },
+  "long, over 1536": {
+   "tokens": 1818,
+   "whole": {
+    "sentences": 101,
+    "conflicts": 46,
+    "right": 0.9703,
+    "macro_f1": 0.9699,
+    "seconds_a_claim": 3.17
+   },
+   "1536": {
+    "sentences": 101,
+    "conflicts": 46,
+    "right": 0.9604,
+    "macro_f1": 0.9597,
+    "seconds_a_claim": 2.86
+   }
+  },
+  "file of 4,000": {
+   "tokens": 4222,
+   "whole": {
+    "sentences": 120,
+    "conflicts": 45,
+    "right": 0.8417,
+    "macro_f1": 0.8332,
+    "seconds_a_claim": 8.88
+   },
+   "512": {
+    "sentences": 120,
+    "conflicts": 45,
+    "right": 0.8333,
+    "macro_f1": 0.8222,
+    "seconds_a_claim": 1.43
+   },
+   "1024": {
+    "sentences": 120,
+    "conflicts": 45,
+    "right": 0.8583,
+    "macro_f1": 0.8508,
+    "seconds_a_claim": 1.69
+   },
+   "1536": {
+    "sentences": 120,
+    "conflicts": 45,
+    "right": 0.8167,
+    "macro_f1": 0.8061,
+    "seconds_a_claim": 2.73
+   }
+  }
+ },
+ "dev": {
+  "long, over 1024": {
+   "tokens": 1433,
+   "whole": {
+    "sentences": 29,
+    "conflicts": 13,
+    "right": 0.7241,
+    "macro_f1": 0.7212,
+    "seconds_a_claim": 3.26
+   },
+   "1024": {
+    "sentences": 29,
+    "conflicts": 13,
+    "right": 0.7241,
+    "macro_f1": 0.7157,
+    "seconds_a_claim": 2.24
+   }
+  },
+  "file of 4,000": {
+   "tokens": 4209,
+   "whole": {
+    "sentences": 120,
+    "conflicts": 48,
+    "right": 0.7,
+    "macro_f1": 0.697,
+    "seconds_a_claim": 9.77
+   },
+   "1024": {
+    "sentences": 120,
+    "conflicts": 48,
+    "right": 0.7667,
+    "macro_f1": 0.7661,
+    "seconds_a_claim": 2.19
+   }
+  },
+  "file of 8,000": {
+   "tokens": 8204,
+   "whole": {
+    "sentences": 120,
+    "conflicts": 48,
+    "right": 0.7333,
+    "macro_f1": 0.7202,
+    "seconds_a_claim": 9.8
+   },
+   "1024": {
+    "sentences": 120,
+    "conflicts": 48,
+    "right": 0.75,
+    "macro_f1": 0.7483,
+    "seconds_a_claim": 2.44
+   }
+  },
+  "every sentence of dev over 1,024": {
+   "wrong_sentences": 1401,
+   "over": 41,
+   "right_whole": 32,
+   "right_nearest": 32,
+   "same": 39
+  }
+ },
+ "about": "TG7 (errortype.py) reads at most 1,024 tokens of the question and the sources for a claim: all of them when they fit, else the source sentences closest to the claim (D-392). whole = as before, every token up to 4,096. The limit was chosen on RAGTruth train, then measured on dev; a file is a sentence's own sources put at a random place among other answers' sources. seconds_a_claim were taken while the computer did other work, so they compare the two ways only roughly; check_seconds were taken on an idle one.",
+ "check_seconds": {
+  "data": "an answer of 12 sentences beside its own source and a PDF of 4 pages (4,429 tokens), an idle computer with an eight-core processor; whole = the app as it was, with four threads",
+  "check_an_answer": {
+   "whole": 146.5,
+   "nearest": 47.1
+  },
+  "check_an_agent": {
+   "whole": 134.1,
+   "nearest": 40.5
+  }
+ },
+ "threads": {
+  "data": "28 whole checks through the app: 24 RAGTruth dev answers, a Persian and a French one, and the two checks above; 223 claims",
+  "verdicts_or_claim_statuses_changed": 0,
+  "seconds_of_the_26_without_the_file": {
+   "four_threads": 198.3,
+   "one_a_core": 154.0
+  },
+  "note": "idle eight-core computer; before D-392 loading the multilingual NLI held every torch model of the app to four threads"
+ }
+}

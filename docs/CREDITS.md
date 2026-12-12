@@ -90,6 +90,7 @@ Read from the installed package metadata on 2026-10-21.
 | ctranslate2 (media group) | 4.8.4 | MIT |
 | av / PyAV (media group; its wheel carries FFmpeg's libraries, LGPL-2.1-or-later) | 19.0.2 | BSD-3-Clause |
 | tesserocr (media group; its wheel carries Tesseract 5.5.3, Apache-2.0, and Leptonica, BSD-2-Clause) | 2.12.0 | MIT |
+| pypdfium2 (media group; its wheel carries PDFium, BSD-3-Clause, and the libraries PDFium is built with, their licences in the wheel) | 5.15.2 | Apache-2.0 OR BSD-3-Clause |
 | Pillow (media group) | 13.0.0 | MIT-CMU |
 
 ## Web app
