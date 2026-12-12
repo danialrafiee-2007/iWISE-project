@@ -49,6 +49,15 @@
     {"id": "p7", "tag": "TG7", "name": "kind of error · from TG4", "role": "html.pg.role.p7", "metric": "html.pg.m.accConflict", "better": "higher", "model": "TG7", "steps": [
       {"date": "2026-11-28", "d": "D-233", "before": 0.682, "after": 0.948}
     ]},
+    {"id": "kindShort", "tag": "Kind of error", "name": "short sources · the team's own code", "role": "html.pg.role.kindShort", "metric": "html.pg.m.kindShort", "better": "higher", "steps": [
+      {"date": "2026-12-12", "d": "D-387", "before": 0.500, "after": 0.833}
+    ]},
+    {"id": "shown", "tag": "Evidence", "name": "sentences shown · the team's own code", "role": "html.pg.role.shown", "metric": "html.pg.m.shown", "better": "higher", "steps": [
+      {"date": "2026-12-12", "d": "D-387", "before": 0.368, "after": 0.770}
+    ]},
+    {"id": "language", "tag": "Language", "name": "which check reads it · the team's own code", "role": "html.pg.role.language", "metric": "html.pg.m.language", "better": "higher", "steps": [
+      {"date": "2026-12-12", "d": "D-388", "before": 0.944, "after": 1.000}
+    ]},
     {"id": "profiles", "tag": "TG_PROFILES", "name": "domain profiles · for today's TG_FUSION", "role": "html.pg.role.profiles", "metric": "html.pg.m.aurocProfiles", "better": "higher", "model": "TG_PROFILES", "built": "2026-12-05", "steps": [
       {"date": "2026-12-05", "d": "D-279", "before": 0.874, "after": 0.912, "also": [
         {"part": "html.pg.part.dialogue", "before": 0.660, "after": 0.725},

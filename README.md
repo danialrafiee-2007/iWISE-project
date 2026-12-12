@@ -57,7 +57,8 @@ the kind of error, recomputes the calculations, and gives a risk that reads as a
   weighs their signals into one verdict.
 - **English, Persian and other languages.** English answers go to the full English engine. Persian answers over
   Persian sources go to TG2. Arabic, Chinese, French, Russian and Spanish go to TG_FUSION_MULTI. Any other mix gets a
-  lighter check of numbers, dates and names, and the report says so.
+  lighter check of numbers, dates and names, and the report says so. One document in a language the check cannot read
+  beside the answer's is left out and named, and the answer is checked against the others.
 - **Text, sound and images.** A recording or an image becomes text the Guardian can check: TG_AUDIO hears speech,
   Tesseract reads the words in an image, and TG_IMAGE describes it, marked as an opinion.
 - **Online help is free only.** No paid service is used. Free online models answer beside the Guardian in the chat;
@@ -240,6 +241,11 @@ profile to choose (TG_PROFILES) and **Heal this answer** (`POST /api/heal`). Its
 a queue of 2,257 labelled development answers, a few at a time (D-318). The task (question and answer, summary, data to
 text) is told from the texts (D-339).
 
+**Evidence** given with an answer has its own optional box, here and in Check an agent (D-387). Each of its sentences is
+looked up in the sources: word for word, in other words, different, or in none. It never counts as a source beside them,
+so an invented passage cannot make an invented answer look grounded; only when no source is given does it stand in for
+one, and the report says so.
+
 ### Check an agent
 
 Two ways in (D-320, D-323):
@@ -312,7 +318,8 @@ another computer.
 The locked answer test sets were opened twice, each time with the system as the app ran it and the thresholds chosen
 on RAGTruth dev: at the end of the Guardian's build (D-109, 2026-10-24), and after the RAG and the checks of phase 5
 were added (D-172, 2026-11-07). The table gives the second. Every run is logged in `eval/locked_runs.log` and the
-reports are in `eval/results`. The About page shows them in its Results.
+reports are in `eval/results`. The About page shows them in its Results, with what the check pages gained on 2026-12-12
+on development data (D-386 to D-389, `eval/results/checks_20261212.json`).
 
 | Locked test set | Answers | Truth Guardian AUROC | Best baseline AUROC |
 |---|---|---|---|

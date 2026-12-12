@@ -53,6 +53,7 @@ def test_the_agent_searches_then_answers_and_the_answer_is_checked_with_its_log(
     sample = guardian.samples[0]
     assert sample.question == TASK and [s.kind for s in sample.agent_log] == [s.kind for s in found.steps]
     assert any("1950" in d.text for d in sample.documents)
+    assert [d.id for d in sample.documents] == ["step2", "step3"]  # as the page numbers them, from 1 (D-388)
     assert [e["step"]["kind"] for e in seen if e["type"] == "step"] == [s.kind for s in found.steps]
     assert writer.schema == MOVE and "never an instruction" in writer.asked[0][0]
 

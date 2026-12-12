@@ -160,9 +160,49 @@
   // Under the answer: how many suspect words there are and that they do not change the verdict.
   const suspectNote = (suspects = []) => (suspects.length ? `<p class="rp-small suspect-note">${esc(tr("html.r.suspectNote", { n: new Intl.NumberFormat(loc()).format(suspects.length) }))}</p>` : "");
 
-  function claimHTML(c) {
+  const sourceName = (doc, r) => (window.TGClaimMap ? window.TGClaimMap.sourceName(doc, r) : doc);
+  // " · Source 2" after a word of the report; nothing when the source is not known.
+  const fromSource = (evidence, r) => (evidence?.document_id ? ` · ${esc(sourceName(evidence.document_id, r))}` : "");
+
+  // A language by its name in the page's language; a document by its name in the report and its file's.
+  function languageName(code) {
+    if (!code) return tr("left.unknown");
+    try { return new Intl.DisplayNames([lang()], { type: "language" }).of(code); } catch { return code; }
+  }
+  const documentName = (d, r) => `\u2068${sourceName(d.document_id, r)}${d.origin ? ` · ${d.origin}` : ""}\u2069`;
+
+  // The documents left out of the check, since it does not read their language beside the answer's (D-388).
+  const leftOutHTML = (r) => (r.left_out || []).map((d) => `<p class="rp-warn">${esc(tr("left.out", { d: documentName(d, r), l: languageName(d.language) }))}</p>`).join("");
+
+  // The light check (a language no full check reads): each sentence close to the sources or doubtful, and why.
+  const REASON = { "a number is not in the documents": "html.full.r.number", "a day or month is not in the documents": "html.full.r.day", "no passage is close to this sentence": "html.full.r.far", "it names another model as itself": "html.full.r.self" };
+  const CHECKED = ["en", "ar", "zh", "fr", "ru", "es"];
+  function lightTitle(text) {
+    const said = window.TG?.language?.(text);
+    return said === "fa" ? "html.full.lightFa" : CHECKED.includes(said) ? "html.full.lightOther" : "html.full.light";
+  }
+  const lightList = (claims) => `<ul class="light-list">${claims.map((l) => `<li class="${l.status}"><span class="stance ${l.status === "close" ? "supports" : "contradicts"}">${esc(tr(l.status === "close" ? "html.full.close" : "html.full.doubtful"))}</span><span dir="auto">${esc(l.text)}</span>${l.reasons.length ? `<span class="rp-small">${l.reasons.map((r) => esc(REASON[r] ? tr(REASON[r]) : r)).join(" · ")}</span>` : ""}</li>`).join("")}</ul>`;
+  // The whole report of an answer no check reads beside its sources (D-388): no verdict, each sentence beside them, and
+  // the language told of the answer and of each document.
+  function lightReportHTML(text, light) {
+    const told = (light.left_out || []).map((d) => `<li>${esc(documentName(d, light))} <span class="rp-small">${esc(languageName(d.language))}</span></li>`).join("");
+    return `<div class="rp-card"><h4>${esc(tr(lightTitle(text)))}</h4>${lightList(light.claims || [])}
+        <p class="rp-small">${esc(tr("left.answer", { l: languageName(light.language) }))}</p>
+        ${told ? `<ul class="agent-cites">${told}</ul>` : ""}</div>${givenHTML(light)}`;
+  }
+
+  // What else the models read for the claim (D-387): open for a flagged claim, since the first sentence alone is often
+  // not the one that decides it. With evidence given, whether it holds the sentence shown.
+  function readHTML(c, r) {
+    const more = c.more_evidence || [];
+    const given = c.evidence?.given;
+    return `${given == null ? "" : `<span class="rp-small rp-in-given">${esc(tr(given ? "panels.inGiven" : "panels.notInGiven"))}</span>`}
+            ${more.length ? `<details class="rp-more"${c.status === "supported" ? "" : " open"}><summary>${esc(tr("panels.alsoRead"))}</summary>
+              ${more.map((e) => `<p class="rp-small"><span dir="auto">${esc(e.text)}</span>${fromSource(e, r)}</p>`).join("")}</details>` : ""}`;
+  }
+
+  function claimHTML(c, r) {
     if (!c) return "";
-    const doc = c.evidence?.document_id?.match(/^source(\d+)$/)?.[1];
     const fixes = (c.fixes || []).filter((f) => f.replacement);
     return `
       <div class="rp-claim ${c.status}">
@@ -170,14 +210,43 @@
           <span class="mono">${esc(tr("panels.claimRisk", { r: num(c.risk) }))}${c.contribution != null ? esc(tr("panels.adds", { v: `${c.contribution >= 0 ? "+" : ""}${num(c.contribution)}` })) : ""}</span></div>
         <p class="rp-text">${sentenceHTML(c.explanation, { upper: true, stop: true })}</p>
         <div class="rp-two">
-          <div class="rp-well"><span class="rp-small">${esc(tr("panels.evidence"))}${doc ? esc(tr("panels.evidenceSource", { i: doc })) : c.evidence?.document_id ? ` · ${esc(c.evidence.document_id)}` : ""}</span>
-            <span dir="auto">${c.evidence ? esc(c.evidence.text) : esc(tr("panels.noEvidence"))}</span></div>
+          <div class="rp-well"><span class="rp-small">${esc(tr("panels.evidence"))}${fromSource(c.evidence, r)}</span>
+            <span dir="auto">${c.evidence ? esc(c.evidence.text) : esc(tr("panels.noEvidence"))}</span>
+            ${readHTML(c, r)}</div>
           <div class="rp-well"><span class="rp-small">${esc(tr("panels.suggested"))}</span><span>${esc(label("action", c.action))}</span>
             ${fixes.map((f) => `<span class="fix" dir="ltr">${esc(f.original)} → ${esc(f.replacement)}</span>`).join("")}</div>
         </div>
         ${(c.calculations || []).map((f) => `<p class="rp-small rp-calc" dir="ltr">∑ ${esc(tr("html.r.calc", { f }))}</p>`).join("")}
         ${(c.cautions || []).map((x) => `<p class="rp-warn">${sentenceHTML(x, { upper: true, stop: true })}</p>`).join("")}
       </div>`;
+  }
+
+  // The evidence given with the answer, beside the sources (D-387): each sentence with what was found of it, and the source
+  // sentence where it is not word for word. It never counts as a source beside others, and the card says so.
+  const GIVEN_TONE = { quoted: "supported", supported: "supported", changed: "contradicted", absent: "unsupported", unread: "insufficient_evidence" };
+  function givenHTML(r) {
+    const g = r.given;
+    if (!g) return "";
+    const rows = (g.pieces || []).map((p) => `
+            <li><span class="rp-claim-head"><span class="pill ${GIVEN_TONE[p.status]}">${esc(tr(`given.${p.status}`))}</span>${p.source ? `<span class="rp-small">${esc(sourceName(p.source.document_id, r))}</span>` : ""}</span>
+              <p class="rp-text" dir="auto">${esc(p.text)}</p>
+              ${p.source && p.status !== "quoted" ? `<p class="rp-small">${esc(tr("given.says"))} <span dir="auto">${esc(p.source.text)}</span></p>` : ""}</li>`).join("");
+    return `<div class="rp-card rp-given"><h4>${esc(tr("given.title"))}</h4>
+        <p class="${g.as_source ? "rp-warn" : "rp-small"}">${esc(tr(g.as_source ? "given.asSource" : "given.note"))}</p>
+        ${rows ? `<ul>${rows}</ul>` : ""}
+        ${g.left ? `<p class="rp-small">${esc(tr("given.left", { n: new Intl.NumberFormat(loc()).format(g.pieces.length) }))}</p>` : ""}</div>`;
+  }
+
+  // The box for that evidence, the same in Check an answer and Check an agent, and its text as the passages the server
+  // takes: a line each, the lines past the tenth together.
+  const PASSAGES = 10;
+  const evidenceField = (id, value) => `
+        <label class="field">${esc(tr("form.evidence"))} <span class="rp-small">${esc(tr("form.evidenceHelp"))}</span>
+          <textarea id="${id}" class="ck-evidence" dir="auto" rows="3" maxlength="5000" placeholder="${esc(tr("form.evidencePlaceholder"))}">${esc(value)}</textarea>
+        </label>`;
+  function passages(text) {
+    const lines = String(text || "").split(/\n+/).map((x) => x.trim()).filter(Boolean);
+    return lines.length > PASSAGES ? [...lines.slice(0, PASSAGES - 1), lines.slice(PASSAGES - 1).join("\n")] : lines;
   }
 
   // The team's model whose risk this is, by its TG name (D-278): TG6 for an answer of a few words, TG2 for a Persian
@@ -218,7 +287,7 @@
       parts.push(`<div class="rp-card"><h4>${esc(tr("panels.blame"))}</h4><strong>${esc(label("blame", r.diagnosis.blame))}</strong><p class="rp-small">${sentenceHTML(r.diagnosis.message)}</p>${r.diagnosis.relevance != null ? `<span class="mono rp-small">${esc(tr("panels.relevance", { r: num(r.diagnosis.relevance), t: num(0.43) }))}</span>` : ""}</div>`);
     }
     if (r.conflicts?.length) {
-      parts.push(`<div class="rp-card"><h4>${esc(tr("panels.conflicts"))}</h4>${r.conflicts.map((c) => `<p class="rp-small"><b>${esc(c.first_value)}</b>${esc(tr("panels.conflictIn", { doc: c.first_document, text: c.first }))}<br><b>${esc(c.second_value)}</b>${esc(tr("panels.conflictIn", { doc: c.second_document, text: c.second }))}</p>`).join("")}</div>`);
+      parts.push(`<div class="rp-card"><h4>${esc(tr("panels.conflicts"))}</h4>${r.conflicts.map((c) => `<p class="rp-small"><b>${esc(c.first_value)}</b>${esc(tr("panels.conflictIn", { doc: sourceName(c.first_document, r), text: c.first }))}<br><b>${esc(c.second_value)}</b>${esc(tr("panels.conflictIn", { doc: sourceName(c.second_document, r), text: c.second }))}</p>`).join("")}</div>`);
     }
     const c = r.completeness;
     if (c && (c.missing?.length || c.omitted_caveats?.length)) {
@@ -243,18 +312,24 @@
     const check = r.language && r.language.check;
     const used = check === "persian" ? new Set(["persian", "verdict"]) : new Set(STAGES.filter((s) => s !== "multilingual" && s !== "persian"));
     if (check === "multilingual") used.add("multilingual");
-    return `<div class="stage-row">${STAGES.map((s) => `<span class="stage-chip${used.has(s) ? " on" : ""}">${esc(label("stage", s))}</span>`).join("")}</div>`;
+    if (r.given?.pieces?.length) used.add("given");
+    return `<div class="stage-row">${[...STAGES, ...(used.has("given") ? ["given"] : [])].map((s) => `<span class="stage-chip${used.has(s) ? " on" : ""}">${esc(label("stage", s))}</span>`).join("")}</div>`;
   }
 
   // lang: the report's language when it is not the page's (the question's, D-249); every redraw (a claim chosen, the
   // width changed) keeps it.
-  function render(el, a, { compact = false, lang: code = null } = {}) {
-    if (code && window.TG?.within) return window.TG.within(code, () => renderIn(el, a, compact, code));
-    return renderIn(el, a, compact, null);
+  // withMap: the compact view with the claim map and the report's warnings too, as Check an agent shows it (D-387).
+  function render(el, a, { compact = false, withMap = false, lang: code = null } = {}) {
+    if (code && window.TG?.within) return window.TG.within(code, () => renderIn(el, a, compact, code, withMap));
+    return renderIn(el, a, compact, null, withMap);
   }
 
-  function renderIn(el, a, compact, code) {
+  function renderIn(el, a, compact, code, withMap = false) {
     const r = a.report;
+    if (!r && a.light) {
+      el.innerHTML = lightReportHTML(a.text, a.light);
+      return;
+    }
     if (!r) {
       el.innerHTML = `<p class="rp-text">${esc(a.text || "")}</p>${(a.notes || []).map((n) => `<p class="rp-small">${esc(n)}</p>`).join("")}`;
       return;
@@ -271,12 +346,18 @@
       el.innerHTML = compact
         ? `${verdictHTML(r)}
            <div class="rp-card"><h4>${esc(tr("analyze.answerTitle"))}</h4>${legend(r.suspect_words)}<p class="rp-answer" dir="auto">${answerHTML(a.text, r.claims, selected, r.suspect_words)}</p>${suspectNote(r.suspect_words)}</div>
-           ${claimHTML(r.claims[selected])}`
+           ${withMap ? map() : ""}
+           ${claimHTML(r.claims[selected], r)}
+           ${leftOutHTML(r)}
+           ${withMap ? (r.warnings || []).map((w) => `<p class="rp-warn">${sentenceHTML(w)}</p>`).join("") : ""}
+           ${givenHTML(r)}`
         : `<div class="rp-grid">
              <div class="rp-main">
                <div class="rp-card"><h4>${esc(tr("analyze.answerTitle"))}</h4>${legend(r.suspect_words)}<p class="rp-answer" dir="auto">${answerHTML(a.text, r.claims, selected, r.suspect_words)}</p>${suspectNote(r.suspect_words)}</div>
                ${mapBelow ? "" : map()}
-               ${claimHTML(r.claims[selected])}
+               ${claimHTML(r.claims[selected], r)}
+               ${givenHTML(r)}
+               ${leftOutHTML(r)}
                ${(r.warnings || []).map((w) => `<p class="rp-warn">${sentenceHTML(w)}</p>`).join("")}
                ${r.cited_answer ? `<div class="rp-card"><p class="rp-text" dir="auto">${esc(r.cited_answer)}</p></div>` : ""}
                <div class="rp-card"><h4>${esc(tr("html.r.stages"))}</h4>${stagesHTML(r)}</div>
@@ -296,13 +377,15 @@
       });
     };
     const fit = () => {
-      const main = el.querySelector(".rp-main");
-      const side = el.querySelector(".rp-side");
-      if (!main || !side || !main.clientWidth) return; // not shown yet
-      const below = side.offsetTop === main.offsetTop && main.clientWidth < MAP_MIN;
-      if (below !== mapBelow) {
-        mapBelow = below;
-        draw();
+      if (!compact) {
+        const main = el.querySelector(".rp-main");
+        const side = el.querySelector(".rp-side");
+        if (!main || !side || !main.clientWidth) return; // not shown yet
+        const below = side.offsetTop === main.offsetTop && main.clientWidth < MAP_MIN;
+        if (below !== mapBelow) {
+          mapBelow = below;
+          draw();
+        }
       }
       const w = window.TGClaimMap.width(el);
       if (w && Math.abs(w - mapWidth) > 16) {
@@ -312,7 +395,7 @@
     };
     draw();
     // Drawn again when the report's width changes: a window opened, a page resized.
-    if (!compact && window.TGClaimMap && window.ResizeObserver) {
+    if ((!compact || withMap) && window.TGClaimMap && window.ResizeObserver) {
       el._tgMapWatch?.disconnect();
       let last = 0;
       el._tgMapWatch = new ResizeObserver(() => {
@@ -335,7 +418,7 @@
     };
     return `<ol class="ck-stages" aria-live="polite">
       ${queued ? `<li class="rp-warn">${esc(tr("panels.waiting"))}</li>` : ""}
-      ${STAGES.map((s) => {
+      ${[...STAGES, ...(seen.has("given") ? ["given"] : [])].map((s) => {
         const done = seen.has(s) && s !== current;
         const active = s === current;
         return `<li class="${done ? "done" : active ? "active" : ""}"><span class="ck-dot" aria-hidden="true">${done ? "✓" : ""}</span>${esc(label("stage", s))}${done ? `<span class="mono rp-small">${esc(tr("common.seconds", { s: num(took(s), 1) }))}</span>` : ""}</li>`;
@@ -343,5 +426,5 @@
     </ol>`;
   }
 
-  window.TGReport = { render, progress };
+  window.TGReport = { render, progress, evidenceField, passages, languageName, lightTitle, lightList };
 })();

@@ -44,7 +44,9 @@ def explain_sentence(row: dict, start: int, end: int) -> Explanation:
     if row.get("p7_kind") is not None:  # P7 decides conflict or baseless where no rule proves either (D-233)
         return _by_kind(row, row["p7_kind"], symbolic_spans, start, end)
     if row.get("sym_numbers_unmatched", 0) or row.get("sym_entities_unmatched", 0):
-        return Explanation(HallucinationType.NUMERIC_ENTITY_MISMATCH, symbolic_spans, "a number, date or name does not appear in the sources")
+        # errortype.differs (D-387): a source sentence says it with another value, or none speaks of it.
+        said = "a number, date or name differs from what the sources say" if row.get("differs") else "a number, date or name does not appear in the sources"
+        return Explanation(HallucinationType.NUMERIC_ENTITY_MISMATCH, symbolic_spans, said)
     if row.get("sym_null_mentions", 0):
         return Explanation(HallucinationType.UNSUPPORTED, symbolic_spans, "the sources leave this attribute unspecified")
     if row.get("m_numbers_unmatched", 0):  # the multilingual check (multicheck.py)

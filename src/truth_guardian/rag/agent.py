@@ -409,7 +409,8 @@ def run_agent(
             read = [hit for hit in tools.hits if hit.role != "description"]
             if not read or any(c.role == "description" for c in citations):
                 return done(status="opinion", text=text, citations=citations, notes=[*notes, OPINION_NOTE])
-            sample = make_sample(text, [], task, log, sample_id="rag-agent")
+            # Steps count from 1 for a reader, as the page shows them: the report names a tool's output by its step.
+            sample = make_sample(text, [], task, [{**entry, "step": entry["step"] + 1} for entry in log], sample_id="rag-agent")
             return done(**check_written(sample, citations, notes, read, tools.hits, engine, stage, cancelled))
         call = (move["tool"], move["input"].strip())
         if call in seen_calls:

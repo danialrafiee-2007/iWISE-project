@@ -45,9 +45,14 @@ def rrf_scores(*score_lists: np.ndarray) -> np.ndarray:
     return sum(1.0 / (RRF_K + _ranks(s)) for s in score_lists)
 
 
-def retrieve(query: str, query_embedding: np.ndarray, evidence: Evidence, bm25: Bm25, k: int) -> list[int]:
-    """Indices of the top-k source sentences by fused rank, returned in source order."""
+def ranked(query: str, query_embedding: np.ndarray, evidence: Evidence, bm25: Bm25, k: int) -> list[int]:
+    """Indices of the top-k source sentences by fused rank, the closest first."""
     if not evidence.sentences:
         return []
     fused = rrf_scores(evidence.embeddings @ query_embedding, bm25.scores(query))
-    return sorted(np.argsort(-fused, kind="stable")[:k].tolist())
+    return np.argsort(-fused, kind="stable")[:k].tolist()
+
+
+def retrieve(query: str, query_embedding: np.ndarray, evidence: Evidence, bm25: Bm25, k: int) -> list[int]:
+    """Indices of the top-k source sentences by fused rank, returned in source order."""
+    return sorted(ranked(query, query_embedding, evidence, bm25, k))

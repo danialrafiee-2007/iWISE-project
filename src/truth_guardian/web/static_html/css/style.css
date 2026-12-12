@@ -1837,6 +1837,16 @@ textarea.code.plain { min-height: 120px; font: inherit; font-size: 0.95rem; line
 .ck-indent { margin-inline-start: 34px; }
 .ck-foot { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 .ck-submit { margin-inline-start: auto; }
+/* The evidence given with an answer (D-387): its box in both tabs, its card in the report, and what else was read. */
+.field .ck-evidence { min-height: 76px; }
+.field:has(> .ck-evidence) > .rp-small { font-weight: 400; }
+.rp-given ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.rp-given li { display: grid; gap: 4px; justify-items: start; }
+.rp-given li p { margin: 0; }
+.rp-more { margin-top: 2px; }
+.rp-more summary { font-size: 0.78rem; color: var(--ink-soft); cursor: var(--tg-hand); }
+.rp-more p { margin: 6px 0 0; }
+.rp-claim .rp-well { align-content: start; }
 .ck-results { display: grid; gap: 14px; scroll-margin-top: 20px; }
 .ck-results:empty { display: none; }
 .ck-checking { display: grid; place-items: center; min-height: 220px; gap: 14px; }

@@ -17,13 +17,25 @@ baseless where they leave it open, including a number or name that does not appe
 long sources and reads short ones poorly (over a 13-word source it called a changed year baseless at 0.93), so it is
 read only when the question and the sources hold at least MIN_WORDS words (every RAGTruth dev answer does); shorter
 ones keep the rules' type until P7 is trained on short sources too. Without models/p7 nothing changes.
+
+Where P7 is not asked, a claim whose number or name is in no source was always called a conflict, also when no source
+speaks of it at all. differs() tells the two apart (D-387): it is a conflict when a source sentence the models read says the
+same thing with another value, and baseless otherwise. It reads the part of the sentence that holds the value ("opened in
+1975" of "It opened in 1975 and is 650 metres long"). Its lines were chosen on RAGTruth train (250 pairs of a grounded
+claim with its value edited, beside a source under 100 words, and the claim as it was beside that source without the
+sentences that hold its value) and measured on dev (150 pairs): right 0.833 (0.500 before), a changed value called a conflict
+0.773 and an absent one 0.107 (both 1.000 before). It names the kind of error only: the risk and the verdict stay.
 """
 
 import hashlib
+import re
 from functools import lru_cache
 from pathlib import Path
 
+import numpy as np
+
 from truth_guardian.schema import Sample
+from truth_guardian.text import content_words
 
 FOLDER = Path(__file__).resolve().parents[2] / "models" / "p7"
 MAX_LENGTH = 4096  # as trained
@@ -31,6 +43,16 @@ OPEN, CLOSE = "⟦", "⟧"
 LABELS = ("evident conflict", "subtle conflict", "evident baseless information", "subtle baseless information")
 CONFLICT_LINE = 0.5  # the probability of the two conflict labels together, as measured on Kaggle
 MIN_WORDS = 100  # as P4 (signals.P4_MIN_WORDS): the sources it learned on were longer
+
+
+SAME_WORDS = 0.7  # the share of that part's other words a source sentence needs to be about the same thing
+SOME_WORDS = 0.3  # enough when NLI also reads that sentence and the claim as a contradiction
+CONTRADICTION = 0.5
+_A_NUMBER = re.compile(
+    r"\d[\d,.]*|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|million|billion)\b", re.IGNORECASE
+)
+_PARTS = re.compile(r"(?:,|;|:)\s+(?:and\s+|but\s+)?|\s+(?:and|but|while|which|who|where|after|before)\s+")
+_A_NAME = re.compile(r"(?<![.!?\"] )(?<!^)\b[A-Z][\w'’-]+")
 
 
 def available(folder: Path = FOLDER) -> bool:
@@ -94,3 +116,48 @@ def evident(probabilities: list[float]) -> bool:
 def label(probabilities: list[float]) -> str:
     """Conflict or baseless first (as measured), then evident or subtle within it."""
     return LABELS[(0 if conflict(probabilities) else 2) + (0 if evident(probabilities) else 1)]
+
+
+def _part(claim: str, wrong: str) -> str:
+    """The part of the claim that holds the wrong value: the whole claim when that part says nothing beside the value."""
+    at = claim.find(wrong)
+    if at < 0:
+        return claim
+    start, end = 0, len(claim)
+    for m in _PARTS.finditer(claim):
+        if m.end() <= at:
+            start = m.end()
+        elif m.start() >= at + len(wrong):
+            end = m.start()
+            break
+    part = claim[start:end]
+    return part if content_words(part.replace(wrong, " ")) else claim
+
+
+def differs(claim: str, wrong: list[str], read: list[str], classify) -> str:
+    """The source sentence that says what the claim says with another number or name in the place of `wrong` (the claim's words
+    that are in no source), or "" when none of the sentences read does. classify: NLI's probabilities for (source, claim) pairs."""
+    from truth_guardian.models import NLI_LABELS
+
+    if not wrong:
+        return ""
+    part = _part(claim, wrong[0])
+    inside = [w for w in wrong if w in part]
+    rest = part
+    for word in inside:
+        rest = rest.replace(word, " ")
+    said, held = content_words(rest), part.casefold()
+    kind = _A_NUMBER if any(_A_NUMBER.search(w) for w in inside) else _A_NAME
+    about = []
+    for sentence in read:
+        share = len(said & content_words(sentence)) / len(said) if said else 0.0
+        if share >= SOME_WORDS and any(m.group().casefold().strip(".,") not in held for m in kind.finditer(sentence)):
+            about.append((share, sentence))
+    about.sort(key=lambda x: -x[0])
+    if about and about[0][0] >= SAME_WORDS:
+        return about[0][1]
+    if about:
+        contradiction = np.asarray(classify([(sentence, part) for _, sentence in about]))[:, NLI_LABELS.index("contradiction")]
+        if contradiction.max() >= CONTRADICTION:
+            return about[int(contradiction.argmax())][1]
+    return ""

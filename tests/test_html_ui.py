@@ -1,5 +1,6 @@
 """The site (plain HTML, CSS and JavaScript), the only front end since D-214, started by TruthGuardian.bat."""
 
+import json
 import re
 from pathlib import Path
 
@@ -948,7 +949,7 @@ def test_text_without_any_label_is_checked_as_the_agents_answer():
     assert 'if (plain) steps.push({ step: 1, kind: "answer"' in agent and 'tr("agent.own.unlabelled"' in agent
     assert "run.plain ?" in agent and 'tr("agent.own.asAnswer")' in agent and 'tr("agent.own.needsSource")' in agent
     # One step alone has no place where an error began, so the tracer's mark and card are left out.
-    assert "suspected: run.plain ? null : a.suspected_step" in agent and '${run.plain ? "" : tracerHTML(a)' in agent
+    assert "suspected: run.plain ? null : a.suspected_step" in agent and '${run.plain || !a ? "" : tracerHTML(a)' in agent
     assert 'class="btn-primary agent-reset"' in agent  # peach, to be seen
     for key in ("agent.own.asAnswer", "agent.own.needsSource"):
         assert i18n.count(f'"{key}":') == 7, key
@@ -971,3 +972,76 @@ def test_the_two_ways_of_checking_an_agent_say_whose_run_it_is():
     for key in ("agent.mode.readyNote", "agent.mode.liveNote", "agent.own.toAnswer"):
         assert i18n.count(f'"{key}":') == 7, key
     assert "Check a ready run" not in i18n and "Run with the offline model" not in i18n
+
+
+def test_evidence_has_its_own_box_and_card_and_a_source_its_name():
+    """D-387: the evidence given with an answer has one optional box in both tabs, its card says what the sources hold of
+    it and that it is not one of them, a claim shows more of what was read for it, and Check an agent shows the claim
+    map with each source by its name ("Step 1 output", where it read "Source 1" or "step1")."""
+    report, check, agent, claimmap, i18n = ((HTML / "js" / f"{n}.js").read_text(encoding="utf-8") for n in ("report", "check", "agent", "claimmap", "i18n"))
+    assert check.count('evidenceField("ck-evidence"') == 1 and agent.count('evidenceField("agent-evidence"') == 1
+    form = check[check.index("function formHTML("):check.index("function progressHTML(")]
+    assert form.index('id="ck-answer"') < form.index("evidenceField(") < form.index("ck-submit")
+    ready = agent[agent.index("function readyHTML("):agent.index("// Under the lenient policy")]
+    assert ready.index("${givenHTML()}") < ready.index("evidenceField(") < ready.index('id="agent-run"')
+    assert 'type="file"' not in report  # no file button of its own
+    assert 'evidence: "", task' in check and agent.count('evidence = "";') == 3  # empty at first, for another sample and on Reset
+    assert "const canCheck = " in check and check.count("canCheck()") == 3 and "input.evidence.trim()" in check
+    for key in ("form.evidence", "form.evidenceHelp", "form.evidencePlaceholder", "given.title", "given.note", "given.asSource", "given.quoted",
+                "given.supported", "given.changed", "given.absent", "given.unread", "given.says", "given.left", "panels.alsoRead", "panels.inGiven",
+                "panels.notInGiven", "stage.given", "agent.finalTitle.evidence", "html.map.step", "html.map.task", "html.map.given"):
+        assert i18n.count(f'"{key}":') == 7, key
+    assert "${givenHTML(r)}" in report and report.count("${givenHTML(r)}") == 2  # the full report and the compact one
+    assert agent.count("{ compact: true, withMap: true }") == 2
+    assert 'kind === "step" ? "html.map.step"' in claimmap and "sourceName };" in claimmap and "panels.evidenceSource" not in report + i18n
+
+
+def test_a_check_always_ends_in_a_report_that_names_each_document():
+    """D-388, the owner's rule: a file and a sample given together always bring a report. A document the check cannot read
+    is named with its language, a run no tracer reads still shows its final answer's report (the page stayed empty), and
+    an answer no check reads shows the light check; under the final answer each given document says whether it was read."""
+    report, check, agent, chat, i18n = ((HTML / "js" / f"{n}.js").read_text(encoding="utf-8") for n in ("report", "check", "agent", "chat", "i18n"))
+    for key in ("left.out", "left.unknown", "left.answer", "agent.given.title", "agent.given.rests", "agent.given.none", "agent.given.left", "agent.notTraced"):
+        assert i18n.count(f'"{key}":') == 7, key
+    assert report.count("${leftOutHTML(r)}") == 2 and "if (!r && a.light)" in report  # the full report and the compact one
+    assert "light: view.light }" in check and "light: run.light }" in agent
+    ready = agent[agent.index("function readyHTML("):agent.index("// Under the lenient policy")]
+    assert "${run ? `" in ready and "${a && run ? `" not in ready and "agent.notTraced" in ready and "${givenReadHTML()}" in ready
+    assert "const REASON" in report and "const REASON" not in chat and "TGReport.lightList" in chat  # one light list, the chat's too
+    assert '["judging", "done"].includes(reading?.state) ? ""' in agent  # no empty card once the run is read
+
+
+def test_what_the_check_pages_gained_is_on_the_about_and_architecture_pages_with_its_measured_figures():
+    """D-389: stages 1 and 2 of the check pages (D-386 to D-388) are told where the site tells of the Guardian: About's
+    cards, Progress and Results, and the Architecture map, its list and its paths; every figure is the measured one."""
+    js = {n: (HTML / "js" / f"{n}.js").read_text(encoding="utf-8") for n in ("about", "arch-data", "arch-src", "credits", "i18n")}
+    measured = json.loads((ROOT / "eval" / "results" / "checks_20261212.json").read_text(encoding="utf-8"))
+    nodes = {"i_left": "language.py:readable_with", "e_read": "signals.py:sentences_read", "e_quoted": "evidence.py:quoted_from",
+             "t_p7differs": "errortype.py:differs", "v_given": "report.py:given_report", "g_known": "tracer.py:given_to"}
+    for node, src in nodes.items():
+        assert f'{{ id: "{node}"' in js["arch-data"] and f'src: "{src}"' in js["arch-data"], node
+        assert src in js["arch-src"] and js["i18n"].count(f'"html.ag.{node}":') == 7, node
+        assert f'"{node}"' in js["arch-data"][js["arch-data"].index("TG_ARCH_PATHS"):], node  # each is a step of a path
+    for key in ("html.ab.rg.checks", "html.ab.note.checks", "html.ab.col.was", "html.ab.col.now",
+                *(f"html.ag.paths.when.{w}" for w in ("left", "unread", "differs", "evidence", "file", "documents"))):
+        assert js["i18n"].count(f'"{key}":') == 7, key
+
+    def share(pair):
+        return f"{int(1000 * pair[0] / pair[1] + 0.5) / 10:g}%"
+
+    kind, shown, given, lang = (measured[k] for k in ("kind_of_error_short_sources", "source_sentence_shown", "evidence_given", "language"))
+    table = js["credits"][js["credits"].index("const CHECKS = ["):js["credits"].index("const MEDIA = [")]
+    rows = [[c.replace(".0%", "%") for c in re.findall(r'"([^"]*)"', line)[1:]] for line in table.splitlines() if line.startswith('    ["')]
+    english = [(d, d.get("answers", d.get("runs"))) for d in lang["full_english_check"].values()]
+    told = lang["psiloqa_test_passages_told_right"]
+    assert rows == [
+        ["300", share((kind["right_before"], 1)), share((kind["right_after"], 1))],
+        ["87", share(shown["before_one_sentence"]), share(shown["after_three_sentences"])],
+        ["240", "–", share(given["first_draw_right"])], ["240", "–", share(given["second_draw_right"])],
+        *([f"{n:,}", share((d["before"], n)), share((d["after"], n))] for d, n in english),
+        *([n, share((told[k][0], 1)), share((told[k][1], 1))] for k, n in (("it", "98"), ("fr", "95"), ("de", "96")))]
+    steps = {line["id"]: line["steps"][-1] for line in json.loads((ROOT / "eval" / "results" / "progress.json").read_text(encoding="utf-8"))["lines"] if "steps" in line}
+    assert (steps["kindShort"]["before"], steps["kindShort"]["after"]) == (kind["right_before"], kind["right_after"])
+    assert (steps["shown"]["before"], steps["shown"]["after"]) == tuple(round(shown[k][0] / shown[k][1], 3) for k in ("before_one_sentence", "after_three_sentences"))
+    dev = lang["full_english_check"]["ragtruth_dev"]
+    assert (steps["language"]["before"], steps["language"]["after"]) == (round(dev["before"] / dev["answers"], 3), dev["after"] / dev["answers"])

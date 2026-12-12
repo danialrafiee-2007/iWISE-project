@@ -2,6 +2,7 @@ import json
 import threading
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
@@ -30,6 +31,7 @@ class FakeEngine:
         return {"state": self.state, "model_version": self.version}
 
     route = Engine.route  # the real language routing, with the multilingual check counted as installed
+    readable = Engine.readable
     multilingual = object()
 
     def analyze(self, sample, profile=None, policy="strict", progress=None, cancelled=None, hint=None):
@@ -93,14 +95,41 @@ def test_analyze_streams_stages_then_the_report(client):
     assert sample.meta.task == "qa" and sample.documents[0].text == "She died in 1945."
 
 
-def test_an_answer_no_check_reads_is_refused_before_the_stream_with_a_code_the_page_translates(client):
-    persian = {"sources": ["این موزه در سال ۱۳۲۹ باز شد و قدیمی‌ترین ساختمان شهر است."], "answer": "این موزه در سال ۱۳۳۰ باز شد و قدیمی‌ترین ساختمان شهر است."}
-    refused = client.post("/api/analyze", json=persian)
-    assert refused.status_code == 422 and refused.json()["detail"] == {"code": "language", "language": "fa", "sources": ["fa"]}
-    assert client.post("/api/heal", json=persian).status_code == 422
+FA = "این موزه در سال ۱۳۲۹ باز شد و قدیمی‌ترین ساختمان شهر است."
+EN = "The museum opened in 1950 and it is the oldest building in the town."
+
+
+def test_a_document_the_check_cannot_read_is_left_out_and_named_and_the_check_still_runs(client):
+    """D-388, the owner's rule: a file and a sample given together always bring a report, whatever the file holds. One
+    document in a language the check does not read beside the answer's used to refuse the whole check."""
+    body = {"sources": [FA, EN], "source_names": ["museum-fa.docx", None], "answer": "The museum opened in 2022 and it is the oldest building in the town."}
+    report = events(client.post("/api/analyze", json=body))[-1]["report"]
+    assert report["left_out"] == [{"document_id": "source1", "origin": "museum-fa.docx", "language": "fa"}]
+    read = client.engine.calls[-1][0]
+    assert [(d.id, d.text.strip()) for d in read.documents] == [("source1", ""), ("source2", EN)]  # the others keep their numbers
+    run = {"question": "When did it open?", "steps": [{"step": 1, "kind": "action", "content": "search('museum')", "observation": EN},
+           {"step": 2, "kind": "answer", "content": EN}], "sources": [FA], "source_names": ["museum-fa.docx"]}
+    report = events(client.post("/api/agent", json=run))[-1]["report"]
+    assert report["verdict"] == "grounded" and [d["document_id"] for d in report["left_out"]] == ["source1"]
+    healed = events(client.post("/api/heal", json=body))[-1]
+    assert healed["type"] == "result" and [d.text.strip() for d in client.engine.calls[-1][0].documents] == ["", EN]
+    assert events(client.post("/api/analyze", json={**body, "sources": [EN]}))[-1]["report"]["left_out"] == []
+
+
+def test_an_answer_no_check_reads_gets_the_light_check_not_an_error(client, monkeypatch):
+    """D-388: with nothing the full check can read, the sentence by sentence check of the chat answers, and says so."""
+    from truth_guardian import multicheck
+
+    monkeypatch.setattr(multicheck, "_embed", lambda texts, kind: np.ones((len(texts), 1)))
+    for path, body in (("/api/analyze", {"sources": [EN], "answer": FA}),
+                       ("/api/agent", {"sources": [EN], "steps": [{"step": 1, "kind": "answer", "content": FA}]})):
+        found = events(client.post(path, json=body))[-1]
+        assert found["type"] == "result" and found["report"] is None
+        light = found["light"]
+        assert [(c["text"], c["status"]) for c in light["claims"]] == [(FA, "doubtful")]  # 1329 is not in the source
+        assert light["language"] == "fa" and light["left_out"] == [{"document_id": "source1", "origin": None, "language": "en"}]
     spanish = {"sources": ["El museo se abrió en 1950 y es el edificio más antiguo de la ciudad."], "answer": "El museo se abrió en 2022 y es el más antiguo de la ciudad."}
-    assert events(client.post("/api/analyze", json=spanish))[-1]["type"] == "result"
-    assert client.post("/api/analyze", json={"sources": ["1950"], "answer": "1950", "language": "fa"}).json()["detail"]["code"] == "language"
+    assert events(client.post("/api/analyze", json=spanish))[-1]["report"]["verdict"] == "hallucinated"
 
 
 def test_inputs_are_validated(client):
@@ -374,3 +403,19 @@ def test_an_answer_alone_is_refused_in_words_and_checked_once_a_document_is_give
     ran = events(client.post("/api/agent", json={**alone, "sources": ["The bridge is 412 metres long."]}))
     assert ran[-1]["type"] == "result"
     assert events(client.post("/api/agent", json={**alone, "question": "How long is the bridge?"}))[-1]["type"] == "result"
+
+
+def test_given_evidence_goes_with_the_answer_and_never_among_its_sources(client):
+    """D-387: Check an answer and Check an agent take the evidence given with an answer, which the engine then checks
+    against the sources; an example keeps it too, and it stands in for the sources only when there is none."""
+    body = {"question": "When?", "sources": ["It opened in 1998."], "answer": "It opened in 1998.", "evidence": ["It opened in 1850.", "  "]}
+    assert client.post("/api/analyze", json=body).status_code == 200
+    sample = client.engine.calls[-1][0]
+    assert sample.evidence == ["It opened in 1850."] and [d.text for d in sample.documents] == ["It opened in 1998."]
+    client.post("/api/analyze", json={"example_id": "anne-frank", "evidence": ["Anne Frank died in 1945."]})
+    assert client.engine.calls[-1][0].evidence == ["Anne Frank died in 1945."]
+    client.post("/api/analyze", json={"answer": "It opened in 1998.", "evidence": ["It opened in 1998."]})
+    assert client.engine.calls[-1][0].documents[0].source == "evidence given"
+    run = {"steps": [{"step": 1, "kind": "answer", "content": "It opened in 1998."}], "sources": ["It opened in 1998."], "evidence": ["It opened in 1998."]}
+    assert client.post("/api/agent", json=run).status_code == 200 and client.engine.calls[-1][0].evidence == ["It opened in 1998."]
+    assert client.post("/api/analyze", json={**body, "evidence": ["x" * 5_001]}).status_code == 422

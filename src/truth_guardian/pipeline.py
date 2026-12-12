@@ -20,7 +20,7 @@ from truth_guardian import calc, citations, completeness, conflicts, diagnosis, 
 from truth_guardian.card import build_card
 from truth_guardian.claims import localize
 from truth_guardian.correct import suggest
-from truth_guardian.evidence import Encoder
+from truth_guardian.evidence import GIVEN, Encoder
 from truth_guardian.evaluation import Prediction, SentenceScore
 from truth_guardian.fusion import EnsembleModel, FusionModel, build_table
 from truth_guardian.adapt import DomainProfile, domain_features
@@ -34,7 +34,7 @@ from truth_guardian.report import DomainReport, LanguageReport, Report, ShortAns
 from truth_guardian.triage import BLOCK_FALSE_ALARM
 from truth_guardian.triage import Policy as TriagePolicy
 from truth_guardian.schema import AgentStep, Document, Meta, Sample
-from truth_guardian.signals import SIGNALS, p4_words, premises
+from truth_guardian.signals import SIGNALS, p4_words, premises, sentences_read
 from truth_guardian.text import Sentence, split_sentences
 from truth_guardian.tracer import LearnedTracer
 
@@ -69,9 +69,11 @@ def make_sample(
     agent_steps: list[dict] | None = None,
     sample_id: str = "input",
     origins: list[str | None] | None = None,
+    evidence: list[str] | None = None,
 ) -> Sample:
     """agent_steps: dicts with step, kind, content and optionally observation; tool outputs also become sources.
-    origins[i] names the file source i came from (parts of one long document share it)."""
+    origins[i] names the file source i came from (parts of one long document share it). evidence: the passages the answer
+    is said to rest on (D-387): checked against the sources (report.given_report), and the source only when there is none."""
     steps = [AgentStep.model_validate(s) for s in agent_steps or []]
     origins = origins or []
     documents = [
@@ -79,6 +81,9 @@ def make_sample(
         for i, t in enumerate(sources, 1) if t.strip()
     ]
     documents += [Document(id=f"step{s.step}", text=s.observation, source=f"step {s.step} tool output") for s in steps if s.observation]
+    evidence = [t for t in evidence or [] if t.strip()]
+    if not documents:
+        documents = [Document(id=f"source{i}", text=t, source=GIVEN) for i, t in enumerate(evidence, 1)]
     if not documents and question:
         documents = [Document(id="task", text=question, source="question")]
     return Sample(
@@ -86,6 +91,7 @@ def make_sample(
         question=question,
         documents=documents,
         answer=answer,
+        evidence=evidence or None,
         agent_log=steps or None,
         meta=Meta(dataset="live", task="live", split="test", group_id=sample_id),
     )
@@ -218,6 +224,12 @@ def analyze(
         spans = [(s.start, s.end) for s in sentences if (s.start, s.end) in flagged]
         for span, probabilities in zip(spans, errortype.kinds(sample, spans)):
             rows_of[span]["p7_kind"] = probabilities
+    read = sentences_read(sample, sentences, encode)
+    for s, row, found in zip(sentences, merged, read):
+        row["read"] = found
+        unmatched = row.get("sym_numbers_unmatched", 0) or row.get("sym_entities_unmatched", 0)
+        if use_kind and unmatched and (s.start, s.end) in flagged and "p7_kind" not in row:  # sources too short for P7 (D-387)
+            row["differs"] = errortype.differs(s.text, [sample.answer[a:b] for a, b in row.get("sym_spans", [])], found, classify)
     fixes = [calc.fixes(row) + values.fixes(row) + mismatch.fixes(row) + suggest(sample, s) if (s.start, s.end) in flagged else [] for s, row in zip(sentences, merged)]
     premise_for = lambda text: premises(sample, [Sentence(0, len(text), text)])[0]
     focus = [localize(s, row, premise_for, consistency) if (s.start, s.end) in flagged else [] for s, row in zip(sentences, merged)]

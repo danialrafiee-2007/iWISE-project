@@ -33,6 +33,13 @@ MIN_WORDS = 4  # fewer words than this say nothing about which of a script's lan
 # Below this many words, a short answer's own words may pick a neighbouring language ("a Portuguese king" read as
 # Portuguese), so its language is told together with the question's words.
 SURE_WORDS = 8
+# A text in another language of the Latin script writes that language's small words all through it; an English form, table
+# or list of names holds only a few that look like them ("217 E Anacapa St", "De La Vina", "Copy A"). Told by a smaller
+# share of its words than this, a text has no language of its own (D-388): the owner's English bank form was told as
+# Portuguese from 21 of its 512 words, and of RAGTruth train's 13,584 answers 342 got no check and 498 the multilingual
+# one for a restaurant with a Spanish name; now 6 and 18 (dev's 18 and 66: none). On PsiloQA train the passages told
+# right go from 78% to 84% in French and 84% to 89% in Italian, 88% to 78% in German, and stay 99% in Spanish and English.
+CLEAR_SHARE = 0.2
 
 # Unicode's name for a letter's script (the first word of the character's name) to a script.
 SCRIPT_OF = {"LATIN": "Latin", "ARABIC": "Arabic", "CYRILLIC": "Cyrillic", "CJK": "Han", "HIRAGANA": "Kana", "KATAKANA": "Kana",
@@ -44,8 +51,12 @@ WEIGHT = {"Han": 3, "Kana": 3, "Hangul": 2}
 MORE_WORDS = {
     "eng": "what who when where which how did does do at from has have were an not or but its their there had his her they",
     "spa": "qué quién cuándo dónde cuál cómo lo al su sus más fue son pero le les este esta ha a o no",
-    "fra": "qui quoi quand où quel quelle comment ce il elle sont ont été mais se ne son sa ses plus par",
-    "por": "não são foi qual quem quando onde seu sua mais ao pelo pela",
+    "fra": "qui quoi quand où quel quelle comment ce il elle sont ont été mais se ne son sa ses plus par d l été au aux ou leur "
+           "cette ces deux sous entre après comme être",
+    "por": "não são foi qual quem quando onde seu sua mais ao pelo pela é se das em por como à ou ser seus",
+    "deu": "im dem des als für auch es aus er dass wurde bei nach einer um sind wie zum oder zur bis durch sein "
+           "wurden einem eines über sie wird",
+    "ita": "è al dal nel alla lo si da anche più ha dei delle nella sono stato stata dalla nei",
     "rus": "и в не на что с он я как это по но к из у за то от же так все она был для бы о кто где когда какой каком какое "
            "какая какие сколько почему его их том было были который которые также при после",
     "ukr": "і в не на що з як це та до у за від але так він вона був для або хто де коли який яка які скільки чому його їх "
@@ -116,7 +127,10 @@ def _shared(script_name: str, text: str) -> tuple[str | None, float]:
     (best, top), (_, second) = ranked[0], ranked[1]
     if top < 2 or top == second:
         return None, 0.0
-    return best, round(min(1.0, top / max(1, len(words))), 3)
+    sure = round(min(1.0, top / max(1, len(words))), 3)
+    if script_name == "Latin" and best != "eng" and sure < CLEAR_SHARE:
+        return None, 0.0
+    return best, sure
 
 
 def detect(text: str) -> Language:
@@ -141,6 +155,14 @@ def _sure(text: str) -> str | None:
     if found.script in SHARED and len(WORD.findall(text)) < SURE_WORDS:
         return None
     return found.code
+
+
+def _source(text: str) -> str | None:
+    """A source's language; none for a few Latin words, since a title in an English line ("Thomas Christensen wrote Como
+    agua para chocolate") made it Portuguese, and no check was run (D-388)."""
+    found = detect(text)
+    short = found.script == "Latin" and found.code != ENGLISH and len(WORD.findall(text)) < SURE_WORDS
+    return None if short else found.code
 
 
 # The seven languages of the site, by name, for a model told which one to write in (D-256).
@@ -186,7 +208,7 @@ def route(answer: str, sources: list[str], question: str | None = None, hint: st
     """Which check reads these texts. The answer's language decides; a short answer is told together with the
     question, then with all the texts, then from `hint` (the language a media reader found in the file), and last
     guessed from the script (GUESS). Sources too short to tell on their own are left out of the decision."""
-    found = [detect(s).code for s in sources]
+    found = [_source(s) for s in sources]
     language = _sure(answer) or (_sure(f"{question}\n{answer}") if question else None)
     everything = "\n".join([question or "", answer, *sources])
     if language is None:

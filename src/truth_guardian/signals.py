@@ -13,7 +13,7 @@ import numpy as np
 from truth_guardian import models, multicheck
 from truth_guardian.baselines.lexical import sentence_score
 from truth_guardian.evidence import CACHED_SETS, evidence_for
-from truth_guardian.retrieval import Bm25, retrieve
+from truth_guardian.retrieval import Bm25, ranked, retrieve
 from truth_guardian.schema import Sample
 from truth_guardian.symbolic import check_sample
 from truth_guardian.text import Sentence, content_words
@@ -36,6 +36,20 @@ def premises(sample: Sample, sentences: list[Sentence]) -> list[str]:
     return [
         " ".join(evidence.sentences[i] for i in retrieve(s.text, e, evidence, bm25, PREMISE_SENTENCES))
         for s, e in zip(sentences, embeddings)
+    ]
+
+
+def sentences_read(sample: Sample, sentences: list[Sentence], encode=None) -> list[list[str]]:
+    """The same five source sentences as premises() gives the models, for each answer sentence, the closest first (D-387):
+    what the report shows of a claim's evidence beside the first."""
+    encode = encode or models.encode
+    evidence = evidence_for(sample, encode)
+    if not evidence.sentences or not sentences:
+        return [[] for _ in sentences]
+    bm25 = _bm25(tuple(evidence.sentences))
+    return [
+        [evidence.sentences[i] for i in ranked(s.text, e, evidence, bm25, PREMISE_SENTENCES)]
+        for s, e in zip(sentences, encode([s.text for s in sentences]))
     ]
 
 
