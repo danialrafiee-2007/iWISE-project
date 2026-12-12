@@ -38,7 +38,7 @@ from pathlib import Path
 
 STARTED = time.time()
 GITHUB = "https://github.com/danialrafiee-2007/iWISE-project"
-COMMIT = "fcf16b5"  # main, 2026-12-12 (D-386)
+COMMIT = "fba48b2"  # main, 2026-12-12 (D-386)
 HF_REPO, HF_REV = "Majid1511360/truth-guardian-models", "e905eb39705a61a1910b28b47454392a0ab38787"
 MODELS = ["models/fusion/*", "models/onnx/*", "models/p3/*", "models/p4/*", "models/p6/*", "models/detector/full/*",
           "models/detector/modernbert/*", "runtime/hf/*"]

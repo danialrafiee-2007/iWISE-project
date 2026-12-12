@@ -49,7 +49,7 @@ from pathlib import Path
 
 import kaggle_short_answer_parts as one
 
-COMMIT = "09b1832"  # main, 2026-12-12 (D-389)
+COMMIT = "29f4670"  # main, 2026-12-12 (D-389)
 WORK, OUT, APP = one.WORK, Path(os.environ.get("TG6_ROUND_OUT", "/kaggle/working")), one.APP
 INPUT = os.environ.get("TG6_INPUT", "/kaggle/input")
 TRIAL = int(os.environ.get("TG6_TRIAL", 0))  # paragraphs, for a light look at the rows

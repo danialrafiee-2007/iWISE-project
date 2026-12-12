@@ -1,5 +1,5 @@
 {
- "about": "What stages 1 and 2 of the check pages (docs/DECISIONS.md, D-386 to D-388) changed, measured on 2026-12-12 on development data, none of it a locked set. before = the code of commit fcf16b5 (D-386), after = the code of D-388. No verdict changed on 298 answers judged before and after (D-387).",
+ "about": "What stages 1 and 2 of the check pages (docs/DECISIONS.md, D-386 to D-388) changed, measured on 2026-12-12 on development data, none of it a locked set. before = the code of commit fba48b2 (D-386), after = the code of D-388. No verdict changed on 298 answers judged before and after (D-387).",
  "kind_of_error_short_sources": {
   "data": "300 claims made from grounded answers of RAGTruth dev beside a piece of their source of fewer than 100 words: 150 with a number or name edited (conflict), 150 unedited beside the piece without the sentences that hold the value (baseless)",
   "rule": "errortype.differs, chosen on 500 claims made the same way from RAGTruth train",
