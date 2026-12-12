@@ -44,7 +44,11 @@
       ]}
     ]},
     {"id": "p6", "tag": "TG6", "name": "short answers · from mDeBERTa", "role": "html.pg.role.p6", "metric": "html.pg.m.aurocXquad", "better": "higher", "model": "TG6", "steps": [
-      {"date": "2026-11-28", "d": "D-232", "before": 0.495, "after": 0.978}
+      {"date": "2026-11-28", "d": "D-232", "before": 0.495, "after": 0.978},
+      {"date": "2026-12-12", "d": "D-390", "before": 0.978, "after": 0.981}
+    ]},
+    {"id": "p6hard", "tag": "TG6", "name": "short answers made hard", "role": "html.pg.role.p6hard", "metric": "html.pg.m.p6hard", "better": "higher", "model": "TG6", "steps": [
+      {"date": "2026-12-12", "d": "D-390", "before": 0.726, "after": 0.941}
     ]},
     {"id": "p7", "tag": "TG7", "name": "kind of error · from TG4", "role": "html.pg.role.p7", "metric": "html.pg.m.accConflict", "better": "higher", "model": "TG7", "steps": [
       {"date": "2026-11-28", "d": "D-233", "before": 0.682, "after": 0.948}

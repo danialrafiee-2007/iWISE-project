@@ -411,7 +411,7 @@ test. Training ran on Kaggle.
 | TG3 | meaning flips | nli-deberta-v3-base | TG_FUSION's answer AUROC 0.849 → 0.884 |
 | TG4 | the whole source at once (long context) | ModernBERT-base | suspect words span F1 0.511 → 0.603; TG_FUSION 0.884 → 0.906 |
 | TG5 | whole agent runs | Qwen3.6-35B-A3B, used as it is (not trained) | AUROC 0.647 on 231 AgentHallu dev runs (TG_TRACER 0.562); 0.666 on the 462 locked runs (TG_TRACER 0.534) |
-| TG6 | short answers ("308") | mDeBERTa-v3-base-mnli-xnli | AUROC on the app's XQuAD cases: English 0.495 → 0.978, four other languages 0.974 to 0.996 |
+| TG6 | short answers ("308") | mDeBERTa-v3-base-mnli-xnli | AUROC on the app's XQuAD cases: English 0.495 → 0.981, four other languages 0.977 to 0.994; purposely hard answers (a false detail beside the right one, half answers) told right 73% → 94% |
 | TG7 | kind of error (conflict or baseless) | TG4 | accuracy on 830 flagged dev sentences 0.682 → 0.948 |
 | TG_AUDIO | speech | Whisper large-v3-turbo | word error rate over seven languages 0.221 (the speech model before) → 0.092 (Persian 0.560 → 0.131) |
 | TG_IMAGE | images | Qwen3-VL-2B-Instruct | objects named that are not there (CHAIRi) 0.116 → 0.072 |
@@ -433,7 +433,7 @@ development, on Windows: the sound and image readers, llama.cpp and kiwix-serve 
 1. Take the models, the encyclopedia, the tools and the site's record from the public Hugging Face repo, 406 files,
    38.6 GB (`data/web` replaces this folder's own record):
    ```bash
-   hf download Majid1511360/truth-guardian-models models/ runtime/ data/web/ --revision e905eb39705a61a1910b28b47454392a0ab38787 --local-dir .
+   hf download Majid1511360/truth-guardian-models models/ runtime/ data/web/ --revision 11262df4b92f4ac31637c9c8551bf199122a2e30 --local-dir .
    ```
 2. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run `TruthGuardian.bat setup` once with
    internet. Its eight steps:

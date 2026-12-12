@@ -1,13 +1,13 @@
 {
-  "model": "p6-mdeberta-xnli-squad:e6fe87783540",
+  "model": "p6-mdeberta-xnli-squad:5d4167396939",
   "max_words": 10,
   "per_language": 60,
   "languages": {
     "en": {
       "answers": 60,
-      "auroc": 0.9781,
+      "auroc": 0.9808,
       "auroc_before_d172": 0.495,
-      "right_not_shown_as_grounded": 0.05,
+      "right_not_shown_as_grounded": 0.0333,
       "wrong_shown_as_grounded": 0.0833,
       "answers_p6_decides": 0.9417,
       "word_counts": [
@@ -132,11 +132,11 @@
         19,
         25
       ],
-      "max_difference_from_kaggle": 0.0676
+      "max_difference_from_kaggle": null
     },
     "es": {
       "answers": 60,
-      "auroc": 0.9956,
+      "auroc": 0.9939,
       "auroc_before_d172": 0.5331,
       "right_not_shown_as_grounded": 0.05,
       "wrong_shown_as_grounded": 0.0333,
@@ -263,14 +263,14 @@
         14,
         16
       ],
-      "max_difference_from_kaggle": 0.1508
+      "max_difference_from_kaggle": null
     },
     "ar": {
       "answers": 60,
-      "auroc": 0.975,
+      "auroc": 0.9831,
       "auroc_before_d172": 0.4789,
-      "right_not_shown_as_grounded": 0.05,
-      "wrong_shown_as_grounded": 0.1167,
+      "right_not_shown_as_grounded": 0.0667,
+      "wrong_shown_as_grounded": 0.1,
       "answers_p6_decides": 0.925,
       "word_counts": [
         1,
@@ -394,11 +394,11 @@
         16,
         20
       ],
-      "max_difference_from_kaggle": 0.2883
+      "max_difference_from_kaggle": null
     },
     "ru": {
       "answers": 60,
-      "auroc": 0.9744,
+      "auroc": 0.9783,
       "auroc_before_d172": 0.5408,
       "right_not_shown_as_grounded": 0.0667,
       "wrong_shown_as_grounded": 0.05,
@@ -525,14 +525,14 @@
         17,
         21
       ],
-      "max_difference_from_kaggle": 0.0562
+      "max_difference_from_kaggle": null
     },
     "zh": {
       "answers": 60,
-      "auroc": 0.9775,
+      "auroc": 0.9772,
       "auroc_before_d172": 0.5175,
       "right_not_shown_as_grounded": 0.05,
-      "wrong_shown_as_grounded": 0.0667,
+      "wrong_shown_as_grounded": 0.05,
       "answers_p6_decides": 0.9667,
       "word_counts": [
         0.5,
@@ -656,7 +656,7 @@
         11.5,
         16.5
       ],
-      "max_difference_from_kaggle": 0.024
+      "max_difference_from_kaggle": null
     }
   }
 }

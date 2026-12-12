@@ -205,9 +205,10 @@ def analyze(
         prediction = apply_calc(prediction, per_signal["calc"])
     if use_mismatch and "mismatch" in per_signal:
         prediction = apply_mismatch(prediction, per_signal["mismatch"])
-    short = shortanswer.risk(sample) if use_short and shortanswer.applies(sample) else None
+    short = shortanswer.read(sample) if use_short and shortanswer.applies(sample) else None
     if short is not None:  # an answer of a few words with a question: the short-answer check decides (D-232)
-        prediction = shortanswer.apply(prediction, short, model.thresholds)
+        found = [{k: v for name in per_signal for k, v in per_signal[name][i].items()} for i in range(len(sentences))]
+        prediction = shortanswer.apply(prediction, short.risk, model.thresholds, found)
     if later is not None:
         needed = any(s.score >= model.thresholds["sentence"] for s in prediction.sentences) or any(r.get("pol_confirmed") for r in per_signal.get("polarity", []))
         if needed:
@@ -245,7 +246,7 @@ def analyze(
     progress("verdict")
     report = build_report(sample, sentences, prediction, merged, fixes, model.thresholds, model_version, agent, focus, omissions, found, sides, citation_checks, shares)
     if short is not None:
-        report = report.model_copy(update={"short_answer": ShortAnswerReport(probability=round(short, 4), model_version=shortanswer.version())})
+        report = report.model_copy(update={"short_answer": ShortAnswerReport(probability=round(short.risk, 4), model_version=shortanswer.version(), unanswered=short.unanswered)})
     if "p4" in per_signal:  # P4's words over the whole answer, beside the verdict (D-231; cross-fitted span F1 0.597)
         report = report.model_copy(update={"suspect_words": suspect_words(sample.answer, p4_words(per_signal["p4"]))})
     elif "detector" in per_signal:  # the detector's words on their own, beside the verdict (D-228)

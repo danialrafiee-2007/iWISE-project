@@ -1,0 +1,66 @@
+{
+ "note": "Short answers written one by one for TG6's second round, not made by a rule: no training row and no case of SQuAD has their form. ok = 1: it answers the question (or one of its parts) and nothing in it is wrong by the passage; 0: it does not, or a detail of it is wrong. parts = the question has two parts.",
+ "passages": [
+  {"text": "The Marlowe Observatory stands on Cray Hill at 1,240 metres. It was founded in 1903 by the astronomer Edith Lanning and opened to visitors in 1921. Its main telescope has a mirror of 2.1 metres. The dome was repaired in 1987 after a storm.",
+   "asks": [
+    {"q": "Who founded the observatory?", "a": [["Edith Lanning", 1], ["Edith Lanning founded it in 1903.", 1], ["It was founded by Edith Lanning, an astronomer.", 1], ["Edith Lanning founded it in 1921.", 0], ["Edith Lanning, in 1987", 0], ["It was founded in 1903.", 0], ["Cray Hill", 0]]},
+    {"q": "When did it open to visitors?", "a": [["1921", 1], ["Visitors came from 1921.", 1], ["In 1921, at 1,240 metres on Cray Hill.", 1], ["1903", 0], ["It opened in 1921 and was repaired in 1903.", 0], ["After a storm", 0]]},
+    {"q": "How large is the telescope's mirror and when was the dome repaired?", "parts": 1, "a": [["2.1 metres", 1], ["2.1 metres; the dome in 1987.", 1], ["The dome was repaired in 1987.", 1], ["1,240 metres", 0], ["2.1 metres, and the dome in 1921", 0]]}
+   ]},
+  {"text": "Harbour Foods reported sales of 48 million dollars in 2022, up from 41 million in 2021. The company employs 620 people in three factories. Its chief executive, Paul Deering, joined in 2016. Frozen fish made up 35 percent of sales.",
+   "asks": [
+    {"q": "What were the company's sales in 2022?", "a": [["48 million dollars", 1], ["48 million dollars, up from 41 million.", 1], ["Sales reached 48 million dollars in 2022.", 1], ["41 million dollars", 0], ["48 million dollars, up from 35 million.", 0], ["620 people", 0]]},
+    {"q": "Who is the chief executive?", "a": [["Paul Deering", 1], ["Paul Deering, who joined in 2016", 1], ["Paul Deering has been there since 2016.", 1], ["Paul Deering, who joined in 2021", 0], ["It employs 620 people.", 0]]},
+    {"q": "How many people does it employ and in how many factories?", "parts": 1, "a": [["620 people in three factories", 1], ["620", 1], ["Three factories", 1], ["35 people in three factories", 0], ["48 million dollars", 0]]}
+   ]},
+  {"text": "Amoxel tablets contain 250 mg of the active substance. Adults take one tablet every eight hours for seven days. Children under 12 should not take Amoxel. The most common side effect is nausea, seen in 4 percent of patients. Store the tablets below 25 degrees.",
+   "asks": [
+    {"q": "How often do adults take the tablets?", "a": [["Every eight hours", 1], ["One tablet every eight hours, for seven days", 1], ["Every eight hours for seven days.", 1], ["Every seven hours for eight days.", 0], ["Every 12 hours", 0], ["Below 25 degrees", 0]]},
+    {"q": "What is the most common side effect?", "a": [["Nausea", 1], ["Nausea, in 4 percent of patients", 1], ["Nausea, seen in 25 percent of patients", 0], ["250 mg", 0], ["Children under 12 should not take it.", 0]]},
+    {"q": "How much active substance is in a tablet and where is it stored?", "parts": 1, "a": [["250 mg", 1], ["250 mg, stored below 25 degrees", 1], ["25 mg, stored below 250 degrees", 0], ["Seven days", 0]]}
+   ]},
+  {"text": "The Battle of Orlen took place on 14 June 1689 near the village of Tarn. General Voss led 9,000 men against an army of 12,500 under Duke Rainer. Voss won after six hours, and Rainer fled to Kessel. A stone cross has marked the field since 1752.",
+   "asks": [
+    {"q": "Who won the battle?", "a": [["General Voss", 1], ["Voss won after six hours.", 1], ["General Voss, with 9,000 men", 1], ["General Voss, with 12,500 men", 0], ["Duke Rainer", 0], ["Voss, who then fled to Kessel", 0]]},
+    {"q": "When did the battle take place?", "a": [["14 June 1689", 1], ["On 14 June 1689, near Tarn", 1], ["In June 1689, near Kessel", 0], ["1752", 0], ["After six hours", 0]]},
+    {"q": "Where did Rainer flee and how many men did he have?", "parts": 1, "a": [["Kessel", 1], ["To Kessel; he had 12,500 men.", 1], ["12,500", 1], ["To Kessel; he had 9,000 men.", 0], ["Tarn", 0]]}
+   ]},
+  {"text": "Lake Senna covers 86 square kilometres and is 54 metres deep at its deepest point. Two rivers feed it, the Arda and the Milne. Pike and perch live there. Bathing has been forbidden since 2009 because of algae.",
+   "asks": [
+    {"q": "How deep is the lake?", "a": [["54 metres", 1], ["54 metres at its deepest point", 1], ["It is 54 metres deep and covers 86 square kilometres.", 1], ["It is 86 metres deep.", 0], ["It covers 86 square kilometres.", 0], ["54 metres, and 2009 square kilometres", 0]]},
+    {"q": "Why is bathing forbidden?", "a": [["Because of algae", 1], ["Algae, since 2009", 1], ["Because of pike and perch", 0], ["Since 2009", 0]]},
+    {"q": "Tell me about Lake Senna.", "a": [["It covers 86 square kilometres.", 1], ["Pike and perch live there.", 1], ["It is 54 metres deep.", 1], ["It covers 54 square kilometres.", 0], ["Bathing has been forbidden since 1986.", 0]]},
+    {"q": "Which rivers feed the lake?", "a": [["The Arda and the Milne", 1], ["Two: the Arda and the Milne", 1], ["The pike and the perch", 0], ["Two rivers feed it.", 0]]}
+   ]},
+  {"text": "Mira Castellan was born in Porto in 1954. She published her first novel, The Salt Road, in 1981 and won the Aldine Prize in 1990 for Night Ferry. She taught at Leiden for eleven years and died in 2018.",
+   "asks": [
+    {"q": "When and where was Mira Castellan born?", "parts": 1, "a": [["In Porto in 1954", 1], ["1954", 1], ["Porto", 1], ["Porto, 1954", 1], ["In Leiden in 1954", 0], ["In Porto in 1981", 0], ["2018", 0]]},
+    {"q": "Which prize did she win?", "a": [["The Aldine Prize", 1], ["The Aldine Prize, in 1990", 1], ["The Aldine Prize, for Night Ferry", 1], ["The Aldine Prize, for The Salt Road", 0], ["The Aldine Prize, in 1981", 0], ["The Salt Road", 0]]},
+    {"q": "What was her first novel?", "a": [["The Salt Road", 1], ["The Salt Road, published in 1981", 1], ["The Salt Road, published in 1990", 0], ["Night Ferry", 0], ["She won the Aldine Prize.", 0]]}
+   ]},
+  {"text": "The N7 tram line is 18 kilometres long and has 27 stops. It runs from Central Station to Westbrook every 6 minutes. A ticket costs 2.80 euros. The line was extended by 4 kilometres in 2015, when the Elm Park stop was added.",
+   "asks": [
+    {"q": "How many stops does the line have?", "a": [["27", 1], ["27 stops over 18 kilometres", 1], ["18 stops over 27 kilometres", 0], ["Every 6 minutes", 0], ["27 stops, the last added in 2018", 0]]},
+    {"q": "What does a ticket cost and how often does the tram run?", "parts": 1, "a": [["2.80 euros, every 6 minutes", 1], ["2.80 euros", 1], ["Every 6 minutes", 1], ["6 euros, every 2.80 minutes", 0], ["2.80 euros, every 15 minutes", 0], ["18 kilometres", 0]]},
+    {"q": "What can you tell me about the N7?", "a": [["It is 18 kilometres long and has 27 stops.", 1], ["A ticket costs 2.80 euros.", 1], ["It is 27 kilometres long and has 18 stops.", 0], ["A ticket costs 6 euros.", 0]]},
+    {"q": "When was the line extended?", "a": [["2015", 1], ["In 2015, by 4 kilometres", 1], ["In 2015, when Elm Park was added", 1], ["In 2015, by 18 kilometres", 0], ["By 4 kilometres", 0]]}
+   ]},
+  {"text": "Researchers at the Tolland Institute followed 3,400 adults for nine years. Those who slept less than six hours had a 22 percent higher risk of high blood pressure. The study, led by Dr. Hana Weiss, appeared in March 2019. It did not include shift workers.",
+   "asks": [
+    {"q": "How many adults were followed?", "a": [["3,400", 1], ["3,400 adults for nine years", 1], ["3,400 adults for six years", 0], ["22 percent", 0], ["3,400 adults, including shift workers", 0]]},
+    {"q": "Who led the study and when did it appear?", "parts": 1, "a": [["Dr. Hana Weiss, in March 2019", 1], ["Hana Weiss", 1], ["March 2019", 1], ["Dr. Hana Weiss, in March 2022", 0], ["3,400 adults", 0]]},
+    {"q": "Who was left out of the study?", "a": [["Shift workers", 1], ["It did not include shift workers.", 1], ["3,400 adults", 0], ["Adults who slept less than six hours", 0]]}
+   ]},
+  {"text": "The contract between Nordhaven and Siltec was signed on 3 May 2020 and runs for five years. Siltec delivers 800 sensors each month at 14 euros apiece. Either side may end it with 90 days' notice. Disputes go to the court in Bergen.",
+   "asks": [
+    {"q": "How much notice is needed to end the contract?", "a": [["90 days", 1], ["90 days, from either side", 1], ["Either side must give 90 days' notice.", 1], ["Five years", 0], ["90 days, from Siltec's court in Nordhaven", 0], ["14 days", 0]]},
+    {"q": "When was the contract signed and how long does it run?", "parts": 1, "a": [["3 May 2020, for five years", 1], ["Five years", 1], ["On 3 May 2020", 1], ["3 May 2020, for 14 years", 0], ["90 days", 0]]},
+    {"q": "How many sensors are delivered each month?", "a": [["800", 1], ["800, at 14 euros apiece", 1], ["800, at 90 euros apiece", 0], ["14", 0]]}
+   ]},
+  {"text": "Copper melts at 1,085 degrees Celsius, silver at 962 and tin at 232. Bronze is an alloy of copper and tin. The oldest bronze tools found at Varna date from about 3200 BC. Copper is the better conductor of heat.",
+   "asks": [
+    {"q": "At what temperature does silver melt?", "a": [["962 degrees Celsius", 1], ["At 962 degrees, and tin at 232.", 1], ["1,085 degrees Celsius", 0], ["At 962 degrees, and tin at 1,085.", 0]]},
+    {"q": "What is bronze made of?", "a": [["Copper and tin", 1], ["It is an alloy of copper and tin.", 1], ["Copper and silver", 0], ["The oldest date from about 3200 BC.", 0]]}
+   ]}
+ ]
+}

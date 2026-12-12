@@ -227,6 +227,7 @@ class ShortAnswerReport(_Strict):
 
     probability: float
     model_version: str
+    unanswered: list[str] = Field(default_factory=list)  # the parts of the question it leaves out, when it answers another
 
 
 class SuspectWord(_Strict):

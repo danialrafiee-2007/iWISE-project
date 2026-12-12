@@ -72,7 +72,8 @@
       facts: [
         ["TG2", "mDeBERTa-v3-base on RAGTruth and PsiloQA train → Persian AUROC 0.788 → 0.885 (PsiloQA dev, 164 answers)"],
         ["TG_FUSION_MULTI", "dev AUROC es 0.849 (480) · zh 0.844 (587) · fr 0.814 (455) · ar 0.770 (106)"],
-        ["TG6", "mDeBERTa-v3-base-mnli-xnli on SQuAD v1.1 → short answers, XQuAD cases: English 0.495 → 0.978, four other languages 0.974 to 0.996"],
+        ["TG6", "mDeBERTa-v3-base-mnli-xnli on SQuAD v1.1 → short answers, XQuAD cases: English 0.495 → 0.981, four other languages 0.977 to 0.994"],
+        ["TG6, hard answers", "a false detail beside the right one, half answers: 2,053 purposely hard ones, 73% → 94% told right (D-390)"],
         ["languages", "en · fa · ar · zh · fr · ru · es"],
         ["telling them", "RAGTruth dev's 1,506 English answers given the full English check: 94.4% → 100% (D-388)"],
         ["left out", "a document in a language the check does not read beside the answer, named in the report; with nothing left to read, a light check and no verdict"],

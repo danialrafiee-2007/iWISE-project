@@ -334,9 +334,9 @@
     if (r.conflicts?.length) {
       parts.push(`<div class="rp-card"><h4>${esc(tr("panels.conflicts"))}</h4>${r.conflicts.map((c) => `<p class="rp-small"><b>${esc(c.first_value)}</b>${esc(tr("panels.conflictIn", { doc: sourceName(c.first_document, r), text: c.first }))}<br><b>${esc(c.second_value)}</b>${esc(tr("panels.conflictIn", { doc: sourceName(c.second_document, r), text: c.second }))}</p>`).join("")}</div>`);
     }
-    const c = r.completeness;
-    if (c && (c.missing?.length || c.omitted_caveats?.length)) {
-      parts.push(`<div class="rp-card"><h4>${esc(tr("panels.omissions"))}</h4>${(c.omitted_caveats || []).map((x) => `<p class="rp-warn">${esc(tr("panels.dropped", { x }))}</p>`).join("")}${(c.missing || []).map((x) => `<p class="rp-small">${esc(tr("panels.quote", { x }))}</p>`).join("")}</div>`);
+    const c = r.completeness || {}, unanswered = r.short_answer?.unanswered || [];  // the parts of the question TG6 found no answer to
+    if (unanswered.length || c.missing?.length || c.omitted_caveats?.length) {
+      parts.push(`<div class="rp-card"><h4>${esc(tr("panels.omissions"))}</h4>${unanswered.map((x) => `<p class="rp-warn">${esc(tr("panels.unanswered", { x }))}</p>`).join("")}${(c.omitted_caveats || []).map((x) => `<p class="rp-warn">${esc(tr("panels.dropped", { x }))}</p>`).join("")}${(c.missing || []).map((x) => `<p class="rp-small">${esc(tr("panels.quote", { x }))}</p>`).join("")}</div>`);
     }
     const shares = r.claims.map((cl) => ({ text: cl.text, v: cl.contribution })).filter((s) => s.v != null && s.v > 0.005).sort((a, b) => b.v - a.v).slice(0, 5);
     if (shares.length) {

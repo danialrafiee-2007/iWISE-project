@@ -59,7 +59,8 @@ def built(root: Path) -> dict[str, str]:
     """When each trained model installed here was built (UTC, ISO 8601)."""
     found = {}
     for tag, rel in MANIFESTS.items():
-        date = (_read(root / rel) or {}).get("built")
+        told = _read(root / rel) or {}
+        date = (told.get("round_two") or {}).get("built") or told.get("built")  # TG6's second training (D-390)
         if date:
             found[tag] = date
     for tag, rel in VERSIONED.items():

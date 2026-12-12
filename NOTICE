@@ -45,8 +45,8 @@ TG5, agent runs (the team's work on a model used as it is)
 TG6, short answers (CC BY-SA 4.0 from 16 February 2027)
   trained by the Truth Guardian team from mDeBERTa-v3-base-mnli-xnli (Moritz Laurer, MIT) on SQuAD v1.1 train
   (CC BY-SA 4.0, Rajpurkar et al.)
-  improved: short answers, AUROC on the app's XQuAD cases (60 a language): English 0.495 -> 0.978, four other
-  languages 0.974 to 0.996
+  improved: short answers, AUROC on the app's XQuAD cases (60 a language): English 0.495 -> 0.981, four other
+  languages 0.977 to 0.994; 2,053 purposely hard short answers told right, 73% -> 94%
 
 TG7, kind of error
   trained by the Truth Guardian team from TG4 on RAGTruth train

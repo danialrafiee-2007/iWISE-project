@@ -182,15 +182,16 @@
     ["TG_FUSION_MULTI · Chinese", "587", "–", "0.844"],
     ["TG_FUSION_MULTI · French", "455", "–", "0.814"],
     ["TG_FUSION_MULTI · Arabic", "106", "–", "0.770"],
-    ["TG6 · short answers, English", "60", "0.495", "0.978"],
-    ["TG6 · short answers, Spanish", "60", "0.533", "0.996"],
-    ["TG6 · short answers, Arabic", "60", "0.479", "0.975"],
-    ["TG6 · short answers, Russian", "60", "0.541", "0.974"],
-    ["TG6 · short answers, Chinese", "60", "0.518", "0.978"],
+    ["TG6 · short answers, English", "60", "0.495", "0.981"],
+    ["TG6 · short answers, Spanish", "60", "0.533", "0.994"],
+    ["TG6 · short answers, Arabic", "60", "0.479", "0.983"],
+    ["TG6 · short answers, Russian", "60", "0.541", "0.978"],
+    ["TG6 · short answers, Chinese", "60", "0.518", "0.977"],
   ];
   // D-389: what stages 1 and 2 of the check pages improved (D-386 to D-388; eval/results/checks_20261212.json), and TG7 beside
   // a long file (D-392; eval/results/error_types_long_20261212.json), and the whole check and the live Guardian beside one
-  // (D-393, D-394; eval/results/long_file_20261212.json).
+  // (D-393, D-394; eval/results/long_file_20261212.json), and TG6 on short answers made hard (D-390;
+  // eval/results/tg6_round_two_20261212.json).
   const CHECKS = [
     ["Kind of error over sources under 100 words: conflict or baseless, told right (claims made from RAGTruth dev)", "300", "50.0%", "83.3%"],
     ["Kind of error beside a file of about 4,000 tokens, told right (TG7, RAGTruth dev)", "120", "70%", "76.7%"],
@@ -199,6 +200,7 @@
     ["Agent runs with a planted error stopped beside a long file of another matter (TG-Agent dev; no file: 85.6%)", "160", "69.4%", "85.6%"],
     ["Seconds for a check beside a four-page file, on an eight-core computer", "1", "146", "47"],
     ["The right source sentence among those shown beside a conflict (quoted conflicts of RAGTruth dev)", "87", "36.8%", "77.0%"],
+    ["Short answers to a question told right: right ones, a false detail beside the right one, half answers (purposely hard; TG6)", "2,053", "72.6%", "94.1%"],
     ["Evidence given with an answer, told right (RAGTruth dev; the rule's own draw)", "240", "–", "98.8%"],
     ["Evidence given with an answer, told right (RAGTruth dev; a second draw)", "240", "–", "96.3%"],
     ["English answers given the full English check, RAGTruth dev", "1,506", "94.4%", "100%"],
@@ -386,7 +388,7 @@
         few: "TG5 0.647, locked 0.666 · TG_TRACER 0.562 · the team's runs 0.760 · locked 0.534",
         head: [th(tr("html.col.set")), th(tr("html.col.size"), true), th(tr("html.ab.col.result"))], rows: AGENTS.map((c) => tableRow(c, [2])) },
       { key: "results:langs", tag: "TG2 · TG_FUSION_MULTI · TG6", tagEn: true, title: tr("html.ab.rg.langs"), fewEn: true,
-        few: "Persian 0.788 → 0.885 · es 0.849 · zh 0.844 · fr 0.814 · ar 0.770 · short answers 0.97–1.00",
+        few: "Persian 0.788 → 0.885 · es 0.849 · zh 0.844 · fr 0.814 · ar 0.770 · short answers 0.98–0.99",
         head: [th(tr("html.col.set")), th(tr("html.col.answers"), true), th(tr("html.ab.col.before"), true), th(tr("html.ab.col.after"), true)], rows: LANGS.map((c) => tableRow(c)) },
       { key: "results:checks", tag: "RAGTruth dev · PsiloQA", tagEn: true, title: tr("html.ab.rg.checks"), fewEn: true,
         few: "kind of error 50% → 83% · the right sentence shown 37% → 77% · full English check 94.4% → 100%",
