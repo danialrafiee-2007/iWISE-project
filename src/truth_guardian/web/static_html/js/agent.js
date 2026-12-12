@@ -166,6 +166,7 @@
   let givenNames = [null]; // the file each box came from
   let givenNote = null; // { text, bad }: what the last files added came to
   let givenReading = false;
+  let evidence = ""; // the evidence given with its final answer, checked against those documents and the tools' outputs (D-387)
   let drawnShown = 0; // how many steps the last drawing showed: the ones after it are the steps just reached
   let judged = null; // TG5's word on the ready run: { state: "asking" } until it answers
   let judgeAsk = 0; // which run the reader's answer belongs to: an answer for an earlier run is dropped
@@ -260,9 +261,11 @@
     try {
       const result = await stream("/api/agent", { ...body, policy });
       if (ask !== judgeAsk) return;
-      run = { question: parsed.question || "", steps: parsed.steps, answer: parsed.answer, plain: parsed.plain, report: result.report, body, given: kept, sample };
-      playing = true;
-      if (judgeByItself()) askJudge(body, (got) => { judged = got; });
+      run = { question: parsed.question || "", steps: parsed.steps, answer: parsed.answer, plain: parsed.plain, report: result.report, light: result.light, body, given: kept, sample };
+      // A run not in English has no step judged: its final answer's report comes at once (D-388).
+      playing = !!agent();
+      if (!playing) shown = run.steps.length;
+      else if (judgeByItself()) askJudge(body, (got) => { judged = got; });
       else judged = { state: "offer" };
       tick();
     } catch (e) {
@@ -395,6 +398,7 @@
       const res = await fetch(`/api/examples/${encodeURIComponent(id)}`);
       const { example: e } = await res.json();
       custom = plainRun({ question: e.question ?? "", steps: e.agent_steps || [] });
+      evidence = ""; // it was given with another answer
       sampleFrom = { id, text: custom, category: e.category || null, step: e.responsible_step ?? null };
       clearTimeout(timer);
       judgeAsk += 1;
@@ -426,8 +430,10 @@
       ownError = "";
       const kept = given.map((s, i) => ({ text: s.trim(), name: givenNames[i] ? givenNames[i].split(" · ")[0] : null })).filter((s) => s.text);
       const body = { question: parsed.question, steps: parsed.steps, answer: parsed.answer, ...(kept.length ? { sources: kept.map((s) => s.text), source_names: kept.map((s) => s.name) } : {}) };
-      // An answer alone, with no document, question or tool's output, has nothing to be checked against.
-      if (!kept.length && !parsed.question && !parsed.steps.some((x) => x.observation)) throw new Error(tr("agent.own.needsSource"));
+      const passages = window.TGReport ? window.TGReport.passages(evidence) : [];
+      if (passages.length) body.evidence = passages;
+      // An answer alone, with no document, evidence, question or tool's output, has nothing to be checked against.
+      if (!kept.length && !passages.length && !parsed.question && !parsed.steps.some((x) => x.observation)) throw new Error(tr("agent.own.needsSource"));
       start(body, parsed, kept, inBox() ? sampleFrom : null);
     } catch (e) {
       ownError = e.message;
@@ -654,6 +660,7 @@
       given = [""];
       givenNames = [null];
       givenNote = null;
+      evidence = "";
     }
     window.TGLog?.log("agent", "reset", mode);
     draw();
@@ -670,18 +677,20 @@
     try {
       const result = await stream("/api/agent", body);
       if (live !== mine) return;
-      live.reading.agent = result?.report?.agent || null;
+      if (!result?.report?.agent) {
+        // A run not in English, or an answer beside sources in a language no check reads with it: told, not retried.
+        const light = result?.light;
+        const said = result?.report?.language;
+        const codes = [...new Set((light ? light.left_out.map((d) => d.language) : said?.sources || []).filter(Boolean))].map((c) => c.toUpperCase()).join(", ") || "?";
+        live.reading = { state: "refused", detail: tr("agent.read.language", { a: String((light || said)?.[light ? "language" : "answer"] || "?").toUpperCase(), s: codes }), agent: null, judged: null };
+        return draw();
+      }
+      live.reading.agent = result.report.agent;
       live.reading.state = "judging";
       await askJudge(body, (got) => { if (live === mine) live.reading.judged = got; });
       if (live === mine) live.reading.state = "done";
     } catch (e) {
-      // The check reads an answer with documents in its own language (English with the multilingual ones, Persian with
-      // Persian): a Persian answer from English documents is refused before any stream starts, so it is told, not retried.
-      const info = e.info;
-      if (live === mine && info?.code === "language") {
-        const codes = [...new Set((info.sources || []).filter(Boolean))].map((c) => c.toUpperCase()).join(", ") || "?";
-        live.reading = { state: "refused", detail: tr("agent.read.language", { a: String(info.language || "?").toUpperCase(), s: codes }), agent: null, judged: null };
-      } else if (live === mine) live.reading = { state: "failed", detail: e.message, agent: live.reading?.agent || null, judged: null };
+      if (live === mine) live.reading = { state: "failed", detail: e.message, agent: live.reading?.agent || null, judged: null };
     }
     draw();
   }
@@ -761,8 +770,27 @@
     return kind ? tr(`agent.sample.kind.${kind}`, { i: int(x.step ?? 0) }) : tr("agent.sample.kind.clean");
   }
 
-  // The final answer's card names what it was checked against: the documents given, the tools' outputs, or both.
-  const finalTitle = (r) => !r.given?.length ? "agent.finalTitle" : r.steps.some((x) => x.observation) ? "agent.finalTitle.both" : "agent.finalTitle.given";
+  // The final answer's card names what it was checked against: the documents given, the tools' outputs, or both; the
+  // evidence given with the answer only where there was neither (D-387).
+  const finalTitle = (r) => r.report?.given?.as_source ? "agent.finalTitle.evidence" : !r.given?.length ? "agent.finalTitle" : r.steps.some((x) => x.observation) ? "agent.finalTitle.both" : "agent.finalTitle.given";
+
+  // Under the final answer, what became of each document given with the run (D-388, the owner's word): read, with how many
+  // of the answer's sentences rest on it, or left out for its language. The parts of one long file are told together.
+  function givenReadHTML() {
+    const r = run.report;
+    if (!r || !run.given?.length) return "";
+    const files = new Map();
+    run.given.forEach((g, i) => {
+      const id = `source${i + 1}`;
+      const key = g.name || id;
+      const file = files.get(key) || { name: g.name || short(g.text, 60), at: i + 1, rests: 0, left: null };
+      file.rests += r.claims.filter((c) => c.status === "supported" && c.evidence?.document_id === id).length;
+      file.left = r.left_out?.find((d) => d.document_id === id) || file.left;
+      files.set(key, file);
+    });
+    return `<h5 class="agent-cites-h">${esc(tr("agent.given.title"))}</h5><ol class="agent-cites">${[...files.values()].map((f) => `<li><span class="mono">[${int(f.at)}]</span> <b dir="auto">${esc(f.name)}</b> <span>${esc(
+      f.left ? tr("agent.given.left", { l: window.TGReport.languageName(f.left.language) }) : tr(f.rests ? "agent.given.rests" : "agent.given.none", { n: int(f.rests) }))}</span></li>`).join("")}</ol>`;
+  }
 
   function readyHTML() {
     const a = agent();
@@ -777,6 +805,7 @@
         ${samplesHTML()}
         <textarea class="agent-task agent-own" id="agent-own" rows="9" dir="auto" spellcheck="false" aria-label="${esc(tr("agent.own.label"))}" placeholder="${esc(plainRun(SAMPLE))}">${esc(custom)}</textarea>
         ${givenHTML()}
+        ${window.TGReport ? window.TGReport.evidenceField("agent-evidence", evidence) : ""}
         ${policyChips()}
         <div class="chips">
           <button type="button" class="btn-primary" id="agent-run" ${busy ? "disabled" : ""}>${esc(tr("agent.run"))}</button>
@@ -785,12 +814,12 @@
       </div>
       ${busy ? `<div class="rp-card"><h4>${esc(tr("agent.preparing"))}</h4><p class="rp-small">${esc(tr("agent.preparingText"))}</p></div>` : ""}
       ${error ? `<p class="rp-warn">${esc(tr("agent.failed", { error }))}</p>` : ""}
-      ${a && run ? `
+      ${run ? `
         ${run.question ? `<p class="rp-text"><span class="rp-small">${esc(tr("agent.task"))}</span> ${esc(run.question)}</p>` : ""}
         ${run.plain ? `<p class="rp-text agent-plain">${esc(tr("agent.own.asAnswer"))} ${esc(tr("agent.own.toAnswer", { tab: tr("nav.analyze") }))}</p>` : ""}
         ${run.sample ? `<p class="rp-text agent-label"><span class="rp-small">${esc(tr("agent.sample.label"))}</span> ${esc(sampleKind(run.sample))}</p>` : ""}
         ${run.given?.length ? `<p class="rp-text"><span class="rp-small">${esc(tr("agent.givenShown"))}</span> <span dir="auto">${esc(run.given.map((g, i) => `[${int(i + 1)}] ${g.name || short(g.text, 60)}`).join(" · "))}</span></p>` : ""}
-        <div class="agent-head rp-card ${halted ? "halted" : ""}" aria-live="polite">
+        ${!a ? (run.plain ? "" : `<p class="rp-text">${esc(tr("agent.notTraced"))}</p>`) : `<div class="agent-head rp-card ${halted ? "halted" : ""}" aria-live="polite">
           <span class="agent-state">${esc(halted ? tr("agent.stopped") : finished ? tr("agent.finished") : tr("agent.watching"))}</span>
           <span class="rp-small">${esc(halted ? tr(stop === run.steps.length - 1 ? "agent.stoppedLast" : "agent.stoppedText", { i: int(agent().guardian_stop ?? 0) }) : finished ? (agent().guardian_stop == null ? tr("agent.letFinish") : tr("agent.pastStop")) : tr("agent.progress", { i: int(Math.max(1, shown)), n: int(run.steps.length) }))}</span>
           <div class="chips">
@@ -803,15 +832,15 @@
         <div class="rp-card gp-trail"><h4>${esc(tr("agent.trajectory"))}</h4>${pathHTML({
           steps: run.steps, alertFor: (s) => a?.alerts?.find((x) => x.step === s.step) || null, shown, stop, finished, playing, suspected: run.plain ? null : a.suspected_step, live: false,
         })}</div>
-        ${finished || halted ? judgeHTML(judged) : ""}
+        ${finished || halted ? judgeHTML(judged) : ""}`}
         ${finished ? `
-          <div class="rp-grid">
+          <div class="${a ? "rp-grid" : ""}">
             <div class="rp-main">
-              ${run.plain ? "" : tracerHTML(a) /* one step alone has no place where an error began */}
-              <div class="rp-card"><h4>${esc(tr(finalTitle(run)))}</h4><div id="agent-final"></div></div>
+              ${run.plain || !a ? "" : tracerHTML(a) /* one step alone has no place where an error began */}
+              <div class="rp-card"><h4>${esc(tr(finalTitle(run)))}</h4><div id="agent-final"></div>${givenReadHTML()}</div>
             </div>
             <aside class="rp-side">
-              ${tg ? `<div class="rp-card"><h4>${esc(tr("agent.measuredTitle"))}</h4><p class="rp-small">${esc(tr("agent.measured", { a: pct(tg.strict?.stop_tpr), b: pct(tg.strict?.stop_fpr), c: pct(tg.strict?.stop_on_responsible_step), d: pct(tg.lenient?.stop_tpr), e: pct(tg.lenient?.stop_fpr) }))}</p></div>` : ""}
+              ${tg && a ? `<div class="rp-card"><h4>${esc(tr("agent.measuredTitle"))}</h4><p class="rp-small">${esc(tr("agent.measured", { a: pct(tg.strict?.stop_tpr), b: pct(tg.strict?.stop_fpr), c: pct(tg.strict?.stop_on_responsible_step), d: pct(tg.lenient?.stop_tpr), e: pct(tg.lenient?.stop_fpr) }))}</p></div>` : ""}
             </aside>
           </div>` : ""}
       ` : ""}`;
@@ -891,13 +920,13 @@
           ${r.text ? `<div class="rp-card"><h4>${esc(tr("agent.finalTitle"))}</h4><div id="agent-final"></div>
             ${(r.citations || []).length ? `<h5 class="agent-cites-h">${esc(tr("agent.citations"))}</h5><ol class="agent-cites">${r.citations.map((c) => `<li><span class="mono">[${int(c.n)}]</span> <b dir="ltr">${esc(c.document)}${c.page ? ` · ${int(c.page)}` : ""}</b> <span dir="auto">${esc(short(c.text || "", 220))}</span></li>`).join("")}</ol>` : ""}</div>` : ""}
           ${r.unsourced ? memoryHTML(r.unsourced) : ""}
-          <div class="rp-card agent-read">
+          ${["judging", "done"].includes(reading?.state) ? "" : `<div class="rp-card agent-read">
             ${!r.text ? `<p class="rp-small">${esc(tr("agent.read.noAnswer"))}</p>`
               : !took ? `<p class="rp-small">${esc(tr("agent.read.noSteps"))}</p>`
               : !reading || reading.state === "failed" ? `<button type="button" class="btn-ghost" data-act="read">${esc(tr("agent.read.button"))}</button><p class="rp-small">${esc(tr("agent.read.note"))}</p>${deviceHTML()}${reading?.state === "failed" ? `<p class="rp-warn">${esc(tr("agent.failed", { error: reading.detail || "" }))}</p>` : ""}`
               : reading.state === "refused" ? `<p class="rp-small">${esc(reading.detail)}</p>`
               : reading.state === "tracing" ? `<p class="rp-small">${esc(tr("agent.read.tracing"))}</p>` : ""}
-          </div>
+          </div>`}
           ${reading?.agent ? tracerHTML(reading.agent) : ""}
           ${reading?.judged ? judgeHTML(reading.judged) : ""}
         ` : ""}
@@ -914,6 +943,7 @@
     root.querySelectorAll("[data-sample]").forEach((b) => b.addEventListener("click", () => takeSample(b.dataset.sample)));
     root.querySelectorAll("[data-policy]").forEach((b) => b.addEventListener("click", () => { policy = b.dataset.policy; draw(); }));
     root.querySelector("#agent-own")?.addEventListener("input", (e) => { custom = e.target.value; });
+    root.querySelector("#agent-evidence")?.addEventListener("input", (e) => { evidence = e.target.value; });
     root.querySelector("#agent-doc-file")?.addEventListener("change", (e) => { [...e.target.files].forEach(addDoc); e.target.value = ""; });
     root.querySelector("#agent-run")?.addEventListener("click", runCustom);
     root.querySelectorAll("[data-given]").forEach((box) => box.addEventListener("input", (e) => {
@@ -967,8 +997,8 @@
     }));
     const final = root.querySelector("#agent-final");
     if (final && window.TGReport) {
-      if (mode === "live" && live?.result) window.TGReport.render(final, { text: live.result.text, report: live.result.report }, { compact: true });
-      else if (run) window.TGReport.render(final, { text: run.answer, report: run.report }, { compact: true });
+      if (mode === "live" && live?.result) window.TGReport.render(final, { text: live.result.text, report: live.result.report }, { compact: true, withMap: true });
+      else if (run) window.TGReport.render(final, { text: run.answer, report: run.report, light: run.light }, { compact: true, withMap: true });
     }
     drawnShown = mode === "live" ? (live?.steps.length || 0) : shown;
     tickClock();

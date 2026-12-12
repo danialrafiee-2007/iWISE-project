@@ -19,7 +19,7 @@ from truth_guardian.media import models_dir, multilingual
 from truth_guardian.multicheck import MEASURED
 from truth_guardian.perturb import KINDS, NAMES, perturb
 from truth_guardian.pipeline import analyze, analyze_multilingual, analyze_persian, forget, make_sample
-from truth_guardian.report import LanguageReport, Report
+from truth_guardian.report import LanguageReport, LeftOut, Report, given_report, with_given
 from truth_guardian.schema import Sample, read_jsonl
 from truth_guardian.signals import P4_MIN_WORDS, p4_suits
 from truth_guardian.web import lineup
@@ -256,6 +256,23 @@ class Engine:
             raise NotChecked(found._replace(check=None, why_not="language"), "language")
         return found
 
+    def readable(self, sample: Sample, hint: str | None = None) -> tuple[Sample, list[LeftOut]]:
+        """The answer with the documents its check reads, and the ones left out: a document in a language the check does
+        not read beside the answer's no longer refuses the whole check (D-388). It is emptied, not dropped, so the others
+        keep their numbers, which the answer may cite. NotChecked when none is left to read, or the answer is unread."""
+        try:
+            self.route(sample, hint)
+            return sample, []
+        except NotChecked as refused:
+            places = [i for i, d in enumerate(sample.documents) if d.source != "question"]
+            reads = language.readable_with(refused.route.answer, refused.route.sources)
+            left = {i: code for i, code, reads_it in zip(places, refused.route.sources, reads) if not reads_it}
+            if refused.reason != "language" or not left or len(left) == len(places):
+                raise
+        rest = sample.model_copy(update={"documents": [d.model_copy(update={"text": " "}) if i in left else d for i, d in enumerate(sample.documents)]})
+        self.route(rest, hint)
+        return rest, [LeftOut(document_id=sample.documents[i].id, origin=sample.documents[i].origin, language=code) for i, code in left.items()]
+
     def _english(self, sample: Sample) -> dict:
         """The English engine's fusion model for this answer, its version, guarantee and triage: the newest, or the one
         before P4 when the sources are too short for P4 (D-231)."""
@@ -278,18 +295,35 @@ class Engine:
         cancelled: threading.Event | None = None, hint: str | None = None,
     ) -> Report:
         """Raises NotChecked when no check reads the texts' languages. A domain profile was fitted on English answers,
-        so it applies to the English engine only. Each check starts with nothing kept from earlier ones (D-353)."""
+        so it applies to the English engine only. Each check starts with nothing kept from earlier ones (D-353). Evidence
+        given with the answer is checked against the sources after it, as the stage "given" (D-387)."""
         with self._lock:
             _proceed(cancelled)
             forget()
-            found = self.route(sample, hint)
-            report = LanguageReport(check=found.check, answer=found.answer, sources=found.sources, guessed=found.guessed, measured=found.answer in MEASURED)
-            if found.check == "multilingual":
-                return analyze_multilingual(sample, self.multilingual, report, self.multilingual_manifest["version"], progress)
-            if found.check == "persian":
-                return analyze_persian(sample, report.model_copy(update={"measured": True}), progress)
-            checked = analyze(sample, self._english(sample)["model"], progress=progress, **self._options(profile, policy, sample))
-            return checked.model_copy(update={"language": report.model_copy(update={"measured": True})})
+            report = self._read(sample, profile, policy, progress, hint)
+            if not sample.evidence:
+                return report
+            _proceed(cancelled)
+            if progress:
+                progress("given")
+            return with_given(report, given_report(sample, self._read_given))
+
+    def _read_given(self, sample: Sample) -> Report | None:
+        try:
+            return self._read(sample, None, "strict", None, None)
+        except NotChecked:
+            return None
+
+    def _read(self, sample: Sample, profile: str | None, policy: str, progress: Callable[[str], None] | None, hint: str | None) -> Report:
+        """One answer read by the check of its language; the caller holds the lock."""
+        found = self.route(sample, hint)
+        report = LanguageReport(check=found.check, answer=found.answer, sources=found.sources, guessed=found.guessed, measured=found.answer in MEASURED)
+        if found.check == "multilingual":
+            return analyze_multilingual(sample, self.multilingual, report, self.multilingual_manifest["version"], progress)
+        if found.check == "persian":
+            return analyze_persian(sample, report.model_copy(update={"measured": True}), progress)
+        checked = analyze(sample, self._english(sample)["model"], progress=progress, **self._options(profile, policy, sample))
+        return checked.model_copy(update={"language": report.model_copy(update={"measured": True})})
 
     def heal(
         self, sample: Sample, profile: str | None = None, on_check: Callable[[int], None] | None = None, cancelled: threading.Event | None = None,

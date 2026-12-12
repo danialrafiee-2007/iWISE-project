@@ -30,7 +30,9 @@
 
   // D-339: no kind of task nor domain profile is asked: the server tells the kind from the texts and gives an example its
   // own profile; an example's task and profile stay with it while it is edited.
-  const blank = () => ({ question: "", sources: [""], names: [null], answer: "", task: "", profile: "", exampleId: null });
+  const blank = () => ({ question: "", sources: [""], names: [null], answer: "", evidence: "", task: "", profile: "", exampleId: null });
+  // Something to check the answer against: a source, the question, or the evidence given with it (D-387).
+  const canCheck = () => !!(input.answer.trim() && (input.sources.some((s) => s.trim()) || input.question.trim() || input.evidence.trim()));
   let examples = [];
   // D-318: the cards are the ready-made examples and the first questions of the queue (about 2,200 development answers
   // people labelled, /api/examples/queue); "New questions" puts the next twenty of the queue on the cards, round to its
@@ -79,13 +81,16 @@
   }
 
   function body(value) {
-    if (value.exampleId) return { example_id: value.exampleId };
+    const evidence = window.TGReport ? window.TGReport.passages(value.evidence) : [];
+    const given = evidence.length ? { evidence } : {};
+    if (value.exampleId) return { example_id: value.exampleId, ...given };
     const kept = value.sources.map((s, i) => ({ text: s.trim(), name: value.names[i] ? value.names[i].split(" · ")[0] : null })).filter((s) => s.text);
     return {
       question: value.question.trim() || null,
       sources: kept.map((s) => s.text),
       source_names: kept.map((s) => s.name),
       answer: value.answer,
+      ...given,
       ...(value.task ? { task: value.task } : {}),
       profile: value.profile || null,
     };
@@ -112,7 +117,7 @@
         if (e.type === "stage") { check.queued = false; check.stages.push({ stage: e.stage, t: e.t ?? (performance.now() - started) / 1000 }); }
         drawProgress();
       }, controller.signal);
-      view = { report: result.report, seconds: result.seconds ?? (performance.now() - started) / 1000, input: { ...value, sources: [...value.sources] }, gold, chat: null, how: { task: result.task, profile: result.profile } };
+      view = { report: result.report, light: result.light, seconds: result.seconds ?? (performance.now() - started) / 1000, input: { ...value, sources: [...value.sources] }, gold, chat: null, how: { task: result.task, profile: result.profile } };
     } catch (e) {
       if (controller.signal.aborted) return;
       check.error = e.message;
@@ -153,7 +158,7 @@
       if (turn !== picking) return;
       const task = ["qa", "summary", "data2text"].includes(e.task) ? e.task : "other";
       const sources = e.sources.length ? [...e.sources] : [""];
-      input = { question: e.question ?? "", sources, names: sources.map(() => null), answer: e.answer, task, profile: e.profile ?? "", exampleId: e.id };
+      input = { question: e.question ?? "", sources, names: sources.map(() => null), answer: e.answer, evidence: "", task, profile: e.profile ?? "", exampleId: e.id };
       example = e;
       if (ready) {
         await run(input, e);
@@ -305,7 +310,6 @@
   function formHTML() {
     room();
     const busy = check.running || heal.running;
-    const ok = input.answer.trim() && (input.sources.some((s) => s.trim()) || input.question.trim());
     const total = input.sources.reduce((n, s) => n + s.length, 0);
     return `
       <form class="ck-form" id="ck-form" novalidate>
@@ -334,8 +338,9 @@
         <label class="field">${esc(tr("form.answer"))}
           <textarea id="ck-answer" dir="auto" rows="5" maxlength="5000" placeholder="${esc(tr("form.answerPlaceholder"))}">${esc(input.answer)}</textarea>
         </label>
+        ${window.TGReport ? window.TGReport.evidenceField("ck-evidence", input.evidence) : ""}
         <div class="ck-foot">
-          <button type="submit" class="btn-primary ck-submit" ${!ok || busy || !ready ? "disabled" : ""}>${esc(ready ? tr("analyze.submit") : tr("common.loadingModels"))}</button>
+          <button type="submit" class="btn-primary ck-submit" ${!canCheck() || busy || !ready ? "disabled" : ""}>${esc(ready ? tr("analyze.submit") : tr("common.loadingModels"))}</button>
         </div>
         <span class="rp-small">${esc(tr("form.hint"))}</span>
       </form>`;
@@ -430,12 +435,12 @@
   function resultsHTML() {
     if (!view) return "";
     const state = tr("analyze.checkedIn", { s: num(view.seconds, 1) });
-    const healable = !view.chat && view.report.verdict !== "grounded";
+    const healable = !view.chat && view.report && view.report.verdict !== "grounded"; // the light check has no fixes
     return `
       <div class="ck-view">
         ${view.chat ? `<p class="section-note">${esc(tr("html.c.fromChat", { q: view.chat }))}</p>` : ""}
         <div class="ck-bar">
-          <span class="mono rp-small">${esc(view.chat ? (view.report.model_version ? `model ${view.report.model_version}` : "") : tr("analyze.model", { state, v: view.report.model_version ?? "" }))}${!view.chat && view.how?.task ? `<br>${esc(view.how.profile ? tr("analyze.checkedAsProfile", { task: label("task", view.how.task), profile: view.how.profile }) : tr("analyze.checkedAs", { task: label("task", view.how.task) }))}` : ""}</span>
+          <span class="mono rp-small">${esc(!view.report ? state : view.chat ? (view.report.model_version ? `model ${view.report.model_version}` : "") : tr("analyze.model", { state, v: view.report.model_version ?? "" }))}${!view.chat && view.how?.task ? `<br>${esc(view.how.profile ? tr("analyze.checkedAsProfile", { task: label("task", view.how.task), profile: view.how.profile }) : tr("analyze.checkedAs", { task: label("task", view.how.task) }))}` : ""}</span>
           <div class="chips">
             ${heal.result ? `<button type="button" class="btn-ghost" data-act="back">${esc(tr("heal.showReport"))}</button>` : `
               <button type="button" class="btn-ghost" data-act="json">${esc(tr("analyze.download"))}</button>
@@ -458,7 +463,7 @@
         ${resultsHTML()}`;
     wire();
     const reportEl = root.querySelector("#ck-report");
-    if (reportEl && view && window.TGReport) window.TGReport.render(reportEl, { text: view.input.answer, report: view.report });
+    if (reportEl && view && window.TGReport) window.TGReport.render(reportEl, { text: view.input.answer, report: view.report, light: view.light });
     const healAnswer = root.querySelector("#ck-heal-answer");
     if (healAnswer && heal.result && window.TGReport) {
       window.TGReport.render(healAnswer, { text: heal.result.rounds[0].answer, report: heal.result.rounds[0].report }, { compact: true });
@@ -483,8 +488,7 @@
   // Typing changes the input without drawing the whole tab again; only the submit button's state follows it.
   function refreshSubmit() {
     const btn = root.querySelector(".ck-submit");
-    const ok = input.answer.trim() && (input.sources.some((s) => s.trim()) || input.question.trim());
-    if (btn) btn.disabled = !ok || check.running || heal.running || !ready;
+    if (btn) btn.disabled = !canCheck() || check.running || heal.running || !ready;
   }
 
   function download(name, data) {
@@ -499,6 +503,7 @@
     const edit = () => { input.exampleId = null; refreshSubmit(); };
     root.querySelector("#ck-question")?.addEventListener("input", (e) => { input.question = e.target.value; edit(); });
     root.querySelector("#ck-answer")?.addEventListener("input", (e) => { input.answer = e.target.value; edit(); });
+    root.querySelector("#ck-evidence")?.addEventListener("input", (e) => { input.evidence = e.target.value; refreshSubmit(); }); // an example stays one
     root.querySelectorAll("[data-source]").forEach((t) => t.addEventListener("input", (e) => {
       const i = Number(t.dataset.source);
       input.sources[i] = e.target.value;
@@ -518,8 +523,7 @@
     sources?.addEventListener("dragleave", (e) => { if (!sources.contains(e.relatedTarget)) sources.classList.remove("drop"); });
     sources?.addEventListener("drop", (e) => { e.preventDefault(); sources.classList.remove("drop"); addFiles([...e.dataTransfer.files]); });
     const submit = () => {
-      const ok = input.answer.trim() && (input.sources.some((s) => s.trim()) || input.question.trim());
-      if (!ok || check.running || heal.running || !ready) return;
+      if (!canCheck() || check.running || heal.running || !ready) return;
       picking++;
       run(input, example && example.id === input.exampleId ? example : null);
     };
@@ -528,7 +532,7 @@
     root.querySelectorAll("[data-round]").forEach((b) => b.addEventListener("click", () => { heal.round = Number(b.dataset.round); draw(); }));
     root.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", () => {
       const act = b.dataset.act;
-      if (act === "json") download(`truth-guardian-report-${view.report.id ?? "answer"}.json`, { input: body(view.input), report: view.report });
+      if (act === "json") download(`truth-guardian-report-${view.report?.id ?? "answer"}.json`, { input: body(view.input), report: view.report, ...(view.light ? { light: view.light } : {}) });
       if (act === "heal") startHeal();
       if (act === "back") { stopHeal(); draw(); }
       if (act === "copy") navigator.clipboard?.writeText(heal.result.answer);

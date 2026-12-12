@@ -38,7 +38,7 @@
   const UP = "#16c784", DOWN = "#ea3943", FLAT = "#8fa39b", GOLD = "#f0b90b";
   // Each model's colour in "Growth %", light on the dark plot.
   const COLORS = ["#5fe3a1", "#7fb2ff", "#ffb27a", "#c9a2ff", "#ff8fb8", "#5fd6e3", "#ffd27a", "#a8e07a", "#ff7a6e", "#9aa8ff",
-    "#e0a37a", "#7ee0b0", "#d29cf0", "#ffa65c", "#56c8d6", "#e8c56a", "#ff9ab0", "#8fc0ff", "#c2e07a", "#f0a07a"];
+    "#e0a37a", "#7ee0b0", "#d29cf0", "#ffa65c", "#56c8d6", "#e8c56a", "#ff9ab0", "#8fc0ff", "#c2e07a", "#f0a07a", "#6fd1a8", "#b8b4ff", "#ffc2a0"];
   const RIGHT = 70, VOL = 54, AXIS = 24, TOP = 14, LEFT = 10; // the scale, the measures' pane, the days, the margins
   let data = null, raw = "", readAt = null, timer = 0;
   let pick = "guardian", mode = "value", look = "candles", fresh = true;

@@ -28,6 +28,7 @@ class Engine2:
     state, version, error = "ready", "fake-tasks", None
     profiles = {"HaluEval summary": object()}
     route = Engine.route
+    readable = Engine.readable
     multilingual = object()
 
     def __init__(self):

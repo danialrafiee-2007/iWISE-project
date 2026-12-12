@@ -1,0 +1,125 @@
+{
+ "about": "What stages 1 and 2 of the check pages (docs/DECISIONS.md, D-386 to D-388) changed, measured on 2026-12-12 on development data, none of it a locked set. before = the code of commit fcf16b5 (D-386), after = the code of D-388. No verdict changed on 298 answers judged before and after (D-387).",
+ "kind_of_error_short_sources": {
+  "data": "300 claims made from grounded answers of RAGTruth dev beside a piece of their source of fewer than 100 words: 150 with a number or name edited (conflict), 150 unedited beside the piece without the sentences that hold the value (baseless)",
+  "rule": "errortype.differs, chosen on 500 claims made the same way from RAGTruth train",
+  "right_before": 0.5,
+  "right_after": 0.833,
+  "conflicts_told": 0.773,
+  "baseless_called_conflict": 0.107,
+  "train_right_after": 0.858
+ },
+ "source_sentence_shown": {
+  "data": "87 conflicts RAGTruth's annotators marked in dev with the source's words quoted",
+  "before_one_sentence": [
+   32,
+   87
+  ],
+  "after_three_sentences": [
+   67,
+   87
+  ]
+ },
+ "evidence_given": {
+  "data": "RAGTruth dev, 60 answers with four sentences each: a source's own, a grounded one of the answer, a source's with its number changed, one of another article",
+  "first_draw_right": [
+   237,
+   240
+  ],
+  "second_draw_right": [
+   231,
+   240
+  ],
+  "note": "the rule for a changed quote (evidence.misquotes) was made on the first draw; the second was drawn after it"
+ },
+ "language": {
+  "full_english_check": {
+   "ragtruth_dev": {
+    "answers": 1506,
+    "before": 1422,
+    "after": 1506
+   },
+   "ragtruth_train": {
+    "answers": 13584,
+    "before": 12744,
+    "after": 13560
+   },
+   "agenthallu_dev": {
+    "runs": 231,
+    "before": 213,
+    "after": 227
+   }
+  },
+  "no_check_at_all": {
+   "ragtruth_dev": {
+    "before": 18,
+    "after": 0
+   },
+   "ragtruth_train": {
+    "before": 342,
+    "after": 6
+   },
+   "agenthallu_dev": {
+    "before": 11,
+    "after": 1
+   }
+  },
+  "psiloqa_test_passages_told_right": {
+   "en": [
+    0.994,
+    0.994
+   ],
+   "es": [
+    1.0,
+    1.0
+   ],
+   "fr": [
+    0.747,
+    0.811
+   ],
+   "de": [
+    0.917,
+    0.833
+   ],
+   "it": [
+    0.837,
+    0.918
+   ],
+   "zh": [
+    0.939,
+    0.939
+   ],
+   "ar": [
+    1.0,
+    1.0
+   ],
+   "fa": [
+    1.0,
+    1.0
+   ]
+  },
+  "xquad_paragraphs_told_right": {
+   "en": [
+    0.996,
+    0.996
+   ],
+   "es": [
+    1.0,
+    1.0
+   ],
+   "ru": [
+    1.0,
+    1.0
+   ],
+   "zh": [
+    1.0,
+    1.0
+   ],
+   "ar": [
+    1.0,
+    1.0
+   ]
+  },
+  "rule": "language.CLEAR_SHARE, chosen on PsiloQA train and RAGTruth train"
+ }
+}

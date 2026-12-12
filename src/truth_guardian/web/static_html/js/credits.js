@@ -188,6 +188,19 @@
     ["TG6 · short answers, Russian", "60", "0.541", "0.974"],
     ["TG6 · short answers, Chinese", "60", "0.518", "0.978"],
   ];
+  // D-389: what stages 1 and 2 of the check pages improved (D-386 to D-388; eval/results/checks_20261212.json).
+  const CHECKS = [
+    ["Kind of error over sources under 100 words: conflict or baseless, told right (claims made from RAGTruth dev)", "300", "50.0%", "83.3%"],
+    ["The right source sentence among those shown beside a conflict (quoted conflicts of RAGTruth dev)", "87", "36.8%", "77.0%"],
+    ["Evidence given with an answer, told right (RAGTruth dev; the rule's own draw)", "240", "–", "98.8%"],
+    ["Evidence given with an answer, told right (RAGTruth dev; a second draw)", "240", "–", "96.3%"],
+    ["English answers given the full English check, RAGTruth dev", "1,506", "94.4%", "100%"],
+    ["English answers given the full English check, RAGTruth train", "13,584", "93.8%", "99.8%"],
+    ["Agent runs given the full English check, AgentHallu dev", "231", "92.2%", "98.3%"],
+    ["Passages told in their language, PsiloQA test: Italian", "98", "83.7%", "91.8%"],
+    ["Passages told in their language, PsiloQA test: French", "95", "74.7%", "81.1%"],
+    ["Passages told in their language, PsiloQA test: German", "96", "91.7%", "83.3%"],
+  ];
   const MEDIA = [
     // D-297, as the Architecture map's list says them: TG_AUDIO's "before" is the speech model the app had (D-237), not
     // the turbo it was trained from; TG_IMAGE's 0.072 is in the first two sentences the app keeps (D-234).
@@ -353,6 +366,10 @@
       { key: "results:langs", tag: "TG2 · TG_FUSION_MULTI · TG6", tagEn: true, title: tr("html.ab.rg.langs"), fewEn: true,
         few: "Persian 0.788 → 0.885 · es 0.849 · zh 0.844 · fr 0.814 · ar 0.770 · short answers 0.97–1.00",
         head: [th(tr("html.col.set")), th(tr("html.col.answers"), true), th(tr("html.ab.col.before"), true), th(tr("html.ab.col.after"), true)], rows: LANGS.map((c) => tableRow(c)) },
+      { key: "results:checks", tag: "RAGTruth dev · PsiloQA", tagEn: true, title: tr("html.ab.rg.checks"), fewEn: true,
+        few: "kind of error 50% → 83% · the right sentence shown 37% → 77% · full English check 94.4% → 100%",
+        head: [th(tr("html.ab.col.measure")), th(tr("html.ab.col.samples"), true), th(tr("html.ab.col.was"), true), th(tr("html.ab.col.now"), true)],
+        rows: CHECKS.map((c) => tableRow(c)), note: tr("html.ab.note.checks") },
       { key: "results:media", tag: "TG_AUDIO · TG_IMAGE", tagEn: true, title: tr("html.ab.rg.media"), fewEn: true,
         few: "word errors 0.221 → 0.092 · Persian 0.560 → 0.131 · CHAIRi 0.116 → 0.072 (the two sentences kept)",
         head: [th(tr("html.col.set")), th(tr("html.ab.col.measure")), th(tr("html.ab.col.before"), true), th(tr("html.ab.col.after"), true)],

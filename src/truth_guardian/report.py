@@ -9,6 +9,7 @@ conformal guarantee, the reliability card and warnings. "Insufficient evidence" 
 "uncertain" instead of forcing a verdict.
 """
 
+from collections.abc import Callable
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -21,12 +22,16 @@ from truth_guardian.correct import Suggestion as FixSuggestion
 from truth_guardian.correct import _source_index, _singular
 from truth_guardian.diagnosis import MESSAGES, Blame, Diagnosis
 from truth_guardian.evaluation import Prediction
+from truth_guardian.evidence import GIVEN, MAX_GIVEN, given_sentences, misquotes, quoted_from, same_words
 from truth_guardian.explain import explain_sentence
 from truth_guardian.guardian import Alert
+from truth_guardian.language import script
 from truth_guardian.schema import HallucinationType, Sample
-from truth_guardian.text import Sentence
+from truth_guardian.text import Sentence, content_words
 
 UNCERTAIN_BAND = 0.1
+# D-387: no single sentence is the right one often enough (RAGTruth dev's conflicts: 37%), three are (77%).
+MORE_EVIDENCE = 2
 SPREAD_RISK_CONTRIBUTION = 0.05
 
 Status = Literal["supported", "contradicted", "unsupported", "insufficient_evidence", "contested"]
@@ -40,6 +45,26 @@ class _Strict(BaseModel):
 class Evidence(_Strict):
     text: str
     document_id: str | None = None
+    given: bool | None = Field(default=None, description="whether the evidence given with the answer holds this sentence; None when none was given (D-387)")
+
+
+class GivenPiece(_Strict):
+    """One sentence of the evidence given with an answer, beside the sources (D-387): quoted, in a source word for word;
+    supported, in other words; changed, a source says otherwise; absent, in no source; unread, in a language no check
+    compares with the sources."""
+
+    text: str
+    status: Literal["quoted", "supported", "changed", "absent", "unread"]
+    source: Evidence | None = None
+
+
+class GivenReport(_Strict):
+    """The evidence given with an answer. It is checked against the sources and never counts as one of them: an invented
+    passage would make an invented answer look grounded. Only when no source was given does it stand in for them."""
+
+    as_source: bool = False
+    pieces: list[GivenPiece] = Field(default_factory=list)
+    left: int = Field(default=0, description="sentences past the first MAX_GIVEN, which are not checked")
 
 
 class Fix(_Strict):
@@ -66,6 +91,7 @@ class ClaimReport(_Strict):
     spans: list[tuple[int, int]] = Field(default_factory=list)
     focus: list[tuple[int, int]] = Field(default_factory=list)
     evidence: Evidence | None = None
+    more_evidence: list[Evidence] = Field(default_factory=list, description="the next sentences the models read for this claim, closest first (D-387)")
     explanation: str
     action: Action
     fixes: list[Fix] = Field(default_factory=list)
@@ -186,6 +212,14 @@ class LanguageReport(_Strict):
     measured: bool = Field(default=True, description="False for a language the multilingual check has no labelled data in")
 
 
+class LeftOut(_Strict):
+    """A document no check reads beside the answer, by its language: the answer was checked against the others (D-388)."""
+
+    document_id: str
+    origin: str | None = None
+    language: str | None = None
+
+
 class ShortAnswerReport(_Strict):
     """An answer of a few words with a question, decided by the short-answer check (D-232, P6): its probability that the
     answer does not answer the question by the sources; the report's risk is this, on the model's scale."""
@@ -224,6 +258,8 @@ class Report(_Strict):
     model_version: str | None = None
     language: LanguageReport | None = None
     short_answer: ShortAnswerReport | None = None
+    given: GivenReport | None = None
+    left_out: list[LeftOut] = Field(default_factory=list)
 
 
 _STATUS = {
@@ -309,12 +345,16 @@ def claim_report(
         evidence = Evidence(text=row["mis_evidence"])
     elif row.get("near_confirmed") and row.get("near_evidence"):  # the source sentence it nearly repeats (D-331)
         evidence = Evidence(text=row["near_evidence"])
+    elif row.get("differs"):  # the source sentence that says it with another number or name (D-387)
+        evidence = Evidence(text=row["differs"])
     elif row.get("m_evidence"):  # the multilingual check's closest passage: word matching fails across languages
         evidence = Evidence(text=row["m_evidence"])
     else:
         evidence = best_evidence(sample, sentence)
     if evidence is not None and evidence.document_id is None:
         evidence = evidence.model_copy(update={"document_id": _owner(sample, evidence.text)})
+    others = [text for text in row.get("read", []) if evidence is not None and text != evidence.text]
+    extras["more_evidence"] = [Evidence(text=text, document_id=_owner(sample, text)) for text in others[:MORE_EVIDENCE]]
     if risk < threshold and not row.get("pol_confirmed"):
         return ClaimReport(start=sentence.start, end=sentence.end, text=sentence.text, status="supported", risk=risk, evidence=evidence, explanation="the sources support this claim", action="keep", **extras)
     explanation = explain_sentence(row, sentence.start, sentence.end)
@@ -325,6 +365,8 @@ def claim_report(
         words = merged([tuple(t) for t in row["det_tokens"]], row["det_threshold"] if "det_threshold" in row else word_threshold())
         explanation = explanation._replace(spans=words or explanation.spans)
     status: Status = _STATUS[explanation.type]
+    if explanation.type is HallucinationType.NUMERIC_ENTITY_MISMATCH and row.get("differs") == "":
+        status = "unsupported"  # no source sentence says it otherwise: the number or name is only absent (D-387)
     replacements = [Fix(start=f.start, end=f.end, original=f.original, replacement=f.replacement, confidence=f.confidence) for f in fixes]
     if any(f.replacement for f in replacements):
         action: Action = "replace"
@@ -345,7 +387,8 @@ def claim_report(
 
 
 def verdict(risk: float, threshold: float, claims: list[ClaimReport]) -> Literal["grounded", "hallucinated", "uncertain"]:
-    if any(c.status == "contradicted" for c in claims) and risk >= threshold:
+    # A number or name that is in no source settles it as a contradiction does, whatever the claim is called (D-387).
+    if any(c.status == "contradicted" or c.type is HallucinationType.NUMERIC_ENTITY_MISMATCH for c in claims) and risk >= threshold:
         return "hallucinated"
     if abs(risk - threshold) < UNCERTAIN_BAND:
         return "uncertain"
@@ -468,3 +511,69 @@ def build_report(
         warnings=warnings,
         model_version=model_version,
     )
+
+
+ABOUT_IT = 0.6  # the share of a given sentence's words a source sentence holds when it is the one that was changed
+
+
+def given_report(sample: Sample, check: Callable[[Sample], Report | None]) -> GivenReport | None:
+    """The evidence given with the answer, beside the sources (D-387). A sentence that stands in a source word for word needs
+    no model; the others are read as an answer is, by check (the whole Guardian; None when no check reads their language).
+    The question is left out: evidence need not answer it (TG6 would judge a short sentence by that), nor is it a source."""
+    if not sample.evidence:
+        return None
+    if any(d.source == GIVEN for d in sample.documents):
+        return GivenReport(as_source=True)
+    sample = sample.model_copy(update={"question": None, "documents": [d for d in sample.documents if d.source != "question"]})
+    found = given_sentences(sample.evidence)
+    texts = found[:MAX_GIVEN]
+    places = [quoted_from(text, sample) for text in texts]
+    groups: dict[str | None, list[str]] = {}  # by script: one English line must not leave the Persian ones beside it unread
+    for text, place in zip(texts, places):
+        if place is None:
+            groups.setdefault(script(text)[0], []).append(text)
+    read: dict[str, GivenPiece] = {}
+    for letters, others in groups.items():
+        report = check(sample.model_copy(update={"id": f"{sample.id}-evidence", "answer": "\n".join(others), "evidence": None, "agent_log": None, "labels": None}))
+        if report and report.language and report.language.check == "persian" and letters != "Arabic":
+            report = None  # a few words in another language over Persian sources are taken as Persian, which they are not
+        at = 0
+        for text in others:
+            claims = [c for c in report.claims if c.start < at + len(text) and c.end > at] if report else []
+            read[text] = _given_piece(text, claims)
+            at += len(text) + 1
+    pieces = [
+        read[text] if place is None else GivenPiece(text=text, status="quoted", source=Evidence(text=text, document_id=sample.documents[place].id))
+        for text, place in zip(texts, places)
+    ]
+    return GivenReport(pieces=pieces, left=len(found) - len(texts)) if pieces else None
+
+
+def _given_piece(text: str, claims: list[ClaimReport]) -> GivenPiece:
+    if not claims:
+        return GivenPiece(text=text, status="unread")
+    worst = max(claims, key=lambda c: (c.status not in ("supported", "contested"), c.risk))
+    if worst.evidence is None:
+        return GivenPiece(text=text, status="absent")  # no sentence of a source to show for it
+    if worst.status in ("supported", "contested"):
+        misquoted = misquotes(worst.text, worst.evidence.text)
+        return GivenPiece(text=text, status="changed" if misquoted else "supported", source=worst.evidence)
+    words = content_words(worst.text)
+    near = bool(words) and len(words & content_words(worst.evidence.text)) / len(words) >= ABOUT_IT
+    if worst.status == "contradicted" or near:
+        return GivenPiece(text=text, status="changed", source=worst.evidence)
+    return GivenPiece(text=text, status="absent")
+
+
+def with_given(report: Report, given: GivenReport | None) -> Report:
+    """The report with its given evidence, and each sentence shown for a claim marked as in that evidence or not. The risk
+    and the verdict stay: they rest on the sources."""
+    if given is None or given.as_source:
+        return report.model_copy(update={"given": given})
+    held = [text for p in given.pieces if p.status in ("quoted", "supported") for text in (p.text, p.source.text if p.source else "") if text]
+    mark = lambda e: e.model_copy(update={"given": any(same_words(e.text, text) for text in held)})
+    claims = [
+        c.model_copy(update={"evidence": mark(c.evidence) if c.evidence else None, "more_evidence": [mark(e) for e in c.more_evidence]})
+        for c in report.claims
+    ]
+    return report.model_copy(update={"given": given, "claims": claims})

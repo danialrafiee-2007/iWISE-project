@@ -39,6 +39,7 @@ from truth_guardian.heal import apply as apply_changes
 from truth_guardian.media.evidence import evidence
 from truth_guardian.perturb import KINDS as TRICKS
 from truth_guardian.pipeline import NO_WORDS, make_sample
+from truth_guardian.report import LeftOut, given_report
 from truth_guardian.rag.media import MEDIA_KINDS, Kept, concerns, kind_of, shown
 from truth_guardian.schema import Sample
 from truth_guardian.tasks import guess_task
@@ -61,6 +62,7 @@ def ui_folder(choice: str | None = None) -> Path:
 STATIC = ui_folder(os.environ.get("TG_UI"))
 MAX_QUESTION, MAX_ANSWER, MAX_SOURCE, MAX_SOURCES = 1_000, 5_000, 20_000, 10
 MAX_STEPS, MAX_STEP = 30, 5_000
+MAX_GIVEN_TEXT = 5_000  # one passage of evidence given with an answer (D-387)
 MAX_MEDIA_BYTES = 25_000_000
 MAX_LIES = 64  # the Liar's turns kept until they are checked (C3)
 # D-324: the sets of the queue of questions whose grounded answers Fool the Guardian plays with, and the most answers
@@ -97,6 +99,8 @@ class CheckIn(_Strict):
     sources: Annotated[list[Annotated[str, Field(max_length=MAX_SOURCE)]], Field(max_length=MAX_SOURCES)] = []
     source_names: Annotated[list[Annotated[str, Field(max_length=255)] | None], Field(max_length=MAX_SOURCES)] = []
     answer: str | None = Field(default=None, max_length=MAX_ANSWER)
+    # D-387: the passages the answer is said to rest on; checked against the sources, never counted as one beside them.
+    evidence: Annotated[list[Annotated[str, Field(max_length=MAX_GIVEN_TEXT)]], Field(max_length=MAX_SOURCES)] = []
     # D-339: told from the texts when not given (tasks.py): a question means question answering, data in a source data
     # to text, otherwise a summary. The Check page no longer asks.
     task: Task | None = None
@@ -121,6 +125,7 @@ class AgentIn(_Strict):
     # D-386: the documents the agent retrieved or had before its first step, as the Check page takes its sources.
     sources: Annotated[list[Annotated[str, Field(max_length=MAX_SOURCE)]], Field(max_length=MAX_SOURCES)] = []
     source_names: Annotated[list[Annotated[str, Field(max_length=255)] | None], Field(max_length=MAX_SOURCES)] = []
+    evidence: Annotated[list[Annotated[str, Field(max_length=MAX_GIVEN_TEXT)]], Field(max_length=MAX_SOURCES)] = []  # as CheckIn's (D-387)
 
 
 class EditIn(_Strict):
@@ -435,18 +440,38 @@ def create_app(
             raise HTTPException(404, f"no example {example_id!r}")
         return found
 
-    def routed(sample: Sample, hint: str | None = None) -> None:
-        """Refuses, before any stream starts, an answer no check reads, so the page can say why in its own language."""
-        try:
-            engine.route(sample, hint)
-        except NotChecked as e:
-            raise HTTPException(422, {"code": e.reason, "language": e.route.answer, "sources": e.route.sources}) from None
+    def refused(e: NotChecked) -> HTTPException:
+        return HTTPException(422, {"code": e.reason, "language": e.route.answer, "sources": e.route.sources})
+
+    def light(sample: Sample, route) -> StreamingResponse:
+        """For an answer no check reads beside its sources: the chat's light check, sentence by sentence, with no verdict,
+        so that a check always ends in a report (D-388, the owner's rule) and never in an error."""
+
+        def work(emit, cancelled) -> dict:
+            from truth_guardian.rag.answer import light_check
+
+            started = time.perf_counter()
+            sources = [d for d in sample.documents if d.source != "question"]
+            given = given_report(sample, lambda s: None)
+            left = [LeftOut(document_id=d.id, origin=d.origin, language=code) for d, code in zip(sources, route.sources)]
+            found = {
+                "claims": [c.model_dump(mode="json") for c in light_check(sample.answer, sources)], "language": route.answer,
+                "left_out": [d.model_dump(mode="json") for d in left], "given": given.model_dump(mode="json") if given else None,
+            }
+            return {"report": None, "light": found, "seconds": round(time.perf_counter() - started, 2), "task": sample.meta.task}
+
+        return _stream(work, log, "check", "light check")
 
     def check(sample: Sample, profile: str | None = None, policy: str = "strict", hint: str | None = None) -> StreamingResponse:
         """Every check runs the models, a ready-made example's or a queue card's too (D-351): a report kept from an
         earlier check is never shown in its place, so the time and the steps the page shows are this check's own."""
         ready()
-        routed(sample, hint)
+        try:
+            sample, left = engine.readable(sample, hint)
+        except NotChecked as e:
+            if e.reason == "not_installed":
+                raise refused(e) from None
+            return light(sample, e.route)
 
         def work(emit, cancelled) -> dict:
             started = time.perf_counter()
@@ -454,19 +479,23 @@ def create_app(
             if engine.busy():
                 emit({"type": "queued"})
             stage = lambda name: emit({"type": "stage", "stage": name, "t": round(time.perf_counter() - started, 2)})
-            report = engine.analyze(sample, profile, policy, stage, cancelled, hint)
+            report = engine.analyze(sample, profile, policy, stage, cancelled, hint).model_copy(update={"left_out": left})
             return {"report": report.model_dump(mode="json"), "seconds": round(time.perf_counter() - started, 2), **how}
 
         return _stream(work, log, "check")
 
+    def given_with(body: CheckIn | AgentIn) -> list[str]:
+        return [t for t in body.evidence if t.strip()]
+
     def sample_from(body: CheckIn) -> Sample:
+        given = given_with(body)
         if body.example_id:
-            return example(body.example_id).sample()
+            return example(body.example_id).sample().model_copy(update={"evidence": given or None})
         if not body.answer or not split_sentences(body.answer):
             raise HTTPException(422, NO_WORDS)
-        if not any(s.strip() for s in body.sources) and not (body.question or "").strip():
+        if not any(s.strip() for s in body.sources) and not given and not (body.question or "").strip():
             raise HTTPException(422, "give at least one source (or a question) to check the answer against")
-        sample = make_sample(body.answer, body.sources, body.question or None, origins=body.source_names)
+        sample = make_sample(body.answer, body.sources, body.question or None, origins=body.source_names, evidence=given)
         task = body.task or guess_task(body.question, body.sources)
         return sample.model_copy(update={"meta": sample.meta.model_copy(update={"task": task})})
 
@@ -526,7 +555,10 @@ def create_app(
     def heal(body: CheckIn) -> StreamingResponse:
         sample = sample_from(body)
         ready()
-        routed(sample, body.language)
+        try:
+            sample, left = engine.readable(sample, body.language)
+        except NotChecked as e:
+            raise refused(e) from None
 
         def work(emit, cancelled) -> dict:
             started = time.perf_counter()
@@ -537,7 +569,7 @@ def create_app(
             for changes in healing.changes:
                 answers.append(apply_changes(answers[-1], changes))
             rounds = [
-                {"answer": answer, "changes": [c._asdict() for c in changes], "report": report.model_dump(mode="json")}
+                {"answer": answer, "changes": [c._asdict() for c in changes], "report": report.model_copy(update={"left_out": left}).model_dump(mode="json")}
                 for answer, changes, report in zip(answers, [[], *healing.changes], healing.reports)
             ]
             return {"original": sample.answer, "answer": healing.answer, "rounds": rounds, "seconds": round(time.perf_counter() - started, 2)}
@@ -545,8 +577,9 @@ def create_app(
         return _stream(work, log, "heal")
 
     def agent_sample(body: AgentIn) -> Sample:
+        given = given_with(body)
         if body.example_id:
-            return example(body.example_id).sample()
+            return example(body.example_id).sample().model_copy(update={"evidence": given or None})
         if not body.steps:
             raise HTTPException(422, "the trajectory has no steps")
         answer = body.answer or next((s.content for s in reversed(body.steps) if s.kind == "answer"), "")
@@ -556,9 +589,9 @@ def create_app(
         # The documents given with the run are checked beside the tools' outputs, and the tracer knows them from the
         # first step (tracer.given_to, D-386); empty boxes are left out.
         kept = [(text, name) for text, name in zip(body.sources, [*body.source_names, *[None] * len(body.sources)]) if text.strip()]
-        if not kept and not (body.question or "").strip() and not any((s.observation or "").strip() for s in body.steps):
+        if not kept and not given and not (body.question or "").strip() and not any((s.observation or "").strip() for s in body.steps):
             raise HTTPException(422, "give a document, a question or a tool's output to check the answer against")
-        return make_sample(answer, [t for t, _ in kept], body.question or None, steps, sample_id="agent-input", origins=[n for _, n in kept])
+        return make_sample(answer, [t for t, _ in kept], body.question or None, steps, sample_id="agent-input", origins=[n for _, n in kept], evidence=given)
 
     @app.post("/api/agent")
     def agent(body: AgentIn) -> StreamingResponse:

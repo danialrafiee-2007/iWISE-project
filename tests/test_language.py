@@ -125,3 +125,25 @@ def test_pashto_is_told_by_the_letters_persian_never_writes():
     assert detect(pashto).code == "ps" and detect(TEXTS["fa"]).code == "fa" and detect(TEXTS["ar"]).code == "ar"
     assert not same_language("ایا زمین تخت است یا گرد و کروی", pashto)
     assert route(pashto, [TEXTS["fa"]]).check is None  # no check reads Pashto: the light check, as for any such language
+
+
+def test_an_english_form_full_of_names_is_not_taken_for_portuguese_or_spanish():
+    """D-388: the owner's bank form (Word, English) was told as Portuguese from 21 of its 512 words, all of them a, da,
+    de and e, and no check was run on it; so were RAGTruth's lists of restaurants with Spanish names."""
+    days = " ".join(f"{day}: 8:0-21:0" for day in ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"))
+    form = "name: Taqueria Altamirano\naddress: 217 E Anacapa St\ncity: Santa Barbara\nstate: CA\ncategories: Mexican, Restaurants\n" \
+           f"hours: {days}\nBusinessParking garage: False street: True\nRestaurantsDelivery: False\nOutdoorSeating: False\n" \
+           "BIC: CODE E\nACCOUNT NAME: SOCIEDADE DE COMERCIO DA CIDADE\nREFERENCE: A 60714805701\nCOPY A\nCOPY E"
+    assert detect(form).code is None
+    r = route("The restaurant is in Santa Barbara and it has no outdoor seating.", [form])
+    assert (r.check, r.sources) == ("english", [None])
+
+
+@pytest.mark.parametrize("code, text", [
+    ("pt", "O museu foi aberto em 1950 e é o edifício mais antigo da cidade, que fica na margem do rio e não foi reconstruído."),
+    ("de", "Das Museum wurde im Jahr 1950 eröffnet und ist das älteste Gebäude der Stadt, die am Ufer des Flusses liegt."),
+    ("it", "Il museo è stato aperto nel 1950 ed è l'edificio più antico della città, che si trova sulla riva del fiume."),
+    ("fr", TEXTS["fr"]), ("es", TEXTS["es"]),
+])
+def test_a_text_really_written_in_another_language_is_still_told(code, text):
+    assert detect(text).code == code

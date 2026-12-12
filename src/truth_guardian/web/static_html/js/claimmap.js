@@ -55,9 +55,16 @@
     return { claims, evidence, sources, links };
   }
 
-  function sourceName(doc) {
-    const n = String(doc).match(/(\d+)$/);
-    return doc ? (n ? tr("html.map.source", { i: n[1] }) : doc) : tr("html.map.unknown");
+  // A source by name (D-387): a document, a step's tool output, the question, or a passage of the evidence given with the
+  // answer when that stood in for the sources. An agent's "step1" read "Source 1" before, and the report showed its id.
+  function sourceName(doc, report) {
+    if (!doc) return tr("html.map.unknown");
+    if (doc === "task") return tr("html.map.task");
+    const lang = window.TG ? window.TG.lang : "en";
+    const [, kind, n] = String(doc).match(/^(.*?)(\d+)$/) || [];
+    if (!n) return doc;
+    const i = new Intl.NumberFormat({ fa: "fa-IR", ar: "ar-u-nu-latn" }[lang] || lang, { useGrouping: false }).format(Number(n));
+    return tr(kind === "step" ? "html.map.step" : kind === "source" && report?.given?.as_source ? "html.map.given" : "html.map.source", { i });
   }
 
   function html(report, selected, width) {
@@ -118,7 +125,7 @@
         `role="button" tabindex="0" data-claim="${c.i}" aria-label="${esc(`${tr(`status.${c.status}`)}: ${c.text}`)}"`, marks);
     }).join("");
     const evNodes = evidence.map((e, i) => node(1, i, evidence.length, cut(e.text, chars), e.text, "#557063", "cm-ev", `data-claim="${e.claims[0]}" role="button" tabindex="-1"`)).join("");
-    const srcNodes = sources.map((s, i) => node(2, i, sources.length, cut(sourceName(s.doc), fit(COLS[2]) + 2), sourceName(s.doc), "#173f2b", "cm-src")).join("");
+    const srcNodes = sources.map((s, i) => node(2, i, sources.length, cut(sourceName(s.doc, report), fit(COLS[2]) + 2), sourceName(s.doc, report), "#173f2b", "cm-src")).join("");
     const none = !evidence.length ? `<text class="cm-head" x="${x(1) + COLS[1] / 2}" y="${TOP + 24}" text-anchor="middle">${esc(tr("html.map.none"))}</text>` : "";
     return `
       <div class="rp-card claim-map">
@@ -148,5 +155,5 @@
     });
   }
 
-  window.TGClaimMap = { html, wire, layout, width };
+  window.TGClaimMap = { html, wire, layout, width, sourceName };
 })();

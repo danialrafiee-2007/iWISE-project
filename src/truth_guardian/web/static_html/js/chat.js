@@ -204,11 +204,7 @@
   const byName = (g) => (BY[g] ? tr(BY[g]) : g);
   // The light check's heading says why it is light: a Persian answer with no Persian source, an answer in a language the
   // full check reads over sources in one it does not read beside it (D-256), or a language no check reads.
-  const CHECKED = ["en", "ar", "zh", "fr", "ru", "es"];
-  const lightTitle = (a) => {
-    const said = window.TG?.language?.(a.text);
-    return said === "fa" ? "html.full.lightFa" : CHECKED.includes(said) ? "html.full.lightOther" : "html.full.light";
-  };
+  const lightTitle = (a) => window.TGReport.lightTitle(a.text);
 
   // The sources: for an online answer each carries what the check found it says (supports, contradicts, unrelated,
   // could not be opened) and who brought it (the model or the Guardian); the documents' passages as before.
@@ -263,8 +259,6 @@
     return `<p class="report-note"${n.own ? ' dir="auto"' : ' lang="en" dir="ltr"'}>${esc(n.text)}</p>`;
   };
 
-  // The light check (a language no full check reads): each sentence close to the sources or doubtful, and why.
-  const REASON = { "a number is not in the documents": "html.full.r.number", "a day or month is not in the documents": "html.full.r.day", "no passage is close to this sentence": "html.full.r.far", "it names another model as itself": "html.full.r.self" };
   // An answer about an image (D-199): what it says the image reads, checked against the separate OCR reader; a
   // green, red or grey line for the verdict, the share that could be checked, each sentence, and what was read.
   const SEEN_TONE = { grounded: "supports", hallucinated: "contradicts", disputed: "disputed", unverifiable: "unjudged" };
@@ -331,10 +325,7 @@
     </div>`;
   }
 
-  function lightHTML(a) {
-    if (!a.light?.length) return "";
-    return `<ul class="light-list">${a.light.map((l) => `<li class="${l.status}"><span class="stance ${l.status === "close" ? "supports" : "contradicts"}">${esc(tr(l.status === "close" ? "html.full.close" : "html.full.doubtful"))}</span><span dir="auto">${esc(l.text)}</span>${l.reasons.length ? `<span class="rp-small">${l.reasons.map((r) => esc(REASON[r] ? tr(REASON[r]) : r)).join(" · ")}</span>` : ""}</li>`).join("")}</ul>`;
-  }
+  const lightHTML = (a) => (a.light?.length ? window.TGReport.lightList(a.light) : "");
 
   // For an online answer, the model that wrote it this time (D-253), at the head of the Guardian's report: the assistant
   // speaks as Truth Guardian, and this line names the model, its maker and the service, and says the Guardian checked it
