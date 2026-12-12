@@ -15,6 +15,7 @@ import socket
 import subprocess
 import sys
 import threading
+import urllib.parse
 import zipfile
 from pathlib import Path
 
@@ -175,7 +176,8 @@ def get(drive: str, tmp_path, source, base: str, answers: str = "", start: bool 
         bat = os.path.join(folder_on(drive), "Get-Truth-Guardian.bat")
     with open(tmp_path / "answers.txt", "rb") as stdin:
         done = subprocess.run(f'cmd /d /s /c ""{bat}" {"start" if start else ""}"', capture_output=True, text=True,
-                              encoding="utf-8", errors="replace", timeout=300, stdin=stdin, env={**os.environ, **sandbox})
+                              encoding="utf-8", errors="replace", timeout=300, stdin=stdin, cwd=tmp_path,
+                              env={**os.environ, **sandbox})
     folders = [line.split("Folder:", 1)[1].strip() for line in done.stdout.splitlines() if "Folder:" in line]
     assert all(folder == os.path.join(folder_on(drive), "TruthGuardian") for folder in folders), done.stdout
     return done
@@ -258,6 +260,92 @@ def test_a_file_missing_from_hugging_face_is_named_and_nothing_starts(drive, sou
     (folder / "models/fusion/model.joblib").unlink()
     done = get(drive, tmp_path, source, base, f"{drive}\n")
     assert done.returncode == 1 and "files are missing" in done.stdout and "STARTED" not in done.stdout
+
+
+class Flaky(http.server.BaseHTTPRequestHandler):
+    """A Hugging Face whose connections go silent: they stay open and send nothing more, as a line that died does. `sends`
+    says how many bytes each of the first requests for the model still gets; after them every answer is whole."""
+
+    folder, sends, asked = Path(), [], []
+    over = threading.Event()
+
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        data = (self.folder / urllib.parse.unquote(self.path).lstrip("/")).read_bytes()
+        start = int((re.match(r"bytes=(\d+)-", self.headers.get("Range") or "") or [0, 0])[1])
+        keep = len(data)
+        if self.path.endswith("model.joblib"):
+            self.asked.append(start)
+            if len(self.asked) <= len(self.sends):
+                keep = self.sends[len(self.asked) - 1]
+        self.send_response(206 if start else 200)
+        self.send_header("Content-Length", str(len(data) - start))
+        if start:
+            self.send_header("Content-Range", f"bytes {start}-{len(data) - 1}/{len(data)}")
+        self.end_headers()
+        self.wfile.write(data[start:start + keep])
+        self.wfile.flush()
+        if start + keep < len(data):
+            self.over.wait(120)
+
+
+@pytest.fixture
+def flaky(hub, monkeypatch):
+    """The small repo behind such connections, with the wait for a silent one cut from a minute to two seconds."""
+    monkeypatch.setenv("TG_STALL", "2")
+    over = threading.Event()
+    handler = type("OneFlaky", (Flaky,), {"folder": hub[1], "sends": [], "asked": [], "over": over})
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_address[1]}", handler
+    over.set()
+    server.shutdown()
+
+
+@windows
+def test_a_connection_that_goes_silent_is_dropped_and_the_file_goes_on_from_there(drive, source, flaky, tmp_path):
+    """D-397: curl waits for ever on a connection that is open and sends nothing, so one dead line hung the installer. It
+    is dropped, and the next one goes on from the bytes already here, however many times that happens on one file."""
+    base, hub = flaky
+    size = len(FILES["models/fusion/model.joblib"])
+    hub.sends = [200] * 7  # more silent connections than the tries given to a file that gets nowhere
+    done = get(drive, tmp_path, source, base, f"{drive}\n")
+    assert done.returncode == 0 and "STARTED --port" in done.stdout, done.stdout + done.stderr
+    assert hub.asked == [200 * n for n in range(8)] and 200 * 8 < size  # never again from the start
+    app = Path(folder_on(drive), "TruthGuardian")
+    assert (app / "models/fusion/model.joblib").read_bytes() == FILES["models/fusion/model.joblib"]
+    assert "going on from" in done.stdout and not list(app.rglob("*.part"))
+
+
+@windows
+def test_a_line_that_stays_dead_stops_the_download_and_says_so(drive, source, flaky, tmp_path):
+    """D-397: where nothing arrives at all it gives up after a few tries, asks for no other file, and keeps what is here."""
+    base, hub = flaky
+    hub.sends = [300] + [0] * 50
+    done = get(drive, tmp_path, source, base, f"{drive}\n")
+    assert done.returncode == 1 and "STARTED" not in done.stdout, done.stdout + done.stderr
+    assert "connection" in done.stdout and "Run this file again" in done.stdout
+    assert hub.asked[0] == 0 and set(hub.asked[1:]) == {300} and len(hub.asked) <= 6
+    part = Path(folder_on(drive), "TruthGuardian", "models/fusion/model.joblib.part")
+    assert part.read_bytes() == FILES["models/fusion/model.joblib"][:300]
+
+    # The line is back: run again, it takes only what was missing.
+    hub.sends, hub.asked[:] = [], []
+    again = get(drive, tmp_path, source, base, "\n")
+    assert again.returncode == 0 and hub.asked == [300], again.stdout + again.stderr
+
+
+def test_no_download_waits_for_ever():
+    """D-397: every download the file makes gives up a connection that sends nothing for a minute."""
+    calls = [line for line in TEXT.splitlines() if re.search(r'^\s*("%CURL%"|.*& \$curl) ', line)]
+    assert len(calls) == 4
+    assert all("--connect-timeout 30" in c and re.search(r"--speed-limit 1000 --speed-time (%STALL%|\$env:STALL)", c) for c in calls)
+    assert 'set "STALL=60"' in TEXT
+    resumed = [c for c in calls if "-C -" in c]
+    assert len(resumed) == 1 and "--retry" not in resumed[0]  # curl's own retry would begin a 14 GB file again from zero
 
 
 @windows

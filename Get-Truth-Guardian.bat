@@ -38,14 +38,17 @@ set "KEYS_PASS=50675eec78c3fe61fbf385f629814d7f7fda5129f95344e8d01617ab7794e15c"
 set "FOLDER=iWISE_Truth Guardian"
 set "LINK_NAME=Truth Guardian.lnk"
 set "NEED_GB=48"
+rem A connection that sends nothing (under 1000 bytes a second) for STALL seconds is dead: it is dropped and made again.
+set "STALL=60"
 rem For testing only: another GitHub ref or a source zip on this computer, another Hugging Face revision or address
 rem (TG_HF_BASE), only the repo
 rem files whose path holds TG_HF_ONLY, another folder name and the room it needs (TG_NEED_GB), a folder that stands for the desktop, the drive offered
-rem first, TG_NO_RUN=1 to stop before setup, and TG_NO_BROWSER=1 to start the app without opening the browser.
+rem first, TG_STALL, TG_NO_RUN=1 to stop before setup, and TG_NO_BROWSER=1 to start the app without opening the browser.
 if defined TG_REF set "REF=%TG_REF%"
 if defined TG_HF_REV set "HF_REV=%TG_HF_REV%"
 if defined TG_FOLDER set "FOLDER=%TG_FOLDER%"
 if defined TG_NEED_GB set "NEED_GB=%TG_NEED_GB%"
+if defined TG_STALL set "STALL=%TG_STALL%"
 set "OPEN="
 if defined TG_NO_BROWSER set "OPEN=--no-browser"
 set "LINK_DIR=%TG_DESKTOP%"
@@ -116,7 +119,7 @@ del /f /q "%SRC_ZIP%" >nul 2>nul
 if defined TG_SOURCE_ZIP (
   copy /y "%TG_SOURCE_ZIP%" "%SRC_ZIP%" >nul
 ) else (
-  "%CURL%" -fL -# --retry 5 --retry-delay 5 --connect-timeout 30 -o "%SRC_ZIP%" "https://github.com/%REPO%/archive/%REF%.zip"
+  "%CURL%" -fL -# --retry 5 --retry-delay 5 --connect-timeout 30 --speed-limit 1000 --speed-time %STALL% -o "%SRC_ZIP%" "https://github.com/%REPO%/archive/%REF%.zip"
 )
 if errorlevel 1 goto source_offline
 if exist "%SRC%" rmdir /s /q "%SRC%"
@@ -212,7 +215,7 @@ rem :get_uv : uv's own Windows build at UV_VERSION, checked against UV_SHA256, i
 :get_uv
 set "UV_ZIP=%APP%\runtime\tmp\uv-%UV_VERSION%.zip"
 if not exist "%APP%\runtime\tmp" mkdir "%APP%\runtime\tmp"
-"%CURL%" -fL -# --retry 5 --retry-delay 5 --connect-timeout 30 -o "%UV_ZIP%" "https://github.com/astral-sh/uv/releases/download/%UV_VERSION%/uv-x86_64-pc-windows-msvc.zip"
+"%CURL%" -fL -# --retry 5 --retry-delay 5 --connect-timeout 30 --speed-limit 1000 --speed-time %STALL% -o "%UV_ZIP%" "https://github.com/astral-sh/uv/releases/download/%UV_VERSION%/uv-x86_64-pc-windows-msvc.zip"
 if errorlevel 1 exit /b 1
 set "GOT="
 for /f %%s in ('%PS% "(Get-FileHash -Algorithm SHA256 -LiteralPath $env:UV_ZIP).Hash.ToLower()" ^<nul') do set "GOT=%%s"
@@ -381,7 +384,7 @@ $rt = Join-Path $app 'runtime'
 New-Item -ItemType Directory -Force -Path $rt | Out-Null
 $offline = $false
 $mf = Join-Path $rt 'hf-manifest.json'
-& $curl -fsSL --retry 5 --retry-delay 5 --connect-timeout 30 -o ($mf + '.part') ($base + '/manifest.json')
+& $curl -fsSL --retry 5 --retry-delay 5 --connect-timeout 30 --speed-limit 1000 --speed-time $env:STALL -o ($mf + '.part') ($base + '/manifest.json')
 if ($LASTEXITCODE -eq 0) {
   Move-Item -Force -LiteralPath ($mf + '.part') -Destination $mf
 } elseif (Test-Path -LiteralPath $mf) {
@@ -437,20 +440,39 @@ foreach ($f in $files) {
   } else {
     $show = '-sS'
   }
+  # curl's own --retry would begin the file again from zero, so this loop tries again, from the bytes already here. Only
+  # tries that bring nothing count, and five of them in a row end it.
   $ok = $false
-  for ($try = 1; ($try -le 3) -and (-not $ok); $try++) {
-    & $curl -fL $show -C - --retry 5 --retry-delay 5 --connect-timeout 30 -o $part $url
-    if (Test-Path -LiteralPath $part) {
-      $have = (Get-Item -LiteralPath $part).Length
-      if ($have -eq [long]$f.bytes) {
-        Move-Item -Force -LiteralPath $part -Destination $dest
-        if (Test-Good $f $dest) { $ok = $true } else { Remove-Item -Force -LiteralPath $dest; Write-Host ('    ' + $f.path + ': the check failed; downloading it again') }
-      } elseif ($have -gt [long]$f.bytes) {
-        Remove-Item -Force -LiteralPath $part
-      }
+  $idle = 0
+  $bad = 0
+  while ((-not $ok) -and ($idle -lt 5) -and ($bad -lt 3)) {
+    $had = 0
+    if (Test-Path -LiteralPath $part) { $had = (Get-Item -LiteralPath $part).Length }
+    $http = & $curl -fL $show -C - --connect-timeout 30 --speed-limit 1000 --speed-time $env:STALL -w '%{http_code}' -o $part $url
+    $have = 0
+    if (Test-Path -LiteralPath $part) { $have = (Get-Item -LiteralPath $part).Length }
+    if ($have -eq [long]$f.bytes) {
+      Move-Item -Force -LiteralPath $part -Destination $dest
+      if (Test-Good $f $dest) { $ok = $true; break }
+      Remove-Item -Force -LiteralPath $dest
+      Write-Host ('    ' + $f.path + ': the check failed; downloading it again')
+      $bad++
+      continue
+    }
+    if ($http -eq '404') { break }
+    if ($have -gt [long]$f.bytes) { Remove-Item -Force -LiteralPath $part; $have = 0 }
+    if ($have -gt $had) { $idle = 0 } else { $idle++ }
+    if ($idle -lt 5) {
+      Write-Host ([string]::Format($c, '    The connection was lost; going on from {0:N1} of {1:N1} MB', $have / 1MB, $size / 1MB))
+      Start-Sleep -Seconds ([math]::Min([int]$env:STALL, 5 * [math]::Max($idle, 1)))
     }
   }
   if ($ok) { $done += $size; $fetched += $size } else { $failed += $f.path; Write-Host ('    ' + $f.path + ': could not be downloaded') }
+  if (($idle -ge 5) -and ($http -notmatch '^[45]')) {
+    Write-Host '  The internet connection brings nothing more, so the download stops here.'
+    $failed += @($files | Select-Object -Skip $n | Where-Object { -not (Test-Path -LiteralPath (Join-Path $app ($_.path -replace '/', '\'))) } | ForEach-Object { $_.path })
+    break
+  }
   if (($size -gt 50MB) -or ($n % 50 -eq 0) -or ($n -eq $files.Count)) {
     $line = [string]::Format($c, '  Overall: {0:N1} of {1:N1} GB ({2:N0}%)', $done / 1GB, $total / 1GB, 100 * $done / [math]::Max($total, 1))
     $sec = ((Get-Date) - $t0).TotalSeconds
