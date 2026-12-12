@@ -763,18 +763,52 @@ def create_app(
     def document_types() -> dict:
         return {"types": SUPPORTED, "max_bytes": MAX_BYTES, "max_source_chars": MAX_SOURCE, "max_sources": MAX_SOURCES}
 
+    def scan_reader(tell: Callable[[int, int], None] | None = None, cancelled: threading.Event | None = None):
+        """Reads the pages of a PDF that are pictures (media/scans.py, D-391), as one media job: tell hears (pages read,
+        pages), and a page that went away stops it."""
+        def progress(done: int, total: int) -> None:
+            if cancelled is not None and cancelled.is_set():
+                raise Cancelled
+            if tell:
+                tell(done, total)
+
+        def read(data: bytes, pages: list[int]) -> dict:
+            from truth_guardian.media import scans
+
+            with media_job("image", False):
+                return scans.read(data, pages, progress)
+
+        return read
+
+    def document_parts(name: str, raw: bytes, read_scans) -> dict:
+        found = extract(name, raw, read_scans)
+        return {"name": name, "kind": found.kind, "pages": found.pages, "chars": len(found.text), "parts": split(found.text, MAX_SOURCE),
+                "scans": found.scans._asdict() if found.scans else None}
+
+    def file_bytes(data: str) -> bytes:
+        try:
+            return base64.b64decode(data, validate=True)
+        except (binascii.Error, ValueError):
+            raise HTTPException(422, "the file could not be read") from None
+
     @app.post("/api/documents")
     def read_document(body: FileIn) -> dict:
         """Text of an uploaded document, split into parts that each fit one source."""
+        raw = file_bytes(body.data)
         try:
-            raw = base64.b64decode(body.data, validate=True)
-        except (binascii.Error, ValueError):
-            raise HTTPException(422, "the file could not be read") from None
-        try:
-            found = extract(body.name, raw)
+            return document_parts(body.name, raw, scan_reader())
         except ValueError as e:
             raise HTTPException(422, str(e)) from None
-        return {"name": body.name, "kind": found.kind, "pages": found.pages, "chars": len(found.text), "parts": split(found.text, MAX_SOURCE)}
+
+    @app.post("/api/documents/read")
+    def read_document_stream(body: FileIn) -> StreamingResponse:
+        """/api/documents as the check pages ask it: the pages of a scan take about a second or two each, so each is told."""
+        raw = file_bytes(body.data)
+
+        def work(emit, cancelled) -> dict:
+            return document_parts(body.name, raw, scan_reader(lambda done, total: emit({"type": "stage", "stage": "scan", "done": done, "total": total}), cancelled))
+
+        return _stream(work, log, "documents")
 
     @app.get("/api/model-card")
     def card() -> dict:
@@ -920,7 +954,7 @@ def create_app(
             retry = RetryQueue(root / FOLDER)
         return retry
 
-    def add_file(emit, books, name: str, raw: bytes, languages, describe: bool) -> dict:
+    def add_file(emit, books, name: str, raw: bytes, languages, describe: bool, cancelled: threading.Event | None = None) -> dict:
         """Reads and adds one file to the person's documents, its progress told as it goes."""
         kind = kind_of(name)
         started = time.perf_counter()
@@ -929,7 +963,8 @@ def create_app(
         with media_job(kind, describe):
             if kind:
                 stage("reading")
-            entry = books.add(name, raw, progress=progress, languages=languages, describe=describe)
+            read_scans = scan_reader(lambda done, total: stage("scan", done=done, total=total), cancelled)
+            entry = books.add(name, raw, progress=progress, languages=languages, describe=describe, read_scans=read_scans)
         return {"document": entry._asdict(), "seconds": round(time.perf_counter() - started, 2)}
 
     def why(e: Exception) -> str:
@@ -948,7 +983,7 @@ def create_app(
 
         def work(emit, cancelled) -> dict:
             try:
-                return add_file(emit, books, body.name, raw, body.languages, body.describe)
+                return add_file(emit, books, body.name, raw, body.languages, body.describe, cancelled)
             except (ValueError, OSError, RuntimeError) as e:
                 if keep:
                     try:

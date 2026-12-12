@@ -16,7 +16,7 @@ from truth_guardian.web.app import create_app
 from truth_guardian.web.engine import ROOT
 from truth_guardian.web.examples import ExampleStore
 
-from test_documents import docx_with, pdf_with
+from test_documents import PAGE, docx_with, pdf_with, reads, scan_of
 from test_web_api import FakeEngine, events
 
 FRANK = b"Anne Frank died of typhus in February 1945 at Bergen-Belsen."
@@ -71,6 +71,16 @@ def test_a_pdf_passage_keeps_its_page_and_a_word_file_has_none(shelf):
     shelf.add("report.docx", docx_with(["Egg prices rose in 2023."]))
     assert shelf.search("Anne Frank died in 1945", k=1).hits[0].page == 1
     assert shelf.search("Egg prices rose", k=1).hits[0].page is None
+
+
+def test_a_scanned_pdf_is_kept_by_page_with_its_reader_and_its_doubts(shelf):
+    """D-391: the words come from the text reader, so the document says so, and which pages it was unsure of."""
+    first, _ = reads("The bridge over the Karun is 412 metres long.", quality=0.6)
+    entry = shelf.add("bridge.pdf", scan_of(PAGE, PAGE), read_scans=first)
+    assert entry.kind == "pdf" and entry.pages == 2 and entry.reader == "Tesseract" and entry.concerns == "hard to read: pages 1-2"
+    hit = shelf.search("how long is the Karun bridge?")[0][0]
+    assert hit.document == "bridge.pdf" and hit.page in (1, 2) and "412" in hit.text
+    assert shelf.add("typed.pdf", pdf_with("Anne Frank died in 1945.")).reader is None
 
 
 def test_the_same_file_twice_is_kept_and_embedded_once(tmp_path):

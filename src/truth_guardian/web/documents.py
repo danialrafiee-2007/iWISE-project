@@ -2,17 +2,23 @@
 
 Everything is read in memory, offline, with caps on size and pages. A long document is split at paragraph or
 sentence boundaries into parts no longer than one source may be, so it can be checked as several sources.
+
+A page of a PDF that is a picture (a scan) is read by the offline text reader (media/scans.py, D-391), and what comes
+back names those pages, as a reader may misread a letter or a digit where a text layer does not.
 """
 
 import io
 import re
 import zipfile
+from collections.abc import Callable
 from html.parser import HTMLParser
 from typing import NamedTuple
 from xml.etree import ElementTree
 
 MAX_BYTES = 10_000_000
 MAX_PAGES = 300
+MAX_SCANS = 60  # pictures of pages read in one PDF: two minutes on the team's computer
+FEW_LETTERS = 100  # a page with fewer letters than this may be a picture with only a scanning app's stamp as its text
 MAX_WORD_XML_BYTES = 50_000_000
 TEXT_TYPES = {".txt", ".md", ".markdown", ".csv", ".json", ".log"}
 HTML_TYPES = {".html", ".htm"}
@@ -20,11 +26,26 @@ SUPPORTED = sorted({".pdf", ".docx", *TEXT_TYPES, *HTML_TYPES})
 _WORD = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
 
+class Scans(NamedTuple):
+    """The pages that are pictures, numbered from 1."""
+
+    read: list[int]
+    unsure: list[int]  # read, with words the reader was not sure of
+    unread: list[int]  # past MAX_SCANS, no words found in the picture, or the text reader could not run
+    reader: str | None
+    why: str | None = None  # what stopped the text reader
+
+
 class Extracted(NamedTuple):
     kind: str
     text: str
     pages: int | None
     by_page: list[str] | None = None
+    scans: Scans | None = None
+
+
+# Reads pages of a PDF (its bytes, the pages numbered from 0) with media/scans.py; raises ValueError with words for the person.
+ReadScans = Callable[[bytes, list[int]], dict]
 
 
 def _decode(data: bytes) -> str:
@@ -61,7 +82,44 @@ class _HtmlText(HTMLParser):
             self.parts.append(data)
 
 
-def _pdf(data: bytes) -> Extracted:
+def _scans(data: bytes, by_page: list[str], read: ReadScans | None) -> Scans | None:
+    """Puts the words of the pages that are pictures in by_page."""
+    few = {i: text for i, text in enumerate(by_page) if sum(map(str.isalpha, text)) < FEW_LETTERS}
+    if not few:
+        return None
+    from truth_guardian.media import scans
+
+    try:
+        pages = scans.pictures(data, few)
+    except ImportError:
+        why = "the reader of scanned pages is not on this computer yet; run TruthGuardian.bat setup once with internet"
+        return Scans([], [], [i + 1 for i, text in few.items() if not text.strip()], None, why)
+    except RuntimeError:  # PDFium cannot open every file pypdf can
+        return None
+    if not pages:
+        return None
+    try:
+        found = (read or scans.read)(data, pages[:MAX_SCANS])
+    except ValueError as e:
+        return Scans([], [], [i + 1 for i in pages], None, str(e))
+    done, unsure = [], []
+    for i, reading in found.items():
+        text = scans.flow(reading)
+        words, held = ([w.casefold() for w in re.findall(r"\w+", t)] for t in (text, by_page[i]))
+        if held and len(set(words) - set(held)) <= len(held) / 2:
+            pages.remove(i)  # a slide or a cover whose words are text over a picture: they are kept as they are
+        elif len(words) >= scans.MIN_WORDS:
+            by_page[i] = text
+            done.append(i + 1)
+            if (reading.quality or 0) < scans.SURE:
+                unsure.append(i + 1)
+    if not pages:
+        return None
+    reader = next((reading.reader for reading in found.values()), None)
+    return Scans(sorted(done), sorted(unsure), [i + 1 for i in pages if i + 1 not in done], reader)
+
+
+def _pdf(data: bytes, read: ReadScans | None = None) -> Extracted:
     from pypdf import PdfReader
     from pypdf.errors import PdfReadError
 
@@ -70,12 +128,13 @@ def _pdf(data: bytes) -> Extracted:
         if reader.is_encrypted:
             raise ValueError("the PDF is password-protected")
         by_page = [page.extract_text() or "" for page in reader.pages[:MAX_PAGES]]
-        text = "\n\n".join(by_page)
     except PdfReadError as e:
         raise ValueError(f"the PDF could not be read ({e})") from None
+    scans = _scans(data, by_page, read)
+    text = "\n\n".join(by_page)
     if not text.strip():
-        raise ValueError("the PDF has no text layer (a scanned image); text recognition is not available offline")
-    return Extracted("pdf", text, len(reader.pages), by_page)
+        raise ValueError(scans.why if scans and scans.why else "no words could be read on the PDF's pages")
+    return Extracted("pdf", text, len(reader.pages), by_page, scans)
 
 
 def _docx(data: bytes) -> Extracted:
@@ -107,13 +166,14 @@ def clean(text: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
-def extract(name: str, data: bytes) -> Extracted:
-    """Raises ValueError with a message meant for the user when the file cannot be used."""
+def extract(name: str, data: bytes, read_scans: ReadScans | None = None) -> Extracted:
+    """Raises ValueError with a message meant for the user when the file cannot be used. read_scans stands in for
+    media/scans.py's read, for a caller that shares the text reader or tells its progress."""
     if len(data) > MAX_BYTES:
         raise ValueError(f"the file is {len(data) / 1e6:.1f} MB; the limit is {MAX_BYTES / 1e6:.0f} MB")
     suffix = ("." + name.rsplit(".", 1)[-1].lower()) if "." in name else ""
     if suffix == ".pdf":
-        found = _pdf(data)
+        found = _pdf(data, read_scans)
     elif suffix == ".docx":
         found = _docx(data)
     elif suffix in HTML_TYPES:
@@ -128,6 +188,17 @@ def extract(name: str, data: bytes) -> Extracted:
     if not text:
         raise ValueError("no text was found in the file")
     return found._replace(text=text, by_page=[clean(page) for page in found.by_page] if found.by_page else None)
+
+
+def listed(pages: list[int]) -> str:
+    """1, 2, 3, 7 as 1-3, 7."""
+    runs: list[list[int]] = []
+    for page in pages:
+        if runs and page == runs[-1][-1] + 1:
+            runs[-1] = [runs[-1][0], page]
+        else:
+            runs.append([page])
+    return ", ".join("-".join(map(str, run)) for run in runs)
 
 
 def split(text: str, limit: int) -> list[str]:

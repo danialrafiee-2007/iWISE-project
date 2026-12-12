@@ -886,7 +886,7 @@ def test_a_new_check_clears_the_last_report_and_a_card_is_never_shown_from_a_kep
     run = js[js.index("async function run("):js.index("async function startHeal(")]
     assert run.index("view = null;") < run.index("check = { running: true") < run.index("await stream(")
     pick = js[js.index("async function pick("):js.index("// ---- Files into sources")]
-    assert "report" not in pick and "await run(input, e);" in pick
+    assert "report" not in pick.split(") {", 1)[1] and "await run(input, input.exampleId ? e : null);" in pick
     assert 'class="ck-view${' not in js and "cached" not in js
     i18n = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
     for key in ("analyze.previous", "analyze.readyMade"):
@@ -1004,11 +1004,40 @@ def test_a_check_always_ends_in_a_report_that_names_each_document():
     for key in ("left.out", "left.unknown", "left.answer", "agent.given.title", "agent.given.rests", "agent.given.none", "agent.given.left", "agent.notTraced"):
         assert i18n.count(f'"{key}":') == 7, key
     assert report.count("${leftOutHTML(r)}") == 2 and "if (!r && a.light)" in report  # the full report and the compact one
-    assert "light: view.light }" in check and "light: run.light }" in agent
+    assert "light: view.light, names:" in check and "light: run.light, names:" in agent
     ready = agent[agent.index("function readyHTML("):agent.index("// Under the lenient policy")]
     assert "${run ? `" in ready and "${a && run ? `" not in ready and "agent.notTraced" in ready and "${givenReadHTML()}" in ready
     assert "const REASON" in report and "const REASON" not in chat and "TGReport.lightList" in chat  # one light list, the chat's too
     assert '["judging", "done"].includes(reading?.state) ? ""' in agent  # no empty card once the run is read
+
+
+def test_a_file_stays_beside_a_sample_and_its_line_is_always_shown():
+    """D-392: on Check an answer a picked card took the place of the files added before it while the page still said they
+    were added, and on Check an agent a run the Guardian stopped did not show what became of the documents given."""
+    report, check, agent, i18n = ((HTML / "js" / f"{n}.js").read_text(encoding="utf-8") for n in ("report", "check", "agent", "i18n"))
+    pick = check[check.index("async function pick("):check.index("// ---- Files into sources")]
+    assert "const files = input.sources.map(" in pick and "...kept.map((s) => s.text)]" in pick and "exampleId: kept.length ? null : e.id" in pick
+    assert "if (!files.length) note = null;" in pick and "note = null; // it may tell of the file just taken out" in check
+    assert "files: filesOf(view.input)" in check and "${filesHTML(r, a.files)}" in report and "scanNote, filesHTML," in report
+    assert "window.TGReport.filesHTML(run.report" in agent and "halted && !finished && givenReadHTML()" in agent
+
+
+def test_tg5_below_its_line_is_never_shown_as_right():
+    """D-392: below TG5's 50% line the page said "looks right" in green, also under a run the Guardian had stopped; more
+    than half of the runs it put there on the locked test held a hallucination. It now says what its word is worth."""
+    agent, i18n = ((HTML / "js" / f"{n}.js").read_text(encoding="utf-8") for n in ("agent", "i18n"))
+    assert "judgeRight" not in agent + i18n and "judgeChance" not in agent + i18n and '"contradicted" : "neutral"' in agent
+    for key in ("agent.judgeSawNone", "agent.judgeScore", "agent.judgeNotProof", "agent.judgeStopStands", "agent.judgeNoDocuments"):
+        assert i18n.count(f'"{key}":') == 7 and f'tr("{key}"' in agent or key == "agent.judgeSawNone" and f'"{key}"' in agent, key
+    from truth_guardian.rag.agentjudge import LOCKED, serialize
+
+    missed = LOCKED["hallucinated"] - LOCKED["caught"]
+    under = missed + LOCKED["faithful"] - LOCKED["false_alarms"]
+    assert (missed, under) == (138, 253) and missed / under > 0.5
+    from truth_guardian.pipeline import make_sample
+
+    run = [{"step": 1, "kind": "action", "content": "search", "observation": "Nothing."}, {"step": 2, "kind": "answer", "content": "It is 5."}]
+    assert "A GIVEN DOCUMENT" not in serialize(make_sample("It is 5.", ["A GIVEN DOCUMENT"], "How many?", run))  # as the page says
 
 
 def test_what_the_check_pages_gained_is_on_the_about_and_architecture_pages_with_its_measured_figures():
@@ -1031,7 +1060,8 @@ def test_what_the_check_pages_gained_is_on_the_about_and_architecture_pages_with
 
     kind, shown, given, lang = (measured[k] for k in ("kind_of_error_short_sources", "source_sentence_shown", "evidence_given", "language"))
     table = js["credits"][js["credits"].index("const CHECKS = ["):js["credits"].index("const MEDIA = [")]
-    rows = [[c.replace(".0%", "%") for c in re.findall(r'"([^"]*)"', line)[1:]] for line in table.splitlines() if line.startswith('    ["')]
+    rows = [[c.replace(".0%", "%") for c in re.findall(r'"([^"]*)"', line)[1:]] for line in table.splitlines()
+            if line.startswith('    ["') and "file" not in line]  # the rows on a long file: the test of D-392
     english = [(d, d.get("answers", d.get("runs"))) for d in lang["full_english_check"].values()]
     told = lang["psiloqa_test_passages_told_right"]
     assert rows == [
@@ -1045,3 +1075,50 @@ def test_what_the_check_pages_gained_is_on_the_about_and_architecture_pages_with
     assert (steps["shown"]["before"], steps["shown"]["after"]) == tuple(round(shown[k][0] / shown[k][1], 3) for k in ("before_one_sentence", "after_three_sentences"))
     dev = lang["full_english_check"]["ragtruth_dev"]
     assert (steps["language"]["before"], steps["language"]["after"]) == (round(dev["before"] / dev["answers"], 3), dev["after"] / dev["answers"])
+
+
+def test_a_scanned_pdf_is_told_while_it_is_read_after_it_and_under_its_report():
+    """D-391: both check pages read a file through the route that tells each page of a scan, say which pages came from
+    the text reader and which were hard to read, and name such a source under the report; the map shows the step."""
+    js = {n: (HTML / "js" / f"{n}.js").read_text(encoding="utf-8") for n in ("check", "agent", "chat", "report", "arch-data", "arch-src", "i18n")}
+    for page in ("check", "agent"):
+        assert 'stream("/api/documents/read"' in js[page] and 'fetch("/api/documents"' not in js[page], page
+        assert 'tr("form.scan.progress"' in js[page] and "scanNote(file.name, read.scans)" in js[page], page
+    assert js["report"].count("${scansHTML(a.names)}") == 2 and "scanNote," in js["report"]
+    assert 'event.stage === "scan"' in js["chat"] and all('tr("form.scan.sources"' in js[page] for page in ("chat", "agent"))
+    keys = ["form.scan.progress", "form.scan.read", "form.scan.unsure", "form.scan.unread", "form.scan.sources",
+            "html.ag.paths.when.scan", "html.ag.m_pages", "html.ag.m_scan"]
+    for key in keys:
+        assert js["i18n"].count(f'"{key}":') == 7, key
+    for node, src in {"m_pages": "media/scans.py:pictures", "m_scan": "media/scans.py:read", "m_rt": "media/ocr.py:read_image"}.items():
+        assert f'{{ id: "{node}"' in js["arch-data"] and f'src: "{src}"' in js["arch-data"] and src in js["arch-src"], node
+    assert '{ nodes: ["m_pages", "m_scan", "m_rt"], when: "scan" }' in js["arch-data"]
+    told = next(line for line in js["arch-data"].splitlines() if '{ node: "m_ocr"' in line)
+    measured = json.loads((ROOT / "eval" / "results" / "scans_20261212.json").read_text(encoding="utf-8"))["scans"]["scanner_200dpi"]
+    for lang in measured.values():
+        assert f"{100 * lang['words_right']:.1f}%" in told
+    # About, Where it runs: the same figures, with the numbers read right
+    credits = (HTML / "js" / "credits.js").read_text(encoding="utf-8")
+    table = credits[credits.index("const SCANS = ["):credits.index("const TRIAGE = [")]
+    rows = {tuple(re.findall(r'"([^"]*)"', line)[1:]) for line in table.splitlines() if line.startswith('    ["')}
+    assert rows == {(str(x["pages"]), f"{100 * x['words_right']:g}%", f"{100 * x['numbers_right']:g}%") for x in measured.values()}
+    for key in ("html.ab.here.scans", "html.ab.here.scansNote", "html.ab.col.pages", "html.ab.col.words", "html.ab.col.numbers"):
+        assert js["i18n"].count(f'"{key}":') == 7 and f'tr("{key}")' in credits, key
+
+
+def test_what_tg7_reads_of_a_long_file_is_told_with_its_measured_figures():
+    """D-392: About's Results and its card on suspect parts, the Architecture map, its list and its paths, and the README
+    tell that TG7 reads the closest sentences of a long file, with the figures of the measure on RAGTruth dev."""
+    js = {n: (HTML / "js" / f"{n}.js").read_text(encoding="utf-8") for n in ("about", "arch-data", "arch-src", "credits", "i18n")}
+    measured = json.loads((ROOT / "eval" / "results" / "error_types_long_20261212.json").read_text(encoding="utf-8"))
+    pct = lambda x: f"{100 * x:.1f}%".replace(".0%", "%")
+    for size in ("4,000", "8,000"):
+        row = measured["dev"][f"file of {size}"]
+        n, before, after = str(row["whole"]["sentences"]), row["whole"]["right"], row["1024"]["right"]
+        assert f'"Kind of error beside a file of about {size} tokens, told right (TG7, RAGTruth dev)", "{n}", "{pct(before)}", "{pct(after)}"]' in js["credits"]
+        assert f"{before:.3f} → {after:.3f}" in next(line for line in js["arch-data"].splitlines() if '{ node: "t_p7"' in line)
+    seconds = [round(measured["check_seconds"]["check_an_answer"][k]) for k in ("whole", "nearest")]
+    assert f'"1", "{seconds[0]}", "{seconds[1]}"]' in js["credits"] and f"{seconds[0]} s → {seconds[1]} s" in js["about"]
+    assert f"from {seconds[0]} to {seconds[1]} seconds" in (ROOT / "README.md").read_text(encoding="utf-8")
+    assert '{ id: "t_p7near"' in js["arch-data"] and "errortype.py:nearest" in js["arch-src"] and js["i18n"].count('"html.ag.t_p7near":') == 7
+    assert '{ nodes: ["t_p7near", "t_p7kinds", "g_split"], when: "flagged" }' in js["arch-data"]

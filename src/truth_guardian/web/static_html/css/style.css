@@ -1563,6 +1563,7 @@ mark.said.unsupported, mark.said.insufficient_evidence, mark.said.contested, mar
 .pill.contradicted, .pill.lane-block { background: rgb(255 107 107 / 0.16); color: #8f1f1f; }
 .pill.unsupported, .pill.insufficient_evidence, .pill.lane-review { background: rgb(243 195 79 / 0.22); color: #6b4a06; }
 .pill.contested { background: rgb(150 120 220 / 0.16); color: #4a3a85; }
+.pill.neutral { background: rgb(90 110 100 / 0.14); color: #3c4a43; }
 .rp-claim { display: grid; gap: 8px; padding: 14px 16px; border-radius: 16px; background: rgb(255 255 255 / 0.9); border-inline-start: 4px solid #2f9a72; box-shadow: 0 6px 14px -10px rgb(var(--emerald) / 0.45); }
 .rp-claim.contradicted { border-inline-start-color: #d23c3c; }
 .rp-claim.unsupported { border-inline-start-color: #c98a12; }

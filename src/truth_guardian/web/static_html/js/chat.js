@@ -105,13 +105,15 @@
         const data = await base64(file);
         const kept = await stream("/api/library/documents", { name: file.name, data, describe: true }, (event) => {
           if (event.stage === "embedding" && event.total) state.textContent = `${Math.round((100 * event.done) / event.total)}%`;
+          if (event.stage === "scan") state.textContent = `${event.done}/${event.total}`; // the pages of a scan read (D-391)
         });
         if (kept?.document?.id != null) added.push(kept.document.id);
         chip.classList.remove("busy");
         chip.classList.add("ok");
         state.textContent = "✓";
         window.TGLog?.log("chat", "file added", `${file.name} (${file.type || "file"}, ${Math.round(file.size / 1024)} KB)`);
-        addNote(tr("html.chat.added", { name: file.name }));
+        const scan = kept?.document?.kind === "pdf" && kept.document.reader; // its words came from the text reader (D-391)
+        addNote(tr("html.chat.added", { name: file.name }) + (scan ? ` ${tr("form.scan.sources", { list: file.name })}` : ""));
       } catch (e) {
         chip.classList.remove("busy");
         chip.classList.add("bad");

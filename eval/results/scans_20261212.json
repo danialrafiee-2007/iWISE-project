@@ -1,0 +1,205 @@
+{
+ "about": "How well the offline text reader (Tesseract 5.5, tessdata_fast) reads the pages of a scanned PDF since D-391 (media/scans.py), measured on 2026-12-12 on this computer. 51 pages of known text: 16 sources of RAGTruth dev in English and five passages of PsiloQA validation in each of the other languages, printed by Edge, then spoilt as a scanner, a poor copy and a fax do and kept as pictures in a PDF. words_right = the share of the page's own words found in what was read (characters for Chinese); numbers_right = the same for numbers. Where the pages of a language lose most: one Persian page of formulas (0.29), Chinese pages in traditional characters read as simplified ones.",
+ "scans": {
+  "clean_300dpi": {
+   "en": {
+    "pages": 16,
+    "words_right": 0.998,
+    "numbers_right": 0.986
+   },
+   "fa": {
+    "pages": 5,
+    "words_right": 0.769,
+    "numbers_right": 0.727
+   },
+   "ar": {
+    "pages": 5,
+    "words_right": 0.952,
+    "numbers_right": 0.983
+   },
+   "zh": {
+    "pages": 5,
+    "words_right": 0.78,
+    "numbers_right": 1.0
+   },
+   "fr": {
+    "pages": 5,
+    "words_right": 0.953,
+    "numbers_right": 0.902
+   },
+   "es": {
+    "pages": 5,
+    "words_right": 0.998,
+    "numbers_right": 1.0
+   },
+   "de": {
+    "pages": 5,
+    "words_right": 0.975,
+    "numbers_right": 0.875
+   },
+   "it": {
+    "pages": 5,
+    "words_right": 0.993,
+    "numbers_right": 1.0
+   }
+  },
+  "fax_200dpi_black_and_white": {
+   "en": {
+    "pages": 16,
+    "words_right": 0.996,
+    "numbers_right": 0.944
+   },
+   "fa": {
+    "pages": 5,
+    "words_right": 0.759,
+    "numbers_right": 0.673
+   },
+   "ar": {
+    "pages": 5,
+    "words_right": 0.937,
+    "numbers_right": 0.943
+   },
+   "zh": {
+    "pages": 5,
+    "words_right": 0.885,
+    "numbers_right": 1.0
+   },
+   "fr": {
+    "pages": 5,
+    "words_right": 0.923,
+    "numbers_right": 0.839
+   },
+   "es": {
+    "pages": 5,
+    "words_right": 0.999,
+    "numbers_right": 1.0
+   },
+   "de": {
+    "pages": 5,
+    "words_right": 0.975,
+    "numbers_right": 0.875
+   },
+   "it": {
+    "pages": 5,
+    "words_right": 0.99,
+    "numbers_right": 1.0
+   }
+  },
+  "scanner_200dpi": {
+   "en": {
+    "pages": 16,
+    "words_right": 0.997,
+    "numbers_right": 0.964
+   },
+   "fa": {
+    "pages": 5,
+    "words_right": 0.725,
+    "numbers_right": 0.62
+   },
+   "ar": {
+    "pages": 5,
+    "words_right": 0.948,
+    "numbers_right": 0.815
+   },
+   "zh": {
+    "pages": 5,
+    "words_right": 0.814,
+    "numbers_right": 1.0
+   },
+   "fr": {
+    "pages": 5,
+    "words_right": 0.953,
+    "numbers_right": 0.902
+   },
+   "es": {
+    "pages": 5,
+    "words_right": 0.997,
+    "numbers_right": 1.0
+   },
+   "de": {
+    "pages": 5,
+    "words_right": 0.975,
+    "numbers_right": 0.875
+   },
+   "it": {
+    "pages": 5,
+    "words_right": 0.996,
+    "numbers_right": 1.0
+   }
+  },
+  "low_150dpi": {
+   "en": {
+    "pages": 16,
+    "words_right": 0.997,
+    "numbers_right": 0.97
+   },
+   "fa": {
+    "pages": 5,
+    "words_right": 0.76,
+    "numbers_right": 0.74
+   },
+   "ar": {
+    "pages": 5,
+    "words_right": 0.94,
+    "numbers_right": 0.983
+   },
+   "zh": {
+    "pages": 5,
+    "words_right": 0.826,
+    "numbers_right": 1.0
+   },
+   "fr": {
+    "pages": 5,
+    "words_right": 0.941,
+    "numbers_right": 0.902
+   },
+   "es": {
+    "pages": 5,
+    "words_right": 0.997,
+    "numbers_right": 1.0
+   },
+   "de": {
+    "pages": 5,
+    "words_right": 0.975,
+    "numbers_right": 0.875
+   },
+   "it": {
+    "pages": 5,
+    "words_right": 0.984,
+    "numbers_right": 1.0
+   }
+  }
+ },
+ "sure": {
+  "line": 0.85,
+  "data": "the 204 readings above, by the reader's mean confidence",
+  "at_or_over": {
+   "pages": 169,
+   "words_right_under_0.9": 7
+  },
+  "under": {
+   "pages": 35,
+   "words_right_under_0.9": 29
+  }
+ },
+ "time": {
+  "pages": 60,
+  "seconds": 119.4,
+  "note": "a 60-page English scan at 200 dpi, four pages at a time, on the team's computer"
+ },
+ "ordinary_pdfs": {
+  "files": 55,
+  "pages_taken_for_pictures": 0,
+  "note": "PDFs with a text layer on the team's disk: papers, reports, figures, two slide decks"
+ },
+ "verdicts": {
+  "data": "answers of RAGTruth dev over the 16 English pages, each checked against the page's own text and against what was read from its 200 dpi scan",
+  "answers": 80,
+  "labelled_hallucinated": 20,
+  "same_verdict": 76,
+  "claims": 667,
+  "same_claim_status": 666,
+  "auroc_text": 0.897,
+  "auroc_scan": 0.908
+ }
+}

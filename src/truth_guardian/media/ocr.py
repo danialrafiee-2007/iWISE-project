@@ -101,7 +101,7 @@ CJK = "　-〿぀-ヿ㐀-䶿一-鿿＀-￯"
 CJK_GAP = re.compile(f"(?<=[{CJK}])\\s+(?=[{CJK}])")
 UNSPACED = {"jpn", "jpn_vert", "chi_sim", "chi_sim_vert", "chi_tra", "chi_tra_vert", "script/Japanese", "script/Japanese_vert", "script/HanS", "script/HanT"}
 
-_lock = threading.Lock()
+lock = threading.Lock()  # one file at a time; the pages of one file are read several at once (media/scans.py)
 
 
 def tessdata() -> Path:
@@ -234,6 +234,21 @@ def _read(path: str, lang: str, image, psm=None) -> tuple[list[tuple[str, float,
         return lines, float(api.MeanTextConf())
 
 
+def begins(lines: list[tuple[str, float, tuple[int, int, int, int]]], lang: str, right_to_left: bool) -> list[bool]:
+    """For each line of a block, whether it begins a paragraph (D-391): the line before it left room for its first word,
+    or it lies further below than the block's lines do, or beside it, as the cells of a table."""
+    boxes = [box for _, _, box in lines]
+    left, right = min(x for x, _, _, _ in boxes), max(x + w for x, _, w, _ in boxes)
+    steps = sorted(b[1] - a[1] for a, b in zip(boxes, boxes[1:]))
+    out = [True]
+    for (x, y, w, h), (_, below, width, _), (text, _, _) in zip(boxes, boxes[1:], lines[1:]):
+        first = 1 if lang in UNSPACED else len(text.split()[0])
+        room = x - left if right_to_left else right - (x + w)
+        step = below - y
+        out.append(room > 1.3 * width * (first + 1) / (len(text) + 1) or step > 1.4 * steps[len(steps) // 4] or step < h / 2)
+    return out
+
+
 def line_height(image) -> float | None:
     """Median height of the text lines Tesseract's layout analysis finds, in pixels."""
     from tesserocr import PSM, RIL, PyTessBaseAPI
@@ -308,6 +323,12 @@ def sweep(path: str, image, detected: str | None) -> str | None:
 def read_text(image_or_path, languages: list[str] | None = None) -> Reading:
     """Reads the text in an image. `languages` are the languages the person says the image may use (BCP 47 such as fa,
     ja, am, or Tesseract codes), tried first; without them the script decides."""
+    with lock:
+        return read_image(image_or_path, languages)
+
+
+def read_image(image_or_path, languages: list[str] | None = None) -> Reading:
+    """read_text without its lock, for a caller that holds it and reads several images of one file at once."""
     from PIL import Image
     from tesserocr import PSM, RIL, PyTessBaseAPI
 
@@ -317,7 +338,7 @@ def read_text(image_or_path, languages: list[str] | None = None) -> Reading:
     hint = tesseract_codes(list(languages or []))
     path = str(tessdata()) + "/"
     reading = Reading(kind="image", reader=reader_name())
-    with _lock, PyTessBaseAPI(path=path, lang="osd") as osd_api:
+    with PyTessBaseAPI(path=path, lang="osd") as osd_api:
         osd_api.SetVariable("min_characters_to_try", MIN_CHARACTERS)
         page = _osd(osd_api, original)
         angle = 0
@@ -393,11 +414,11 @@ def read_text(image_or_path, languages: list[str] | None = None) -> Reading:
                 reading.review("the writing system could not be detected")
             for alt_mean, alt_lang, _ in tried[1:]:
                 choices[alt_lang] = max(choices.get(alt_lang, 0.0), round(alt_mean / 100, 3))
-            for line_text, confidence, (x, y, w, h) in lines:
+            for (line_text, confidence, (x, y, w, h)), first in zip(lines, begins(lines, lang, script in ("Arabic", "Hebrew"))):
                 unscaled = tuple(round(v / scale) for v in (box["x"] + x, box["y"] + y, w, h))
                 placed = unrotate(unscaled, angle, original.size)
                 reading.segments.append(
-                    Segment(text=line_text, role="ocr", language=language, language_confidence=language_confidence, script=script, confidence=confidence, place=Place(box=placed))
+                    Segment(text=line_text, role="ocr", language=language, language_confidence=language_confidence, script=script, confidence=confidence, place=Place(box=placed), begins=first)
                 )
             chars = len(text)
             weights += chars

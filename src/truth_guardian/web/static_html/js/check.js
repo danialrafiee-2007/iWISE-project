@@ -96,6 +96,10 @@
     };
   }
 
+  // The files among the sources of a check, each at its place among the sources sent (the empty boxes are not sent).
+  const filesOf = (value) => value.sources.map((text, i) => ({ text, name: value.names[i] })).filter((s) => s.text.trim())
+    .map((s, i) => ({ name: s.name?.split(" · ")[0], at: i + 1 })).filter((s) => s.name);
+
   function stopHeal() {
     heal.abort?.abort();
     heal = { running: false, queued: false, checks: 0, result: null, error: null, abort: null, round: 0 };
@@ -117,7 +121,7 @@
         if (e.type === "stage") { check.queued = false; check.stages.push({ stage: e.stage, t: e.t ?? (performance.now() - started) / 1000 }); }
         drawProgress();
       }, controller.signal);
-      view = { report: result.report, light: result.light, seconds: result.seconds ?? (performance.now() - started) / 1000, input: { ...value, sources: [...value.sources] }, gold, chat: null, how: { task: result.task, profile: result.profile } };
+      view = { report: result.report, light: result.light, seconds: result.seconds ?? (performance.now() - started) / 1000, input: { ...value, sources: [...value.sources], names: [...value.names] }, gold, chat: null, how: { task: result.task, profile: result.profile } };
     } catch (e) {
       if (controller.signal.aborted) return;
       check.error = e.message;
@@ -150,6 +154,8 @@
 
   // Only the latest click counts: an earlier example that answers late is ignored and its check cancelled.
   // A card is checked by the models every time it is picked (D-351): no report is kept from an earlier check.
+  // The files added before it stay, beside its own sources, and are checked with it (D-392, the owner's rule of D-388);
+  // it is then no longer the ready-made example alone, so its annotators' label is not shown.
   async function pick(id) {
     const turn = ++picking;
     try {
@@ -157,11 +163,21 @@
       const { example: e } = await res.json();
       if (turn !== picking) return;
       const task = ["qa", "summary", "data2text"].includes(e.task) ? e.task : "other";
-      const sources = e.sources.length ? [...e.sources] : [""];
-      input = { question: e.question ?? "", sources, names: sources.map(() => null), answer: e.answer, evidence: "", task, profile: e.profile ?? "", exampleId: e.id };
+      const files = input.sources.map((text, i) => ({ text, name: input.names[i] })).filter((s) => s.name && s.text.trim());
+      const own = e.sources.length || files.length ? [...e.sources] : [""];
+      const kept = files.slice(0, MAX_SOURCES - own.length);
+      input = {
+        question: e.question ?? "", sources: [...own, ...kept.map((s) => s.text)], names: [...own.map(() => null), ...kept.map((s) => s.name)],
+        answer: e.answer, evidence: "", task, profile: e.profile ?? "", exampleId: kept.length ? null : e.id,
+      };
+      if (!files.length) note = null;
+      else if (kept.length < files.length) {
+        const names = [...new Set(files.map((s) => s.name.split(" · ")[0]))].join(", ");
+        note = { text: tr("form.added", { list: tr("form.partial", { placed: int(kept.length), n: int(files.length), name: names, max: int(MAX_SOURCES) }) }), bad: true };
+      }
       example = e;
       if (ready) {
-        await run(input, e);
+        await run(input, input.exampleId ? e : null);
       } else {
         stopHeal();
         view = null;
@@ -172,7 +188,7 @@
     }
   }
 
-  // ---- Files into sources: /api/documents reads a PDF, Word, HTML or text file into parts. ----
+  // ---- Files into sources: /api/documents/read reads a PDF (a scan page by page, D-391), Word, HTML or text file into parts. ----
   async function base64(file) {
     const bytes = new Uint8Array(await file.arrayBuffer());
     let binary = "";
@@ -199,19 +215,17 @@
     note = null;
     draw();
     const done = [];
+    const scans = [];
     let short = false;
     try {
       for (const file of files) {
         if (file.size > MAX_FILE_BYTES) { note = { text: tr("form.tooBig", { name: file.name, mb: num(file.size / 1e6, 1) }), bad: true }; continue; }
         let read;
         try {
-          const res = await fetch("/api/documents", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: file.name, data: await base64(file) }) });
-          if (!res.ok) {
-            let detail = `HTTP ${res.status}`;
-            try { detail = (await res.json()).detail || detail; } catch { /* not JSON */ }
-            throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
-          }
-          read = await res.json();
+          read = await stream("/api/documents/read", { name: file.name, data: await base64(file) }, (e) => {
+            const button = root.querySelector('label[for="ck-files"]');
+            if (button && e.stage === "scan") button.textContent = tr("form.scan.progress", { n: int(Math.min(e.done + 1, e.total)), m: int(e.total) });
+          });
         } catch (e) {
           note = { text: tr("form.fileError", { name: file.name, error: e.message }), bad: true };
           continue;
@@ -221,9 +235,10 @@
         const placed = place(read.parts, labels);
         const size = `${read.pages ? tp("form.pages", read.pages) : ""}${tr("form.chars", { n: int(read.chars) })}`;
         done.push(placed === n ? tp("form.addedAs", n, { name: file.name, size }) : tr("form.partial", { placed: int(placed), n: int(n), name: file.name, max: int(MAX_SOURCES) }));
+        scans.push(window.TGReport?.scanNote(file.name, read.scans) || "");
         if (placed < n) { short = true; break; }
       }
-      if (done.length) note = { text: tr("form.added", { list: done.reduce((a, b) => tr("form.list", { a, b })) }), bad: short };
+      if (done.length) note = { text: [tr("form.added", { list: done.reduce((a, b) => tr("form.list", { a, b })) }), ...scans].filter(Boolean).join(" "), bad: short };
     } finally {
       reading = false;
       draw();
@@ -463,7 +478,7 @@
         ${resultsHTML()}`;
     wire();
     const reportEl = root.querySelector("#ck-report");
-    if (reportEl && view && window.TGReport) window.TGReport.render(reportEl, { text: view.input.answer, report: view.report, light: view.light });
+    if (reportEl && view && window.TGReport) window.TGReport.render(reportEl, { text: view.input.answer, report: view.report, light: view.light, names: view.input.names, files: filesOf(view.input) });
     const healAnswer = root.querySelector("#ck-heal-answer");
     if (healAnswer && heal.result && window.TGReport) {
       window.TGReport.render(healAnswer, { text: heal.result.rounds[0].answer, report: heal.result.rounds[0].report }, { compact: true });
@@ -515,6 +530,7 @@
       input.sources.splice(i, 1);
       input.names.splice(i, 1);
       input.exampleId = null;
+      note = null; // it may tell of the file just taken out
       draw();
     }));
     root.querySelector("#ck-files")?.addEventListener("change", (e) => addFiles([...(e.target.files || [])]));

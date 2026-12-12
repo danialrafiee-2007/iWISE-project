@@ -33,6 +33,7 @@ class Segment(BaseModel):
     script: str | None = Field(default=None, description="Writing system, as Tesseract names it (Arabic, Japanese, Latin)")
     confidence: float | None = Field(default=None, description="The reader's own confidence in the text, 0 to 1")
     place: Place = Field(default_factory=Place)
+    begins: bool = Field(default=True, description="False for a line of text that goes on the line before it (a wrapped line of one paragraph)")
 
 
 class Alternative(BaseModel):

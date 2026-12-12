@@ -29,7 +29,7 @@ from truth_guardian.rag.chunks import Passage, passages
 from truth_guardian.rag.media import Kept, concerns, cut, kind_of, picture_of, read_file, reviewed
 from truth_guardian.rag.words import WordIndex, terms
 from truth_guardian.retrieval import RRF_K, _ranks
-from truth_guardian.web.documents import extract
+from truth_guardian.web.documents import ReadScans, extract, listed
 
 MINE = "mine"
 PROJECT = "project"
@@ -179,9 +179,11 @@ class Library:
 
     def add(
         self, name: str, data: bytes, collection: str = MINE, progress: Callable[[int, int], None] | None = None, languages: Sequence[str] = (), describe: bool = True,
+        read_scans: ReadScans | None = None,
     ) -> Entry:
         """Raises ValueError with a message meant for the person when the file cannot be used. Adding the same file again
-        changes nothing. languages and describe are for a recording or an image: see rag/media.py."""
+        changes nothing. languages and describe are for a recording or an image: see rag/media.py; read_scans is for the
+        pages of a PDF that are pictures: see web/documents.py."""
         digest = hashlib.sha256(data).hexdigest()
         known = self._known(collection, digest)
         if known is not None:
@@ -196,9 +198,13 @@ class Library:
                 if heard:
                     self.set_second(entry.id, *heard)
             return entry
-        found = extract(name, data)
+        found = extract(name, data, read_scans)
         pieces = [p for page, text in enumerate(found.by_page, 1) for p in passages(text, page)] if found.by_page else passages(found.text)
-        return self._store(name, digest, pieces, collection, progress, found.kind, found.pages, detect(found.text[:5000]).code)
+        reader, doubts = None, []
+        if found.scans:
+            reader = found.scans.reader
+            doubts = [f"{what}: pages {listed(pages)}" for what, pages in (("hard to read", found.scans.unsure), ("not read", found.scans.unread)) if pages]
+        return self._store(name, digest, pieces, collection, progress, found.kind, found.pages, detect(found.text[:5000]).code, reader, "\n".join(doubts) or None)
 
     def draft(self, name: str, data: bytes, languages: Sequence[str] = (), describe: bool = True) -> Draft:
         """Reads a recording or an image without adding it; add_reviewed takes it from there. Only the latest MAX_DRAFTS wait."""

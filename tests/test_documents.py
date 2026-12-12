@@ -1,10 +1,13 @@
 import base64
 import io
+import json
 import zipfile
 
 import pytest
 from fastapi.testclient import TestClient
 
+from truth_guardian.media import ocr, scans
+from truth_guardian.media.contract import Reading, Segment
 from truth_guardian.web import documents
 from truth_guardian.web.app import create_app
 from truth_guardian.web.documents import extract, split
@@ -85,3 +88,159 @@ def test_documents_endpoint_returns_parts_that_fit_a_source():
         assert bad.status_code == 422 and "not supported" in bad.json()["detail"]
         assert client.post("/api/documents", json={"name": "x.txt", "data": "%%%"}).status_code == 422
         assert ".pdf" in client.get("/api/documents").json()["types"]
+
+
+PAGE = ["The bridge over the river Karun was opened to", "the traffic in 1998. It is 412 metres long and", "it has four lanes.", "", "The steel came from the works in Ahvaz."]
+
+
+def scan_of(*pages: list[str] | None, stamp: str = "") -> bytes:
+    """A PDF whose pages are pictures of these lines (None: an empty sheet), each with `stamp` as the only real text."""
+    from PIL import Image, ImageDraw, ImageFont
+    from pypdf import PdfReader, PdfWriter
+
+    font, drawn = ImageFont.load_default(44), []
+    for lines in pages:
+        page = Image.new("L", (1240, 1754), 250)
+        for i, line in enumerate(lines or []):
+            ImageDraw.Draw(page).text((120, 160 + 64 * i), line, font=font, fill=20)
+        drawn.append(page)
+    out = io.BytesIO()
+    drawn[0].save(out, "PDF", resolution=150, save_all=True, append_images=drawn[1:])
+    if not stamp:
+        return out.getvalue()
+    writer, words = PdfWriter(clone_from=PdfReader(out)), PdfReader(io.BytesIO(pdf_with(stamp))).pages[0]
+    for page in writer.pages:
+        page.merge_page(words)
+    stamped = io.BytesIO()
+    writer.write(stamped)
+    return stamped.getvalue()
+
+
+def reads(text: str, quality: float = 0.95):
+    """A text reader that reads every page as `text`, and the pages it was given."""
+    asked = []
+
+    def read(data, pages):
+        asked.append(pages)
+        return {i: Reading(kind="image", reader="Tesseract", quality=quality, segments=[Segment(text=text, role="ocr")] if text else []) for i in pages}
+
+    return read, asked
+
+
+def joined(*files: bytes) -> bytes:
+    from pypdf import PdfReader, PdfWriter
+
+    writer, out = PdfWriter(), io.BytesIO()
+    for data in files:
+        writer.append(PdfReader(io.BytesIO(data)))
+    writer.write(out)
+    return out.getvalue()
+
+
+def test_the_pages_of_a_pdf_that_are_pictures_are_read_and_named():
+    """D-391: a scan was refused ("text recognition is not available offline"), and a PDF with some scanned pages lost
+    them with no word. A page with a text layer keeps it, a scanning app's stamp does not stand for the page, and an
+    empty sheet is no page that could not be read."""
+    words = "Anne Frank died in 1945. " * 6
+    read, asked = reads("The bridge is 412 metres long.")
+    found = extract("mixed.pdf", joined(pdf_with(words), scan_of(PAGE, None), scan_of(PAGE, stamp="Scanned by CamScanner")), read)
+    assert asked == [[1, 3]] and found.pages == 4 and found.by_page[0].startswith("Anne Frank") and found.by_page[2] == ""
+    assert found.by_page[1] == found.by_page[3] == "The bridge is 412 metres long." and "CamScanner" not in found.text
+    assert found.scans == documents.Scans([2, 4], [], [], "Tesseract")
+    assert extract("paper.pdf", pdf_with("Anne Frank died in 1945."), read).scans is None and len(asked) == 1  # a short page of real text
+
+    # A slide: its words are text on a picture, and the reader finds no more than they are.
+    read_slide, asked = reads("Our plan for spring, in three parts")
+    slide = extract("deck.pdf", scan_of(PAGE, stamp="Our plan for spring in three parts"), read_slide)
+    assert asked == [[0]] and slide.text == "Our plan for spring in three parts" and slide.scans is None
+
+    blurred, _ = reads("The br1dge is 4l2 metres long.", quality=0.5)
+    assert extract("scan.pdf", scan_of(PAGE), blurred).scans.unsure == [1]
+    with pytest.raises(ValueError, match="no words could be read"):
+        extract("photo.pdf", scan_of(PAGE), reads("")[0])
+
+
+def test_a_long_scan_is_read_to_a_limit_and_the_rest_is_named(monkeypatch):
+    monkeypatch.setattr(documents, "MAX_SCANS", 2)
+    read, asked = reads("The bridge is 412 metres long.")
+    assert extract("long.pdf", scan_of(PAGE, PAGE, PAGE, PAGE), read).scans[:3] == ([1, 2], [], [3, 4]) and asked == [[0, 1]]
+    assert documents.listed([1, 2, 3, 7, 9, 10]) == "1-3, 7, 9-10"
+
+
+def test_a_text_reader_that_cannot_run_is_told_and_a_text_layer_still_counts():
+    def busy(data, pages):
+        raise ValueError("another media file is being read; try again in a moment")
+
+    with pytest.raises(ValueError, match="another media file"):
+        extract("scan.pdf", scan_of(PAGE), busy)
+    found = extract("mixed.pdf", joined(pdf_with("Anne Frank died in 1945. " * 6), scan_of(PAGE)), busy)
+    assert found.text.startswith("Anne Frank") and found.scans.unread == [2] and "another media file" in found.scans.why
+
+
+def test_the_wrapped_lines_of_a_paragraph_are_joined():
+    """The checks take a line break for the end of a sentence, so half a sentence must not stand on a line of its own."""
+    box = lambda i, width, gap=0: (100, 100 + 40 * i + gap, width, 28)
+    lines = [("The bridge over the river Karun was opened to", .9, box(0, 900)), ("traffic in 1998 and has four lanes.", .9, box(1, 600)),
+             ("The steel came from the works in Ahvaz, a city", .9, box(2, 900)), ("of the south.", .9, box(3, 250)), ("Name: Sara", .9, box(4, 200)), ("Date: 12 May", .9, box(5, 240))]
+    assert ocr.begins(lines, "eng", False) == [True, False, True, False, True, True]
+    assert ocr.begins([("a full line of words here", .9, box(0, 900)), ("after a gap", .9, box(1, 900, 60))] + lines[:1], "eng", False)[1]
+    line = lambda text, begins: Segment(text=text, role="ocr", begins=begins)
+    reading = Reading(kind="image", reader="t", segments=[line("The infor-", True), line("mation is Anglo-", False), line("French.", False), line("New.", True)])
+    assert scans.flow(reading) == "The information is Anglo- French.\nNew."
+    assert scans.flow(Reading(kind="image", reader="t", segments=[line("博物馆于1950", True), line("年开放", False)])) == "博物馆于1950年开放"
+    persian = [line("اين پل در اهواز است و يك", True)]
+    assert scans.flow(Reading(kind="image", reader="t", language="fa", segments=persian)) == "این پل در اهواز است و یک"
+    assert "ي" in scans.flow(Reading(kind="image", reader="t", language="ar", segments=persian))
+
+
+have_reader = pytest.mark.skipif(not ocr.files_present(), reason="the text reader is not installed here")
+
+
+@have_reader
+def test_a_real_scan_is_read_page_by_page_and_its_progress_is_told():
+    body = {"name": "bridge.pdf", "data": base64.b64encode(scan_of(PAGE, PAGE)).decode()}
+    with TestClient(create_app(store=ExampleStore(ROOT), load=False)) as client:
+        events = [json.loads(line) for line in client.post("/api/documents/read", json=body).text.splitlines()]
+        assert [(e["done"], e["total"]) for e in events if e.get("stage") == "scan"] == [(1, 2), (2, 2)]
+        found = events[-1]
+        assert found["type"] == "result" and found["scans"]["read"] == [1, 2] and found["scans"]["unread"] == []
+        assert found["parts"] == ["\n\n".join(["The bridge over the river Karun was opened to the traffic in 1998. It is 412 metres long and it has four lanes.\nThe steel came from the works in Ahvaz."] * 2)]
+        assert client.post("/api/documents", json=body).json()["parts"] == found["parts"]
+        bad = [json.loads(line) for line in client.post("/api/documents/read", json={"name": "x.png", "data": base64.b64encode(b"x").decode()}).text.splitlines()]
+        assert bad[-1]["type"] == "error" and "not supported" in bad[-1]["message"]
+
+
+def test_a_scan_waits_for_another_file_being_read_and_stops_when_the_page_goes_away(monkeypatch):
+    """One text reader for the computer: a second file is told to wait, in words, and the reader is free again after a
+    page that went away."""
+    import threading
+
+    from truth_guardian.web.engine import Cancelled
+
+    started, go = threading.Event(), threading.Event()
+
+    def slow(data, pages, progress=None):
+        started.set()
+        go.wait(10)
+        return reads("The bridge is 412 metres long.")[0](data, pages)
+
+    body = {"name": "bridge.pdf", "data": base64.b64encode(scan_of(PAGE)).decode()}
+    with TestClient(create_app(store=ExampleStore(ROOT), load=False)) as client:
+        monkeypatch.setattr(scans, "read", slow)
+        kept = []
+        first = threading.Thread(target=lambda: kept.append(client.post("/api/documents", json=body)))
+        first.start()
+        assert started.wait(10)
+        second = client.post("/api/documents", json=body)
+        assert second.status_code == 422 and "another media file" in second.json()["detail"]
+        go.set()
+        first.join()
+        assert kept[0].json()["scans"]["read"] == [1]
+
+        def gone(data, pages, progress=None):
+            raise Cancelled
+
+        monkeypatch.setattr(scans, "read", gone)
+        client.post("/api/documents/read", json=body)
+        monkeypatch.setattr(scans, "read", lambda data, pages, progress=None: reads("The bridge is 412 metres long.")[0](data, pages))
+        assert client.post("/api/documents", json=body).status_code == 200

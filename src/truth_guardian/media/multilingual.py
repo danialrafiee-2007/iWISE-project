@@ -16,7 +16,7 @@ E5 = "multilingual-e5-small"
 NLI = "mdeberta-v3-base-mnli-xnli"
 MAX_TOKENS = 512
 WINDOW, STRIDE = 400, 200  # premise tokens per window, and how far each window moves
-THREADS = 4
+THREADS = None  # torch's own choice, one a core; a number here would hold every torch model of the app to it, not only these two (D-392)
 
 _lock = threading.Lock()
 _e5 = None
@@ -40,7 +40,8 @@ def nli():
             import torch
             from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-            torch.set_num_threads(THREADS)
+            if THREADS:
+                torch.set_num_threads(THREADS)
             path = str(models_dir() / NLI)
             tokenizer = AutoTokenizer.from_pretrained(path, local_files_only=True)
             model = AutoModelForSequenceClassification.from_pretrained(path, local_files_only=True).float().eval()
