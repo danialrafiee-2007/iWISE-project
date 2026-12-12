@@ -241,7 +241,8 @@ profile to choose (TG_PROFILES) and **Heal this answer** (`POST /api/heal`). Its
 a queue of 2,257 labelled development answers, a few at a time (D-318). The task (question and answer, summary, data to
 text) is told from the texts (D-339). A file added before a card is chosen stays beside that card's own sources and is
 checked with it, and the report says of each file, here and in Check an agent, whether it was read and how many of the
-answer's sentences rest on it, also when the Guardian stopped the agent's run (D-392).
+answer's sentences rest on it, also when the Guardian stopped the agent's run (D-392); one word in common is not enough
+to rest on it (D-393).
 
 **Evidence** given with an answer has its own optional box, here and in Check an agent (D-387). Each of its sentences is
 looked up in the sources: word for word, in other words, different, or in none. It never counts as a source beside them,
@@ -254,7 +255,10 @@ Two ways in (D-320, D-323):
 1. **Another agent's run** (D-386): written in plain lines, opened from a text file, or one of TG-Agent dev's runs, four
    at a time from a random place. The documents the agent was given can be added, pasted or from PDF, Word, HTML,
    Markdown or text files, and the run is checked against them beside its tools' outputs. Text with no step's label is
-   checked as the agent's answer.
+   checked as the agent's answer. A step takes from the documents only what stands beside its own words or the
+   question's (D-394), since a long file holds most small numbers somewhere: beside a file of other news articles the
+   Guardian stops 137 of TG-Agent dev's 160 runs with a planted error, as many as with no file, where it had stopped 111
+   (`eval/results/long_file_20261212.json`).
 2. **Our agent, live**: the local model works in steps with tools that only read (search the library, list the
    documents, calculate, and, when ticked, the offline encyclopedia), with the live Guardian reading each step as it
    happens (D-170, `POST /api/agent/run`). An answer stating what no tool returned goes back once; a second time ends
@@ -330,7 +334,7 @@ The locked answer test sets were opened twice, each time with the system as the 
 on RAGTruth dev: at the end of the Guardian's build (D-109, 2026-10-24), and after the RAG and the checks of phase 5
 were added (D-172, 2026-11-07). The table gives the second. Every run is logged in `eval/locked_runs.log` and the
 reports are in `eval/results`. The About page shows them in its Results, with what the check pages gained on 2026-12-12
-on development data (D-386 to D-392, `eval/results/checks_20261212.json`).
+on development data (D-386 to D-394, `eval/results/checks_20261212.json` and `eval/results/long_file_20261212.json`).
 
 | Locked test set | Answers | Truth Guardian AUROC | Best baseline AUROC |
 |---|---|---|---|
@@ -368,8 +372,13 @@ dev answers sent to the running app with its readers loaded, the mean went from 
 from 10.84 to 7.25 (`eval/results/stage_timing_d322.json`). Beside a long file TG7 no longer reads the whole file for
 every claim but the sentences closest to it (D-392): a check beside a four-page PDF went from 146 to 47 seconds, and on
 120 RAGTruth dev sentences inside a file of about 4,000 tokens it told the kind of error right for 70% → 76.7%
-(`eval/results/error_types_long_20261212.json`). Loading the multilingual model no longer holds every other model to
-four threads of the processor: on an eight-core computer 26 ordinary checks went from 198 to 154 seconds in all, with no
+(`eval/results/error_types_long_20261212.json`). TG4 holds 4,096 tokens, and what was longer used to be cut off its end:
+a long file put before the text an answer rests on hid that text from it. It now reads the sentences closest to the
+answer's (D-393): beside a file of another matter of about 4,500 tokens, the share of right sentences the whole check
+lets through went 51.9% → 98.2% (97.8% with no file; 491 sentences of 60 RAGTruth dev answers), while it catches 14 of
+the 44 wrong ones (16 with no file); TG4's own reading went from 7.1 to 1.7 seconds
+(`eval/results/long_file_20261212.json`). Loading the multilingual model no longer holds every other model to four
+threads of the processor: on an eight-core computer 26 ordinary checks went from 198 to 154 seconds in all, with no
 verdict changed.
 
 **The five harder cases** the challenge description names were measured on 100 answers and agent runs written for

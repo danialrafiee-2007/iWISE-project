@@ -276,7 +276,8 @@
   }
 
   // What became of each file or document given with the answer (D-388, the owner's word; on both check pages, D-392): read,
-  // with how many of the answer's sentences rest on it, or left out for its language. files: { name, at (its place among
+  // with how many of the answer's sentences rest on it, or left out for its language. A sentence that only
+  // shares a word with the file does not rest on it (D-393). files: { name, at (its place among
   // the sources) }; the parts of one long file are told together.
   function filesHTML(r, files) {
     if (!r?.claims || !files?.length) return "";
@@ -284,7 +285,7 @@
     for (const { name, at } of files) {
       const id = `source${at}`;
       const file = told.get(name) || { name, at, rests: 0, left: null };
-      file.rests += r.claims.filter((c) => c.status === "supported" && c.evidence?.document_id === id).length;
+      file.rests += r.claims.filter((c) => c.status === "supported" && c.evidence?.document_id === id && c.evidence.rests !== false).length;
       file.left = (r.left_out || []).find((d) => d.document_id === id) || file.left;
       told.set(name, file);
     }

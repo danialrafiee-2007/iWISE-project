@@ -1,7 +1,7 @@
 """Live agent guardian: watches an agent while it runs and raises an alert before a hallucination reaches the answer.
 
-After every step it applies the tracer's time rule with only what is known so far (the question and earlier tool
-outputs). Two signals:
+After every step it applies the tracer's time rule with only what is known so far (the question, earlier tool outputs
+and, of the documents given with a ready run, what stands beside the step's own words). Two signals:
 - a thought or answer introduces a number, date or name found nowhere in that evidence;
 - right after a failed tool call, the agent reports mostly new content as if the tool had answered.
 The second always stops the agent. The first depends on the policy: "strict" (every stated fact must come from a tool,
@@ -39,7 +39,8 @@ class AgentGuardian:
         after_error_novelty: float | None = AFTER_ERROR_NOVELTY,
         given: str = "",
     ):
-        """given: the documents a person gave with a ready run, known from the first step like the question (D-386)."""
+        """given: the documents a person gave with a ready run, known from the first step like the question (D-386), each
+        step taking from them only what stands beside its own words (tracer.beside, D-394)."""
         self.question = question
         self.given = given
         self.state = TraceState(question, None, given)
@@ -65,7 +66,7 @@ class AgentGuardian:
         elif checked and len(t.unsupported) >= self.min_new_values:
             values = ", ".join(sorted({a.text for a in t.unsupported})[:3])
             level = "stop" if self.policy == "strict" else "warning"
-            known = "the question, the documents given" if self.given else "the question"
+            known = "the question, what the documents given say of it" if self.given else "the question"
             alert = Alert(step.step, level, f"introduces {values}, absent from {known} and every tool output so far")
         elif t.tool_error:
             alert = Alert(step.step, "warning", "the tool returned an error; the next step must not report results anyway")

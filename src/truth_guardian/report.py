@@ -45,6 +45,7 @@ class _Strict(BaseModel):
 class Evidence(_Strict):
     text: str
     document_id: str | None = None
+    rests: bool | None = Field(default=None, description="False when this is only the closest sentence there is: among several documents, too few shared words to say the claim rests on this one; None when it was not found by its words (D-393)")
     given: bool | None = Field(default=None, description="whether the evidence given with the answer holds this sentence; None when none was given (D-387)")
 
 
@@ -273,16 +274,27 @@ _STATUS = {
 }
 
 
+# The content words a claim and the source sentence closest to it share before it is told to rest on that document, when
+# there are several (D-393). On 300 RAGTruth dev answers beside a long file of another matter, 2 keeps 90% of the right
+# sentences whose evidence is in their own source, and 6 of the 229 whose only match was in that file.
+RESTS_ON = 2
+
+
 def best_evidence(sample: Sample, sentence: Sentence) -> Evidence | None:
     """The source sentence closest to the claim (BM25 with plural folding over the sentences of every document, so
-    scores from different documents are comparable), with the document it came from."""
+    scores from different documents are comparable), with the document it came from, and whether the claim rests on it:
+    with several documents, RESTS_ON words they share, for one common word is found in any long file. A letter or a single
+    figure is no word here: "3" and the "s" of home's are in any long file too."""
     sentences, bm25 = _source_index(tuple(d.text for d in sample.documents))
     if not sentences:
         return None
     owners = [d.id for d in sample.documents for _ in _source_index((d.text,))[0]]
     scores = bm25.scores(_singular(sentence.text))
     i = int(scores.argmax())
-    return Evidence(text=sentences[i], document_id=owners[i]) if scores[i] > 0 else None
+    if scores[i] <= 0:
+        return None
+    shared = {w for w in content_words(_singular(sentence.text)) & content_words(_singular(sentences[i])) if len(w) > 1}
+    return Evidence(text=sentences[i], document_id=owners[i], rests=len(shared) >= RESTS_ON or len({d.origin or d.id for d in sample.documents}) == 1)
 
 
 def _owner(sample: Sample, text: str) -> str | None:
@@ -451,9 +463,9 @@ def with_triage(report: Report, lane: str, reason: str) -> Report:
 
 
 def cited_answer(sample: Sample, claims: list[ClaimReport]) -> str | None:
-    """The answer with [n] after each supported claim, n being its evidence document's position."""
+    """The answer with [n] after each supported claim that rests on a document, n being its position."""
     numbers = {d.id: i for i, d in enumerate(sample.documents, 1)}
-    marks = [(c.start, c.end, numbers.get(c.evidence.document_id)) for c in claims if c.status == "supported" and c.evidence]
+    marks = [(c.start, c.end, numbers.get(c.evidence.document_id)) for c in claims if c.status == "supported" and c.evidence and c.evidence.rests is not False]
     return cite(sample.answer, marks) if any(n for _, _, n in marks) else None
 
 

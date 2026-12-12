@@ -1020,6 +1020,40 @@ def test_a_file_stays_beside_a_sample_and_its_line_is_always_shown():
     assert "if (!files.length) note = null;" in pick and "note = null; // it may tell of the file just taken out" in check
     assert "files: filesOf(view.input)" in check and "${filesHTML(r, a.files)}" in report and "scanNote, filesHTML," in report
     assert "window.TGReport.filesHTML(run.report" in agent and "halted && !finished && givenReadHTML()" in agent
+    # D-393: a sentence that only shares a word with a file is not counted among those that rest on it.
+    assert 'c.evidence?.document_id === id && c.evidence.rests !== false' in report
+
+
+def test_what_tg4_reads_of_a_long_file_is_on_the_map():
+    """D-393: the Architecture map, its paths and About's card on suspect parts tell that of sources longer than TG4 can
+    hold it reads the sentences closest to the answer's."""
+    js = {n: (HTML / "js" / f"{n}.js").read_text(encoding="utf-8") for n in ("arch-data", "arch-src", "i18n")}
+    assert '{ id: "t_p4reads"' in js["arch-data"] and "signals.py:p4_reads" in js["arch-src"] and js["i18n"].count('"html.ag.t_p4reads":') == 7
+    assert '{ nodes: ["t_p4reads", "g_p4"], when: "p4" }' in js["arch-data"]
+    for key in ("html.ag.g_p4", "html.ag.t_p4reads"):
+        assert sum("D-393" in line for line in js["i18n"].splitlines() if f'"{key}":' in line) == 7
+    assert sum("p4_reads" in line for line in js["i18n"].splitlines() if '"html.gd.d2":' in line) == 7
+    measured = json.loads((ROOT / "eval" / "results" / "long_file_20261212.json").read_text(encoding="utf-8"))["summary"]
+    let = {way: f"{100 - 100 * m['right_flagged'] / m['right_sentences']:.1f}%" for way, m in measured.items()}
+    row = f'(RAGTruth dev; no file: {let["alone"]})", "{measured["alone"]["right_sentences"]}", "{let["with_file_before"]}", "{let["with_file_now"]}"]'
+    assert row in (HTML / "js" / "credits.js").read_text(encoding="utf-8")
+    assert f'{let["with_file_before"]} → {let["with_file_now"]}' in (ROOT / "README.md").read_text(encoding="utf-8")
+
+
+def test_what_a_step_takes_from_a_long_document_is_on_the_map_with_its_measure():
+    """D-394: the Architecture map and its agent path tell that a step takes from a document only what stands beside its
+    words, About's Results and the README hold the measured stops, and the report's figures stay on one line."""
+    js = {n: (HTML / "js" / f"{n}.js").read_text(encoding="utf-8") for n in ("arch-data", "arch-src", "credits", "i18n")}
+    assert '{ id: "g_beside"' in js["arch-data"] and "tracer.py:beside" in js["arch-src"] and '{ nodes: ["g_known", "g_beside"], when: "documents" }' in js["arch-data"]
+    assert sum("D-394" in line for line in js["i18n"].splitlines() if '"html.ag.g_beside":' in line) == 7
+    assert sum("long_file_20261212.json" in line for line in js["i18n"].splitlines() if '"html.ab.note.checks":' in line) == 7
+    found = json.loads((ROOT / "eval" / "results" / "long_file_20261212.json").read_text(encoding="utf-8"))["guardian"]
+    alone, before, now = (f"{100 * found[way]['wrong_stopped'] / found[way]['wrong_runs']:.1f}%" for way in ("alone", "with_file_before", "with_file_now"))
+    assert f'(TG-Agent dev; no file: {alone})", "{found["alone"]["wrong_runs"]}", "{before}", "{now}"]' in js["credits"]
+    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    assert f"Guardian stops {found['with_file_now']['wrong_stopped']} of TG-Agent dev's 160 runs with a planted error, as many as with no file, where it had stopped {found['with_file_before']['wrong_stopped']}" in readme
+    assert found["with_file_now"]["faithful_stopped"] == found["alone"]["faithful_stopped"] == found["outputs_held_in_the_file_now"]["faithful_stopped"]
+    assert ".share-row .mono { flex: none; white-space: nowrap; }" in (HTML / "css" / "style.css").read_text(encoding="utf-8")
 
 
 def test_tg5_below_its_line_is_never_shown_as_right():

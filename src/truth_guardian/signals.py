@@ -12,11 +12,11 @@ import numpy as np
 
 from truth_guardian import models, multicheck
 from truth_guardian.baselines.lexical import sentence_score
-from truth_guardian.evidence import CACHED_SETS, evidence_for
+from truth_guardian.evidence import CACHED_SETS, _evidence, evidence_for
 from truth_guardian.retrieval import Bm25, ranked, retrieve
 from truth_guardian.schema import Sample
 from truth_guardian.symbolic import check_sample
-from truth_guardian.text import Sentence, content_words
+from truth_guardian.text import Sentence, content_words, split_sentences
 
 PREMISE_SENTENCES = 5
 
@@ -51,6 +51,33 @@ def sentences_read(sample: Sample, sentences: list[Sentence], encode=None) -> li
         [evidence.sentences[i] for i in ranked(s.text, e, evidence, bm25, PREMISE_SENTENCES)]
         for s, e in zip(sentences, encode([s.text for s in sentences]))
     ]
+
+
+def closest(sample: Sample, queries: list[str], room: int, sizes: Callable[[list[str]], list[int]], encode=None) -> str:
+    """The source sentences closest to the queries (the hybrid search above) that fit in `room` tokens, in the sources'
+    order: what a model with a limit reads of sources beyond it (P7, D-392; P4, D-393). Each query gives its next closest
+    in turn, so every one has its evidence in. sizes: the model's token count of each text. "" when nothing fits."""
+    encode = encode or models.encode
+    texts = tuple(d.text for d in sample.documents if d.source != "question")
+    places = [(k, s.start, s.end) for k, text in enumerate(texts) for s in split_sentences(text)]
+    if not places:
+        return ""
+    evidence = _evidence(encode, texts)
+    bm25 = _bm25(tuple(evidence.sentences))
+    size = sizes(evidence.sentences)
+    orders = [ranked(q, e, evidence, bm25, len(places)) for q, e in zip(queries, encode(queries))]
+    kept: set[int] = set()
+    for i in (i for turn in zip(*orders) for i in turn):
+        if i not in kept and size[i] < room:
+            kept.add(i)
+            room -= size[i] + 1
+    # What stood between two kept neighbours stays as it was; a line break stands where sentences were left out.
+    text = ""
+    for i in sorted(kept):
+        k, start, end = places[i]
+        joined = i - 1 in kept and places[i - 1][0] == k
+        text += (texts[k][places[i - 1][2]:start] if joined else "\n" if text else "") + texts[k][start:end]
+    return text
 
 
 def lexical(sample: Sample, sentences: list[Sentence]) -> list[dict]:
@@ -118,12 +145,32 @@ def p4_premise(sample: Sample) -> str:
     return f"{question}\n{documents}" if question else documents
 
 
-def p4(sample: Sample, sentences: list[Sentence]) -> list[dict]:
+# Of sources longer than P4 can hold beside the answer, the tokens it reads: the sentences closest to the answer's. Cut at
+# its limit instead, a long file put first left it none of the sources after it (D-393).
+P4_READS = 1024
+
+
+def p4_reads(sample: Sample, sentences: list[Sentence], encode=None) -> str:
+    """What P4 reads beside the answer: the question and the sources whole, as it was trained, when they fit in its limit
+    with the answer, else the question and the source sentences closest to the answer's sentences (D-393)."""
+    whole = p4_premise(sample)
+    if len((whole + sample.answer).encode("utf-8")) < models.P4_MAX_LENGTH - 3:  # a token is a byte or more
+        return whole
+    question = (sample.question or "").strip()
+    sources, answer, asked = models.p4_sizes([whole, sample.answer, question])
+    if sources + answer <= models.P4_MAX_LENGTH - 3:
+        return whole
+    room = min(P4_READS, models.P4_MAX_LENGTH - 3 - answer) - asked - 1
+    text = closest(sample, [s.text for s in sentences], room, models.p4_sizes, encode)
+    return (f"{question}\n{text}" if question else text) if text else whole
+
+
+def p4(sample: Sample, sentences: list[Sentence], encode=None) -> list[dict]:
     """P4's risk for each sentence (D-231): the highest probability of its tokens, read once for the whole answer beside
-    the whole sources (models.p4_tokens); its tokens are kept for the suspect words (p4_words)."""
+    the sources (p4_reads, models.p4_tokens); its tokens are kept for the suspect words (p4_words)."""
     if not sentences:
         return []
-    tokens = models.p4_tokens(p4_premise(sample), sample.answer)
+    tokens = models.p4_tokens(p4_reads(sample, sentences, encode), sample.answer)
     rows = []
     for s in sentences:
         mine = [[a, b, p] for a, b, p in tokens if a < s.end and s.start < b]

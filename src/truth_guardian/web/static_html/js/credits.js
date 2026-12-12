@@ -189,11 +189,14 @@
     ["TG6 · short answers, Chinese", "60", "0.518", "0.978"],
   ];
   // D-389: what stages 1 and 2 of the check pages improved (D-386 to D-388; eval/results/checks_20261212.json), and TG7 beside
-  // a long file (D-392; eval/results/error_types_long_20261212.json).
+  // a long file (D-392; eval/results/error_types_long_20261212.json), and the whole check and the live Guardian beside one
+  // (D-393, D-394; eval/results/long_file_20261212.json).
   const CHECKS = [
     ["Kind of error over sources under 100 words: conflict or baseless, told right (claims made from RAGTruth dev)", "300", "50.0%", "83.3%"],
     ["Kind of error beside a file of about 4,000 tokens, told right (TG7, RAGTruth dev)", "120", "70%", "76.7%"],
     ["Kind of error beside a file of about 8,000 tokens, told right (TG7, RAGTruth dev)", "120", "73.3%", "75%"],
+    ["Right sentences let through beside a long file of another matter (RAGTruth dev; no file: 97.8%)", "491", "51.9%", "98.2%"],
+    ["Agent runs with a planted error stopped beside a long file of another matter (TG-Agent dev; no file: 85.6%)", "160", "69.4%", "85.6%"],
     ["Seconds for a check beside a four-page file, on an eight-core computer", "1", "146", "47"],
     ["The right source sentence among those shown beside a conflict (quoted conflicts of RAGTruth dev)", "87", "36.8%", "77.0%"],
     ["Evidence given with an answer, told right (RAGTruth dev; the rule's own draw)", "240", "–", "98.8%"],

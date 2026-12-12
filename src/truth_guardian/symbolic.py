@@ -279,6 +279,14 @@ class EvidenceIndex:
         self.proper |= {w.lower() for w in re.findall(r"\b[A-Z][a-z]{2,}\b", text)}
         self._expanded = None
 
+    def plus(self, text: str) -> "EvidenceIndex":
+        """This evidence and one more text, as a new index: what is known for one look only (D-394)."""
+        more = EvidenceIndex(text)
+        for seen in ("numbers", "words", "raw_words", "caps", "initials", "proper"):
+            setattr(more, seen, getattr(self, seen) | getattr(more, seen))
+        more._expanded = None
+        return more
+
     @property
     def expanded(self) -> set[str]:
         if self._expanded is None:

@@ -212,6 +212,30 @@ def test_guarantee_and_cited_answer():
     assert faithful.cited_answer == "Anne Frank died in 1945 in Bergen-Belsen [1]."
 
 
+def test_one_shared_word_or_part_of_a_number_is_not_enough_to_rest_on_a_document():
+    """D-393: beside the owner's bank file, "complete the fence with additional sheets" was told to rest on it for the one
+    word "additional", and "40." for the first figures of a long amount (the words here are made up)."""
+    from truth_guardian.report import best_evidence
+
+    file = "ADDITIONAL DELIVERY NOTES follow. TOTAL : 40,000,000,000 EUR"
+    tool = "Attach the lattice to the frame and attach the caps."
+    answer = "Repeat with additional sheets along the fence. Attach the lattice to the frame. 40."
+    sample = make_sample(answer, [file, tool])
+    found = [best_evidence(sample, s) for s in split_sentences(answer)]
+    assert [(e.document_id, e.rests) for e in found] == [("source1", False), ("source2", True), ("source1", False)]
+    # A letter or a single figure is no shared word: "3" and the "s" of home's and Payer's (as his second file had).
+    bank = "Part 3: Settlement Account (Payer's Account)"
+    claim = "Drill a 3/8-inch hole through the ledger and into the home's rim joist."
+    assert best_evidence(make_sample(claim, [bank, tool]), split_sentences(claim)[0]).rests is False
+    # With one document there is no doubt which one a claim rests on.
+    assert best_evidence(make_sample(answer, [file]), split_sentences(answer)[0]).rests is True
+    # The marked answer names a source only for a claim that rests on it.
+    marked = [ClaimReport(start=s.start, end=s.end, text=s.text, status="supported", risk=0.1, evidence=e, explanation="", action="keep") for s, e in zip(split_sentences(answer), found)]
+    from truth_guardian.report import cited_answer
+
+    assert cited_answer(sample, marked) == "Repeat with additional sheets along the fence. Attach the lattice to the frame [2]. 40."
+
+
 def test_heal_fixes_the_wrong_year_and_rechecks():
     from truth_guardian.pipeline import heal
 

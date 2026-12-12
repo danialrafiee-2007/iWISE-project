@@ -1604,6 +1604,7 @@ mark.said.unsupported, mark.said.insufficient_evidence, mark.said.contested, mar
 .share > *, .share-row > span { min-width: 0; }
 .share-row { display: flex; justify-content: space-between; gap: 10px; font-size: 0.84rem; }
 .share-row span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.share-row .mono { flex: none; white-space: nowrap; } /* beside a long sentence the figure stood one letter a line (D-394) */
 .bar { height: 6px; border-radius: 999px; background: rgb(var(--emerald) / 0.08); overflow: hidden; }
 .bar span { display: block; height: 100%; border-radius: inherit; background: #d23c3c; }
 .bar.ok span { background: #2f9a72; }

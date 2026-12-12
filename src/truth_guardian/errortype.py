@@ -110,40 +110,17 @@ def _probabilities(premise_text: str, answer: str) -> tuple[float, ...]:
 def nearest(sample: Sample, claims: list[str], limit: int, encode=None) -> list[str]:
     """What P7 reads for each claim: the question and the sources whole when they hold at most `limit` tokens, else the
     source sentences closest to the claim (the hybrid search of the other models) that fit in it, in the sources' order."""
-    from truth_guardian import models
-    from truth_guardian.evidence import _evidence
-    from truth_guardian.retrieval import ranked
-    from truth_guardian.signals import _bm25
+    from truth_guardian.signals import closest
 
     whole = premise(sample)
     tokenizer = _model()[0]
     if len(tokenizer(whole)["input_ids"]) <= limit:
         return [whole] * len(claims)
-    encode = encode or models.encode
-    texts = tuple(d.text for d in sample.documents if d.source != "question")
-    places = [(k, s.start, s.end) for k, text in enumerate(texts) for s in split_sentences(text)]
-    if not places:
-        return [whole] * len(claims)
-    evidence = _evidence(encode, texts)
-    bm25 = _bm25(tuple(evidence.sentences))
-    sizes = [len(ids) for ids in tokenizer(evidence.sentences, add_special_tokens=False)["input_ids"]]
+    sizes = lambda texts: [len(ids) for ids in tokenizer(texts, add_special_tokens=False)["input_ids"]]
     question = (sample.question or "").strip()
     room = limit - len(tokenizer(question)["input_ids"])
-    read = []
-    for claim, embedding in zip(claims, encode(claims)):
-        left, kept = room, []
-        for i in ranked(claim, embedding, evidence, bm25, len(places)):
-            if sizes[i] < left:
-                kept.append(i)
-                left -= sizes[i] + 1
-        # What stood between two kept neighbours stays as it was; a line break stands where sentences were left out.
-        text = ""
-        for at, i in enumerate(kept := sorted(kept)):
-            k, start, end = places[i]
-            joined = at and kept[at - 1] == i - 1 and places[i - 1][0] == k
-            text += (texts[k][places[i - 1][2]:start] if joined else "\n" if at else "") + texts[k][start:end]
-        read.append((f"{question}\n{text}" if question else text) if kept else whole)
-    return read
+    read = [closest(sample, [claim], room, sizes, encode) for claim in claims]
+    return [(f"{question}\n{text}" if question else text) if text else whole for text in read]
 
 
 def kinds(sample: Sample, spans: list[tuple[int, int]], limit: int = READS, encode=None) -> list[list[float]]:

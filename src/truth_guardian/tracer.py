@@ -10,6 +10,7 @@ answer. The highest-scoring step is the suspected origin. v0 weights are set by 
 import math
 import re
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import NamedTuple
 
 import numpy as np
@@ -17,13 +18,19 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
+from truth_guardian.correct import _singular
+from truth_guardian.language import same_language, script
 from truth_guardian.schema import AgentStep, Sample
 from truth_guardian.symbolic import Atom, EvidenceIndex
-from truth_guardian.text import content_words
+from truth_guardian.text import content_words, split_sentences
 
 MAX_STEP_CHARS = 20_000
 TOOL_ERROR = re.compile(r"\b(error|exception|traceback|not found|no such|failed|invalid|denied|unable to|cannot)\b", re.IGNORECASE)
 ESCAPED_BREAKS = re.compile(r"(?:\\+[nrt])+")
+# What a step may take from a document given (D-394): the sentences within NEAR of a place that shares SHARED words with one
+# of the step's sentences and the question. Set on TG-Agent dev's 220 runs beside three long files of other matters.
+NEAR, SHARED = 2, 3
+LANGUAGE_CHARS = 4_000  # of a document, enough to tell its language
 WEIGHTS = {"unsupported": 1.0, "propagated": 1.5, "tool_error": 1.0, "novelty": 1.0, "is_first": 0.3}
 
 
@@ -60,22 +67,26 @@ class TraceState:
     """
 
     def __init__(self, question: str | None, answer: str | None = None, given: str = ""):
-        """given: what the agent had before its first step besides the question (given_to, D-386)."""
-        known = f"{question}\n{given}" if question and given else (question or given or "")
+        """given: what the agent had before its first step besides the question (given_to, D-386). Each step may take from
+        it only what stands beside its own words (beside, D-394)."""
+        self.question = question or ""
+        self.given = given
         self.answer = (answer or "").lower()
-        self.evidence = EvidenceIndex(known)
-        self.seen_words = content_words(known)
+        self.evidence = EvidenceIndex(self.question)
+        self.seen_words = content_words(self.question)
         self.already_said: set[str] = set()
         self.index = 0
 
     def add(self, step: AgentStep) -> StepTrace:
         content = unescape(step.content[:MAX_STEP_CHARS])
-        unsupported = self.evidence.atoms(content) if content else []
+        here = beside(self.given, content, self.question) if self.given and content else ""
+        evidence, seen = (self.evidence.plus(here), self.seen_words | content_words(here)) if here else (self.evidence, self.seen_words)
+        unsupported = evidence.atoms(content) if content else []
         atoms = [a for a in unsupported if a.text.lower() not in self.already_said]
         self.already_said |= {a.text.lower() for a in unsupported}
         propagated = [a.text for a in atoms if self.answer and a.text.lower() in self.answer]
         words = content_words(content)
-        novelty = len(words - self.seen_words) / len(words) if words else 0.0
+        novelty = len(words - seen) / len(words) if words else 0.0
         tool_error = bool(step.observation and TOOL_ERROR.search(step.observation[:MAX_STEP_CHARS]))
         score = (
             WEIGHTS["unsupported"] * min(len(atoms), 3)
@@ -98,6 +109,38 @@ def given_to(sample: Sample) -> str:
     before its first step, D-386), so a step that says what they say is not taken for an invention. A dataset's runs
     have none (their documents are the task and the tools' outputs), so they are traced as they were measured."""
     return "\n".join(d.text for d in sample.documents if d.id.startswith("source"))
+
+
+def _compared(text: str) -> set[str]:
+    """The words two texts are matched by: whole ones, for a figure or the "s" of "home's" is found in any long file."""
+    return {w for w in content_words(_singular(text)) if len(w) > 1 and not w.isdigit()}
+
+
+@lru_cache(maxsize=8)
+def _places(given: str) -> tuple[list[str], list[set[str]]]:
+    """The document's sentences, and the words of each with those of the NEAR sentences on both sides of it."""
+    sentences = [s.text for s in split_sentences(given)]
+    words = [_compared(s) for s in sentences]
+    return sentences, [set().union(*words[max(0, i - NEAR) : i + NEAR + 1]) for i in range(len(words))]
+
+
+def beside(given: str, text: str, question: str) -> str:
+    """What the documents given say where they speak of a text's sentences or of the question (D-394). A long file holds
+    most small numbers somewhere: beside the owner's bank report the Guardian let a run finish that it stops alone. The
+    whole of the documents when words cannot tell the place: another language, a script that puts no space between its
+    words, or no word to look for."""
+    if script(text)[0] in ("Han", "Kana", "Thai") or script(given[:LANGUAGE_CHARS])[0] in ("Han", "Kana", "Thai") or not same_language(given[:LANGUAGE_CHARS], text):
+        return given
+    sentences, places = _places(given)
+    asked, kept = _compared(question), set()
+    for sentence in split_sentences(text):
+        wanted = _compared(sentence.text) | asked
+        if not wanted:
+            return given
+        for i, words in enumerate(places):
+            if len(wanted & words) >= min(SHARED, len(wanted)):
+                kept.update(range(max(0, i - NEAR), min(len(sentences), i + NEAR + 1)))
+    return "\n".join(sentences[i] for i in sorted(kept))
 
 
 def trace(sample: Sample) -> list[StepTrace]:
@@ -163,7 +206,7 @@ def semantic_rows(sample: Sample, consistency) -> dict:
         if step.observation:
             latest = step.observation[:MAX_STEP_CHARS]
     observations = "\n".join(s.observation[:MAX_STEP_CHARS] for s in sample.agent_log or [] if s.observation)
-    given = given_to(sample)
+    given = beside(given_to(sample), sample.answer[:MAX_STEP_CHARS], sample.question or "")
     evidence = (sample.question or "") + (f"\n{given}" if given else "") + "\n" + observations
     batch = [pair for _, pair in pairs] + [(evidence[-2 * MAX_PREMISE_CHARS:], sample.answer[:MAX_HYPOTHESIS_CHARS])]
     scores = [float(s) for s in consistency(batch)]

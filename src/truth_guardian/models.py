@@ -39,7 +39,8 @@ P3_MODEL = Path(__file__).resolve().parents[2] / "models" / "p3"
 P3_MAX_LENGTH = 320
 # P4 (D-231): a long-context exact-word detector, answerdotai/ModernBERT-base fine-tuned on a Kaggle GPU (branch
 # train/p4-summaries, notebook11fcb1a9f7) to read the whole answer beside the whole sources, the question first, in up
-# to 4,096 tokens (the sources cut first, as trained); every RAGTruth answer fits whole.
+# to 4,096 tokens (the sources cut first, as trained); every RAGTruth answer fits whole,
+# and of longer sources signals.p4_reads() gives it the sentences closest to the answer's (D-393).
 P4_MODEL = P3_MODEL.parent / "p4"
 P4_MAX_LENGTH = 4096
 HHEM_ONNX = Path(__file__).resolve().parents[2] / "models" / "onnx" / f"hhem-{HHEM_REVISION[:8]}.onnx"
@@ -216,6 +217,11 @@ def _p4():
 
 def p4_available() -> bool:
     return (P4_MODEL / "model.safetensors").exists()
+
+
+def p4_sizes(texts: list[str]) -> list[int]:
+    """How many of P4's tokens each text is."""
+    return [len(ids) for ids in _p4()[0](texts, add_special_tokens=False, verbose=False)["input_ids"]]
 
 
 @lru_cache(maxsize=256)

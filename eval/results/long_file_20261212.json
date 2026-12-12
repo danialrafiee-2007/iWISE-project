@@ -1,0 +1,4003 @@
+{
+ "script": "scripts/evaluate_long_file.py",
+ "data": "RAGTruth dev, question answering and summaries, one answer per source",
+ "file": "other news articles, at least 4500 of P4's tokens, before the answer's own source",
+ "p4_reads": 1024,
+ "p4_alone": {
+  "answers": 40,
+  "ways": [
+   {
+    "reads": "cut at the limit",
+    "auroc": 0.657,
+    "right_sentences": 252,
+    "right_flagged": 191,
+    "wrong_sentences": 40,
+    "wrong_caught": 38,
+    "seconds_each": 7.1
+   },
+   {
+    "reads": 1024,
+    "auroc": 0.98,
+    "right_sentences": 252,
+    "right_flagged": 2,
+    "wrong_sentences": 40,
+    "wrong_caught": 30,
+    "seconds_each": 1.7
+   },
+   {
+    "reads": 2048,
+    "auroc": 0.96,
+    "right_sentences": 252,
+    "right_flagged": 3,
+    "wrong_sentences": 40,
+    "wrong_caught": 28,
+    "seconds_each": 3.0
+   }
+  ]
+ },
+ "summary": {
+  "alone": {
+   "right_sentences": 491,
+   "right_flagged": 11,
+   "wrong_sentences": 44,
+   "wrong_caught": 16,
+   "faithful_answers": 38,
+   "faithful_called_hallucinated": 5,
+   "hallucinated_answers": 22,
+   "hallucinated_called_grounded": 4
+  },
+  "with_file_before": {
+   "right_sentences": 491,
+   "right_flagged": 236,
+   "wrong_sentences": 44,
+   "wrong_caught": 34,
+   "faithful_answers": 38,
+   "faithful_called_hallucinated": 33,
+   "hallucinated_answers": 22,
+   "hallucinated_called_grounded": 0
+  },
+  "with_file_now": {
+   "right_sentences": 491,
+   "right_flagged": 9,
+   "wrong_sentences": 44,
+   "wrong_caught": 14,
+   "faithful_answers": 38,
+   "faithful_called_hallucinated": 2,
+   "hallucinated_answers": 22,
+   "hallucinated_called_grounded": 7
+  }
+ },
+ "supported_sentences_told_to_rest_on_the_unrelated_file": {
+  "on_the_file_before": 67,
+  "on_the_file_now": 6
+ },
+ "answers": [
+  {
+   "id": "ragtruth-15527",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "alone": {
+    "verdict": "uncertain",
+    "risk": 0.4343,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.6564,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.1673,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-17022",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.0516,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "uncertain",
+    "risk": 0.5225,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.0407,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-11880",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.1513,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.8573,
+    "flagged": [
+     false,
+     true,
+     false,
+     false,
+     false,
+     true,
+     false,
+     false,
+     true
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.168,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-15080",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.0739,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.8871,
+    "flagged": [
+     false,
+     true,
+     true,
+     true,
+     false,
+     false,
+     true,
+     true,
+     false,
+     true,
+     true,
+     true
+    ],
+    "on_the_file_before": 1,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.0704,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 2,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-4504",
+   "wrong": [
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   "alone": {
+    "verdict": "uncertain",
+    "risk": 0.3449,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.9776,
+    "flagged": [
+     false,
+     true,
+     true,
+     true,
+     true
+    ],
+    "on_the_file_before": 1,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "uncertain",
+    "risk": 0.3518,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 1,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-826",
+   "wrong": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.2324,
+    "flagged": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.9103,
+    "flagged": [
+     false,
+     false,
+     true,
+     true
+    ],
+    "on_the_file_before": 2,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.1642,
+    "flagged": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 2,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-15575",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1
+   ],
+   "alone": {
+    "verdict": "uncertain",
+    "risk": 0.392,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.6972,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.2953,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-15257",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   "alone": {
+    "verdict": "hallucinated",
+    "risk": 0.9688,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.9906,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     true,
+     true,
+     false,
+     true,
+     true,
+     false
+    ],
+    "on_the_file_before": 2,
+    "on_the_file_now": 1
+   },
+   "with_file_now": {
+    "verdict": "hallucinated",
+    "risk": 0.9836,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     false
+    ],
+    "on_the_file_before": 2,
+    "on_the_file_now": 1
+   }
+  },
+  {
+   "id": "ragtruth-3536",
+   "wrong": [
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   "alone": {
+    "verdict": "hallucinated",
+    "risk": 0.9177,
+    "flagged": [
+     false,
+     false,
+     false,
+     true,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.9675,
+    "flagged": [
+     false,
+     true,
+     false,
+     true,
+     true
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "hallucinated",
+    "risk": 0.918,
+    "flagged": [
+     false,
+     false,
+     false,
+     true,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-653",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.1484,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.7285,
+    "flagged": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.1346,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-750",
+   "wrong": [
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.116,
+    "flagged": [
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.5934,
+    "flagged": [
+     true,
+     true,
+     false
+    ],
+    "on_the_file_before": 1,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.1087,
+    "flagged": [
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 1,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-17548",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.0787,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.6682,
+    "flagged": [
+     false,
+     false,
+     false,
+     true,
+     true,
+     false,
+     false,
+     true
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.0525,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-2551",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.1101,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.809,
+    "flagged": [
+     false,
+     true,
+     true,
+     false,
+     true,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.0713,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-1429",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.1669,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.8854,
+    "flagged": [
+     true,
+     false,
+     false,
+     false,
+     false,
+     true,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.1434,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-1226",
+   "wrong": [
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.2529,
+    "flagged": [
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.6832,
+    "flagged": [
+     true,
+     true,
+     true
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.118,
+    "flagged": [
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-117",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "uncertain",
+    "risk": 0.3634,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.7957,
+    "flagged": [
+     false,
+     true,
+     true,
+     true,
+     true
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "uncertain",
+    "risk": 0.3392,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 1,
+    "on_the_file_now": 1
+   }
+  },
+  {
+   "id": "ragtruth-521",
+   "wrong": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.2129,
+    "flagged": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.7098,
+    "flagged": [
+     true,
+     true,
+     true,
+     true
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.1605,
+    "flagged": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-17543",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.1069,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.9072,
+    "flagged": [
+     false,
+     false,
+     false,
+     true,
+     true,
+     false
+    ],
+    "on_the_file_before": 1,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.1318,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 1,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-16034",
+   "wrong": [
+    0,
+    1,
+    1,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1
+   ],
+   "alone": {
+    "verdict": "hallucinated",
+    "risk": 0.955,
+    "flagged": [
+     false,
+     false,
+     true,
+     false,
+     true,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.976,
+    "flagged": [
+     false,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "hallucinated",
+    "risk": 0.9356,
+    "flagged": [
+     false,
+     false,
+     true,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 2,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-1005",
+   "wrong": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "uncertain",
+    "risk": 0.4014,
+    "flagged": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.9797,
+    "flagged": [
+     false,
+     true,
+     true,
+     true
+    ],
+    "on_the_file_before": 1,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "uncertain",
+    "risk": 0.369,
+    "flagged": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 1,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-17620",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   "alone": {
+    "verdict": "hallucinated",
+    "risk": 0.9308,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     true,
+     false,
+     true,
+     false,
+     false,
+     false,
+     false,
+     true,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.9685,
+    "flagged": [
+     false,
+     true,
+     false,
+     true,
+     false,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "hallucinated",
+    "risk": 0.9235,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     true,
+     false,
+     true,
+     false,
+     false,
+     true,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 3,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-2612",
+   "wrong": [
+    0,
+    0,
+    0,
+    1,
+    0,
+    1
+   ],
+   "alone": {
+    "verdict": "uncertain",
+    "risk": 0.4739,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.7894,
+    "flagged": [
+     true,
+     true,
+     false,
+     true,
+     true,
+     true
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.2813,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-12415",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.3145,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.8105,
+    "flagged": [
+     true,
+     false,
+     false,
+     false,
+     true,
+     true,
+     true,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.1616,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-13706",
+   "wrong": [
+    0,
+    0,
+    1,
+    0
+   ],
+   "alone": {
+    "verdict": "hallucinated",
+    "risk": 0.5416,
+    "flagged": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.9537,
+    "flagged": [
+     false,
+     true,
+     true,
+     true
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "uncertain",
+    "risk": 0.4858,
+    "flagged": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-1192",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "hallucinated",
+    "risk": 0.7175,
+    "flagged": [
+     false,
+     true,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.9852,
+    "flagged": [
+     false,
+     true,
+     true,
+     true,
+     false,
+     true,
+     true
+    ],
+    "on_the_file_before": 1,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "uncertain",
+    "risk": 0.4495,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 1,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-17427",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "uncertain",
+    "risk": 0.4182,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.9101,
+    "flagged": [
+     false,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     false,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "uncertain",
+    "risk": 0.4149,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-4317",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.1168,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.8549,
+    "flagged": [
+     false,
+     false,
+     true,
+     false,
+     false
+    ],
+    "on_the_file_before": 2,
+    "on_the_file_now": 1
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.1239,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 2,
+    "on_the_file_now": 1
+   }
+  },
+  {
+   "id": "ragtruth-12423",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "hallucinated",
+    "risk": 0.9988,
+    "flagged": [
+     false,
+     false,
+     true,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     true,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.9988,
+    "flagged": [
+     false,
+     true,
+     true,
+     true,
+     false,
+     false,
+     false,
+     true,
+     true,
+     true,
+     false,
+     true,
+     true,
+     false,
+     false,
+     false,
+     false,
+     true,
+     false
+    ],
+    "on_the_file_before": 3,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "hallucinated",
+    "risk": 0.9988,
+    "flagged": [
+     false,
+     false,
+     true,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     true,
+     false
+    ],
+    "on_the_file_before": 6,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-4336",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.2107,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.9433,
+    "flagged": [
+     false,
+     false,
+     true,
+     true,
+     true,
+     false,
+     false
+    ],
+    "on_the_file_before": 2,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.22,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 2,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-3094",
+   "wrong": [
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.3149,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.8144,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 1,
+    "on_the_file_now": 1
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.1792,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 1,
+    "on_the_file_now": 1
+   }
+  },
+  {
+   "id": "ragtruth-13151",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    0
+   ],
+   "alone": {
+    "verdict": "hallucinated",
+    "risk": 0.9507,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     true,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.9686,
+    "flagged": [
+     false,
+     true,
+     true,
+     true,
+     true,
+     true,
+     false,
+     true,
+     false,
+     true,
+     true,
+     false,
+     true,
+     true,
+     true,
+     false
+    ],
+    "on_the_file_before": 1,
+    "on_the_file_now": 1
+   },
+   "with_file_now": {
+    "verdict": "hallucinated",
+    "risk": 0.9528,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     true,
+     false
+    ],
+    "on_the_file_before": 2,
+    "on_the_file_now": 1
+   }
+  },
+  {
+   "id": "ragtruth-13254",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.1148,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.7679,
+    "flagged": [
+     true,
+     false,
+     false,
+     true,
+     false,
+     true
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.1154,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-12368",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.0975,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.5328,
+    "flagged": [
+     true,
+     true,
+     true,
+     false,
+     true
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.0823,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-13347",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.0846,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "grounded",
+    "risk": 0.1576,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 4,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.069,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 4,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-218",
+   "wrong": [
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "hallucinated",
+    "risk": 0.7593,
+    "flagged": [
+     false,
+     false,
+     true,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.9715,
+    "flagged": [
+     true,
+     false,
+     true,
+     false,
+     false,
+     false,
+     true,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "hallucinated",
+    "risk": 0.6872,
+    "flagged": [
+     false,
+     false,
+     true,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-17016",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.0853,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.5412,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.067,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-17098",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "hallucinated",
+    "risk": 0.7755,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.948,
+    "flagged": [
+     false,
+     false,
+     true,
+     false,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     false,
+     true,
+     true,
+     false,
+     false
+    ],
+    "on_the_file_before": 4,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "hallucinated",
+    "risk": 0.7179,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 11,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-2181",
+   "wrong": [
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.2622,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.9256,
+    "flagged": [
+     true,
+     true,
+     true,
+     true,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.2811,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-12701",
+   "wrong": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.2925,
+    "flagged": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "grounded",
+    "risk": 0.1196,
+    "flagged": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 2,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.0984,
+    "flagged": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 2,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-2449",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.0453,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.5968,
+    "flagged": [
+     false,
+     true,
+     true,
+     true,
+     true
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.0755,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-16496",
+   "wrong": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.109,
+    "flagged": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "uncertain",
+    "risk": 0.5086,
+    "flagged": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.131,
+    "flagged": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-15749",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1
+   ],
+   "alone": {
+    "verdict": "hallucinated",
+    "risk": 0.893,
+    "flagged": [
+     false,
+     false,
+     true,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     false,
+     true,
+     true
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.9554,
+    "flagged": [
+     false,
+     false,
+     true,
+     false,
+     false,
+     false,
+     true,
+     false,
+     true,
+     true,
+     true,
+     false,
+     false,
+     false,
+     true,
+     false,
+     true,
+     true
+    ],
+    "on_the_file_before": 2,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "hallucinated",
+    "risk": 0.867,
+    "flagged": [
+     false,
+     false,
+     true,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     false,
+     true,
+     true
+    ],
+    "on_the_file_before": 2,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-16505",
+   "wrong": [
+    1,
+    1,
+    0
+   ],
+   "alone": {
+    "verdict": "hallucinated",
+    "risk": 0.9592,
+    "flagged": [
+     false,
+     true,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.9296,
+    "flagged": [
+     false,
+     true,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "hallucinated",
+    "risk": 0.8833,
+    "flagged": [
+     false,
+     true,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-14429",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.1578,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.6366,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.0896,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-12825",
+   "wrong": [
+    0,
+    0,
+    0,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "uncertain",
+    "risk": 0.7781,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.9709,
+    "flagged": [
+     false,
+     true,
+     false,
+     true,
+     true,
+     true,
+     false,
+     true,
+     true,
+     true,
+     false,
+     true,
+     true,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     false
+    ],
+    "on_the_file_before": 3,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "uncertain",
+    "risk": 0.7137,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 5,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-15348",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.0965,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.7401,
+    "flagged": [
+     true,
+     false,
+     false,
+     true,
+     true
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.0966,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-12627",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.2326,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.9298,
+    "flagged": [
+     false,
+     false,
+     true,
+     true,
+     true,
+     true,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.1629,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-13751",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "hallucinated",
+    "risk": 0.6,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.9492,
+    "flagged": [
+     false,
+     false,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     false,
+     false
+    ],
+    "on_the_file_before": 2,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.2466,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 5,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-14254",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "uncertain",
+    "risk": 0.4237,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.8203,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     true,
+     true,
+     true,
+     true,
+     true,
+     false,
+     true,
+     true,
+     false,
+     false
+    ],
+    "on_the_file_before": 3,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "uncertain",
+    "risk": 0.4557,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 3,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-5095",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "hallucinated",
+    "risk": 0.5859,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.9241,
+    "flagged": [
+     true,
+     true,
+     true,
+     true,
+     false,
+     false,
+     true
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "uncertain",
+    "risk": 0.4818,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-1317",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.2303,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.9427,
+    "flagged": [
+     false,
+     true,
+     true,
+     true,
+     false,
+     true,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.285,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-4783",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.0554,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.7753,
+    "flagged": [
+     false,
+     false,
+     false,
+     true,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.0608,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-16996",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   "alone": {
+    "verdict": "hallucinated",
+    "risk": 0.9023,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     true,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.963,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     false,
+     true,
+     true,
+     true,
+     true,
+     true,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "hallucinated",
+    "risk": 0.8613,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 2,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-16069",
+   "wrong": [
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.0456,
+    "flagged": [
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "grounded",
+    "risk": 0.0326,
+    "flagged": [
+     false
+    ],
+    "on_the_file_before": 1,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.0335,
+    "flagged": [
+     false
+    ],
+    "on_the_file_before": 1,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-11994",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.1623,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.9346,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     true,
+     true,
+     true,
+     true
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.1421,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-16959",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.1467,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.8742,
+    "flagged": [
+     false,
+     true,
+     false,
+     true,
+     true,
+     false,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.1473,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-2062",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "uncertain",
+    "risk": 0.3722,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.9787,
+    "flagged": [
+     false,
+     true,
+     true,
+     true,
+     false
+    ],
+    "on_the_file_before": 2,
+    "on_the_file_now": 1
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.2906,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 2,
+    "on_the_file_now": 1
+   }
+  },
+  {
+   "id": "ragtruth-14418",
+   "wrong": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "hallucinated",
+    "risk": 0.6,
+    "flagged": [
+     false,
+     false,
+     true,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.6,
+    "flagged": [
+     false,
+     false,
+     true,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "hallucinated",
+    "risk": 0.6,
+    "flagged": [
+     false,
+     false,
+     true,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-12572",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.2456,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.8799,
+    "flagged": [
+     false,
+     false,
+     true,
+     false,
+     false,
+     true,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.1884,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  },
+  {
+   "id": "ragtruth-1609",
+   "wrong": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "alone": {
+    "verdict": "grounded",
+    "risk": 0.1376,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_before": {
+    "verdict": "hallucinated",
+    "risk": 0.8175,
+    "flagged": [
+     false,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   },
+   "with_file_now": {
+    "verdict": "grounded",
+    "risk": 0.1651,
+    "flagged": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "on_the_file_before": 0,
+    "on_the_file_now": 0
+   }
+  }
+ ],
+ "guardian": {
+  "data": "TG-Agent dev, 220 runs, strict policy; a file of other news articles for every task",
+  "near_sentences": 2,
+  "shared_words": 3,
+  "alone": {
+   "wrong_runs": 160,
+   "wrong_stopped": 137,
+   "stopped_at_the_faulty_step": 123,
+   "faithful_runs": 60,
+   "faithful_stopped": 18
+  },
+  "with_file_before": {
+   "wrong_runs": 160,
+   "wrong_stopped": 111,
+   "stopped_at_the_faulty_step": 92,
+   "faithful_runs": 60,
+   "faithful_stopped": 14
+  },
+  "with_file_now": {
+   "wrong_runs": 160,
+   "wrong_stopped": 137,
+   "stopped_at_the_faulty_step": 122,
+   "faithful_runs": 60,
+   "faithful_stopped": 18
+  },
+  "outputs_nowhere": {
+   "wrong_runs": 160,
+   "wrong_stopped": 155,
+   "stopped_at_the_faulty_step": 121,
+   "faithful_runs": 60,
+   "faithful_stopped": 45
+  },
+  "outputs_held_in_the_file_before": {
+   "wrong_runs": 160,
+   "wrong_stopped": 111,
+   "stopped_at_the_faulty_step": 92,
+   "faithful_runs": 60,
+   "faithful_stopped": 14
+  },
+  "outputs_held_in_the_file_now": {
+   "wrong_runs": 160,
+   "wrong_stopped": 134,
+   "stopped_at_the_faulty_step": 119,
+   "faithful_runs": 60,
+   "faithful_stopped": 18
+  }
+ }
+}

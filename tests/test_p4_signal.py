@@ -61,6 +61,39 @@ def test_p4_reads_the_question_then_the_sources_and_scores_each_sentence_by_its_
     assert signals.p4(sample, []) == []
 
 
+def test_a_long_file_before_the_sources_does_not_push_them_out_of_what_p4_reads(monkeypatch):
+    """D-393: P4 reads 4,096 tokens and what was beyond them was cut off the end. A file of four pages added to an agent's
+    run stands before its tools' outputs, so P4 never saw them and called right sentences wrong (the owner's run)."""
+    seen = []
+    monkeypatch.setattr(models, "p4_tokens", lambda premise, answer: seen.append(premise) or ())
+    monkeypatch.setattr(models, "p4_sizes", lambda texts: [len(t.split()) for t in texts])
+    file = " ".join(f"Room {i} holds old maps and chairs." for i in range(900))
+    answer = "The tower is 330 metres tall. Its lift was closed in May."
+    steps = [{"step": 1, "kind": "action", "content": "search", "observation": "The tower is 330 metres tall."},
+             {"step": 2, "kind": "action", "content": "search", "observation": "The lift was closed in May for repairs."}]
+    sample = make_sample(answer, [file], "How tall is the tower?", steps)
+    whole = signals.p4_premise(sample)
+    assert len(whole.split()) > models.P4_MAX_LENGTH
+    signals.p4(sample, split_sentences(answer), fake_encode)
+    (read,) = seen
+    assert read.startswith("How tall is the tower?\n")
+    assert "The tower is 330 metres tall." in read and "The lift was closed in May for repairs." in read  # each sentence has its evidence
+    assert len(read.split()) <= signals.P4_READS
+    kept = read.split("\n")[1:]
+    assert [whole.index(line) for line in kept] == sorted(whole.index(line) for line in kept)  # the sources' words, in their order
+
+
+def test_sources_p4_can_hold_are_read_whole_as_it_was_trained(monkeypatch):
+    seen = []
+    monkeypatch.setattr(models, "p4_tokens", lambda premise, answer: seen.append(premise) or ())
+    monkeypatch.setattr(models, "p4_sizes", lambda texts: [len(t.split()) for t in texts])
+    file = " ".join(f"Room {i} holds old maps and chairs." for i in range(500))  # longer than P4_READS, within P4_MAX_LENGTH
+    sample = make_sample("The tower is 330 metres tall.", [file, "The tower is 330 metres tall."], "How tall is the tower?")
+    assert signals.P4_READS < len(signals.p4_premise(sample).split()) < models.P4_MAX_LENGTH
+    signals.p4(sample, split_sentences(sample.answer), fake_encode)
+    assert seen == [signals.p4_premise(sample)]
+
+
 def test_p4_words_are_its_tokens_at_the_word_line_counted_once():
     rows = [{"p4_tokens": [[0, 3, 0.1], [4, 8, 0.5], [9, 13, 0.9], [20, 25, 0.36]]}, {"p4_tokens": [[20, 25, 0.36], [30, 34, 0.34]]}, {}]
     assert signals.P4_WORD_LINE == pytest.approx(0.35)
