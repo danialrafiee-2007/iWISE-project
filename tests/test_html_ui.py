@@ -209,12 +209,17 @@ def test_check_an_agent_has_two_ways_in_a_ready_run_or_our_agent_live():
 
 def test_a_run_is_written_by_hand_in_plain_lines_and_the_person_adds_their_own_documents():
     """D-323: no JSON to write. A run is written one line per step with its label (Question, Thought, Action,
-    Observation, Answer, in English or Persian), or opened from a text file, and read in the page with the limits
+    Observation, Answer, in English or Persian), or added from a text file with the one file button, which knows a run from a
+    document (D-386), and read in the page with the limits
     /api/agent takes; the live way adds the person's own documents to the library (/api/library/documents) from the tab,
     and its task box starts empty. Every word in all seven languages."""
     agent = (HTML / "js" / "agent.js").read_text(encoding="utf-8")
     assert "function parseRun(" in agent and "function plainRun(" in agent and "JSON.parse(custom)" not in agent and "agent-json" not in agent
-    assert 'RUN_FILES = ".txt,.text,.md,.markdown,.log"' in agent and "file.text()" in agent
+    assert "RUN_TYPES = /\\.(?:txt|md|markdown|log)$/i" in agent and "function looksLikeRun(" in agent and "file.text()" in agent
+    assert 'data-act="open-run"' not in agent and "agent-own-file" not in agent  # one file button, not two (the owner, D-386)
+    # The run box opens empty and the sample run is only its guide, so a document added alone is never checked against the
+    # sample; an empty box says what it needs (the owner, D-386).
+    assert 'let custom = "";' in agent and 'placeholder="${esc(plainRun(SAMPLE))}"' in agent and 'tr("agent.own.needed")' in agent
     assert "LIMITS = { steps: 30, step: 5000, question: 1000 }" in agent
     server = (ROOT / "src" / "truth_guardian" / "web" / "app.py").read_text(encoding="utf-8")
     assert "MAX_QUESTION, MAX_ANSWER, MAX_SOURCE, MAX_SOURCES = 1_000," in server and "MAX_STEPS, MAX_STEP = 30, 5_000" in server
@@ -222,7 +227,7 @@ def test_a_run_is_written_by_hand_in_plain_lines_and_the_person_adds_their_own_d
     assert 'let task = "";' in agent and 'filter((t) => t !== ".json")' in agent
     i18n = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
     used = set(re.findall(r'tr\("(agent\.own(?:\.[A-Za-z]+)?|agent\.run|agent\.live\.add[A-Za-z]*)"', agent))
-    assert len(used) >= 19
+    assert len(used) >= 16
     for key in used:
         assert i18n.count(f'"{key}":') == 7, key
     assert '"agent.json":' not in i18n and '"agent.stepsError":' not in i18n
@@ -910,3 +915,59 @@ def test_the_team_page_names_each_person_in_the_sites_language_and_keeps_the_ran
     assert "textContent = tr(p.name);" in pages
     css = (HTML / "css" / "style.css").read_text(encoding="utf-8")
     assert ".person-side { position: relative; display: grid; grid-auto-flow: column;" in css
+
+
+def test_a_ready_run_takes_a_random_sample_into_its_box_and_checks_only_on_the_button():
+    """D-386, the owner: the five fixed example buttons are gone; plain buttons (no cards) offer a few of TG-Agent dev's
+    runs from a random place, a sample only fills the run box so a document can be added before the check, the policy
+    sits by the button, and the dataset label shows beside the Guardian's word once the unchanged sample is checked."""
+    agent = (HTML / "js" / "agent.js").read_text(encoding="utf-8")
+    i18n = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
+    assert "data-example" not in agent and "/api/examples\")" not in agent and "<details class=\"own\"" not in agent
+    assert "TGDeck" not in agent  # plain buttons, not the cards of Check an answer
+    assert "loadSamples(-1);" in agent and "/api/examples/agents?start=${from}&count=${SAMPLES}" in agent
+    take = agent[agent.index("async function takeSample("):agent.index("function runCustom(")]
+    assert "custom = plainRun(" in take and "start(" not in take and "runCustom" not in take
+    assert 'data-act="more-samples"' in agent and 'if (act === "more-samples") return loadSamples(' in agent
+    ready = agent[agent.index("function readyHTML("):agent.index("// Under the lenient policy")]
+    assert ready.index("${samplesHTML()}") < ready.index('id="agent-own"') < ready.index("${givenHTML()}") < ready.index("${policyChips()}") < ready.index('id="agent-run"')
+    assert "inBox() ? sampleFrom : null" in agent and "run.sample ?" in agent and 'tr("agent.sample.note")' in agent
+    for key in ("agent.runTitle", "agent.samples.lead", "agent.samples.count", "agent.samples.more", "agent.sample.note",
+                "agent.sample.label", "agent.sample.kind.fabricated", "agent.sample.kind.tool", "agent.sample.kind.addition",
+                "agent.sample.kind.clean"):
+        assert i18n.count(f'"{key}":') == 7, key
+    assert '"agent.pick":' not in i18n and '"agent.own":' not in i18n
+
+
+def test_text_without_any_label_is_checked_as_the_agents_answer():
+    """D-386, the owner: the run box refused text whose lines had no step label; with no label at all the whole text is
+    the agent's answer, and the result says so. An answer with nothing to check it against is told to add a document."""
+    agent = (HTML / "js" / "agent.js").read_text(encoding="utf-8")
+    i18n = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
+    assert "const plain = !lines.some((raw) => kindOf(raw.trim()));" in agent
+    assert 'if (plain) steps.push({ step: 1, kind: "answer"' in agent and 'tr("agent.own.unlabelled"' in agent
+    assert "run.plain ?" in agent and 'tr("agent.own.asAnswer")' in agent and 'tr("agent.own.needsSource")' in agent
+    # One step alone has no place where an error began, so the tracer's mark and card are left out.
+    assert "suspected: run.plain ? null : a.suspected_step" in agent and '${run.plain ? "" : tracerHTML(a)' in agent
+    assert 'class="btn-primary agent-reset"' in agent  # peach, to be seen
+    for key in ("agent.own.asAnswer", "agent.own.needsSource"):
+        assert i18n.count(f'"{key}":') == 7, key
+    # A stop at the last step speaks of no steps after it, and the final answer's card names what it was checked against.
+    assert 'stop === run.steps.length - 1 ? "agent.stoppedLast" : "agent.stoppedText"' in agent and "tr(finalTitle(run))" in agent
+    for key in ("agent.stoppedLast", "agent.finalTitle", "agent.finalTitle.given", "agent.finalTitle.both"):
+        assert i18n.count(f'"{key}":') == 7, key
+    # A text for one thing exists in every language, so none of them shows the English one ("as 1 source").
+    for key in ("analyze.goldSpans", "form.pages", "form.addedAs", "heal.roundTitle"):
+        assert i18n.count(f'"{key}.one":') == i18n.count(f'"{key}.other":') == 7, key
+
+
+def test_the_two_ways_of_checking_an_agent_say_whose_run_it_is():
+    """D-386, the owner: "ready run" and "offline model" did not tell the two ways apart; their names say whose run it is,
+    a line under each says what it does, and a lone answer checked there is pointed to Check an answer."""
+    agent = (HTML / "js" / "agent.js").read_text(encoding="utf-8")
+    i18n = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
+    assert '"agent.mode.ready": "Check another agent\'s run"' in i18n and '"agent.mode.live": "Run our agent live"' in i18n
+    assert "tr(`${key}Note`)" in agent and 'tr("agent.own.toAnswer", { tab: tr("nav.analyze") })' in agent
+    for key in ("agent.mode.readyNote", "agent.mode.liveNote", "agent.own.toAnswer"):
+        assert i18n.count(f'"{key}":') == 7, key
+    assert "Check a ready run" not in i18n and "Run with the offline model" not in i18n

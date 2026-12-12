@@ -1675,7 +1675,8 @@ textarea.code.plain { min-height: 120px; font: inherit; font-size: 0.95rem; line
 .agent-head.halted .agent-state { color: #a02424; }
 /* Two ways in (D-320): a ready run, or our agent live; the live start card, its clock, the answer being written, its sources. */
 .agent-ways { padding-block: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-.agent-modes { display: flex; flex-wrap: wrap; gap: 8px; }
+.agent-modes { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+.agent-mode { display: grid; gap: 4px; justify-items: start; align-content: start; max-width: 34rem; }
 .agent-modes .chip { font-size: 0.92rem; padding-inline: 16px; }
 .agent-live-start { display: grid; gap: 10px; }
 .agent-task-label { font-size: 0.86rem; font-weight: 600; color: var(--ink); }

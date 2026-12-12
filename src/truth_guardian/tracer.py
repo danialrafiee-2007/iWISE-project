@@ -59,10 +59,12 @@ class TraceState:
     Without the final answer (live), nothing can be marked as propagated yet.
     """
 
-    def __init__(self, question: str | None, answer: str | None = None):
+    def __init__(self, question: str | None, answer: str | None = None, given: str = ""):
+        """given: what the agent had before its first step besides the question (given_to, D-386)."""
+        known = f"{question}\n{given}" if question and given else (question or given or "")
         self.answer = (answer or "").lower()
-        self.evidence = EvidenceIndex(question or "")
-        self.seen_words = content_words(question or "")
+        self.evidence = EvidenceIndex(known)
+        self.seen_words = content_words(known)
         self.already_said: set[str] = set()
         self.index = 0
 
@@ -91,10 +93,17 @@ class TraceState:
         return StepTrace(step.step, atoms, propagated, novelty, tool_error, score)
 
 
+def given_to(sample: Sample) -> str:
+    """The documents a person gave with a ready run (ids source1, source2, ...: the passages the agent retrieved or had
+    before its first step, D-386), so a step that says what they say is not taken for an invention. A dataset's runs
+    have none (their documents are the task and the tools' outputs), so they are traced as they were measured."""
+    return "\n".join(d.text for d in sample.documents if d.id.startswith("source"))
+
+
 def trace(sample: Sample) -> list[StepTrace]:
     if not sample.agent_log:
         return []
-    state = TraceState(sample.question, sample.answer)
+    state = TraceState(sample.question, sample.answer, given_to(sample))
     return [state.add(step) for step in sample.agent_log]
 
 
@@ -154,7 +163,8 @@ def semantic_rows(sample: Sample, consistency) -> dict:
         if step.observation:
             latest = step.observation[:MAX_STEP_CHARS]
     observations = "\n".join(s.observation[:MAX_STEP_CHARS] for s in sample.agent_log or [] if s.observation)
-    evidence = (sample.question or "") + "\n" + observations
+    given = given_to(sample)
+    evidence = (sample.question or "") + (f"\n{given}" if given else "") + "\n" + observations
     batch = [pair for _, pair in pairs] + [(evidence[-2 * MAX_PREMISE_CHARS:], sample.answer[:MAX_HYPOTHESIS_CHARS])]
     scores = [float(s) for s in consistency(batch)]
     for (i, _), score in zip(pairs, scores):
