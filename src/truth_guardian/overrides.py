@@ -21,6 +21,21 @@ OVERCLAIM_SCORE = 0.6
 CALC_SCORE = 0.9  # a recomputed calculation that does not hold is arithmetic, not opinion
 
 
+def whole_answer(prediction: Prediction, thresholds: dict[str, float]) -> Prediction:
+    """The answer's risk where TG_FUSION's answer level has too little to read (D-399). It learned on RAGTruth's answers, of
+    seven sentences at the median and one in only 2%, and gave 0.12 to an answer of one sentence whose own risk was 0.74.
+    An answer of one sentence has that sentence's risk, placed from the sentences' line onto the answers'; a longer one with
+    a sentence over the line is brought to its own line, no higher."""
+    from truth_guardian.shortanswer import _moved
+
+    if not prediction.sentences:
+        return prediction
+    worst, line = max(s.score for s in prediction.sentences), thresholds["response"]
+    if len(prediction.sentences) == 1:
+        return prediction.model_copy(update={"score": _moved(worst, thresholds["sentence"], line)})
+    return prediction.model_copy(update={"score": max(prediction.score, line)}) if worst >= thresholds["sentence"] else prediction
+
+
 def apply_polarity(prediction: Prediction, polarity_rows: list[dict]) -> Prediction:
     """Raise a sentence's score to the NLI contradiction probability when the rule confirms it, and the response with it."""
     return _raise(prediction, {(r["start"], r["end"]): r["pol_contradiction"] for r in polarity_rows if r.get("pol_confirmed")})

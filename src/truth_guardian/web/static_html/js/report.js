@@ -34,6 +34,7 @@
     [/^a number or date does not appear in the sources$/, "numberDate"],
     [/^a number, date or name does not appear in the sources$/, "numberName"],
     [/^a number, date or name differs from what the sources say$/, "numberDiffers"],
+    [/^the sources have this number, but not where they speak of this$/, "numberElsewhere"],
     [/^the sources say otherwise$/, "sayOtherwise"],
     [/^the sources leave this attribute unspecified$/, "unspecified"],
     [/^it states the opposite of a source sentence it otherwise repeats$/, "opposite"],
@@ -162,7 +163,9 @@
 
   const sourceName = (doc, r) => (window.TGClaimMap ? window.TGClaimMap.sourceName(doc, r) : doc);
   // " · Source 2" after a word of the report; nothing when the source is not known.
-  const fromSource = (evidence, r) => (evidence?.document_id ? ` · ${esc(sourceName(evidence.document_id, r))}` : "");
+  // With the page of a PDF the sentence stands on (D-396): "Source 1 · page 7".
+  const placeName = (doc, pages, r) => [sourceName(doc, r), window.TGClaimMap?.pagesName(pages)].filter(Boolean).join(" · ");
+  const fromSource = (evidence, r) => (evidence?.document_id ? ` · ${esc(placeName(evidence.document_id, evidence.pages, r))}` : "");
 
   // A language by its name in the page's language; a document by its name in the report and its file's.
   function languageName(code) {
@@ -228,7 +231,7 @@
     const g = r.given;
     if (!g) return "";
     const rows = (g.pieces || []).map((p) => `
-            <li><span class="rp-claim-head"><span class="pill ${GIVEN_TONE[p.status]}">${esc(tr(`given.${p.status}`))}</span>${p.source ? `<span class="rp-small">${esc(sourceName(p.source.document_id, r))}</span>` : ""}</span>
+            <li><span class="rp-claim-head"><span class="pill ${GIVEN_TONE[p.status]}">${esc(tr(`given.${p.status}`))}</span>${p.source ? `<span class="rp-small">${esc(placeName(p.source.document_id, p.source.pages, r))}</span>` : ""}</span>
               <p class="rp-text" dir="auto">${esc(p.text)}</p>
               ${p.source && p.status !== "quoted" ? `<p class="rp-small">${esc(tr("given.says"))} <span dir="auto">${esc(p.source.text)}</span></p>` : ""}</li>`).join("");
     return `<div class="rp-card rp-given"><h4>${esc(tr("given.title"))}</h4>
@@ -332,7 +335,7 @@
       parts.push(`<div class="rp-card"><h4>${esc(tr("panels.blame"))}</h4><strong>${esc(label("blame", r.diagnosis.blame))}</strong><p class="rp-small">${sentenceHTML(r.diagnosis.message)}</p>${r.diagnosis.relevance != null ? `<span class="mono rp-small">${esc(tr("panels.relevance", { r: num(r.diagnosis.relevance), t: num(0.43) }))}</span>` : ""}</div>`);
     }
     if (r.conflicts?.length) {
-      parts.push(`<div class="rp-card"><h4>${esc(tr("panels.conflicts"))}</h4>${r.conflicts.map((c) => `<p class="rp-small"><b>${esc(c.first_value)}</b>${esc(tr("panels.conflictIn", { doc: sourceName(c.first_document, r), text: c.first }))}<br><b>${esc(c.second_value)}</b>${esc(tr("panels.conflictIn", { doc: sourceName(c.second_document, r), text: c.second }))}</p>`).join("")}</div>`);
+      parts.push(`<div class="rp-card"><h4>${esc(tr("panels.conflicts"))}</h4>${r.conflicts.map((c) => `<p class="rp-small"><b>${esc(c.first_value)}</b>${esc(tr("panels.conflictIn", { doc: placeName(c.first_document, c.first_pages, r), text: c.first }))}<br><b>${esc(c.second_value)}</b>${esc(tr("panels.conflictIn", { doc: placeName(c.second_document, c.second_pages, r), text: c.second }))}</p>`).join("")}</div>`);
     }
     const c = r.completeness || {}, unanswered = r.short_answer?.unanswered || [];  // the parts of the question TG6 found no answer to
     if (unanswered.length || c.missing?.length || c.omitted_caveats?.length) {

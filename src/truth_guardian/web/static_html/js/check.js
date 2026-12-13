@@ -30,7 +30,7 @@
 
   // D-339: no kind of task nor domain profile is asked: the server tells the kind from the texts and gives an example its
   // own profile; an example's task and profile stay with it while it is edited.
-  const blank = () => ({ question: "", sources: [""], names: [null], answer: "", evidence: "", task: "", profile: "", exampleId: null });
+  const blank = () => ({ question: "", sources: [""], names: [null], pages: [null], answer: "", evidence: "", task: "", profile: "", exampleId: null });
   // Something to check the answer against: a source, the question, or the evidence given with it (D-387).
   const canCheck = () => !!(input.answer.trim() && (input.sources.some((s) => s.trim()) || input.question.trim() || input.evidence.trim()));
   let examples = [];
@@ -80,15 +80,17 @@
     }
   }
 
+  // pages[i]: where the pages of the PDF box i was read from begin, with the text as it was read (D-396).
   function body(value) {
     const evidence = window.TGReport ? window.TGReport.passages(value.evidence) : [];
     const given = evidence.length ? { evidence } : {};
     if (value.exampleId) return { example_id: value.exampleId, ...given };
-    const kept = value.sources.map((s, i) => ({ text: s.trim(), name: value.names[i] ? value.names[i].split(" · ")[0] : null })).filter((s) => s.text);
+    const kept = value.sources.map((s, i) => ({ text: s.trim(), name: value.names[i] ? value.names[i].split(" · ")[0] : null, pages: value.pages[i] })).filter((s) => s.text);
     return {
       question: value.question.trim() || null,
       sources: kept.map((s) => s.text),
       source_names: kept.map((s) => s.name),
+      ...(window.TGClaimMap ? window.TGClaimMap.sourcePages(kept) : {}),
       answer: value.answer,
       ...given,
       ...(value.task ? { task: value.task } : {}),
@@ -121,7 +123,7 @@
         if (e.type === "stage") { check.queued = false; check.stages.push({ stage: e.stage, t: e.t ?? (performance.now() - started) / 1000 }); }
         drawProgress();
       }, controller.signal);
-      view = { report: result.report, light: result.light, seconds: result.seconds ?? (performance.now() - started) / 1000, input: { ...value, sources: [...value.sources], names: [...value.names] }, gold, chat: null, how: { task: result.task, profile: result.profile } };
+      view = { report: result.report, light: result.light, seconds: result.seconds ?? (performance.now() - started) / 1000, input: { ...value, sources: [...value.sources], names: [...value.names], pages: [...value.pages] }, gold, chat: null, how: { task: result.task, profile: result.profile } };
     } catch (e) {
       if (controller.signal.aborted) return;
       check.error = e.message;
@@ -163,11 +165,12 @@
       const { example: e } = await res.json();
       if (turn !== picking) return;
       const task = ["qa", "summary", "data2text"].includes(e.task) ? e.task : "other";
-      const files = input.sources.map((text, i) => ({ text, name: input.names[i] })).filter((s) => s.name && s.text.trim());
+      const files = input.sources.map((text, i) => ({ text, name: input.names[i], pages: input.pages[i] })).filter((s) => s.name && s.text.trim());
       const own = e.sources.length || files.length ? [...e.sources] : [""];
       const kept = files.slice(0, MAX_SOURCES - own.length);
       input = {
         question: e.question ?? "", sources: [...own, ...kept.map((s) => s.text)], names: [...own.map(() => null), ...kept.map((s) => s.name)],
+        pages: [...own.map(() => null), ...kept.map((s) => s.pages)],
         answer: e.answer, evidence: "", task, profile: e.profile ?? "", exampleId: kept.length ? null : e.id,
       };
       if (!files.length) note = null;
@@ -196,12 +199,13 @@
     return btoa(binary);
   }
 
-  function place(parts, labels) {
+  function place(parts, labels, starts = []) {
     let placed = 0;
     for (let k = 0; k < parts.length; k++) {
+      const pages = starts[k] ? { starts: starts[k], text: parts[k] } : null;
       const empty = input.sources.findIndex((s) => !s.trim());
-      if (empty >= 0) { input.sources[empty] = parts[k]; input.names[empty] = labels[k]; }
-      else if (input.sources.length < MAX_SOURCES) { input.sources.push(parts[k]); input.names.push(labels[k]); }
+      if (empty >= 0) { input.sources[empty] = parts[k]; input.names[empty] = labels[k]; input.pages[empty] = pages; }
+      else if (input.sources.length < MAX_SOURCES) { input.sources.push(parts[k]); input.names.push(labels[k]); input.pages.push(pages); }
       else break;
       placed++;
     }
@@ -232,7 +236,7 @@
         }
         const n = read.parts.length;
         const labels = read.parts.map((_, k) => (n > 1 ? `${file.name} · ${k + 1}/${n}` : file.name));
-        const placed = place(read.parts, labels);
+        const placed = place(read.parts, labels, read.starts);
         const size = `${read.pages ? tp("form.pages", read.pages) : ""}${tr("form.chars", { n: int(read.chars) })}`;
         done.push(placed === n ? tp("form.addedAs", n, { name: file.name, size }) : tr("form.partial", { placed: int(placed), n: int(n), name: file.name, max: int(MAX_SOURCES) }));
         scans.push(window.TGReport?.scanNote(file.name, read.scans) || "");
@@ -319,7 +323,7 @@
   // D-339: an empty box under the last filled one, while there is room, is how a source is added by hand; files come
   // with the one button beside it or by a drop.
   function room() {
-    if (input.sources.length < MAX_SOURCES && input.sources[input.sources.length - 1].trim()) { input.sources.push(""); input.names.push(null); }
+    if (input.sources.length < MAX_SOURCES && input.sources[input.sources.length - 1].trim()) { input.sources.push(""); input.names.push(null); input.pages.push(null); }
   }
 
   function formHTML() {
@@ -529,6 +533,7 @@
       const i = Number(b.dataset.remove);
       input.sources.splice(i, 1);
       input.names.splice(i, 1);
+      input.pages.splice(i, 1);
       input.exampleId = null;
       note = null; // it may tell of the file just taken out
       draw();

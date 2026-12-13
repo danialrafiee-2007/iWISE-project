@@ -16,6 +16,15 @@ class Explanation(NamedTuple):
     reason: str
 
 
+ELSEWHERE = "the sources have this number, but not where they speak of this"
+
+
+def _absent(row: dict) -> str:
+    """What is said of the numbers and names the sentence's unmatched ones are: in no source, or only elsewhere in them (D-399)."""
+    only = len(row.get("sym_elsewhere", [])) == row.get("sym_numbers_unmatched", 0) and not row.get("sym_entities_unmatched", 0)
+    return ELSEWHERE if only else "a number, date or name does not appear in the sources"
+
+
 def explain_sentence(row: dict, start: int, end: int) -> Explanation:
     """row holds one sentence's cached signals (symbolic, nli and dense keys are used when present)."""
     symbolic_spans = [tuple(span) for span in row.get("sym_spans", [])]
@@ -45,7 +54,7 @@ def explain_sentence(row: dict, start: int, end: int) -> Explanation:
         return _by_kind(row, row["p7_kind"], symbolic_spans, start, end)
     if row.get("sym_numbers_unmatched", 0) or row.get("sym_entities_unmatched", 0):
         # errortype.differs (D-387): a source sentence says it with another value, or none speaks of it.
-        said = "a number, date or name differs from what the sources say" if row.get("differs") else "a number, date or name does not appear in the sources"
+        said = "a number, date or name differs from what the sources say" if row.get("differs") else _absent(row)
         return Explanation(HallucinationType.NUMERIC_ENTITY_MISMATCH, symbolic_spans, said)
     if row.get("sym_null_mentions", 0):
         return Explanation(HallucinationType.UNSUPPORTED, symbolic_spans, "the sources leave this attribute unspecified")
@@ -72,7 +81,7 @@ def _by_kind(row: dict, probabilities: list[float], symbolic_spans: list[tuple[i
         said = "a number, date or name differs from what the sources say" if numbers else "the sources say otherwise"
         return Explanation(HallucinationType.CONTRADICTED, spans, f"{said} ({kind})")
     if numbers:
-        said = "a number, date or name does not appear in the sources"
+        said = _absent(row)
     elif row.get("sym_null_mentions", 0):
         said = "the sources leave this attribute unspecified"
     elif row.get("dense_max", 1.0) < WEAK_EVIDENCE_SIMILARITY:

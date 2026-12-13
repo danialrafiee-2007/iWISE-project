@@ -1,0 +1,293 @@
+{
+ "script": "scripts/evaluate_numbers.py",
+ "data": "RAGTruth dev, question answering and summaries marked as having no error, one answer per source, one number changed",
+ "file": "other news articles, at least 4500 of TG4's tokens, which hold the wrong number",
+ "engine": "the app's own, every rule and model",
+ "labelled": {
+  "ragtruth_dev": {
+   "before": {
+    "answers": 1506,
+    "wrong": 668,
+    "auroc": 0.8965,
+    "caught": 0.7979,
+    "false_alarms": 0.1337,
+    "one_sentence": {
+     "answers": 36,
+     "wrong": 3,
+     "auroc": 0.8788,
+     "caught": 0.0,
+     "false_alarms": 0.0303
+    },
+    "passed": 301,
+    "wrong_among_passed": 0.0631,
+    "right_answers_blocked": 0.0477,
+    "wrong_under_the_10_percent_line": 0.0973
+   },
+   "now": {
+    "answers": 1506,
+    "wrong": 668,
+    "auroc": 0.896,
+    "caught": 0.8009,
+    "false_alarms": 0.1337,
+    "one_sentence": {
+     "answers": 36,
+     "wrong": 3,
+     "auroc": 0.7374,
+     "caught": 0.0,
+     "false_alarms": 0.0
+    },
+    "passed": 308,
+    "wrong_among_passed": 0.0714,
+    "right_answers_blocked": 0.0465,
+    "wrong_under_the_10_percent_line": 0.0988
+   },
+   "verdicts_changed": {
+    "to_flagged": {
+     "wrong": 2,
+     "right": 1
+    },
+    "to_passed": {
+     "wrong": 0,
+     "right": 1
+    }
+   }
+  },
+  "xdev_halueval_qa": {
+   "before": {
+    "answers": 500,
+    "wrong": 250,
+    "auroc": 0.8579,
+    "caught": 0.352,
+    "false_alarms": 0.004,
+    "one_sentence": {
+     "answers": 494,
+     "wrong": 245,
+     "auroc": 0.8576,
+     "caught": 0.3551,
+     "false_alarms": 0.004
+    },
+    "passed": 315,
+    "wrong_among_passed": 0.273,
+    "right_answers_blocked": 0.0,
+    "wrong_under_the_10_percent_line": 0.508
+   },
+   "now": {
+    "answers": 500,
+    "wrong": 250,
+    "auroc": 0.8351,
+    "caught": 0.52,
+    "false_alarms": 0.028,
+    "one_sentence": {
+     "answers": 494,
+     "wrong": 245,
+     "auroc": 0.8337,
+     "caught": 0.5184,
+     "false_alarms": 0.0281
+    },
+    "passed": 308,
+    "wrong_among_passed": 0.2662,
+    "right_answers_blocked": 0.016,
+    "wrong_under_the_10_percent_line": 0.376
+   },
+   "verdicts_changed": {
+    "to_flagged": {
+     "wrong": 49,
+     "right": 6
+    },
+    "to_passed": {
+     "wrong": 7,
+     "right": 0
+    }
+   }
+  },
+  "xdev_halueval_dialogue": {
+   "before": {
+    "answers": 500,
+    "wrong": 250,
+    "auroc": 0.6588,
+    "caught": 0.928,
+    "false_alarms": 0.728,
+    "one_sentence": {
+     "answers": 200,
+     "wrong": 82,
+     "auroc": 0.6306,
+     "caught": 0.878,
+     "false_alarms": 0.6695
+    },
+    "passed": 22,
+    "wrong_among_passed": 0.2273,
+    "right_answers_blocked": 0.384,
+    "wrong_under_the_10_percent_line": 0.028
+   },
+   "now": {
+    "answers": 500,
+    "wrong": 250,
+    "auroc": 0.6696,
+    "caught": 0.952,
+    "false_alarms": 0.716,
+    "one_sentence": {
+     "answers": 200,
+     "wrong": 82,
+     "auroc": 0.6804,
+     "caught": 0.9024,
+     "false_alarms": 0.5932
+    },
+    "passed": 42,
+    "wrong_among_passed": 0.1429,
+    "right_answers_blocked": 0.468,
+    "wrong_under_the_10_percent_line": 0.024
+   },
+   "verdicts_changed": {
+    "to_flagged": {
+     "wrong": 8,
+     "right": 10
+    },
+    "to_passed": {
+     "wrong": 2,
+     "right": 13
+    }
+   }
+  },
+  "xdev_halueval_summary": {
+   "before": {
+    "answers": 500,
+    "wrong": 250,
+    "auroc": 0.6513,
+    "caught": 0.388,
+    "false_alarms": 0.248,
+    "one_sentence": {
+     "answers": 16,
+     "wrong": 14,
+     "auroc": 0.75,
+     "caught": 0.3571,
+     "false_alarms": 0.0
+    },
+    "passed": 126,
+    "wrong_among_passed": 0.2698,
+    "right_answers_blocked": 0.132,
+    "wrong_under_the_10_percent_line": 0.38
+   },
+   "now": {
+    "answers": 500,
+    "wrong": 250,
+    "auroc": 0.6437,
+    "caught": 0.388,
+    "false_alarms": 0.252,
+    "one_sentence": {
+     "answers": 16,
+     "wrong": 14,
+     "auroc": 0.8571,
+     "caught": 0.2857,
+     "false_alarms": 0.0
+    },
+    "passed": 130,
+    "wrong_among_passed": 0.2846,
+    "right_answers_blocked": 0.132,
+    "wrong_under_the_10_percent_line": 0.384
+   },
+   "verdicts_changed": {
+    "to_flagged": {
+     "wrong": 1,
+     "right": 1
+    },
+    "to_passed": {
+     "wrong": 1,
+     "right": 0
+    }
+   }
+  }
+ },
+ "report": {
+  "answers": 50,
+  "one_sentence_beside_a_long_file": {
+   "wrong_number": {
+    "before": {
+     "hallucinated": 19,
+     "uncertain": 5,
+     "grounded": 26,
+     "its_claim_flagged": 34
+    },
+    "now": {
+     "hallucinated": 44,
+     "uncertain": 4,
+     "grounded": 2,
+     "its_claim_flagged": 46
+    }
+   },
+   "right_number": {
+    "before": {
+     "hallucinated": 1,
+     "uncertain": 1,
+     "grounded": 48,
+     "its_claim_flagged": 2
+    },
+    "now": {
+     "hallucinated": 2,
+     "uncertain": 0,
+     "grounded": 48,
+     "its_claim_flagged": 2
+    }
+   }
+  },
+  "one_sentence_beside_its_own_source": {
+   "wrong_number": {
+    "before": {
+     "hallucinated": 31,
+     "uncertain": 9,
+     "grounded": 10,
+     "its_claim_flagged": 48
+    },
+    "now": {
+     "hallucinated": 47,
+     "uncertain": 2,
+     "grounded": 1,
+     "its_claim_flagged": 48
+    }
+   },
+   "right_number": {
+    "before": {
+     "hallucinated": 2,
+     "uncertain": 2,
+     "grounded": 46,
+     "its_claim_flagged": 1
+    },
+    "now": {
+     "hallucinated": 1,
+     "uncertain": 1,
+     "grounded": 48,
+     "its_claim_flagged": 1
+    }
+   }
+  },
+  "whole_answer_beside_a_long_file": {
+   "wrong_number": {
+    "before": {
+     "hallucinated": 34,
+     "uncertain": 9,
+     "grounded": 7,
+     "its_claim_flagged": 34
+    },
+    "now": {
+     "hallucinated": 44,
+     "uncertain": 4,
+     "grounded": 2,
+     "its_claim_flagged": 39
+    }
+   },
+   "right_number": {
+    "before": {
+     "hallucinated": 3,
+     "uncertain": 7,
+     "grounded": 40,
+     "its_claim_flagged": 0
+    },
+    "now": {
+     "hallucinated": 3,
+     "uncertain": 7,
+     "grounded": 40,
+     "its_claim_flagged": 0
+    }
+   }
+  }
+ }
+}

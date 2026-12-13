@@ -37,16 +37,17 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from truth_guardian import liar, models
 from truth_guardian.heal import apply as apply_changes
 from truth_guardian.media.evidence import evidence
+from truth_guardian.pages import marks_of, with_pages, within
 from truth_guardian.perturb import KINDS as TRICKS
 from truth_guardian.pipeline import NO_WORDS, make_sample
 from truth_guardian.report import LeftOut, given_report
 from truth_guardian.rag.media import MEDIA_KINDS, Kept, concerns, kind_of, shown
-from truth_guardian.schema import Sample
+from truth_guardian.schema import Pages, Sample
 from truth_guardian.tasks import guess_task
 from truth_guardian.text import split_sentences
 from truth_guardian.web import activity, contact
 from truth_guardian.web.engine import ROOT, Cancelled, Engine, NotChecked
-from truth_guardian.web.documents import MAX_BYTES, SUPPORTED, extract, split
+from truth_guardian.web.documents import MAX_BYTES, SUPPORTED, extract, split_at
 from truth_guardian.web.examples import Example, ExampleStore, fool_answers
 from truth_guardian.web.metrics import model_card
 
@@ -98,6 +99,7 @@ class CheckIn(_Strict):
     question: str | None = Field(default=None, max_length=MAX_QUESTION)
     sources: Annotated[list[Annotated[str, Field(max_length=MAX_SOURCE)]], Field(max_length=MAX_SOURCES)] = []
     source_names: Annotated[list[Annotated[str, Field(max_length=255)] | None], Field(max_length=MAX_SOURCES)] = []
+    source_pages: Annotated[list[Pages | None], Field(max_length=MAX_SOURCES)] = []
     answer: str | None = Field(default=None, max_length=MAX_ANSWER)
     # D-387: the passages the answer is said to rest on; checked against the sources, never counted as one beside them.
     evidence: Annotated[list[Annotated[str, Field(max_length=MAX_GIVEN_TEXT)]], Field(max_length=MAX_SOURCES)] = []
@@ -125,6 +127,7 @@ class AgentIn(_Strict):
     # D-386: the documents the agent retrieved or had before its first step, as the Check page takes its sources.
     sources: Annotated[list[Annotated[str, Field(max_length=MAX_SOURCE)]], Field(max_length=MAX_SOURCES)] = []
     source_names: Annotated[list[Annotated[str, Field(max_length=255)] | None], Field(max_length=MAX_SOURCES)] = []
+    source_pages: Annotated[list[Pages | None], Field(max_length=MAX_SOURCES)] = []
     evidence: Annotated[list[Annotated[str, Field(max_length=MAX_GIVEN_TEXT)]], Field(max_length=MAX_SOURCES)] = []  # as CheckIn's (D-387)
 
 
@@ -456,7 +459,7 @@ def create_app(
             left = [LeftOut(document_id=d.id, origin=d.origin, language=code) for d, code in zip(sources, route.sources)]
             found = {
                 "claims": [c.model_dump(mode="json") for c in light_check(sample.answer, sources)], "language": route.answer,
-                "left_out": [d.model_dump(mode="json") for d in left], "given": given.model_dump(mode="json") if given else None,
+                "left_out": [d.model_dump(mode="json") for d in left], "given": with_pages(given, sample).model_dump(mode="json") if given else None,
             }
             return {"report": None, "light": found, "seconds": round(time.perf_counter() - started, 2), "task": sample.meta.task}
 
@@ -495,7 +498,7 @@ def create_app(
             raise HTTPException(422, NO_WORDS)
         if not any(s.strip() for s in body.sources) and not given and not (body.question or "").strip():
             raise HTTPException(422, "give at least one source (or a question) to check the answer against")
-        sample = make_sample(body.answer, body.sources, body.question or None, origins=body.source_names, evidence=given)
+        sample = make_sample(body.answer, body.sources, body.question or None, origins=body.source_names, evidence=given, pages=body.source_pages)
         task = body.task or guess_task(body.question, body.sources)
         return sample.model_copy(update={"meta": sample.meta.model_copy(update={"task": task})})
 
@@ -588,10 +591,12 @@ def create_app(
         steps = [s.model_dump(exclude_none=True) for s in body.steps]
         # The documents given with the run are checked beside the tools' outputs, and the tracer knows them from the
         # first step (tracer.given_to, D-386); empty boxes are left out.
-        kept = [(text, name) for text, name in zip(body.sources, [*body.source_names, *[None] * len(body.sources)]) if text.strip()]
+        nones = [None] * len(body.sources)
+        kept = [source for source in zip(body.sources, [*body.source_names, *nones], [*body.source_pages, *nones]) if source[0].strip()]
         if not kept and not given and not (body.question or "").strip() and not any((s.observation or "").strip() for s in body.steps):
             raise HTTPException(422, "give a document, a question or a tool's output to check the answer against")
-        return make_sample(answer, [t for t, _ in kept], body.question or None, steps, sample_id="agent-input", origins=[n for _, n in kept], evidence=given)
+        texts, names, pages = zip(*kept) if kept else ((), (), ())
+        return make_sample(answer, list(texts), body.question or None, steps, sample_id="agent-input", origins=list(names), evidence=given, pages=list(pages))
 
     @app.post("/api/agent")
     def agent(body: AgentIn) -> StreamingResponse:
@@ -782,8 +787,9 @@ def create_app(
 
     def document_parts(name: str, raw: bytes, read_scans) -> dict:
         found = extract(name, raw, read_scans)
-        return {"name": name, "kind": found.kind, "pages": found.pages, "chars": len(found.text), "parts": split(found.text, MAX_SOURCE),
-                "scans": found.scans._asdict() if found.scans else None}
+        marks, parts = marks_of(found.by_page or []), split_at(found.text, MAX_SOURCE)
+        return {"name": name, "kind": found.kind, "pages": found.pages, "chars": len(found.text), "parts": [part for _, part in parts],
+                "starts": [within(marks, at, part) if marks else None for at, part in parts], "scans": found.scans._asdict() if found.scans else None}
 
     def file_bytes(data: str) -> bytes:
         try:

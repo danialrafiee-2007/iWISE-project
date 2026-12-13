@@ -20,6 +20,7 @@ from truth_guardian import calc, citations, completeness, conflicts, diagnosis, 
 from truth_guardian.card import build_card
 from truth_guardian.claims import localize
 from truth_guardian.correct import suggest
+from truth_guardian.elsewhere import misplaced
 from truth_guardian.evidence import GIVEN, Encoder
 from truth_guardian.evaluation import Prediction, SentenceScore
 from truth_guardian.fusion import EnsembleModel, FusionModel, build_table
@@ -29,11 +30,11 @@ from truth_guardian.guardian import Policy, replay
 from truth_guardian.heal import Healing
 from truth_guardian.heal import heal as heal_answer
 from truth_guardian.detector import available as detector_available, merged as merged_tokens, suspects
-from truth_guardian.overrides import apply_calc, apply_flips, apply_mismatch, apply_polarity, apply_shifts, apply_values, with_words
+from truth_guardian.overrides import apply_calc, apply_flips, apply_mismatch, apply_polarity, apply_shifts, apply_values, whole_answer, with_words
 from truth_guardian.report import DomainReport, LanguageReport, Report, ShortAnswerReport, SuspectWord, agent_report, build_report, completeness_report, verdict, with_diagnosis, with_guarantee, with_triage
 from truth_guardian.triage import BLOCK_FALSE_ALARM
 from truth_guardian.triage import Policy as TriagePolicy
-from truth_guardian.schema import AgentStep, Document, Meta, Sample
+from truth_guardian.schema import AgentStep, Document, Meta, Pages, Sample
 from truth_guardian.signals import SIGNALS, p4_words, premises, sentences_read
 from truth_guardian.text import Sentence, split_sentences
 from truth_guardian.tracer import LearnedTracer
@@ -70,14 +71,16 @@ def make_sample(
     sample_id: str = "input",
     origins: list[str | None] | None = None,
     evidence: list[str] | None = None,
+    pages: list[Pages | None] | None = None,
 ) -> Sample:
     """agent_steps: dicts with step, kind, content and optionally observation; tool outputs also become sources.
     origins[i] names the file source i came from (parts of one long document share it). evidence: the passages the answer
-    is said to rest on (D-387): checked against the sources (report.given_report), and the source only when there is none."""
+    is said to rest on (D-387): checked against the sources (report.given_report), and the source only when there is none.
+    pages[i] tells where the pages of the PDF source i came from begin (pages.py, D-396)."""
     steps = [AgentStep.model_validate(s) for s in agent_steps or []]
-    origins = origins or []
+    origins, pages = origins or [], pages or []
     documents = [
-        Document(id=f"source{i}", text=t, origin=origins[i - 1] if i - 1 < len(origins) else None)
+        Document(id=f"source{i}", text=t, origin=origins[i - 1] if i - 1 < len(origins) else None, pages=pages[i - 1] if i - 1 < len(pages) else None)
         for i, t in enumerate(sources, 1) if t.strip()
     ]
     documents += [Document(id=f"step{s.step}", text=s.observation, source=f"step {s.step} tool output") for s in steps if s.observation]
@@ -97,10 +100,12 @@ def make_sample(
     )
 
 
-def _risk(sample: Sample, model, per_signal: dict[str, list[dict]], keep: list[int], use_polarity: bool, use_shifts: bool) -> float:
+def _risk(sample: Sample, model, per_signal: dict[str, list[dict]], keep: list[int], use_polarity: bool, use_shifts: bool, whole: bool = False) -> float:
     """The answer's risk from a subset of its sentences, reusing their signal rows."""
     rows = {name: {sample.id: [per_signal[name][i] for i in keep]} for name in model.signals}
     prediction = model.predictions([sample], build_table([sample], rows, model.signals, model.structure))[0]
+    if whole:
+        prediction = whole_answer(prediction, model.thresholds)
     if use_polarity and "polarity" in per_signal:
         prediction = apply_polarity(prediction, [per_signal["polarity"][i] for i in keep])
     if use_shifts and "shifts" in per_signal:
@@ -116,7 +121,7 @@ def _risk(sample: Sample, model, per_signal: dict[str, list[dict]], keep: list[i
     return prediction.score
 
 
-def contributions(sample: Sample, model, per_signal: dict[str, list[dict]], risk: float, use_polarity: bool, use_shifts: bool) -> list[float | None]:
+def contributions(sample: Sample, model, per_signal: dict[str, list[dict]], risk: float, use_polarity: bool, use_shifts: bool, whole: bool = False) -> list[float | None]:
     """Leave-one-out attribution: how much the answer's risk falls without each sentence (None for one sentence).
 
     The answer-level model reads all sentences together, so an answer can be risky without any single sentence
@@ -125,7 +130,7 @@ def contributions(sample: Sample, model, per_signal: dict[str, list[dict]], risk
     n = len(next(iter(per_signal.values()), []))
     if n < 2:
         return [None] * n
-    return [risk - _risk(sample, model, per_signal, [j for j in range(n) if j != i], use_polarity, use_shifts) for i in range(n)]
+    return [risk - _risk(sample, model, per_signal, [j for j in range(n) if j != i], use_polarity, use_shifts, whole) for i in range(n)]
 
 
 def analyze(
@@ -191,8 +196,12 @@ def analyze(
             rows = running[name].result() if name in running else signal_fns[name](sample, sentences)
             per_signal[name] = [{"start": s.start, "end": s.end, **row} for s, row in zip(sentences, rows)]
     progress("score")
+    if "symbolic" in per_signal and "p3" in per_signal:  # a number that stands only elsewhere in the sources (D-399)
+        per_signal["symbolic"] = misplaced(sample, sentences, per_signal["symbolic"], per_signal["p3"])
     table = build_table([sample], {name: {sample.id: per_signal[name]} for name in model.signals}, model.signals, model.structure)
     prediction = model.predictions([sample], table)[0]
+    if profile is None:  # a domain profile was fitted on the answer level's own risk
+        prediction = whole_answer(prediction, model.thresholds)
     if use_polarity and "polarity" in per_signal:
         prediction = apply_polarity(prediction, per_signal["polarity"])
     if use_shifts and "shifts" in per_signal:
@@ -231,7 +240,7 @@ def analyze(
         unmatched = row.get("sym_numbers_unmatched", 0) or row.get("sym_entities_unmatched", 0)
         if use_kind and unmatched and (s.start, s.end) in flagged and "p7_kind" not in row:  # sources too short for P7 (D-387)
             row["differs"] = errortype.differs(s.text, [sample.answer[a:b] for a, b in row.get("sym_spans", [])], found, classify)
-    fixes = [calc.fixes(row) + values.fixes(row) + mismatch.fixes(row) + suggest(sample, s) if (s.start, s.end) in flagged else [] for s, row in zip(sentences, merged)]
+    fixes = [calc.fixes(row) + values.fixes(row) + mismatch.fixes(row) + suggest(sample, s, row.get("sym_elsewhere", ())) if (s.start, s.end) in flagged else [] for s, row in zip(sentences, merged)]
     premise_for = lambda text: premises(sample, [Sentence(0, len(text), text)])[0]
     focus = [localize(s, row, premise_for, consistency) if (s.start, s.end) in flagged else [] for s, row in zip(sentences, merged)]
     agent = None
@@ -242,7 +251,7 @@ def analyze(
     found = conflicts.find_conflicts(sample, classify)
     sides = [conflicts.contested(s, found) for s in sentences]
     citation_checks = citations.check_sample(sample, sentences, consistency)
-    shares = contributions(sample, model, per_signal, prediction.score, use_polarity, use_shifts)
+    shares = contributions(sample, model, per_signal, prediction.score, use_polarity, use_shifts, profile is None)
     progress("verdict")
     report = build_report(sample, sentences, prediction, merged, fixes, model.thresholds, model_version, agent, focus, omissions, found, sides, citation_checks, shares)
     if short is not None:

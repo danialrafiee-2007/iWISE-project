@@ -164,6 +164,7 @@
   let ownError = ""; // which line of it to mend, told under the box (not as a run that failed)
   let given = [""]; // the documents given with it, one box each; an empty box under the last filled one (D-386)
   let givenNames = [null]; // the file each box came from
+  let givenPages = [null]; // where the pages of the PDF it was read from begin, with the text as it was read (D-396)
   let givenNote = null; // { text, bad }: what the last files added came to
   let givenReading = false;
   let evidence = ""; // the evidence given with its final answer, checked against those documents and the tools' outputs (D-387)
@@ -438,8 +439,8 @@
     try {
       const parsed = parseRun(custom);
       ownError = "";
-      const kept = given.map((s, i) => ({ text: s.trim(), name: givenNames[i] ? givenNames[i].split(" · ")[0] : null })).filter((s) => s.text);
-      const body = { question: parsed.question, steps: parsed.steps, answer: parsed.answer, ...(kept.length ? { sources: kept.map((s) => s.text), source_names: kept.map((s) => s.name) } : {}) };
+      const kept = given.map((s, i) => ({ text: s.trim(), name: givenNames[i] ? givenNames[i].split(" · ")[0] : null, pages: givenPages[i] })).filter((s) => s.text);
+      const body = { question: parsed.question, steps: parsed.steps, answer: parsed.answer, ...(kept.length ? { sources: kept.map((s) => s.text), source_names: kept.map((s) => s.name), ...(window.TGClaimMap ? window.TGClaimMap.sourcePages(kept) : {}) } : {}) };
       const passages = window.TGReport ? window.TGReport.passages(evidence) : [];
       if (passages.length) body.evidence = passages;
       // An answer alone, with no document, evidence, question or tool's output, has nothing to be checked against.
@@ -461,15 +462,16 @@
 
   // ---- The documents given with a run written by hand (D-386): pasted, or read from files by /api/documents ----
   function givenRoom() {
-    if (given.length < MAX_GIVEN && given[given.length - 1].trim()) { given.push(""); givenNames.push(null); }
+    if (given.length < MAX_GIVEN && given[given.length - 1].trim()) { given.push(""); givenNames.push(null); givenPages.push(null); }
   }
 
-  function placeGiven(parts, labels) {
+  function placeGiven(parts, labels, starts = []) {
     let placed = 0;
     for (let k = 0; k < parts.length; k++) {
+      const pages = starts[k] ? { starts: starts[k], text: parts[k] } : null;
       const empty = given.findIndex((s) => !s.trim());
-      if (empty >= 0) { given[empty] = parts[k]; givenNames[empty] = labels[k]; }
-      else if (given.length < MAX_GIVEN) { given.push(parts[k]); givenNames.push(labels[k]); }
+      if (empty >= 0) { given[empty] = parts[k]; givenNames[empty] = labels[k]; givenPages[empty] = pages; }
+      else if (given.length < MAX_GIVEN) { given.push(parts[k]); givenNames.push(labels[k]); givenPages.push(pages); }
       else break;
       placed++;
     }
@@ -509,7 +511,7 @@
         }
         const n = read.parts.length;
         const labels = read.parts.map((_, k) => (n > 1 ? `${file.name} · ${k + 1}/${n}` : file.name));
-        const placed = placeGiven(read.parts, labels);
+        const placed = placeGiven(read.parts, labels, read.starts);
         const size = `${read.pages ? tp("form.pages", read.pages) : ""}${tr("form.chars", { n: int(read.chars) })}`;
         done.push(placed === n ? tp("form.addedAs", n, { name: file.name, size }) : tr("form.partial", { placed: int(placed), n: int(n), name: file.name, max: int(MAX_GIVEN) }));
         window.TGLog?.log("agent", "document given", `${file.name} (${Math.round(file.size / 1024)} KB)`);
@@ -669,6 +671,7 @@
       ownError = "";
       given = [""];
       givenNames = [null];
+      givenPages = [null];
       givenNote = null;
       evidence = "";
     }
@@ -915,7 +918,7 @@
             ${r.status === "stopped" ? `<p class="rp-small">${esc(tr("agent.end.stopped"))}</p>${(r.notes || []).map((n) => `<p class="rp-small" dir="ltr">${esc(n)}</p>`).join("")}` : ""}
           </div>
           ${r.text ? `<div class="rp-card"><h4>${esc(tr("agent.finalTitle"))}</h4><div id="agent-final"></div>
-            ${(r.citations || []).length ? `<h5 class="agent-cites-h">${esc(tr("agent.citations"))}</h5><ol class="agent-cites">${r.citations.map((c) => `<li><span class="mono">[${int(c.n)}]</span> <b dir="ltr">${esc(c.document)}${c.page ? ` · ${int(c.page)}` : ""}</b> <span dir="auto">${esc(short(c.text || "", 220))}</span></li>`).join("")}</ol>` : ""}</div>` : ""}
+            ${(r.citations || []).length ? `<h5 class="agent-cites-h">${esc(tr("agent.citations"))}</h5><ol class="agent-cites">${r.citations.map((c) => `<li><span class="mono">[${int(c.n)}]</span> <b dir="auto">${esc(c.document)}${c.page ? ` · ${esc(window.TGClaimMap.pagesName([c.page]))}` : ""}</b> <span dir="auto">${esc(short(c.text || "", 220))}</span></li>`).join("")}</ol>` : ""}</div>` : ""}
           ${r.unsourced ? memoryHTML(r.unsourced) : ""}
           ${["judging", "done"].includes(reading?.state) ? "" : `<div class="rp-card agent-read">
             ${!r.text ? `<p class="rp-small">${esc(tr("agent.read.noAnswer"))}</p>`
@@ -957,8 +960,9 @@
       const i = Number(b.dataset.givenRemove);
       given.splice(i, 1);
       givenNames.splice(i, 1);
+      givenPages.splice(i, 1);
       givenNote = null; // it may tell of the file just taken out
-      if (!given.length) { given = [""]; givenNames = [null]; }
+      if (!given.length) { given = [""]; givenNames = [null]; givenPages = [null]; }
       draw();
     }));
     root.querySelector("#agent-given-files")?.addEventListener("change", (e) => { addGiven([...(e.target.files || [])]); e.target.value = ""; });

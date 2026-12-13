@@ -3,7 +3,7 @@
 from collections.abc import Iterable, Iterator
 from enum import StrEnum
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
@@ -22,12 +22,20 @@ class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class Pages(_Strict):
+    """Where the pages of a PDF begin in a source's text (pages.py, D-396)."""
+
+    starts: list[tuple[Annotated[int, Field(ge=0)], Annotated[int, Field(ge=1)]]] = Field(max_length=1_000, description="(character, page)")
+    text: str | None = Field(default=None, max_length=20_000, description="The text as it was read from the file, when the person changed it since.")
+
+
 class Document(_Strict):
     id: str
     text: str = Field(min_length=1)
     source: str | None = None
     retrieval_score: float | None = None
     origin: str | None = Field(default=None, description="The file the text came from; the parts of one long document share it.")
+    pages: Pages | None = None
 
 
 class AgentStep(_Strict):

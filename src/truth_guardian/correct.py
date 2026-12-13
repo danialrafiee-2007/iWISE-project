@@ -15,6 +15,7 @@ from truth_guardian.symbolic import NULL_VALUE, Atom, _ner, _numbers_in, check_s
 from truth_guardian.text import Sentence, content_words, split_sentences
 
 CANDIDATE_SENTENCES = 3
+SURE = 0.7  # how sure of a number to propose it for one the sources do have, elsewhere
 _WORD = re.compile(r"\w+")
 
 
@@ -142,13 +143,17 @@ def _null_line(sample: Sample, word: str) -> str:
     return ""
 
 
-def suggest(sample: Sample, sentence: Sentence) -> list[Suggestion]:
+def suggest(sample: Sample, sentence: Sentence, elsewhere: list[list[int]] | tuple = ()) -> list[Suggestion]:
+    """elsewhere: the numbers the sources hold only where they speak of something else (elsewhere.py), put right as those
+    they do not hold, but only when SURE: beside a long file 29 of the 36 numbers proposed on the choosing half of
+    scripts/evaluate_numbers.py were the right one, and all 24 of these (32 of 33 on the half kept aside)."""
     (checks,) = check_sample(sample, [sentence])
-    if not checks.atoms:
+    atoms = [*checks.atoms, *(Atom(a, b, sample.answer[a:b], "number") for a, b in elsewhere)]
+    if not atoms:
         return []
     source_sentences, bm25 = _source_index(tuple(d.text for d in sample.documents))
     suggestions = []
-    for atom in checks.atoms:
+    for atom in atoms:
         if atom.kind == "null":
             suggestions.append(Suggestion(atom.start, atom.end, atom.text, None, _null_line(sample, atom.text), "null", 0.9))
             continue
@@ -160,7 +165,7 @@ def suggest(sample: Sample, sentence: Sentence) -> list[Suggestion]:
             found = _best_number(Atom(local[0], local[1], atom.text, atom.kind), sentence.text, candidates)
         else:
             found = _best_entity(atom, sentence.text, candidates)
-        if found:
+        if found and (found[2] >= SURE or [atom.start, atom.end] not in elsewhere):
             replacement, evidence, confidence = found
             suggestions.append(Suggestion(atom.start, atom.end, atom.text, replacement, evidence, atom.kind, confidence))
         else:

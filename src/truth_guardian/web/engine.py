@@ -17,6 +17,7 @@ from truth_guardian.heal import Healing
 from truth_guardian.heal import heal as heal_answer
 from truth_guardian.media import models_dir, multilingual
 from truth_guardian.multicheck import MEASURED
+from truth_guardian.pages import with_pages
 from truth_guardian.perturb import KINDS, NAMES, perturb
 from truth_guardian.pipeline import analyze, analyze_multilingual, analyze_persian, forget, make_sample
 from truth_guardian.report import LanguageReport, LeftOut, Report, given_report, with_given
@@ -296,17 +297,18 @@ class Engine:
     ) -> Report:
         """Raises NotChecked when no check reads the texts' languages. A domain profile was fitted on English answers,
         so it applies to the English engine only. Each check starts with nothing kept from earlier ones (D-353). Evidence
-        given with the answer is checked against the sources after it, as the stage "given" (D-387)."""
+        given with the answer is checked against the sources after it, as the stage "given" (D-387). A sentence shown from a
+        PDF names its page (pages.py, D-396)."""
         with self._lock:
             _proceed(cancelled)
             forget()
             report = self._read(sample, profile, policy, progress, hint)
             if not sample.evidence:
-                return report
+                return with_pages(report, sample)
             _proceed(cancelled)
             if progress:
                 progress("given")
-            return with_given(report, given_report(sample, self._read_given))
+            return with_pages(with_given(report, given_report(sample, self._read_given)), sample)
 
     def _read_given(self, sample: Sample) -> Report | None:
         try:
@@ -349,7 +351,7 @@ class Engine:
             found = self.route(sample, hint)
             report = LanguageReport(check=found.check, answer=found.answer, sources=found.sources, guessed=found.guessed, measured=found.answer in MEASURED or found.check == "persian")
             self._options(profile, "strict")  # an unknown profile is refused before any check
-            return heal_answer(sample, check)
+            return heal_answer(sample, lambda s: with_pages(check(s), s))
 
     def edit(self, sample: Sample, kind: str, seed: int) -> Sample | None:
         """One Fool-the-Guardian edit of a grounded answer; the name trick puts in one of perturb.NAMES (D-327)."""

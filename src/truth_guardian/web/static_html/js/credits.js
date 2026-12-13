@@ -191,12 +191,14 @@
   // D-389: what stages 1 and 2 of the check pages improved (D-386 to D-388; eval/results/checks_20261212.json), and TG7 beside
   // a long file (D-392; eval/results/error_types_long_20261212.json), and the whole check and the live Guardian beside one
   // (D-393, D-394; eval/results/long_file_20261212.json), and TG6 on short answers made hard (D-390;
-  // eval/results/tg6_round_two_20261212.json).
+  // eval/results/tg6_round_two_20261212.json), and a wrong number beside a long file (D-399; eval/results/numbers_20261213.json).
   const CHECKS = [
     ["Kind of error over sources under 100 words: conflict or baseless, told right (claims made from RAGTruth dev)", "300", "50.0%", "83.3%"],
     ["Kind of error beside a file of about 4,000 tokens, told right (TG7, RAGTruth dev)", "120", "70%", "76.7%"],
     ["Kind of error beside a file of about 8,000 tokens, told right (TG7, RAGTruth dev)", "120", "73.3%", "75%"],
     ["Right sentences let through beside a long file of another matter (RAGTruth dev; no file: 97.8%)", "491", "51.9%", "98.2%"],
+    ["One-sentence answers with a wrong number no longer shown as grounded, beside a long file that holds it elsewhere (RAGTruth dev)", "50", "48%", "96%"],
+    ["Whole answers with a wrong number no longer shown as grounded, beside a long file that holds it elsewhere (RAGTruth dev)", "50", "86%", "96%"],
     ["Agent runs with a planted error stopped beside a long file of another matter (TG-Agent dev; no file: 85.6%)", "160", "69.4%", "85.6%"],
     ["Seconds for a check beside a four-page file, on an eight-core computer", "1", "146", "47"],
     ["The right source sentence among those shown beside a conflict (quoted conflicts of RAGTruth dev)", "87", "36.8%", "77.0%"],

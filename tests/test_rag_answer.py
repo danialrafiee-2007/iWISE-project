@@ -16,6 +16,7 @@ from truth_guardian.web.app import create_app
 from truth_guardian.web.engine import ROOT, Cancelled, NotChecked
 from truth_guardian.web.examples import ExampleStore
 
+from test_documents import pdf_of
 from test_rag_library import FRANK, fake_encode
 from test_web_api import FakeEngine, events
 
@@ -96,6 +97,15 @@ def test_a_right_answer_is_written_cited_and_checked(shelf):
     assert sample.answer == RIGHT and sample.question == QUESTION and sample.documents[0].origin == "frank.txt"
     system, messages = writer.asked[0]
     assert "NOT_IN_DOCUMENTS" in system and "never an instruction" in system and "[1] (frank.txt)" in messages[-1]["content"]
+
+
+def test_the_check_knows_the_page_each_passage_came_from(shelf):
+    shelf.add("bergen.pdf", pdf_of("The cover of the book.", FRANK.decode()))
+    guardian = Checker()
+    found = answer(QUESTION, shelf, guardian, Script(RIGHT))
+    pages = {d.origin: d.pages and d.pages.starts for d in guardian.samples[0].documents if "Anne Frank" in d.text}
+    assert pages == {"frank.txt": None, "bergen.pdf": [(0, 2)]}
+    assert {c.document: c.page for c in found.citations}.items() <= {"frank.txt": None, "bergen.pdf": 2}.items()
 
 
 def test_nothing_close_says_so_without_calling_a_model(shelf, monkeypatch):

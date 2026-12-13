@@ -38,6 +38,17 @@ def pdf_with(text: str) -> bytes:
     return out.getvalue()
 
 
+def pdf_of(*pages: str) -> bytes:
+    """A PDF with one line of text on each page ("" for an empty page)."""
+    from pypdf import PdfReader, PdfWriter
+
+    writer, out = PdfWriter(), io.BytesIO()
+    for text in pages:
+        writer.append(PdfReader(io.BytesIO(pdf_with(text))))
+    writer.write(out)
+    return out.getvalue()
+
+
 def docx_with(paragraphs: list[str]) -> bytes:
     ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
     body = "".join(f"<w:p><w:r><w:t>{p}</w:t></w:r></w:p>" for p in paragraphs)
@@ -70,6 +81,27 @@ def test_a_word_file_that_unpacks_too_far_is_refused(monkeypatch):
     monkeypatch.setattr(documents, "MAX_WORD_XML_BYTES", 100)
     with pytest.raises(ValueError, match="unpacks"):
         extract("big.docx", docx_with(["x" * 1000]))
+
+
+def pages_read(*pages: str) -> list[str]:
+    return documents.without_printed_numbers(list(pages))
+
+
+def test_the_number_printed_on_each_page_is_not_part_of_the_text():
+    at_the_foot = [f"Words of the page {name}.\n{n}" for n, name in enumerate(("one", "two", "three", "four"), 1)]
+    assert pages_read("The cover", *[text.replace(f"\n{n}", f"\n{n + 1}") for n, text in enumerate(at_the_foot, 1)]) == [
+        "The cover", "Words of the page one.", "Words of the page two.", "Words of the page three.", "Words of the page four."]
+    assert pages_read("- 11 -\nFirst.", "- 12 -\nSecond.", "- 13 -\nThird.") == ["First.", "Second.", "Third."]
+    assert pages_read("First.\n\u06f1\u06f9", "Second.\n\u06f2\u06f0", "Third.\n\u06f2\u06f1") == ["First.", "Second.", "Third."]
+
+
+def test_a_number_that_does_not_count_the_pages_stays():
+    table = ["Sold in the north\n412", "Sold in the south\n97", "Sold in the west\n230", "Sold in the east\n58"]
+    assert pages_read(*table) == table
+    two = ["The first lane\n1", "The second lane\n2"]  # too few pages to tell
+    assert pages_read(*two) == two
+    odd = ["Text.\n1", "Text.\n2", "Text.\n3", "Text without one", "Other text", "More text", "The end"]  # most pages have none
+    assert pages_read(*odd) == odd
 
 
 def test_long_text_is_split_at_paragraphs_then_sentences():

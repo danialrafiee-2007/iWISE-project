@@ -10,6 +10,7 @@ back names those pages, as a reader may misread a letter or a digit where a text
 import io
 import re
 import zipfile
+from collections import Counter
 from collections.abc import Callable
 from html.parser import HTMLParser
 from typing import NamedTuple
@@ -23,6 +24,7 @@ MAX_WORD_XML_BYTES = 50_000_000
 TEXT_TYPES = {".txt", ".md", ".markdown", ".csv", ".json", ".log"}
 HTML_TYPES = {".html", ".htm"}
 SUPPORTED = sorted({".pdf", ".docx", *TEXT_TYPES, *HTML_TYPES})
+_PRINTED_NUMBER = re.compile(r"[^\w]*(\d{1,4})[^\w]*$")
 _WORD = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
 
@@ -119,6 +121,21 @@ def _scans(data: bytes, by_page: list[str], read: ReadScans | None) -> Scans | N
     return Scans(sorted(done), sorted(unsure), [i + 1 for i in pages if i + 1 not in done], reader)
 
 
+def without_printed_numbers(by_page: list[str]) -> list[str]:
+    """The pages without the number printed at their head or foot: alone on its line it is no fact of the document, and it
+    can be taken for one (a page's 25 for an answer's "25 seconds"). It is known by counting: on most pages, three at the
+    least, the number goes up with the page."""
+    for edge in (0, -1):
+        lines = [text.strip().split("\n") for text in by_page]
+        numbers = {i: int(m[1]) - i for i, own in enumerate(lines) if (m := _PRINTED_NUMBER.match(own[edge]))}
+        if not numbers:
+            continue
+        step, pages = Counter(numbers.values()).most_common(1)[0]
+        if pages >= 3 and pages * 2 > sum(bool(text.strip()) for text in by_page):
+            by_page = ["\n".join(own[1:] if edge == 0 else own[:-1]) if numbers.get(i) == step else text for i, (own, text) in enumerate(zip(lines, by_page))]
+    return by_page
+
+
 def _pdf(data: bytes, read: ReadScans | None = None) -> Extracted:
     from pypdf import PdfReader
     from pypdf.errors import PdfReadError
@@ -131,6 +148,7 @@ def _pdf(data: bytes, read: ReadScans | None = None) -> Extracted:
     except PdfReadError as e:
         raise ValueError(f"the PDF could not be read ({e})") from None
     scans = _scans(data, by_page, read)
+    by_page = without_printed_numbers(by_page)
     text = "\n\n".join(by_page)
     if not text.strip():
         raise ValueError(scans.why if scans and scans.why else "no words could be read on the PDF's pages")
@@ -184,10 +202,11 @@ def extract(name: str, data: bytes, read_scans: ReadScans | None = None) -> Extr
         found = Extracted("text", _decode(data), None)
     else:
         raise ValueError(f"{suffix or 'this'} files are not supported; use {', '.join(SUPPORTED)}")
-    text = clean(found.text)
+    by_page = [clean(page) for page in found.by_page] if found.by_page else None
+    text = "\n\n".join(page for page in by_page if page) if by_page else clean(found.text)  # as pages.marks_of counts them
     if not text:
         raise ValueError("no text was found in the file")
-    return found._replace(text=text, by_page=[clean(page) for page in found.by_page] if found.by_page else None)
+    return found._replace(text=text, by_page=by_page)
 
 
 def listed(pages: list[int]) -> str:
@@ -202,8 +221,18 @@ def listed(pages: list[int]) -> str:
 
 
 def split(text: str, limit: int) -> list[str]:
-    """Parts of at most `limit` characters, cut at a paragraph break, else a sentence end, else a space."""
-    parts = []
+    return [part for _, part in split_at(text, limit)]
+
+
+def split_at(text: str, limit: int) -> list[tuple[int, str]]:
+    """Parts of at most `limit` characters with the place each begins in the text, cut at a paragraph break, else a
+    sentence end, else a space."""
+    parts, at = [], 0
+
+    def keep(piece: str) -> None:
+        if piece.strip():
+            parts.append((at + len(piece) - len(piece.lstrip()), piece.strip()))
+
     while len(text) > limit:
         window = text[:limit]
         cut = max(window.rfind("\n\n"), -1)
@@ -212,8 +241,9 @@ def split(text: str, limit: int) -> list[str]:
             cut = cut + 1 if cut >= limit // 2 else window.rfind(" ")
         if cut <= 0:
             cut = limit
-        parts.append(text[:cut].strip())
-        text = text[cut:].strip()
-    if text:
-        parts.append(text)
+        keep(text[:cut])
+        left = text[cut:].strip()
+        at += len(text) - len(text[cut:].lstrip())
+        text = left
+    keep(text)
     return parts

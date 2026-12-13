@@ -47,6 +47,7 @@ class Evidence(_Strict):
     document_id: str | None = None
     rests: bool | None = Field(default=None, description="False when this is only the closest sentence there is: among several documents, too few shared words to say the claim rests on this one; None when it was not found by its words (D-393)")
     given: bool | None = Field(default=None, description="whether the evidence given with the answer holds this sentence; None when none was given (D-387)")
+    pages: list[int] = Field(default_factory=list, description="the pages of the PDF it stands on; none for text without pages (pages.py, D-396)")
 
 
 class GivenPiece(_Strict):
@@ -156,6 +157,8 @@ class ConflictReport(_Strict):
     second_document: str
     first_value: str
     second_value: str
+    first_pages: list[int] = Field(default_factory=list)
+    second_pages: list[int] = Field(default_factory=list)
 
 
 class GuaranteeReport(_Strict):

@@ -84,6 +84,18 @@ def test_live_analysis_supports_a_faithful_answer():
     assert report.verdict == "grounded" and report.claims[0].status == "supported" and report.claims[0].action == "keep"
 
 
+@pytest.mark.parametrize(("risk", "found"), [(0.9, "hallucinated"), (0.1, "grounded")])
+def test_a_wrong_number_that_another_page_of_the_file_holds_is_told_where_tg3_finds_no_support(risk, found):
+    """D-399: 1950 stands in the file, where it speaks of a bridge."""
+    file = f"{SOURCE} " + "The garden is closed on Mondays. " * 6 + "The bridge over the river was built in 1950."
+    sample = make_sample("Anne Frank died in 1950 in Bergen-Belsen.", [file])
+    report = analyze(sample, trained_model(), use_polarity=False, encode=fake_encode, signal_fns={**SIGNAL_FNS, "p3": lambda _, sentences: [{"p3_risk": risk} for _ in sentences]})
+    assert report.verdict == found
+    if found == "hallucinated":
+        assert [sample.answer[a:b] for a, b in report.claims[0].spans] == ["1950"] and "1945" in report.claims[0].evidence.text
+        assert [(f.original, f.replacement) for f in report.claims[0].fixes] == [("1950", "1945")] and report.claims[0].action == "replace"
+
+
 def claim(status: str) -> ClaimReport:
     return ClaimReport(start=0, end=1, text="x", status=status, risk=0.9, explanation="", action="verify")
 

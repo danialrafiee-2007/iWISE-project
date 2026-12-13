@@ -213,7 +213,7 @@
   function sourcesHTML(a, open = false) {
     if (!a.citations.length) return "";
     return `<details class="sources"${open ? " open" : ""}><summary>${esc(isFree(a) ? tr("html.free.sourcesTitle") : tr("html.chat.sources"))} (${a.citations.length})</summary><ol>${a.citations.map((c) => `
-      <li><strong dir="auto">[${c.n}] ${esc(c.document)}${c.page ? ` · p. ${c.page}` : ""}</strong>
+      <li><strong dir="auto">[${c.n}] ${esc(c.document)}${c.page ? ` · ${esc(window.TGClaimMap.pagesName([c.page]))}` : ""}</strong>
         ${c.stance || c.found_by ? `<span class="source-tags">${STANCE(c)}${FOUND_BY(c)}</span>` : ""}
         ${c.text ? `<span dir="auto">${esc(c.text.slice(0, 320))}${c.text.length > 320 ? "…" : ""}</span>` : ""}
         ${c.place && /^https?:/.test(c.place) ? `<a class="rp-small mono" dir="ltr" href="${esc(c.place)}" target="_blank" rel="noopener noreferrer">${esc(c.place)}</a>` : ""}</li>`).join("")}</ol></details>`;

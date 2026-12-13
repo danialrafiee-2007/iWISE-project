@@ -249,6 +249,22 @@ looked up in the sources: word for word, in other words, different, or in none. 
 so an invented passage cannot make an invented answer look grounded; only when no source is given does it stand in for
 one, and the report says so.
 
+**The page of a PDF** stands beside each sentence the report shows from it, "Source 1 · page 7", here, in Check an
+agent, under a chat answer and in our agent's citations (D-396, `pages.py`), for scanned pages too. Text with no pages
+(typed, Word, HTML, plain text) gets none, and when the person changes a file's text, only the sentences that still
+stand as the file had them keep theirs. The number printed at the head or foot of the pages is left out of the text: a
+page's 25 is no fact of the document.
+
+**A number that stands on another page** is told (D-399, `elsewhere.py`). A long file holds most small numbers somewhere,
+so "a check takes 25 s" used to pass for the 25 of a name, BM25, pages away. Such a number now counts as missing when it
+does not stand where the sources speak of the sentence and TG3 finds no support for the sentence either; the place alone
+does not tell, as most figures of a table stand far from their words. And an answer of one sentence has that sentence's own
+risk: TG_FUSION learned on longer answers and passed 0.12 for a sentence it held at 0.74. On RAGTruth dev answers changed
+in one number and checked beside a long file that holds it elsewhere, those no longer shown as grounded went 24 → 48 of 50
+for one-sentence answers and 43 → 48 of 50 for whole ones, with no more right answers doubted (2 and 10, before and after;
+`eval/results/numbers_20261213.json`). It does not tell every one: of eleven wrong numbers written by hand about our own
+27-page slides three still come out as grounded, alone or among right sentences, and none of the ten right ones is doubted.
+
 ### Check an agent
 
 Two ways in (D-320, D-323):
@@ -334,7 +350,8 @@ The locked answer test sets were opened twice, each time with the system as the 
 on RAGTruth dev: at the end of the Guardian's build (D-109, 2026-10-24), and after the RAG and the checks of phase 5
 were added (D-172, 2026-11-07). The table gives the second. Every run is logged in `eval/locked_runs.log` and the
 reports are in `eval/results`. The About page shows them in its Results, with what the check pages gained on 2026-12-12
-on development data (D-386 to D-394, `eval/results/checks_20261212.json` and `eval/results/long_file_20261212.json`).
+on development data (D-386 to D-394, `eval/results/checks_20261212.json` and `eval/results/long_file_20261212.json`) and
+on 2026-12-13 (D-399, `eval/results/numbers_20261213.json`).
 
 | Locked test set | Answers | Truth Guardian AUROC | Best baseline AUROC |
 |---|---|---|---|

@@ -993,7 +993,20 @@ def test_evidence_has_its_own_box_and_card_and_a_source_its_name():
         assert i18n.count(f'"{key}":') == 7, key
     assert "${givenHTML(r)}" in report and report.count("${givenHTML(r)}") == 2  # the full report and the compact one
     assert agent.count("{ compact: true, withMap: true }") == 2
-    assert 'kind === "step" ? "html.map.step"' in claimmap and "sourceName };" in claimmap and "panels.evidenceSource" not in report + i18n
+    assert 'kind === "step" ? "html.map.step"' in claimmap and " sourceName, " in claimmap and "panels.evidenceSource" not in report + i18n
+
+
+def test_evidence_from_a_pdf_names_its_page_in_every_place():
+    """D-396: the check pages keep where the pages of a PDF begin and send it with its text, and a source's name is
+    followed by "page 7" in the report, in the live agent's citations and under a chat answer, in the seven languages."""
+    report, check, agent, chat, claimmap, i18n = ((HTML / "js" / f"{n}.js").read_text(encoding="utf-8") for n in ("report", "check", "agent", "chat", "claimmap", "i18n"))
+    assert i18n.count('"ask.page":') == i18n.count('"ask.pages":') == 7 and len(set(re.findall(r'"ask\.pages": "(.*?)"', i18n))) == 6  # English and French write it alike
+    assert all("sourcePages(kept)" in page and "read.starts" in page for page in (check, agent))
+    for at_once in (("sources.splice(i, 1);", "names.splice(i, 1);", "pages.splice(i, 1);"),):
+        assert all(check.count(words) == 1 for words in at_once)
+    assert agent.count("givenPages = [null]") == 3 and "givenPages.splice(i, 1);" in agent
+    assert all("pagesName([c.page])" in page for page in (agent, chat)) and "· p. $" not in chat
+    assert report.count("placeName(") == 4 and "pagesName(pages)" in report
 
 
 def test_a_check_always_ends_in_a_report_that_names_each_document():
@@ -1056,6 +1069,23 @@ def test_what_a_step_takes_from_a_long_document_is_on_the_map_with_its_measure()
     assert ".share-row .mono { flex: none; white-space: nowrap; }" in (HTML / "css" / "style.css").read_text(encoding="utf-8")
 
 
+def test_the_number_of_another_page_is_told_with_its_measure():
+    """D-399: About's Results and the README hold what was measured on the half of the answers kept aside, the note under
+    the table names its file, and the two new steps stand on the path of a check."""
+    js = {n: (HTML / "js" / f"{n}.js").read_text(encoding="utf-8") for n in ("arch-data", "credits", "i18n")}
+    assert '{ nodes: ["g_elsewhere", "g_feat", "g_ens", "g_platt", "g_whole"] }' in js["arch-data"]
+    assert sum("numbers_20261213.json" in line for line in js["i18n"].splitlines() if '"html.ab.note.checks":' in line) == 7
+    found = json.loads((ROOT / "eval" / "results" / "numbers_20261213.json").read_text(encoding="utf-8"))["report"]
+    n = found["answers"]
+    told = lambda way, kind, when: n - found[way][f"{kind}_number"][when]["grounded"]  # not shown as grounded
+    share = lambda k: f"{100 * k / n:g}%"
+    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    for way, words in (("one_sentence_beside_a_long_file", "One-sentence answers"), ("whole_answer_beside_a_long_file", "Whole answers")):
+        before, now = (told(way, "wrong", when) for when in ("before", "now"))
+        assert f'["{words} with a wrong number no longer shown as grounded, beside a long file that holds it elsewhere (RAGTruth dev)", "{n}", "{share(before)}", "{share(now)}"]' in js["credits"], way
+        assert f"{before} → {now}" in readme, way
+
+
 def test_tg5_below_its_line_is_never_shown_as_right():
     """D-392: below TG5's 50% line the page said "looks right" in green, also under a run the Guardian had stopped; more
     than half of the runs it put there on the locked test held a hallucination. It now says what its word is worth."""
@@ -1080,7 +1110,8 @@ def test_what_the_check_pages_gained_is_on_the_about_and_architecture_pages_with
     js = {n: (HTML / "js" / f"{n}.js").read_text(encoding="utf-8") for n in ("about", "arch-data", "arch-src", "credits", "i18n")}
     measured = json.loads((ROOT / "eval" / "results" / "checks_20261212.json").read_text(encoding="utf-8"))
     nodes = {"i_left": "language.py:readable_with", "e_read": "signals.py:sentences_read", "e_quoted": "evidence.py:quoted_from",
-             "t_p7differs": "errortype.py:differs", "v_given": "report.py:given_report", "g_known": "tracer.py:given_to"}
+             "t_p7differs": "errortype.py:differs", "v_given": "report.py:given_report", "g_known": "tracer.py:given_to", "e_pages": "pages.py:pages_of",
+             "g_elsewhere": "elsewhere.py:misplaced", "g_whole": "overrides.py:whole_answer"}
     for node, src in nodes.items():
         assert f'{{ id: "{node}"' in js["arch-data"] and f'src: "{src}"' in js["arch-data"], node
         assert src in js["arch-src"] and js["i18n"].count(f'"html.ag.{node}":') == 7, node

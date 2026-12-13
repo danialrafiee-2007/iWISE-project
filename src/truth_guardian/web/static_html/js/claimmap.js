@@ -67,6 +67,21 @@
     return tr(kind === "step" ? "html.map.step" : kind === "source" && report?.given?.as_source ? "html.map.given" : "html.map.source", { i });
   }
 
+  // The pages of a PDF a sentence stands on (truth_guardian/pages.py, D-396): "page 7", or "pages 2, 5"; nothing for text
+  // that has no pages. A line printed on many pages names the first ones.
+  function pagesName(pages) {
+    if (!pages?.length) return "";
+    const lang = window.TG ? window.TG.lang : "en";
+    const i = new Intl.NumberFormat({ fa: "fa-IR", ar: "ar-u-nu-latn" }[lang] || lang, { useGrouping: false });
+    if (pages.length === 1) return tr("ask.page", { n: i.format(pages[0]) });
+    return tr("ask.pages", { list: pages.slice(0, 3).map((p) => i.format(p)).join(["fa", "ar"].includes(lang) ? "\u060c " : lang === "zh" ? "\u3001" : ", ") + (pages.length > 3 ? "\u2026" : "") });
+  }
+
+  // What a source box read from a PDF sends with its text: where the pages begin and, when the person changed the text,
+  // the text as it was read. kept: { text, pages: { starts, text } or null } for each box sent; none when no box has pages.
+  const sourcePages = (kept) => (kept.some((s) => s.pages)
+    ? { source_pages: kept.map((s) => (s.pages ? { starts: s.pages.starts, ...(s.pages.text === s.text ? {} : { text: s.pages.text }) } : null)) } : {});
+
   function html(report, selected, width) {
     if (!report || !report.claims?.length) return "";
     const { claims, evidence, sources, links } = layout(report);
@@ -155,5 +170,5 @@
     });
   }
 
-  window.TGClaimMap = { html, wire, layout, width, sourceName };
+  window.TGClaimMap = { html, wire, layout, width, sourceName, pagesName, sourcePages };
 })();

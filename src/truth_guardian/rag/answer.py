@@ -23,6 +23,7 @@ from truth_guardian import multicheck
 from truth_guardian.dates import calendar
 from truth_guardian.heal import Healing
 from truth_guardian.language import detect, readable_with, same_language, write_in
+from truth_guardian.pages import whole
 from truth_guardian.pipeline import make_sample
 from truth_guardian.rag.generators import Generator, OnText
 from truth_guardian.rag.library import LEARNED, MINE, PROJECT, Found, Hit, Library
@@ -371,7 +372,7 @@ def answer(
     origins = [hit.document for hit in read]
 
     stage("check")
-    sample = make_sample(text, sources, question, sample_id="rag", origins=origins)
+    sample = make_sample(text, sources, question, sample_id="rag", origins=origins, pages=[whole(hit.page) for hit in read])
     # Healing would remove what the model saw and the sources do not say, which may be right; the verdict and a note say so instead.
     checked = check_written(sample, citations, notes, read, hits, engine, stage, cancelled, may_heal=not pictures)
     # An answer resting on a recording: checked again against a second listener's transcript, when one was kept (D-200).
@@ -508,7 +509,8 @@ def check_written(
         if not readable or len(readable) == len(read):
             return light()
         try:
-            sample = make_sample(text, [hit.text for hit in readable], sample.question, sample_id=sample.id, origins=[hit.document for hit in readable])
+            origins, pages = [hit.document for hit in readable], [whole(hit.page) for hit in readable]
+            sample = make_sample(text, [hit.text for hit in readable], sample.question, sample_id=sample.id, origins=origins, pages=pages)
             report = engine.analyze(sample, cancelled=cancelled)
         except NotChecked:
             return light()
