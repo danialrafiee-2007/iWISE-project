@@ -1,0 +1,35 @@
+{
+ "about": "Tasks of several steps on the project's own documents (eval/rag_documents), written by hand for scripts/evaluate_agent_tasks.py (D-404). facts: the words each step has to find, with their file, checked by a test to stand there. gold: what a right answer says, a group for each part, any form of a group counting; a form that is a number is compared as a number. sum: how a worked-out number follows from the facts.",
+ "en": [
+  {"task": "How many metres higher is Mount Everest than Lhotse, going by the height of Everest measured in 2020?", "facts": [["everest.txt", "8,848.86"], ["everest.txt", "8,516"]], "sum": "8848.86-8516", "gold": [["332.86", "333"]]},
+  {"task": "By how many metres does the height of Everest measured in 2020 differ from the height Andrew Waugh announced in 1856?", "facts": [["everest.txt", "8,848.86"], ["everest.txt", "8,840"]], "sum": "8848.86-8840", "gold": [["8.86"]]},
+  {"task": "How many metres higher is Nuptse than Khumbutse?", "facts": [["everest.txt", "7,855"], ["everest.txt", "6,636"]], "sum": "7855-6636", "gold": [["1219"]]},
+  {"task": "Which mountain is higher above sea level, Chimborazo or Denali, and by how many metres?", "facts": [["everest.txt", "6,268"], ["everest.txt", "6,190"]], "sum": "6268-6190", "gold": [["Chimborazo"], ["78"]]},
+  {"task": "How many days after Meta AI published Galactica was ChatGPT released to the public?", "facts": [["hallucination.txt", "15 November 2022"], ["hallucination.txt", "30 November 2022"]], "sum": "30-15", "gold": [["15", "fifteen"]]},
+  {"task": "For how many years was London without a central administration after the Greater London Council was abolished?", "facts": [["their_own.txt", "1986"], ["their_own.txt", "2000"]], "sum": "2000-1986", "gold": [["14", "fourteen"]]},
+  {"task": "How many years after the first documented ascent of Mount Everest was the Greater London Council created?", "facts": [["everest.txt", "1953"], ["their_own.txt", "1965"]], "sum": "1965-1953", "gold": [["12", "twelve"]]},
+  {"task": "In which year did Tenzing Norgay and Edmund Hillary climb Mount Everest, and in which year was St Paul's Cathedral in London completed?", "facts": [["everest.txt", "1953"], ["their_own.txt", "1710"]], "gold": [["1953"], ["1710"]]},
+  {"task": "Which article of the Universal Declaration of Human Rights forbids torture, and which article is about education?", "facts": [["declaration.txt", "subjected to torture"], ["declaration.txt", "right to education"]], "gold": [["5", "five"], ["26", "twenty-six"]]},
+  {"task": "Who was the first to identify Everest as the world's highest peak, and what height in metres was announced for it in 1856?", "facts": [["everest.txt", "Radhanath Sikdar"], ["everest.txt", "8,840"]], "gold": [["Sikdar"], ["8840"]]},
+  {"task": "Who introduced the term face hallucination, and in what year did the Cambridge dictionary update its definition of hallucination?", "facts": [["hallucination.txt", "Eric Mjolsness"], ["hallucination.txt", "2023"]], "gold": [["Mjolsness"], ["2023"]]},
+  {"task": "How large was the fine Stephen Schwartz was given in the Mata case, and how much was the report Deloitte wrote for the Australian government worth?", "facts": [["hallucination.txt", "$5,000"], ["hallucination.txt", "440,000"]], "gold": [["5000"], ["440000"]]},
+  {"task": "By the figures for 2025, how many million people live in London's wider metropolitan area but not in London itself?", "facts": [["their_own.txt", "9.14 million"], ["their_own.txt", "15.4 million"]], "sum": "15.4-9.14", "gold": [["6.26", "6.3"]]},
+  {"task": "How many people did cholera kill in London in 1848 and in 1866 together?", "facts": [["their_own.txt", "14,000"], ["their_own.txt", "6,000"]], "sum": "14000+6000", "gold": [["20000"]]},
+  {"task": "By how many million did the population of Greater London fall from its peak in 1939 to the 1980s?", "facts": [["their_own.txt", "8.6 million"], ["their_own.txt", "6.8 million"]], "sum": "8.6-6.8", "gold": [["1.8"]]},
+  {"task": "How many years after the Universal Declaration of Human Rights was ChatGPT released to the public?", "facts": [["declaration.txt", "1948"], ["hallucination.txt", "30 November 2022"]], "sum": "2022-1948", "gold": [["74", "seventy-four"]]}
+ ],
+ "fa": [
+  {"task": "ارتفاع اورست که در سال ۲۰۲۰ اعلام شد چند متر بیشتر از ارتفاعی است که اندرو واگ در سال ۱۸۵۶ گزارش کرد؟", "facts": [["everest.txt", "۸۸۴۸٫۸۶"], ["everest.txt", "۸٬۸۴۰"]], "sum": "8848.86-8840", "gold": [["8.86"]]},
+  {"task": "از نخستین صعود به قلهٔ اورست تا نخستین صعود بدون کپسول اکسیژن چند سال گذشت؟", "facts": [["everest.txt", "۱۹۵۳"], ["everest.txt", "۱۹۷۸"]], "sum": "1978-1953", "gold": [["25", "بیست و پنج"]]},
+  {"task": "شمار منطقه‌ها و ناحیه‌های شهری تهران روی هم چند تاست؟", "facts": [["their_own.txt", "۲۲ منطقه"], ["their_own.txt", "۱۲۲ ناحیه"]], "sum": "22+122", "gold": [["144"]]},
+  {"task": "چند سال پس از آنکه ارتفاع اورست در سال ۱۸۵۶ گزارش شد، نام انگلیسی رسمی آن را انتخاب کردند؟", "facts": [["everest.txt", "۱۸۵۶"], ["everest.txt", "۱۸۶۵"]], "sum": "1865-1856", "gold": [["9", "نه سال"]]},
+  {"task": "ارتفاعی که سازمان ملی نقشه‌برداری چین در سال ۲۰۰۵ برای اورست گزارش کرد چند متر کمتر از عدد مورد توافق سال ۲۰۲۰ است؟", "facts": [["everest.txt", "۸٬۸۴۴٫۴۳"], ["everest.txt", "۸۸۴۸٫۸۶"]], "sum": "8848.86-8844.43", "gold": [["4.43"]]},
+  {"task": "حصاری که شاه تهماسب برای تهران ساخت چند دروازه و چند برج داشت؟", "facts": [["their_own.txt", "چهار دروازه"], ["their_own.txt", "۱۱۴ برج"]], "gold": [["4", "چهار"], ["114"]]},
+  {"task": "نخستین صعود به قلهٔ اورست در چه سالی انجام شد و تهران چند منطقهٔ شهری دارد؟", "facts": [["everest.txt", "۱۹۵۳"], ["their_own.txt", "۲۲ منطقه"]], "gold": [["1953"], ["22"]]},
+  {"task": "کدام شرکت Galactica را معرفی کرد و چت‌جی‌پی‌تی بر پایهٔ کدام خانواده از مدل‌های زبانی ساخته شد؟", "facts": [["hallucination.txt", "Galactica"], ["hallucination.txt", "GPT-3.5"]], "gold": [["متا", "Meta"], ["GPT-3.5", "GPT-3٫5"]]},
+  {"task": "ارتفاع مائونا کیا از پایهٔ آن چند متر بیشتر از ارتفاع آن از سطح دریاست؟", "facts": [["everest.txt", "۱۰٬۲۰۰"], ["everest.txt", "۴٬۲۰۵"]], "sum": "10200-4205", "gold": [["5995"]]},
+  {"task": "چه کسی تهران را پایتخت خواند و این کار در چه سالی بود؟", "facts": [["their_own.txt", "آقامحمدخان"], ["their_own.txt", "۱۱۶۵"]], "gold": [["آقامحمدخان", "آقا محمد خان"], ["1165"]]},
+  {"task": "از سالی که تهران پایتخت خوانده شد تا تهیهٔ نخستین طرح جامع تهران چند سال گذشت؟", "facts": [["their_own.txt", "۱۱۶۵"], ["their_own.txt", "۱۳۴۷"]], "sum": "1347-1165", "gold": [["182"]]},
+  {"task": "کدام مادهٔ اعلامیهٔ جهانی حقوق بشر بردگی را منع می‌کند و کدام ماده دربارهٔ آموزش و پرورش است؟", "facts": [["declaration.txt", "مادهٔ چهارم"], ["declaration.txt", "مادهٔ بیست و ششم"]], "gold": [["4", "چهارم"], ["26", "بیست و ششم"]]}
+ ]
+}

@@ -103,7 +103,9 @@ window.TG_ARCH = {
       { id: "a_run", type: "leaf", group: "a_agent", title: "run_agent()", w: 0.7, src: "rag/agent.py:run_agent", in: ["task", "library"], out: ["AgentRun"] },
       // D-395: a file added to the task, read whole or part by part.
       { id: "a_parts", type: "leaf", group: "a_agent", title: "next_parts()", w: 0.5, src: "rag/agent.py:next_parts", in: ["the added files' parts not read yet", "the writer's room"], out: ["the parts read now"] },
-      { id: "a_calc", type: "leaf", group: "a_agent", title: "calculate()", w: 0.4, src: "rag/agent.py:calculate", in: ["expression"], out: ["number"] },
+      // D-404: a task of several questions, each searched for and answered by itself.
+      { id: "a_asks", type: "leaf", group: "a_agent", title: "split()", w: 0.5, src: "rag/questions.py:split", in: ["task"], out: ["its questions", "what is worked out from them"] },
+      { id: "a_calc", type: "leaf", group: "a_agent", title: "calculate()", w: 0.4, src: "rag/sums.py:calculate", in: ["expression"], out: ["number"] },
       // D-347: the chat's question asked online and of the Guardian at once (rag/both.py, D-341), the offline
       // encyclopedia the Guardian's own answer reads, and its own record when it is asked its name (D-340).
       { id: "a_both", type: "hub", title: "both.py", w: 0.9, src: "rag/both.py", in: ["question", "conversation", "files added"], out: ["online answer", "the Guardian's own", "Comparison"] },
@@ -378,7 +380,7 @@ window.TG_ARCH_CHAIN = {
     { node: "t0" },
   ],
   verdict: [
-    { node: "g_pipe", made: ["the whole check of an answer on this computer's processor, today's Guardian: 8.75 s on average (p50 7.14, p95 18.32), 35 s to start cold; 20 RAGTruth dev answers from different sources (D-304); about 16 GB of memory for all the models (2026-12-01)", "the challenge's five hard cases (160 samples, the system of 2026-10-22, 0.66 s each): AUROC 0.836 against the faithful; mixed 0.938 (the wrong part found in 55%, the right parts kept in 100%), partial 0.945 (a left-out part reported in 10 of 10, an overstated caveat noticed in 70%), unsupported 1.000 (the claim found in 85%), weak evidence 1.000 (caught in 100%, the retrieval blamed in 45%), agents 0.867 (20 runs: caught in 45%, stopped by the guardian in 55%, the exact step in 45%); 40 faithful answers and runs: none flagged; 20 honest answers over weak sources: flagged in 20%, the sources blamed in 45%", "distractor passages (C4, 1,506 RAGTruth dev answers): AUROC 0.896 → 0.873, three passages sharing the answer's words after the real sources"] },
+    { node: "g_pipe", made: ["the whole check of an answer on this computer's processor, today's Guardian: 8.75 s on average (p50 7.14, p95 18.32), 35 s to start cold; 20 RAGTruth dev answers from different sources (D-304); about 16 GB of memory for all the models (2026-12-01)", "the challenge's five hard cases (160 samples, the system of 2026-12-13, 1.14 s each on a Kaggle T4; in brackets that of 2026-10-22): AUROC 0.884 against the faithful (0.836); mixed 0.997 (caught in 65%, was 20%; the right parts kept in 100%), partial 0.865 (a left-out part reported in 10 of 10, an overstated caveat caught in 2 of 10 and noticed in 70%, as before), unsupported 1.000 (caught in 100%, was 70%), weak evidence 1.000 (caught in 100%, the retrieval blamed in 45%), agents 0.902 (20 runs: caught in 70%, was 45%; stopped by the guardian in 55%, the exact step in 45%); 20 faithful answers: none flagged; 20 faithful runs: 2 flagged (none before); 20 honest answers over weak sources: flagged in 25% (20%), the sources blamed in 45%", "distractor passages (C4, 1,506 RAGTruth dev answers): AUROC 0.896 → 0.873, three passages sharing the answer's words after the real sources"] },
     { node: "g_fus", name: "fusion model", tag: "TG_FUSION", kind: "trained", made: ["the team's own, no base model: logistic regression + gradient boosting over the signals, on RAGTruth train", "RAGTruth dev (1,506 answers) AUROC 0.884 → 0.906 with TG3 and TG4 on Kaggle (95% CI 0.888–0.922), 0.904 for the copy the app runs, rebuilt here; calibration error 0.021 on Kaggle, 0.025 rebuilt here", "calibration error of its own risk, before the app's routing and rules (D-304): RAGTruth dev 0.025, HaluEval dev 0.192 (1,500 answers, a domain it never saw)", "locked sets, with the system of 2026-11-07 before TG3 and TG4 (D-172): RAGTruth test (2,700 answers) AUROC 0.856 (first opening, 2026-10-24: 0.859), F1 0.717, precision 0.671, recall 0.771, calibration error 0.069 (first opening 0.061); by task, 900 answers each: data2text 0.789 · qa 0.853 · summary 0.763", "HaluEval (3 × 1,000 answers, never trained on): AUROC QA 0.933 · dialogue 0.670 · summary 0.691; F1 0.620 · 0.701 · 0.474; precision 0.996 · 0.551 · 0.664; recall 0.450 · 0.964 · 0.368; calibration error 0.236 · 0.234 · 0.220 (the three pooled, with the system of 2026-10-24: 0.188)", "on the same locked answers, the best baseline (B1, word overlap): RAGTruth 0.687, HaluEval 0.845 · 0.514 · 0.642; LettuceDetect, the published reference trained on RAGTruth train: 0.827 · 0.779 · 0.717 · 0.541"] },
     { node: "g_exp" },
     { node: "g_rep", made: ["the closest source sentence and the next two the models read (D-387) · 87 quoted conflicts of RAGTruth dev: the right sentence among those shown 37% → 77%", "evidence given with the answer, sentence by sentence (D-387) · RAGTruth dev: 237 of 240 told right, and 231 of 240 on a second draw"] },
@@ -400,7 +402,7 @@ window.TG_ARCH_CHAIN = {
     { node: "a0", made: ["on the documents alone, before the chat asked online at once (D-341): 200 questions in five languages, for each 20 the documents answer and 20 they cannot; answered · the right article cited · 'not in the documents' said: English 95% · 95% · 95%, Arabic 95% · 95% · 90%, Spanish 100% · 95% · 90%, Russian 85% · 100% · 90%, Chinese 100% · 100% · 85%"] },
     { node: "a_gen", name: "answers offline", tag: "TG_IMAGE", kind: "trained", made: "TG_IMAGE again, writing offline from the passages, and for the chat's own answer from the offline encyclopedia's articles too" },
     { node: "a_check" },
-    { node: "a_agent", made: ["the agent working from the documents: 7 of 8 tasks right (3 of 4 in Persian), 25 s at the median", "questions answered by a file added to its task, 1,038 in seven languages: 59% → 73% right (D-395)"] },
+    { node: "a_agent", made: ["tasks of several questions from the documents, 283 in English and Persian: 16% → 68% right (English 75%, Persian 61%; D-404)", "questions answered by a file added to its task, 1,038 in seven languages: 59% → 76% right (D-395, D-404)"] },
     { node: "r_mem" },
     { node: "r_recall" },
     { node: "r_learn" },
@@ -523,7 +525,7 @@ window.TG_ARCH_PATHS = [
     { nodes: ["g_tr"] },
     { nodes: ["g_live"] },
     { nodes: ["d_judge", "d_stale"], when: "judge" },
-    { nodes: ["a_run", "a_parts", "a_calc"], when: "task" },
+    { nodes: ["a_run", "a_parts", "a_asks", "a_calc"], when: "task" },
   ] },
   { key: "test", api: "POST /api/heal · POST /api/fool/check · POST /api/liar/lie", steps: [
     { nodes: ["g_healf", "g_attr"], when: "healing" },

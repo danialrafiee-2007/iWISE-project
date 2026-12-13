@@ -22,7 +22,7 @@ from truth_guardian.correct import _singular
 from truth_guardian.language import same_language, script
 from truth_guardian.schema import AgentStep, Sample
 from truth_guardian.symbolic import Atom, EvidenceIndex
-from truth_guardian.text import content_words, split_sentences
+from truth_guardian.text import content_words, latin_digits, split_sentences
 
 MAX_STEP_CHARS = 20_000
 TOOL_ERROR = re.compile(r"\b(error|exception|traceback|not found|no such|failed|invalid|denied|unable to|cannot)\b", re.IGNORECASE)
@@ -69,22 +69,24 @@ class TraceState:
     def __init__(self, question: str | None, answer: str | None = None, given: str = ""):
         """given: what the agent had before its first step besides the question (given_to, D-386). Each step may take from
         it only what stands beside its own words (beside, D-394)."""
-        self.question = question or ""
-        self.given = given
-        self.answer = (answer or "").lower()
+        self.question = latin_digits(question or "")
+        self.given = latin_digits(given)
+        self.answer = latin_digits(answer or "").lower()
         self.evidence = EvidenceIndex(self.question)
         self.seen_words = content_words(self.question)
         self.already_said: set[str] = set()
         self.index = 0
 
     def add(self, step: AgentStep) -> StepTrace:
-        content = unescape(step.content[:MAX_STEP_CHARS])
+        written = unescape(step.content[:MAX_STEP_CHARS])
+        content = latin_digits(written)
         here = beside(self.given, content, self.question) if self.given and content else ""
         evidence, seen = (self.evidence.plus(here), self.seen_words | content_words(here)) if here else (self.evidence, self.seen_words)
         unsupported = evidence.atoms(content) if content else []
         atoms = [a for a in unsupported if a.text.lower() not in self.already_said]
         self.already_said |= {a.text.lower() for a in unsupported}
-        propagated = [a.text for a in atoms if self.answer and a.text.lower() in self.answer]
+        as_written = lambda a: written[a.start : a.end]
+        propagated = [as_written(a) for a in atoms if self.answer and a.text.lower() in self.answer]
         words = content_words(content)
         novelty = len(words - seen) / len(words) if words else 0.0
         tool_error = bool(step.observation and TOOL_ERROR.search(step.observation[:MAX_STEP_CHARS]))
@@ -97,11 +99,11 @@ class TraceState:
         )
         self.seen_words |= words
         if step.observation:
-            observation = unescape(step.observation[:MAX_STEP_CHARS])
+            observation = latin_digits(unescape(step.observation[:MAX_STEP_CHARS]))
             self.evidence.add(observation)
             self.seen_words |= content_words(observation)
         self.index += 1
-        return StepTrace(step.step, atoms, propagated, novelty, tool_error, score)
+        return StepTrace(step.step, [a._replace(text=as_written(a)) for a in atoms], propagated, novelty, tool_error, score)
 
 
 def given_to(sample: Sample) -> str:

@@ -127,7 +127,9 @@ def test_the_results_that_are_kept_hold_every_run_and_no_text_of_the_data_sets(m
 
 
 def test_the_site_and_the_readme_tell_the_figures_as_they_were_measured():
+    # What the page did before D-395, and today's agent: measured again with the same tasks after D-404.
     results = json.loads(measure.OUT.read_text(encoding="utf-8"))
+    results |= json.loads(measure.OUT.with_name("added_file_20261213.json").read_text(encoding="utf-8"))
     rows = lambda name: [dict(zip(results["columns"], row)) for row in results[name]["rows"]]
     right = lambda name, code=None: [r["right"] for r in rows(name) if r["kind"] in ("short", "long", "document") and code in (None, r["language"])]
     none = lambda name: [r["status"] == "not_in_documents" for r in rows(f"{name}, no encyclopedia")]
@@ -135,7 +137,7 @@ def test_the_site_and_the_readme_tell_the_figures_as_they_were_measured():
     root = Path(__file__).resolve().parents[1]
     page = lambda name: (root / "src" / "truth_guardian" / "web" / "static_html" / "js" / f"{name}.js").read_text(encoding="utf-8")
     readme = " ".join((root / "README.md").read_text(encoding="utf-8").split())
-    every, persian, unsaid = ((of("page before"), of("after")) for of in (right, lambda name: right(name, "fa"), none))
+    every, persian, unsaid = ((of("page before"), of("D-404")) for of in (right, lambda name: right(name, "fa"), none))
     for before, after in (every, persian, unsaid):
         assert len(before) == len(after) and f'"{len(after):,}", "{share(before, 1)}", "{share(after, 1)}"]' in page("credits")
     (before, after), (fa_before, fa_after) = ([share(told, 0) for told in pair] for pair in (every, persian))

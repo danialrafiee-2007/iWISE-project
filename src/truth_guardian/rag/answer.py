@@ -497,9 +497,10 @@ def image_reading(hits: list[Hit], citations: list[Citation], library: Library) 
 
 
 def check_written(
-    sample: Sample, citations: list[Citation], notes: list[str], read: list[Hit], hits: list[Hit], engine, stage: Callable[[str], None], cancelled: threading.Event | None, may_heal: bool = True,
+    sample: Sample, citations: list[Citation], notes: list[str], read: list[Hit], hits: list[Hit], engine, stage: Callable[[str], None], cancelled: threading.Event | None, may_heal: bool = True, keep: Sequence[Sequence[str]] = (),
 ) -> dict:
-    """The fields of an answer once it has been checked against what was read: a verdict, a healing, or the light check."""
+    """The fields of an answer once it has been checked against what was read: a verdict, a healing, or the light check.
+    keep: for each question of a task, the sentences that answer it; a healing that leaves one with none is not taken."""
     text = sample.answer
     try:
         report = engine.analyze(sample, cancelled=cancelled)
@@ -526,7 +527,7 @@ def check_written(
 
     stage("heal")
     healing = engine.heal(sample, cancelled=cancelled)
-    if not _healed_well(healing, text):
+    if not _healed_well(healing, text) or not all(any(sentence in healing.answer for sentence in each) for each in keep):
         return dict(status="checked", text=text, citations=cited, report=report, notes=notes)
     _, citations, _ = _tidy_citations(healing.answer, hits)
     return dict(status="healed", text=healing.answer, citations=citations or _closest(healing.reports[-1], hits, healing.answer), report=healing.reports[-1], original=text, notes=notes)

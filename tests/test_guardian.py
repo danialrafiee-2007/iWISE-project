@@ -116,3 +116,14 @@ def test_a_step_whose_words_cannot_be_compared_with_the_document_keeps_the_whole
     persian = "پل مارلو 412 متر طول دارد.\n" + "\n".join(f"بخش {n}: مبلغ دریافتی {n * 31} یورو و وضعیت تسویه است." for n in range(1, 17))
     assert AgentGuardian("طول پل مارلو چقدر است؟", given=persian).observe(step(1, "answer", "طول پل مارلو 412 متر است.")) is None
     assert AgentGuardian("طول پل مارلو چقدر است؟", given=persian).observe(step(1, "answer", "طول پل مارلو 217 متر است.")).level == "stop"
+
+
+def test_a_number_is_the_same_in_the_digits_of_any_script():
+    """A Persian task's own years came back as inventions in the thoughts and the answer (D-404)."""
+    guardian = AgentGuardian("ارتفاع قله در سال ۲۰۲۰ چند متر بیشتر از سال ۱۸۵۶ اعلام شد؟")
+    assert guardian.observe(AgentStep(step=0, kind="thought", content="I will look for the heights of 2020 and 1856.")) is None
+    guardian.observe(AgentStep(step=1, kind="action", content="search", tool="search", observation="در سال ۲۰۲۰ ارتفاع ۸٬۸۴۸٫۸۶ متر و پیش از آن 8,840 متر بود."))
+    assert guardian.observe(AgentStep(step=2, kind="answer", content="ارتفاع 8,848.86 متر و پیش از آن ۸۸۴۰ متر بود.")) is None
+    invented = guardian.observe(AgentStep(step=3, kind="answer", content="ارتفاع ۸٬۹۹۹ متر بود."))
+    assert invented.level == "stop" and "۸٬۹۹۹" in invented.reason  # told as the answer writes it
+    assert guardian.observe(AgentStep(step=4, kind="answer", content="It was 8,999 metres.")) is None  # told once, whatever its digits

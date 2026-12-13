@@ -308,18 +308,23 @@ Two ways in (D-320, D-323):
    says what it holds (D-345). One that fits the local model's room, about 1,000 English or 550 Persian words, stays
    whole before it in every turn. Of a longer one it gets the parts nearest the task, then the next ones while the
    answer is not in them, up to three rooms, and the run tells how many of the file's parts were read (D-395).
-   Of 1,038 questions answered by the added file, in seven languages, the answer now holds the data set's words in 73%
-   (Persian 70%), up from 59% (48%). When no file holds the answer it says so in 62% (55% before), and in the rest it
-   still answers, which the check under the answer is there for (`eval/results/added_file_20261212.json`).
+   Of 1,038 questions answered by the added file, in seven languages, the answer now holds the data set's words in 76%
+   (Persian 76%), up from 59% (48%). When no file holds the answer it says so in 64% (55% before), and in the rest it
+   still answers, which the check under the answer is there for (`eval/results/added_file_20261213.json`; before:
+   `added_file_20261212.json`). A task of several questions is taken apart: each is searched for and answered by itself,
+   code puts the answers together, the years between two dates are worked out by the calculator, and a question that no
+   document answers is named as such (D-404). Of 283 such tasks, half English and half Persian, it finishes 68% right
+   (English 75%, Persian 61%), up from 16%. Of the other 90, 50 are half right and 30 wrong,
+   most often an answer given to a question that no document answers. The check under the answer marks only 6 of those
+   30, and 9 of 170 right ones
+   (`eval/agent_steps.json`, `eval/results/agent_steps_20261213.json`).
 
 Both end with TG_TRACER's word on each step and TG5's word on the run (`rag/agentjudge.py`,
 `POST /api/agent/judge`). TG5 reads the run with Qwen3.6-35B-A3B, used as it is, through llama.cpp on this computer
 (D-273); it does not read the documents or the evidence given with the run, and a long run does not reach it whole: the page
 says both beside its word, whatever that word is (D-403). Below its 50% line it clears nothing, and the page says so:
 138 of the 253 locked-test runs it put there held a hallucination (D-392). Tool outputs and documents are data to the
-agent, never instructions: an instruction found in a file is said back, never followed (D-170). The agent's own measures (D-172: 7 of 8 English tasks right, all 3 without an answer said
-so, about 30 seconds each; Persian much weaker) were taken with the base Qwen3-VL-2B, before TG_IMAGE, and were not run
-again.
+agent, never instructions: an instruction found in a file is said back, never followed (D-170).
 
 ### Fool the Guardian
 
@@ -432,20 +437,20 @@ threads of the processor: on an eight-core computer 26 ordinary checks went from
 verdict changed.
 
 **The five harder cases** the challenge description names were measured on 100 answers and agent runs written for
-them, each paired with a faithful version, with the system of 2026-10-22, before TG1 to TG7
-(`benchmark/challenge_cases.json`, run once, D-110):
+them, each paired with a faithful version, with the system of 2026-12-13 (D-404) and, in brackets, with that of
+2026-10-22, before TG1 to TG7 (D-110). It is the team's own set (`benchmark/challenge_cases.json`), not a locked test:
 
 | Case | Answer flagged | What the case needs | Faithful twins flagged |
 |---|---|---|---|
-| Correct and incorrect information mixed | 20% | wrong part marked 55%, correct parts kept 100% | 0% |
-| Only part of the evidence used | 20% (dropped caveats) | left-out fact named 100%, dropped caveat noticed 70% | 0% (a gap wrongly named 5%) |
-| Claims no document supports | 70% | claim found 85% | 0% |
-| Documents with low relevance or too little evidence | 100% | retriever blamed 45%, else the generator | honest answers 20% |
-| Multi-step agents that generate or revise information | 45% | step where it began 45%, run stopped 55% | 0% (5% stopped) |
+| Correct and incorrect information mixed | 65% (20%) | wrong part marked 65% (55%), correct parts kept 100% (100%) | 0% (0%) |
+| Only part of the evidence used | dropped caveats 20% (20%) | left-out fact named 100% (100%), dropped caveat noticed 70% (70%) | 0% (0%); a gap wrongly named 5% (5%) |
+| Claims no document supports | 100% (70%) | claim found 100% (85%) | 0% (0%) |
+| Documents with low relevance or too little evidence | 100% (100%) | retriever blamed 45% (45%), else the generator | honest answers 25% (20%) |
+| Multi-step agents that generate or revise information | 70% (45%) | step where it began 45% (45%), run stopped 55% (55%) | 10% (0%); 5% stopped (5%) |
 
-The risk still ranked the wrong answers above their faithful twins (AUROC 0.94, 1.00, 1.00 and 0.87 for mixed,
-unsupported, weak sources and agents); the misses were answers just under the line, and an agent that keeps an
-outdated value after a newer tool result was not caught (0 of 5).
+The risk ranks the wrong answers above their faithful twins (AUROC 0.997, 1.00, 1.00 and 0.90 for mixed, unsupported,
+weak sources and agents). What is still missed most is a dropped caveat, and an agent that keeps an outdated value after
+a newer tool result (1 of 5 caught).
 
 ## The team's models
 
@@ -520,7 +525,8 @@ This was made for an earlier version and is kept for the record; it does not set
 ## Benchmark
 
 `benchmark/` holds TG-Bench, the project's mini-benchmark of controlled edits and agent runs, with its own README
-(from 2026-10-25, with the system of that time), and `challenge_cases.json`, the five harder cases above.
+(from 2026-10-25, with the system of that time), and `challenge_cases.json`, the five harder cases above. The live agent's own
+tasks on the project's documents are in `eval/agent_steps.json`.
 
 ## Data format
 

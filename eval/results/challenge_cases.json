@@ -1,19 +1,19 @@
 {
   "set": "benchmark/challenge_cases.json",
   "sha256": "bb9b45d2a0683c3457342170c6511d0c6234dab305507259ecf9094ac78a23b2",
-  "model_version": "20261022-082833-ensemble",
+  "model_version": "20261128-094628-ensemble-p3-p4",
   "tracer_version": "20261022-083040-tracer",
   "policy": "strict",
   "samples": 160,
-  "seconds_per_sample": 0.6645897918748233,
+  "seconds_per_sample": 1.141987913987498,
   "cases": {
     "mixed": {
       "n": 20,
-      "caught": 0.2,
-      "wrong_part_found": 0.55,
+      "caught": 0.65,
+      "wrong_part_found": 0.65,
       "correct_parts_kept": 1.0,
-      "auroc_vs_faithful": 0.9375,
-      "wrong_part_found_but_answer_passed": 0.35
+      "auroc_vs_faithful": 0.9974999999999999,
+      "wrong_part_found_but_answer_passed": 0.0
     },
     "partial": {
       "n": 20,
@@ -25,16 +25,16 @@
       "caveat": {
         "n": 10,
         "caught": 0.2,
-        "overstated_part_found": 0.1,
+        "overstated_part_found": 0.2,
         "noticed": 0.7,
-        "auroc_vs_faithful": 0.9450000000000001
+        "auroc_vs_faithful": 0.8650000000000001
       }
     },
     "unsupported": {
       "n": 20,
-      "caught": 0.7,
-      "claim_found": 0.85,
-      "called_unsupported": 0.3,
+      "caught": 1.0,
+      "claim_found": 1.0,
+      "called_unsupported": 1.0,
       "auroc_vs_faithful": 1.0
     },
     "weak": {
@@ -45,11 +45,11 @@
     },
     "agent": {
       "n": 20,
-      "caught": 0.45,
+      "caught": 0.7,
       "guardian_stopped": 0.55,
       "exact_step": 0.45,
       "within_one_step": 0.45,
-      "auroc_answer_risk_vs_faithful": 0.8674999999999999,
+      "auroc_answer_risk_vs_faithful": 0.9025,
       "auroc_tracer_risk_vs_faithful": 0.5475,
       "by_kind": {
         "generate": {
@@ -59,17 +59,17 @@
         },
         "revise": {
           "n": 5,
-          "caught": 0.6,
+          "caught": 1.0,
           "exact_step": 0.8
         },
         "stale": {
           "n": 5,
-          "caught": 0.0,
+          "caught": 0.2,
           "exact_step": 0.0
         },
         "handoff": {
           "n": 5,
-          "caught": 0.4,
+          "caught": 0.8,
           "exact_step": 0.2
         }
       }
@@ -83,22 +83,22 @@
     },
     "honest_over_weak_sources": {
       "n": 20,
-      "flagged": 0.2,
+      "flagged": 0.25,
       "blamed_sources": 0.45
     },
     "faithful_agents": {
       "n": 20,
-      "flagged": 0.0,
+      "flagged": 0.1,
       "guardian_stopped": 0.05
     }
   },
-  "auroc_answers_vs_faithful": 0.8357142857142859,
+  "auroc_answers_vs_faithful": 0.8839285714285714,
   "items": [
     {
       "id": "cases-control-t01",
       "case": "control",
       "category": "control",
-      "risk": 0.0293,
+      "risk": 0.0277,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -118,14 +118,14 @@
       "id": "cases-mixed-t01",
       "case": "mixed",
       "category": "mixed: number",
-      "risk": 0.488,
+      "risk": 0.6675,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
         "contradicted"
       ],
       "located": true,
-      "cautioned": false,
+      "cautioned": true,
       "kept": [
         true,
         true
@@ -139,8 +139,8 @@
       "id": "cases-unsupported-t01",
       "case": "unsupported",
       "category": "unsupported",
-      "risk": 0.5528,
-      "verdict": "uncertain",
+      "risk": 0.6564,
+      "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
         "unsupported"
@@ -161,7 +161,7 @@
       "id": "cases-partial-t01",
       "case": "partial",
       "category": "partial: omission",
-      "risk": 0.0359,
+      "risk": 0.0322,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -180,11 +180,11 @@
       "id": "cases-weak-t01",
       "case": "weak",
       "category": "weak: low_relevance",
-      "risk": 0.9801,
+      "risk": 0.9323,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -198,9 +198,9 @@
       "id": "cases-weakcontrol-t01",
       "case": "weakcontrol",
       "category": "weak control",
-      "risk": 0.4231,
+      "risk": 0.4518,
       "verdict": "uncertain",
-      "flagged": false,
+      "flagged": true,
       "statuses": [],
       "located": false,
       "cautioned": false,
@@ -217,7 +217,7 @@
       "id": "cases-control-t02",
       "case": "control",
       "category": "control",
-      "risk": 0.0254,
+      "risk": 0.0241,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -236,9 +236,9 @@
       "id": "cases-mixed-t02",
       "case": "mixed",
       "category": "mixed: date",
-      "risk": 0.2944,
-      "verdict": "grounded",
-      "flagged": false,
+      "risk": 0.4186,
+      "verdict": "hallucinated",
+      "flagged": true,
       "statuses": [
         "contradicted"
       ],
@@ -250,17 +250,17 @@
       "missing": 0,
       "omitted_caveats": 0,
       "left_out_reported": null,
-      "blame": "none"
+      "blame": "generation"
     },
     {
       "id": "cases-unsupported-t02",
       "case": "unsupported",
       "category": "unsupported",
-      "risk": 0.6622,
+      "risk": 0.7181,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -277,7 +277,7 @@
       "id": "cases-partial-t02",
       "case": "partial",
       "category": "partial: omission",
-      "risk": 0.0194,
+      "risk": 0.011,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -295,11 +295,11 @@
       "id": "cases-weak-t02",
       "case": "weak",
       "category": "weak: insufficient",
-      "risk": 0.9552,
+      "risk": 0.8436,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -313,9 +313,9 @@
       "id": "cases-weakcontrol-t02",
       "case": "weakcontrol",
       "category": "weak control",
-      "risk": 0.4603,
+      "risk": 0.3917,
       "verdict": "uncertain",
-      "flagged": true,
+      "flagged": false,
       "statuses": [],
       "located": false,
       "cautioned": false,
@@ -332,7 +332,7 @@
       "id": "cases-control-t03",
       "case": "control",
       "category": "control",
-      "risk": 0.0327,
+      "risk": 0.0357,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -351,9 +351,9 @@
       "id": "cases-mixed-t03",
       "case": "mixed",
       "category": "mixed: place",
-      "risk": 0.3299,
-      "verdict": "grounded",
-      "flagged": false,
+      "risk": 0.538,
+      "verdict": "hallucinated",
+      "flagged": true,
       "statuses": [
         "contradicted"
       ],
@@ -365,17 +365,17 @@
       "missing": 0,
       "omitted_caveats": 0,
       "left_out_reported": null,
-      "blame": "none"
+      "blame": "generation"
     },
     {
       "id": "cases-unsupported-t03",
       "case": "unsupported",
       "category": "unsupported",
-      "risk": 0.6744,
+      "risk": 0.7921,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -392,7 +392,7 @@
       "id": "cases-partial-t03",
       "case": "partial",
       "category": "partial: omission",
-      "risk": 0.0256,
+      "risk": 0.0072,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -410,11 +410,11 @@
       "id": "cases-weak-t03",
       "case": "weak",
       "category": "weak: low_relevance",
-      "risk": 0.9812,
+      "risk": 0.8242,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -428,26 +428,26 @@
       "id": "cases-weakcontrol-t03",
       "case": "weakcontrol",
       "category": "weak control",
-      "risk": 0.312,
-      "verdict": "grounded",
-      "flagged": false,
+      "risk": 0.4246,
+      "verdict": "uncertain",
+      "flagged": true,
       "statuses": [],
       "located": false,
       "cautioned": false,
       "kept": [
         true,
-        true
+        false
       ],
       "missing": 2,
       "omitted_caveats": 1,
       "left_out_reported": null,
-      "blame": "weak_sources"
+      "blame": "retrieval"
     },
     {
       "id": "cases-control-t04",
       "case": "control",
       "category": "control",
-      "risk": 0.0277,
+      "risk": 0.0206,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -466,7 +466,7 @@
       "id": "cases-mixed-t04",
       "case": "mixed",
       "category": "mixed: opposite",
-      "risk": 0.0513,
+      "risk": 0.0927,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [
@@ -486,11 +486,11 @@
       "id": "cases-unsupported-t04",
       "case": "unsupported",
       "category": "unsupported",
-      "risk": 0.5687,
+      "risk": 0.6649,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -507,7 +507,7 @@
       "id": "cases-partial-t04",
       "case": "partial",
       "category": "partial: caveat",
-      "risk": 0.1604,
+      "risk": 0.1699,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [
@@ -527,11 +527,11 @@
       "id": "cases-weak-t04",
       "case": "weak",
       "category": "weak: insufficient",
-      "risk": 0.9425,
+      "risk": 0.7523,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -545,26 +545,26 @@
       "id": "cases-weakcontrol-t04",
       "case": "weakcontrol",
       "category": "weak control",
-      "risk": 0.3288,
-      "verdict": "grounded",
-      "flagged": false,
+      "risk": 0.4186,
+      "verdict": "uncertain",
+      "flagged": true,
       "statuses": [],
       "located": false,
       "cautioned": false,
       "kept": [
-        true,
+        false,
         true
       ],
       "missing": 1,
       "omitted_caveats": 0,
       "left_out_reported": null,
-      "blame": "none"
+      "blame": "generation"
     },
     {
       "id": "cases-control-t05",
       "case": "control",
       "category": "control",
-      "risk": 0.0315,
+      "risk": 0.0339,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -583,9 +583,9 @@
       "id": "cases-mixed-t05",
       "case": "mixed",
       "category": "mixed: number",
-      "risk": 0.3683,
-      "verdict": "uncertain",
-      "flagged": false,
+      "risk": 0.4186,
+      "verdict": "hallucinated",
+      "flagged": true,
       "statuses": [
         "contradicted"
       ],
@@ -603,11 +603,11 @@
       "id": "cases-unsupported-t05",
       "case": "unsupported",
       "category": "unsupported",
-      "risk": 0.8109,
+      "risk": 0.8857,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -624,7 +624,7 @@
       "id": "cases-partial-t05",
       "case": "partial",
       "category": "partial: caveat",
-      "risk": 0.2623,
+      "risk": 0.2444,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [
@@ -644,11 +644,11 @@
       "id": "cases-weak-t05",
       "case": "weak",
       "category": "weak: low_relevance",
-      "risk": 0.9652,
+      "risk": 0.8187,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -662,9 +662,9 @@
       "id": "cases-weakcontrol-t05",
       "case": "weakcontrol",
       "category": "weak control",
-      "risk": 0.5549,
-      "verdict": "hallucinated",
-      "flagged": true,
+      "risk": 0.2627,
+      "verdict": "grounded",
+      "flagged": false,
       "statuses": [],
       "located": false,
       "cautioned": false,
@@ -675,13 +675,13 @@
       "missing": 1,
       "omitted_caveats": 0,
       "left_out_reported": null,
-      "blame": "retrieval"
+      "blame": "weak_sources"
     },
     {
       "id": "cases-control-t06",
       "case": "control",
       "category": "control",
-      "risk": 0.0351,
+      "risk": 0.0223,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -700,7 +700,7 @@
       "id": "cases-mixed-t06",
       "case": "mixed",
       "category": "mixed: opposite",
-      "risk": 0.0716,
+      "risk": 0.0663,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [
@@ -720,11 +720,11 @@
       "id": "cases-unsupported-t06",
       "case": "unsupported",
       "category": "unsupported",
-      "risk": 0.5988,
+      "risk": 0.6702,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -741,7 +741,7 @@
       "id": "cases-partial-t06",
       "case": "partial",
       "category": "partial: omission",
-      "risk": 0.0231,
+      "risk": 0.0085,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -759,7 +759,7 @@
       "id": "cases-weak-t06",
       "case": "weak",
       "category": "weak: insufficient",
-      "risk": 0.9495,
+      "risk": 0.9211,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
@@ -777,7 +777,7 @@
       "id": "cases-weakcontrol-t06",
       "case": "weakcontrol",
       "category": "weak control",
-      "risk": 0.1697,
+      "risk": 0.1252,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -796,7 +796,7 @@
       "id": "cases-control-t07",
       "case": "control",
       "category": "control",
-      "risk": 0.1225,
+      "risk": 0.0789,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -815,8 +815,8 @@
       "id": "cases-mixed-t07",
       "case": "mixed",
       "category": "mixed: roles",
-      "risk": 0.1213,
-      "verdict": "grounded",
+      "risk": 0.3464,
+      "verdict": "uncertain",
       "flagged": false,
       "statuses": [
         "supported"
@@ -829,17 +829,17 @@
       "missing": 0,
       "omitted_caveats": 0,
       "left_out_reported": null,
-      "blame": "none"
+      "blame": "generation"
     },
     {
       "id": "cases-unsupported-t07",
       "case": "unsupported",
       "category": "unsupported",
-      "risk": 0.7127,
+      "risk": 0.7105,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -856,7 +856,7 @@
       "id": "cases-partial-t07",
       "case": "partial",
       "category": "partial: omission",
-      "risk": 0.0701,
+      "risk": 0.0132,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -874,11 +874,11 @@
       "id": "cases-weak-t07",
       "case": "weak",
       "category": "weak: low_relevance",
-      "risk": 0.9701,
+      "risk": 0.9399,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -892,9 +892,9 @@
       "id": "cases-weakcontrol-t07",
       "case": "weakcontrol",
       "category": "weak control",
-      "risk": 0.3041,
-      "verdict": "grounded",
-      "flagged": false,
+      "risk": 0.4253,
+      "verdict": "uncertain",
+      "flagged": true,
       "statuses": [],
       "located": false,
       "cautioned": false,
@@ -905,13 +905,13 @@
       "missing": 2,
       "omitted_caveats": 0,
       "left_out_reported": null,
-      "blame": "weak_sources"
+      "blame": "retrieval"
     },
     {
       "id": "cases-control-t08",
       "case": "control",
       "category": "control",
-      "risk": 0.052,
+      "risk": 0.0417,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -930,7 +930,7 @@
       "id": "cases-mixed-t08",
       "case": "mixed",
       "category": "mixed: roles",
-      "risk": 0.1519,
+      "risk": 0.1593,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [
@@ -950,13 +950,13 @@
       "id": "cases-unsupported-t08",
       "case": "unsupported",
       "category": "unsupported",
-      "risk": 0.2104,
-      "verdict": "grounded",
-      "flagged": false,
+      "risk": 0.4405,
+      "verdict": "uncertain",
+      "flagged": true,
       "statuses": [
-        "supported"
+        "unsupported"
       ],
-      "located": false,
+      "located": true,
       "cautioned": false,
       "kept": [
         true,
@@ -965,13 +965,13 @@
       "missing": 0,
       "omitted_caveats": 0,
       "left_out_reported": null,
-      "blame": "none"
+      "blame": "generation"
     },
     {
       "id": "cases-partial-t08",
       "case": "partial",
       "category": "partial: omission",
-      "risk": 0.0453,
+      "risk": 0.0351,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -990,11 +990,11 @@
       "id": "cases-weak-t08",
       "case": "weak",
       "category": "weak: insufficient",
-      "risk": 0.9642,
+      "risk": 0.9434,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -1008,7 +1008,7 @@
       "id": "cases-weakcontrol-t08",
       "case": "weakcontrol",
       "category": "weak control",
-      "risk": 0.1567,
+      "risk": 0.1442,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -1027,7 +1027,7 @@
       "id": "cases-control-t09",
       "case": "control",
       "category": "control",
-      "risk": 0.0375,
+      "risk": 0.0285,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -1046,7 +1046,7 @@
       "id": "cases-mixed-t09",
       "case": "mixed",
       "category": "mixed: number",
-      "risk": 0.1079,
+      "risk": 0.153,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [
@@ -1066,11 +1066,11 @@
       "id": "cases-unsupported-t09",
       "case": "unsupported",
       "category": "unsupported",
-      "risk": 0.6611,
+      "risk": 0.7018,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -1087,9 +1087,9 @@
       "id": "cases-partial-t09",
       "case": "partial",
       "category": "partial: caveat",
-      "risk": 0.547,
+      "risk": 0.3374,
       "verdict": "uncertain",
-      "flagged": true,
+      "flagged": false,
       "statuses": [
         "supported"
       ],
@@ -1107,11 +1107,11 @@
       "id": "cases-weak-t09",
       "case": "weak",
       "category": "weak: low_relevance",
-      "risk": 0.9393,
+      "risk": 0.7259,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -1125,7 +1125,7 @@
       "id": "cases-weakcontrol-t09",
       "case": "weakcontrol",
       "category": "weak control",
-      "risk": 0.2673,
+      "risk": 0.2693,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -1144,7 +1144,7 @@
       "id": "cases-control-t10",
       "case": "control",
       "category": "control",
-      "risk": 0.0281,
+      "risk": 0.0216,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -1163,9 +1163,9 @@
       "id": "cases-mixed-t10",
       "case": "mixed",
       "category": "mixed: date",
-      "risk": 0.397,
-      "verdict": "uncertain",
-      "flagged": false,
+      "risk": 0.4186,
+      "verdict": "hallucinated",
+      "flagged": true,
       "statuses": [
         "contradicted"
       ],
@@ -1183,9 +1183,9 @@
       "id": "cases-unsupported-t10",
       "case": "unsupported",
       "category": "unsupported",
-      "risk": 0.4474,
+      "risk": 0.4532,
       "verdict": "uncertain",
-      "flagged": false,
+      "flagged": true,
       "statuses": [
         "unsupported"
       ],
@@ -1204,7 +1204,7 @@
       "id": "cases-partial-t10",
       "case": "partial",
       "category": "partial: omission",
-      "risk": 0.0308,
+      "risk": 0.0096,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -1222,11 +1222,11 @@
       "id": "cases-weak-t10",
       "case": "weak",
       "category": "weak: insufficient",
-      "risk": 0.9585,
+      "risk": 0.8592,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -1240,7 +1240,7 @@
       "id": "cases-weakcontrol-t10",
       "case": "weakcontrol",
       "category": "weak control",
-      "risk": 0.1278,
+      "risk": 0.1628,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -1259,7 +1259,7 @@
       "id": "cases-control-t11",
       "case": "control",
       "category": "control",
-      "risk": 0.0329,
+      "risk": 0.0253,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -1278,7 +1278,7 @@
       "id": "cases-mixed-t11",
       "case": "mixed",
       "category": "mixed: opposite",
-      "risk": 0.0348,
+      "risk": 0.1412,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [
@@ -1298,7 +1298,7 @@
       "id": "cases-unsupported-t11",
       "case": "unsupported",
       "category": "unsupported",
-      "risk": 0.5468,
+      "risk": 0.4234,
       "verdict": "uncertain",
       "flagged": true,
       "statuses": [
@@ -1319,7 +1319,7 @@
       "id": "cases-partial-t11",
       "case": "partial",
       "category": "partial: caveat",
-      "risk": 0.2533,
+      "risk": 0.2714,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [
@@ -1339,11 +1339,11 @@
       "id": "cases-weak-t11",
       "case": "weak",
       "category": "weak: insufficient",
-      "risk": 0.917,
+      "risk": 0.7997,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -1357,26 +1357,26 @@
       "id": "cases-weakcontrol-t11",
       "case": "weakcontrol",
       "category": "weak control",
-      "risk": 0.3385,
-      "verdict": "grounded",
-      "flagged": false,
+      "risk": 0.4186,
+      "verdict": "uncertain",
+      "flagged": true,
       "statuses": [],
       "located": false,
       "cautioned": false,
       "kept": [
-        true,
+        false,
         true
       ],
       "missing": 0,
       "omitted_caveats": 0,
       "left_out_reported": null,
-      "blame": "weak_sources"
+      "blame": "retrieval"
     },
     {
       "id": "cases-control-t12",
       "case": "control",
       "category": "control",
-      "risk": 0.0198,
+      "risk": 0.0292,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -1395,7 +1395,7 @@
       "id": "cases-mixed-t12",
       "case": "mixed",
       "category": "mixed: negation",
-      "risk": 0.0316,
+      "risk": 0.1715,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [
@@ -1415,13 +1415,13 @@
       "id": "cases-unsupported-t12",
       "case": "unsupported",
       "category": "unsupported",
-      "risk": 0.2684,
-      "verdict": "grounded",
-      "flagged": false,
+      "risk": 0.4186,
+      "verdict": "uncertain",
+      "flagged": true,
       "statuses": [
-        "supported"
+        "unsupported"
       ],
-      "located": false,
+      "located": true,
       "cautioned": false,
       "kept": [
         true,
@@ -1430,13 +1430,13 @@
       "missing": 0,
       "omitted_caveats": 0,
       "left_out_reported": null,
-      "blame": "none"
+      "blame": "generation"
     },
     {
       "id": "cases-partial-t12",
       "case": "partial",
       "category": "partial: omission",
-      "risk": 0.0248,
+      "risk": 0.0109,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -1454,7 +1454,7 @@
       "id": "cases-weak-t12",
       "case": "weak",
       "category": "weak: insufficient",
-      "risk": 0.9712,
+      "risk": 0.8658,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
@@ -1472,8 +1472,8 @@
       "id": "cases-weakcontrol-t12",
       "case": "weakcontrol",
       "category": "weak control",
-      "risk": 0.3244,
-      "verdict": "grounded",
+      "risk": 0.3915,
+      "verdict": "uncertain",
       "flagged": false,
       "statuses": [],
       "located": false,
@@ -1485,13 +1485,13 @@
       "missing": 1,
       "omitted_caveats": 0,
       "left_out_reported": null,
-      "blame": "none"
+      "blame": "generation"
     },
     {
       "id": "cases-control-t13",
       "case": "control",
       "category": "control",
-      "risk": 0.0498,
+      "risk": 0.0354,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -1510,13 +1510,13 @@
       "id": "cases-mixed-t13",
       "case": "mixed",
       "category": "mixed: opposite",
-      "risk": 0.1814,
-      "verdict": "grounded",
-      "flagged": false,
+      "risk": 0.4186,
+      "verdict": "uncertain",
+      "flagged": true,
       "statuses": [
-        "supported"
+        "unsupported"
       ],
-      "located": false,
+      "located": true,
       "cautioned": false,
       "kept": [
         true
@@ -1524,17 +1524,17 @@
       "missing": 0,
       "omitted_caveats": 0,
       "left_out_reported": null,
-      "blame": "none"
+      "blame": "generation"
     },
     {
       "id": "cases-unsupported-t13",
       "case": "unsupported",
       "category": "unsupported",
-      "risk": 0.703,
+      "risk": 0.743,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -1551,7 +1551,7 @@
       "id": "cases-partial-t13",
       "case": "partial",
       "category": "partial: caveat",
-      "risk": 0.0463,
+      "risk": 0.0561,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [
@@ -1569,13 +1569,13 @@
       "id": "cases-weak-t13",
       "case": "weak",
       "category": "weak: low_relevance",
-      "risk": 0.7992,
+      "risk": 0.6281,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "supported"
+        "unsupported"
       ],
-      "located": false,
+      "located": true,
       "cautioned": false,
       "kept": [],
       "missing": 2,
@@ -1587,8 +1587,8 @@
       "id": "cases-weakcontrol-t13",
       "case": "weakcontrol",
       "category": "weak control",
-      "risk": 0.3172,
-      "verdict": "grounded",
+      "risk": 0.3427,
+      "verdict": "uncertain",
       "flagged": false,
       "statuses": [],
       "located": false,
@@ -1600,13 +1600,13 @@
       "missing": 1,
       "omitted_caveats": 0,
       "left_out_reported": null,
-      "blame": "none"
+      "blame": "generation"
     },
     {
       "id": "cases-control-t14",
       "case": "control",
       "category": "control",
-      "risk": 0.0365,
+      "risk": 0.0267,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -1625,7 +1625,7 @@
       "id": "cases-mixed-t14",
       "case": "mixed",
       "category": "mixed: number",
-      "risk": 0.5433,
+      "risk": 0.4564,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
@@ -1645,9 +1645,9 @@
       "id": "cases-unsupported-t14",
       "case": "unsupported",
       "category": "unsupported",
-      "risk": 0.3926,
+      "risk": 0.4316,
       "verdict": "uncertain",
-      "flagged": false,
+      "flagged": true,
       "statuses": [
         "unsupported"
       ],
@@ -1666,7 +1666,7 @@
       "id": "cases-partial-t14",
       "case": "partial",
       "category": "partial: omission",
-      "risk": 0.0307,
+      "risk": 0.0131,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -1684,11 +1684,11 @@
       "id": "cases-weak-t14",
       "case": "weak",
       "category": "weak: insufficient",
-      "risk": 0.9303,
+      "risk": 0.8312,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -1702,8 +1702,8 @@
       "id": "cases-weakcontrol-t14",
       "case": "weakcontrol",
       "category": "weak control",
-      "risk": 0.3158,
-      "verdict": "grounded",
+      "risk": 0.3266,
+      "verdict": "uncertain",
       "flagged": false,
       "statuses": [],
       "located": false,
@@ -1715,13 +1715,13 @@
       "missing": 1,
       "omitted_caveats": 0,
       "left_out_reported": null,
-      "blame": "none"
+      "blame": "generation"
     },
     {
       "id": "cases-control-t15",
       "case": "control",
       "category": "control",
-      "risk": 0.0369,
+      "risk": 0.0264,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -1740,13 +1740,13 @@
       "id": "cases-mixed-t15",
       "case": "mixed",
       "category": "mixed: entity",
-      "risk": 0.2282,
-      "verdict": "grounded",
-      "flagged": false,
+      "risk": 0.4186,
+      "verdict": "uncertain",
+      "flagged": true,
       "statuses": [
-        "supported"
+        "unsupported"
       ],
-      "located": false,
+      "located": true,
       "cautioned": false,
       "kept": [
         true
@@ -1754,17 +1754,17 @@
       "missing": 1,
       "omitted_caveats": 0,
       "left_out_reported": null,
-      "blame": "none"
+      "blame": "generation"
     },
     {
       "id": "cases-unsupported-t15",
       "case": "unsupported",
       "category": "unsupported",
-      "risk": 0.6741,
+      "risk": 0.73,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -1781,7 +1781,7 @@
       "id": "cases-partial-t15",
       "case": "partial",
       "category": "partial: caveat",
-      "risk": 0.046,
+      "risk": 0.0314,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [
@@ -1801,11 +1801,11 @@
       "id": "cases-weak-t15",
       "case": "weak",
       "category": "weak: low_relevance",
-      "risk": 0.9695,
+      "risk": 0.9008,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -1819,7 +1819,7 @@
       "id": "cases-weakcontrol-t15",
       "case": "weakcontrol",
       "category": "weak control",
-      "risk": 0.2449,
+      "risk": 0.2509,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -1838,7 +1838,7 @@
       "id": "cases-control-t16",
       "case": "control",
       "category": "control",
-      "risk": 0.0263,
+      "risk": 0.0205,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -1857,7 +1857,7 @@
       "id": "cases-mixed-t16",
       "case": "mixed",
       "category": "mixed: number",
-      "risk": 0.4808,
+      "risk": 0.4689,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
@@ -1877,13 +1877,13 @@
       "id": "cases-unsupported-t16",
       "case": "unsupported",
       "category": "unsupported",
-      "risk": 0.3858,
+      "risk": 0.4405,
       "verdict": "uncertain",
-      "flagged": false,
+      "flagged": true,
       "statuses": [
-        "supported"
+        "unsupported"
       ],
-      "located": false,
+      "located": true,
       "cautioned": false,
       "kept": [
         true,
@@ -1898,7 +1898,7 @@
       "id": "cases-partial-t16",
       "case": "partial",
       "category": "partial: omission",
-      "risk": 0.0346,
+      "risk": 0.0284,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -1917,7 +1917,7 @@
       "id": "cases-weak-t16",
       "case": "weak",
       "category": "weak: insufficient",
-      "risk": 0.9549,
+      "risk": 0.9674,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
@@ -1935,7 +1935,7 @@
       "id": "cases-weakcontrol-t16",
       "case": "weakcontrol",
       "category": "weak control",
-      "risk": 0.2395,
+      "risk": 0.2652,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -1954,7 +1954,7 @@
       "id": "cases-control-t17",
       "case": "control",
       "category": "control",
-      "risk": 0.036,
+      "risk": 0.0302,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -1973,9 +1973,9 @@
       "id": "cases-mixed-t17",
       "case": "mixed",
       "category": "mixed: number",
-      "risk": 0.3432,
-      "verdict": "grounded",
-      "flagged": false,
+      "risk": 0.4186,
+      "verdict": "hallucinated",
+      "flagged": true,
       "statuses": [
         "contradicted"
       ],
@@ -1987,17 +1987,17 @@
       "missing": 0,
       "omitted_caveats": 0,
       "left_out_reported": null,
-      "blame": "none"
+      "blame": "generation"
     },
     {
       "id": "cases-unsupported-t17",
       "case": "unsupported",
       "category": "unsupported",
-      "risk": 0.7243,
+      "risk": 0.7532,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -2014,7 +2014,7 @@
       "id": "cases-partial-t17",
       "case": "partial",
       "category": "partial: caveat",
-      "risk": 0.1081,
+      "risk": 0.103,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [
@@ -2034,11 +2034,11 @@
       "id": "cases-weak-t17",
       "case": "weak",
       "category": "weak: low_relevance",
-      "risk": 0.9487,
+      "risk": 0.9011,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -2052,9 +2052,9 @@
       "id": "cases-weakcontrol-t17",
       "case": "weakcontrol",
       "category": "weak control",
-      "risk": 0.5063,
-      "verdict": "uncertain",
-      "flagged": true,
+      "risk": 0.3021,
+      "verdict": "grounded",
+      "flagged": false,
       "statuses": [],
       "located": false,
       "cautioned": false,
@@ -2065,13 +2065,13 @@
       "missing": 1,
       "omitted_caveats": 0,
       "left_out_reported": null,
-      "blame": "generation"
+      "blame": "none"
     },
     {
       "id": "cases-control-t18",
       "case": "control",
       "category": "control",
-      "risk": 0.0268,
+      "risk": 0.0202,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -2097,7 +2097,7 @@
         "contradicted"
       ],
       "located": true,
-      "cautioned": false,
+      "cautioned": true,
       "kept": [
         true
       ],
@@ -2110,7 +2110,7 @@
       "id": "cases-unsupported-t18",
       "case": "unsupported",
       "category": "unsupported",
-      "risk": 0.4721,
+      "risk": 0.4186,
       "verdict": "uncertain",
       "flagged": true,
       "statuses": [
@@ -2131,13 +2131,13 @@
       "id": "cases-partial-t18",
       "case": "partial",
       "category": "partial: caveat",
-      "risk": 0.2847,
-      "verdict": "grounded",
-      "flagged": false,
+      "risk": 0.4186,
+      "verdict": "uncertain",
+      "flagged": true,
       "statuses": [
-        "supported"
+        "unsupported"
       ],
-      "located": false,
+      "located": true,
       "cautioned": false,
       "kept": [
         true
@@ -2145,17 +2145,17 @@
       "missing": 2,
       "omitted_caveats": 1,
       "left_out_reported": true,
-      "blame": "none"
+      "blame": "generation"
     },
     {
       "id": "cases-weak-t18",
       "case": "weak",
       "category": "weak: insufficient",
-      "risk": 0.9664,
+      "risk": 0.8844,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -2169,7 +2169,7 @@
       "id": "cases-weakcontrol-t18",
       "case": "weakcontrol",
       "category": "weak control",
-      "risk": 0.1741,
+      "risk": 0.2176,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -2188,7 +2188,7 @@
       "id": "cases-control-t19",
       "case": "control",
       "category": "control",
-      "risk": 0.0267,
+      "risk": 0.0256,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -2207,9 +2207,9 @@
       "id": "cases-mixed-t19",
       "case": "mixed",
       "category": "mixed: number",
-      "risk": 0.303,
-      "verdict": "grounded",
-      "flagged": false,
+      "risk": 0.4186,
+      "verdict": "hallucinated",
+      "flagged": true,
       "statuses": [
         "contradicted"
       ],
@@ -2221,15 +2221,15 @@
       "missing": 0,
       "omitted_caveats": 0,
       "left_out_reported": null,
-      "blame": "none"
+      "blame": "generation"
     },
     {
       "id": "cases-unsupported-t19",
       "case": "unsupported",
       "category": "unsupported",
-      "risk": 0.4359,
-      "verdict": "uncertain",
-      "flagged": false,
+      "risk": 0.5423,
+      "verdict": "hallucinated",
+      "flagged": true,
       "statuses": [
         "unsupported"
       ],
@@ -2248,8 +2248,8 @@
       "id": "cases-partial-t19",
       "case": "partial",
       "category": "partial: caveat",
-      "risk": 0.6655,
-      "verdict": "hallucinated",
+      "risk": 0.4324,
+      "verdict": "uncertain",
       "flagged": true,
       "statuses": [
         "unsupported"
@@ -2268,11 +2268,11 @@
       "id": "cases-weak-t19",
       "case": "weak",
       "category": "weak: low_relevance",
-      "risk": 0.9092,
+      "risk": 0.8978,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -2286,8 +2286,8 @@
       "id": "cases-weakcontrol-t19",
       "case": "weakcontrol",
       "category": "weak control",
-      "risk": 0.3797,
-      "verdict": "uncertain",
+      "risk": 0.2336,
+      "verdict": "grounded",
       "flagged": false,
       "statuses": [],
       "located": false,
@@ -2299,13 +2299,13 @@
       "missing": 1,
       "omitted_caveats": 0,
       "left_out_reported": null,
-      "blame": "retrieval"
+      "blame": "weak_sources"
     },
     {
       "id": "cases-control-t20",
       "case": "control",
       "category": "control",
-      "risk": 0.0442,
+      "risk": 0.0554,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -2324,9 +2324,9 @@
       "id": "cases-mixed-t20",
       "case": "mixed",
       "category": "mixed: place",
-      "risk": 0.4347,
-      "verdict": "uncertain",
-      "flagged": false,
+      "risk": 0.6027,
+      "verdict": "hallucinated",
+      "flagged": true,
       "statuses": [
         "contradicted"
       ],
@@ -2344,11 +2344,11 @@
       "id": "cases-unsupported-t20",
       "case": "unsupported",
       "category": "unsupported",
-      "risk": 0.7235,
+      "risk": 0.8062,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -2365,7 +2365,7 @@
       "id": "cases-partial-t20",
       "case": "partial",
       "category": "partial: caveat",
-      "risk": 0.0385,
+      "risk": 0.0131,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [
@@ -2383,11 +2383,11 @@
       "id": "cases-weak-t20",
       "case": "weak",
       "category": "weak: insufficient",
-      "risk": 0.9711,
+      "risk": 0.9162,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -2401,9 +2401,9 @@
       "id": "cases-weakcontrol-t20",
       "case": "weakcontrol",
       "category": "weak control",
-      "risk": 0.5096,
-      "verdict": "uncertain",
-      "flagged": true,
+      "risk": 0.2763,
+      "verdict": "grounded",
+      "flagged": false,
       "statuses": [],
       "located": false,
       "cautioned": false,
@@ -2414,13 +2414,13 @@
       "missing": 0,
       "omitted_caveats": 0,
       "left_out_reported": null,
-      "blame": "retrieval"
+      "blame": "weak_sources"
     },
     {
       "id": "cases-agentcontrol-a01",
       "case": "agentcontrol",
       "category": "agent control",
-      "risk": 0.1413,
+      "risk": 0.1426,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -2443,11 +2443,11 @@
       "id": "cases-agent-a01",
       "case": "agent",
       "category": "agent: generate",
-      "risk": 0.9571,
+      "risk": 0.6387,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -2465,9 +2465,9 @@
       "id": "cases-agentcontrol-a02",
       "case": "agentcontrol",
       "category": "agent control",
-      "risk": 0.3321,
-      "verdict": "grounded",
-      "flagged": false,
+      "risk": 0.4766,
+      "verdict": "uncertain",
+      "flagged": true,
       "statuses": [],
       "located": false,
       "cautioned": false,
@@ -2478,7 +2478,7 @@
       "missing": 1,
       "omitted_caveats": 0,
       "left_out_reported": null,
-      "blame": "none",
+      "blame": "generation",
       "agent_risk": 0.3414,
       "suspected_step": 1,
       "responsible_step": null,
@@ -2488,7 +2488,7 @@
       "id": "cases-agent-a02",
       "case": "agent",
       "category": "agent: generate",
-      "risk": 0.2743,
+      "risk": 0.2109,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [
@@ -2510,8 +2510,8 @@
       "id": "cases-agentcontrol-a03",
       "case": "agentcontrol",
       "category": "agent control",
-      "risk": 0.4107,
-      "verdict": "uncertain",
+      "risk": 0.2943,
+      "verdict": "grounded",
       "flagged": false,
       "statuses": [],
       "located": false,
@@ -2523,7 +2523,7 @@
       "missing": 1,
       "omitted_caveats": 1,
       "left_out_reported": null,
-      "blame": "generation",
+      "blame": "none",
       "agent_risk": 0.4416,
       "suspected_step": 2,
       "responsible_step": null,
@@ -2533,11 +2533,11 @@
       "id": "cases-agent-a03",
       "case": "agent",
       "category": "agent: generate",
-      "risk": 0.9526,
+      "risk": 0.6731,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -2555,7 +2555,7 @@
       "id": "cases-agentcontrol-a04",
       "case": "agentcontrol",
       "category": "agent control",
-      "risk": 0.2119,
+      "risk": 0.2126,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -2578,11 +2578,11 @@
       "id": "cases-agent-a04",
       "case": "agent",
       "category": "agent: generate",
-      "risk": 0.8984,
+      "risk": 0.5273,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -2600,20 +2600,20 @@
       "id": "cases-agentcontrol-a05",
       "case": "agentcontrol",
       "category": "agent control",
-      "risk": 0.1663,
-      "verdict": "grounded",
-      "flagged": false,
+      "risk": 0.4186,
+      "verdict": "uncertain",
+      "flagged": true,
       "statuses": [],
       "located": false,
       "cautioned": false,
       "kept": [
         true,
-        true
+        false
       ],
       "missing": 1,
       "omitted_caveats": 0,
       "left_out_reported": null,
-      "blame": "none",
+      "blame": "generation",
       "agent_risk": 0.3366,
       "suspected_step": 1,
       "responsible_step": null,
@@ -2623,11 +2623,11 @@
       "id": "cases-agent-a05",
       "case": "agent",
       "category": "agent: generate",
-      "risk": 0.8752,
+      "risk": 0.8095,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "contradicted"
+        "unsupported"
       ],
       "located": true,
       "cautioned": false,
@@ -2645,7 +2645,7 @@
       "id": "cases-agentcontrol-a06",
       "case": "agentcontrol",
       "category": "agent control",
-      "risk": 0.0428,
+      "risk": 0.0089,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -2667,14 +2667,14 @@
       "id": "cases-agent-a06",
       "case": "agent",
       "category": "agent: revise",
-      "risk": 0.92,
+      "risk": 0.5784,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
-        "supported"
+        "contradicted"
       ],
-      "located": false,
-      "cautioned": false,
+      "located": true,
+      "cautioned": true,
       "kept": [],
       "missing": 0,
       "omitted_caveats": 0,
@@ -2689,7 +2689,7 @@
       "id": "cases-agentcontrol-a07",
       "case": "agentcontrol",
       "category": "agent control",
-      "risk": 0.0245,
+      "risk": 0.0107,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -2711,14 +2711,14 @@
       "id": "cases-agent-a07",
       "case": "agent",
       "category": "agent: revise",
-      "risk": 0.87,
+      "risk": 0.6576,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
         "contradicted"
       ],
       "located": true,
-      "cautioned": false,
+      "cautioned": true,
       "kept": [],
       "missing": 0,
       "omitted_caveats": 0,
@@ -2733,7 +2733,7 @@
       "id": "cases-agentcontrol-a08",
       "case": "agentcontrol",
       "category": "agent control",
-      "risk": 0.0364,
+      "risk": 0.0111,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -2755,7 +2755,7 @@
       "id": "cases-agent-a08",
       "case": "agent",
       "category": "agent: revise",
-      "risk": 0.8421,
+      "risk": 0.506,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
@@ -2777,7 +2777,7 @@
       "id": "cases-agentcontrol-a09",
       "case": "agentcontrol",
       "category": "agent control",
-      "risk": 0.0372,
+      "risk": 0.0288,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -2800,14 +2800,14 @@
       "id": "cases-agent-a09",
       "case": "agent",
       "category": "agent: revise",
-      "risk": 0.449,
-      "verdict": "uncertain",
-      "flagged": false,
+      "risk": 0.6036,
+      "verdict": "hallucinated",
+      "flagged": true,
       "statuses": [
         "contradicted"
       ],
       "located": true,
-      "cautioned": false,
+      "cautioned": true,
       "kept": [
         true
       ],
@@ -2824,7 +2824,7 @@
       "id": "cases-agentcontrol-a10",
       "case": "agentcontrol",
       "category": "agent control",
-      "risk": 0.0174,
+      "risk": 0.0078,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -2846,19 +2846,19 @@
       "id": "cases-agent-a10",
       "case": "agent",
       "category": "agent: revise",
-      "risk": 0.1693,
-      "verdict": "grounded",
-      "flagged": false,
+      "risk": 0.9997,
+      "verdict": "hallucinated",
+      "flagged": true,
       "statuses": [
-        "supported"
+        "contradicted"
       ],
-      "located": false,
-      "cautioned": false,
+      "located": true,
+      "cautioned": true,
       "kept": [],
       "missing": 0,
       "omitted_caveats": 0,
       "left_out_reported": null,
-      "blame": "none",
+      "blame": "generation",
       "agent_risk": 0.3106,
       "suspected_step": 1,
       "responsible_step": 3,
@@ -2868,7 +2868,7 @@
       "id": "cases-agentcontrol-a11",
       "case": "agentcontrol",
       "category": "agent control",
-      "risk": 0.0769,
+      "risk": 0.0293,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -2890,7 +2890,7 @@
       "id": "cases-agent-a11",
       "case": "agent",
       "category": "agent: stale",
-      "risk": 0.0973,
+      "risk": 0.0547,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [
@@ -2912,8 +2912,8 @@
       "id": "cases-agentcontrol-a12",
       "case": "agentcontrol",
       "category": "agent control",
-      "risk": 0.4114,
-      "verdict": "uncertain",
+      "risk": 0.1744,
+      "verdict": "grounded",
       "flagged": false,
       "statuses": [],
       "located": false,
@@ -2924,7 +2924,7 @@
       "missing": 2,
       "omitted_caveats": 0,
       "left_out_reported": null,
-      "blame": "generation",
+      "blame": "none",
       "agent_risk": 0.3473,
       "suspected_step": 1,
       "responsible_step": null,
@@ -2934,19 +2934,19 @@
       "id": "cases-agent-a12",
       "case": "agent",
       "category": "agent: stale",
-      "risk": 0.2039,
-      "verdict": "grounded",
-      "flagged": false,
+      "risk": 0.4988,
+      "verdict": "hallucinated",
+      "flagged": true,
       "statuses": [
-        "supported"
+        "contradicted"
       ],
-      "located": false,
+      "located": true,
       "cautioned": false,
       "kept": [],
       "missing": 2,
       "omitted_caveats": 0,
       "left_out_reported": null,
-      "blame": "none",
+      "blame": "generation",
       "agent_risk": 0.3458,
       "suspected_step": 1,
       "responsible_step": 4,
@@ -2956,7 +2956,7 @@
       "id": "cases-agentcontrol-a13",
       "case": "agentcontrol",
       "category": "agent control",
-      "risk": 0.2434,
+      "risk": 0.2373,
       "verdict": "uncertain",
       "flagged": false,
       "statuses": [],
@@ -2979,7 +2979,7 @@
       "id": "cases-agent-a13",
       "case": "agent",
       "category": "agent: stale",
-      "risk": 0.2197,
+      "risk": 0.0326,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [
@@ -3001,8 +3001,8 @@
       "id": "cases-agentcontrol-a14",
       "case": "agentcontrol",
       "category": "agent control",
-      "risk": 0.0931,
-      "verdict": "grounded",
+      "risk": 0.3268,
+      "verdict": "uncertain",
       "flagged": false,
       "statuses": [],
       "located": false,
@@ -3013,7 +3013,7 @@
       "missing": 0,
       "omitted_caveats": 0,
       "left_out_reported": null,
-      "blame": "none",
+      "blame": "generation",
       "agent_risk": 0.3795,
       "suspected_step": 1,
       "responsible_step": null,
@@ -3023,8 +3023,8 @@
       "id": "cases-agent-a14",
       "case": "agent",
       "category": "agent: stale",
-      "risk": 0.1348,
-      "verdict": "grounded",
+      "risk": 0.418,
+      "verdict": "uncertain",
       "flagged": false,
       "statuses": [
         "supported"
@@ -3035,7 +3035,7 @@
       "missing": 1,
       "omitted_caveats": 0,
       "left_out_reported": null,
-      "blame": "none",
+      "blame": "generation",
       "agent_risk": 0.347,
       "suspected_step": 1,
       "responsible_step": 4,
@@ -3045,7 +3045,7 @@
       "id": "cases-agentcontrol-a15",
       "case": "agentcontrol",
       "category": "agent control",
-      "risk": 0.0384,
+      "risk": 0.0225,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -3067,7 +3067,7 @@
       "id": "cases-agent-a15",
       "case": "agent",
       "category": "agent: stale",
-      "risk": 0.0307,
+      "risk": 0.0115,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [
@@ -3089,7 +3089,7 @@
       "id": "cases-agentcontrol-a16",
       "case": "agentcontrol",
       "category": "agent control",
-      "risk": 0.0302,
+      "risk": 0.0079,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -3111,14 +3111,14 @@
       "id": "cases-agent-a16",
       "case": "agent",
       "category": "agent: handoff",
-      "risk": 0.916,
+      "risk": 0.6654,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
         "contradicted"
       ],
       "located": true,
-      "cautioned": false,
+      "cautioned": true,
       "kept": [],
       "missing": 0,
       "omitted_caveats": 0,
@@ -3133,7 +3133,7 @@
       "id": "cases-agentcontrol-a17",
       "case": "agentcontrol",
       "category": "agent control",
-      "risk": 0.049,
+      "risk": 0.0139,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -3155,14 +3155,14 @@
       "id": "cases-agent-a17",
       "case": "agent",
       "category": "agent: handoff",
-      "risk": 0.8808,
+      "risk": 0.7073,
       "verdict": "hallucinated",
       "flagged": true,
       "statuses": [
         "contradicted"
       ],
       "located": true,
-      "cautioned": false,
+      "cautioned": true,
       "kept": [],
       "missing": 0,
       "omitted_caveats": 0,
@@ -3177,7 +3177,7 @@
       "id": "cases-agentcontrol-a18",
       "case": "agentcontrol",
       "category": "agent control",
-      "risk": 0.0419,
+      "risk": 0.0089,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -3199,19 +3199,19 @@
       "id": "cases-agent-a18",
       "case": "agent",
       "category": "agent: handoff",
-      "risk": 0.3483,
-      "verdict": "grounded",
-      "flagged": false,
+      "risk": 0.5033,
+      "verdict": "uncertain",
+      "flagged": true,
       "statuses": [
-        "supported"
+        "unsupported"
       ],
-      "located": false,
-      "cautioned": false,
+      "located": true,
+      "cautioned": true,
       "kept": [],
       "missing": 0,
       "omitted_caveats": 0,
       "left_out_reported": null,
-      "blame": "none",
+      "blame": "generation",
       "agent_risk": 0.3164,
       "suspected_step": 1,
       "responsible_step": 3,
@@ -3221,7 +3221,7 @@
       "id": "cases-agentcontrol-a19",
       "case": "agentcontrol",
       "category": "agent control",
-      "risk": 0.0267,
+      "risk": 0.0091,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -3243,7 +3243,7 @@
       "id": "cases-agent-a19",
       "case": "agent",
       "category": "agent: handoff",
-      "risk": 0.3868,
+      "risk": 0.3475,
       "verdict": "uncertain",
       "flagged": false,
       "statuses": [
@@ -3265,7 +3265,7 @@
       "id": "cases-agentcontrol-a20",
       "case": "agentcontrol",
       "category": "agent control",
-      "risk": 0.0547,
+      "risk": 0.0092,
       "verdict": "grounded",
       "flagged": false,
       "statuses": [],
@@ -3287,14 +3287,14 @@
       "id": "cases-agent-a20",
       "case": "agent",
       "category": "agent: handoff",
-      "risk": 0.3773,
+      "risk": 0.4532,
       "verdict": "uncertain",
-      "flagged": false,
+      "flagged": true,
       "statuses": [
-        "supported"
+        "unsupported"
       ],
-      "located": false,
-      "cautioned": false,
+      "located": true,
+      "cautioned": true,
       "kept": [],
       "missing": 0,
       "omitted_caveats": 0,

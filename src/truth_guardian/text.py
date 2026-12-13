@@ -11,6 +11,7 @@ _LINE = re.compile(r"[^\n]+")
 # Chinese and Japanese end sentences with full-width marks and no space, which the English sentencizer never splits at.
 _CJK_PIECE = re.compile(r"[^。！？]+[。！？]*|[。！？]+")
 _WORD = re.compile(r"\w+")
+_LATIN_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹０１２３４５６７８９٫٬", "0123456789" * 3 + ".,")
 _CITATION_START = re.compile(r"\[?\d{1,3}(?:\s*,\s*\d{1,3})*\](?:\s*\[\d{1,3}(?:\s*,\s*\d{1,3})*\])*[^\w\s]*\s*")
 
 
@@ -53,6 +54,12 @@ def split_sentences(text: str) -> list[Sentence]:
                         continue
                 sentences.append(Sentence(start, end, text[start:end]))
     return sentences
+
+
+def latin_digits(text: str) -> str:
+    """The text with the digits of any script as 0-9 and their decimal and thousands marks as "." and ",", so a number can
+    be compared with the same one written in another script; its length stays, so offsets still point to the same place."""
+    return text.translate(_LATIN_DIGITS)
 
 
 def tokens(text: str) -> list[str]:

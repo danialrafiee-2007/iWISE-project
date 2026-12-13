@@ -316,7 +316,7 @@
     a_wb: "chart", o_scholar: "cap", a_lab: "tag", a_st: "tag", a_je: "scales", a_sec: "eye", a_look: "eye",
     a_hear: "ear", a_agree: "handshake", a_seen: "eye", a_cs: "eye", a_fi: "search", o_self: "idcard", o_check: "idcard",
     a0: "chat", a_gen: "pen", a_local: "pen", a_rep: "repeat", a_check: "chatcheck", a_cw: "chatcheck", a_light: "sun",
-    a_agent: "robot", a_run: "robot", a_parts: "document", e_pages: "document", a_calc: "calculator", r_mem: "history", r_context: "history", r_said: "person",
+    a_agent: "robot", a_run: "robot", a_parts: "document", a_asks: "grid", e_pages: "document", a_calc: "calculator", r_mem: "history", r_context: "history", r_said: "person",
     r_recall: "refresh", r_online: "cloud", r_again: "refresh", r_learn: "bookmark", r_keep: "bookmark", r_againl: "bookmark",
     x0: "code", x_data: "database", x_links: "link", x_code: "code", x_colors: "palette", x_sim: "grid", x_tick: "grid",
     x_rest: "circle", x_rad: "circle", x_draw: "brush", x_paint: "brush", x_tags: "tag", x_classes: "sun", x_act: "pointer",
