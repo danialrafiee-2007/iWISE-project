@@ -986,7 +986,7 @@ def test_evidence_has_its_own_box_and_card_and_a_source_its_name():
     assert ready.index("${givenHTML()}") < ready.index("evidenceField(") < ready.index('id="agent-run"')
     assert 'type="file"' not in report  # no file button of its own
     assert 'evidence: "", task' in check and agent.count('evidence = "";') == 3  # empty at first, for another sample and on Reset
-    assert "const canCheck = " in check and check.count("canCheck()") == 3 and "input.evidence.trim()" in check
+    assert "const canCheck = " in check and check.count("canCheck()") == 6 and "input.evidence.trim()" in check
     for key in ("form.evidence", "form.evidenceHelp", "form.evidencePlaceholder", "given.title", "given.note", "given.asSource", "given.quoted",
                 "given.supported", "given.changed", "given.absent", "given.unread", "given.says", "given.left", "panels.alsoRead", "panels.inGiven",
                 "panels.notInGiven", "stage.given", "agent.finalTitle.evidence", "html.map.step", "html.map.task", "html.map.given"):

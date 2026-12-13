@@ -249,6 +249,19 @@ looked up in the sources: word for word, in other words, different, or in none. 
 so an invented passage cannot make an invented answer look grounded; only when no source is given does it stand in for
 one, and the report says so.
 
+**Several samples together** (D-400, `web/groups.py`, `js/group.js`). The page turns to a group by itself when there are several
+answers, never for several files alone, which stay one answer's sources. Two ways in: a JSONL file of samples in the same
+file box (each line with any of `question`, `documents`, `answer`, `evidence`, `agent_log`, `label`, `type`; a ready
+[example](src/truth_guardian/web/static_html/samples/truth-guardian-samples.jsonl) is on the page), or **Add the next
+sample too**, under the form and under a report, which makes the sample there the first row. Each sample is checked on its
+own with its own sources. When several files are given, the site finds each answer's file by the words they share, marks it
+as its guess before anything is checked, and the person can change it; an answer it is not sure of waits for a choice.
+Every report is shown as soon as it is ready and Stop keeps what is done. The table then gives each verdict, risk and
+number of flagged sentences, and, where the right answer is known, the share judged right, precision, recall, F1 and what
+was missed or wrongly flagged; CSV and JSONL take it away. A group holds at most 100 samples. Samples, files and reports
+are kept on this computer only (`data/web/groups/groups.sqlite`), the page says so and deletes them on request; a hosted
+demo keeps nothing.
+
 **The page of a PDF** stands beside each sentence the report shows from it, "Source 1 · page 7", here, in Check an
 agent, under a chat answer and in our agent's citations (D-396, `pages.py`), for scanned pages too. Text with no pages
 (typed, Word, HTML, plain text) gets none, and when the person changes a file's text, only the sentences that still

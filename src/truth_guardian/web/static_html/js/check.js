@@ -4,6 +4,7 @@
 // Guardian's report in full (js/report.js), downloadable, and "Heal this answer": its fixes applied round by round, each
 // round checked again, with what changed and why and the risk after each round.
 // "Truth Guardian check" under the chat brings the chat's last answer here with its report (TGCheck.showChat).
+// Several samples are checked together by js/group.js (D-400): while a group is open, this form gives its next sample.
 // Server: /api/examples, /api/examples/{id}, /api/health, /api/documents, /api/analyze, /api/heal, /api/model-card.
 
 (() => {
@@ -21,7 +22,7 @@
   const label = (family, key) => (has(`${family}.${key}`) ? tr(`${family}.${key}`) : String(key).replace(/_/g, " "));
   const MAX_SOURCES = 10;
   const MAX_FILE_BYTES = 10_000_000;
-  const ACCEPT = ".pdf,.docx,.txt,.md,.markdown,.html,.htm,.csv,.json,.log";
+  const ACCEPT = ".pdf,.docx,.txt,.md,.markdown,.html,.htm,.csv,.json,.jsonl,.log";
   const LONG_SOURCES = 60_000;
   // A colour for each example's card and the light behind it: the Team cards' greens and peaches in turn (D-343).
   const GLOW = ["#76baa8", "#e6986d", "#3f7d68", "#d9b49a", "#9fe0c9", "#f2b08b"];
@@ -45,7 +46,12 @@
   let example = null; // the picked example in full (its annotators' verdict is shown with the report)
   let view = null; // { report, seconds, input, gold, chat }: the last check's, or the chat's; none while a check runs
   let ready = false;
+  let version = null; // the models' version, as /api/health tells it
   let card = null;
+  const inGroup = () => !!window.TGGroup?.active(); // js/group.js, loaded after this file
+  const working = () => check.running || heal.running || !!window.TGGroup?.running();
+  // A sample of a group may come without a source: the group then finds one among its files.
+  const canAdd = () => canCheck() || !!(inGroup() && input.answer.trim() && window.TGGroup.finds());
   let check = { running: false, queued: false, stages: [], error: null, abort: null };
   let heal = { running: false, queued: false, checks: 0, result: null, error: null, abort: null, round: 0 };
   let note = null; // { text, bad } after files are read
@@ -128,7 +134,7 @@
       if (controller.signal.aborted) return;
       check.error = e.message;
     } finally {
-      if (check.abort === controller) { check.running = false; check.abort = null; draw(); }
+      if (check.abort === controller) { check.running = false; check.abort = null; draw(); window.TGGroup?.refresh(); }
     }
   }
 
@@ -150,7 +156,7 @@
       if (controller.signal.aborted) return;
       heal.error = e.message;
     } finally {
-      if (heal.abort === controller) { heal.running = false; heal.abort = null; draw(); }
+      if (heal.abort === controller) { heal.running = false; heal.abort = null; draw(); window.TGGroup?.refresh(); }
     }
   }
 
@@ -179,7 +185,9 @@
         note = { text: tr("form.added", { list: tr("form.partial", { placed: int(kept.length), n: int(files.length), name: names, max: int(MAX_SOURCES) }) }), bad: true };
       }
       example = e;
-      if (ready) {
+      if (inGroup()) {
+        draw();
+      } else if (ready) {
         await run(input, input.exampleId ? e : null);
       } else {
         stopHeal();
@@ -215,6 +223,7 @@
 
   async function addFiles(files) {
     if (!files.length) return;
+    if (window.TGGroup && (await window.TGGroup.take(files))) return; // a file of samples opens a group (D-400)
     reading = true;
     note = null;
     draw();
@@ -328,7 +337,7 @@
 
   function formHTML() {
     room();
-    const busy = check.running || heal.running;
+    const busy = working();
     const total = input.sources.reduce((n, s) => n + s.length, 0);
     return `
       <form class="ck-form" id="ck-form" novalidate>
@@ -349,7 +358,7 @@
           <div class="chips ck-indent">
             <input type="file" id="ck-files" multiple accept="${ACCEPT}" hidden>
             <label for="ck-files" class="chip file-btn${reading ? " off" : ""}">${esc(reading ? tr("form.reading") : tr("form.addFiles"))}</label>
-            <span class="rp-small">${esc(tr("form.fileTypes"))}</span>
+            <span class="rp-small">${esc(tr("form.fileTypes"))} ${esc(tr("html.group.types"))} <a href="/samples/truth-guardian-samples.jsonl" download>${esc(tr("html.group.example"))}</a></span>
           </div>
           ${note ? `<p class="rp-small ck-indent${note.bad ? " bad" : ""}" role="status">${esc(note.text)}</p>` : ""}
           ${total > LONG_SOURCES ? `<p class="rp-small ck-indent">${esc(tr("form.long", { n: int(total) }))}</p>` : ""}
@@ -359,9 +368,11 @@
         </label>
         ${window.TGReport ? window.TGReport.evidenceField("ck-evidence", input.evidence) : ""}
         <div class="ck-foot">
-          <button type="submit" class="btn-primary ck-submit" ${!canCheck() || busy || !ready ? "disabled" : ""}>${esc(ready ? tr("analyze.submit") : tr("common.loadingModels"))}</button>
+          ${inGroup() ? `<button type="submit" class="btn-primary ck-submit" ${!canAdd() || busy || window.TGGroup.full() ? "disabled" : ""}>${esc(tr("html.group.add"))}</button>` : `
+          <button type="button" class="btn-ghost ck-next" data-act="next" title="${esc(tr("html.group.nextHint"))}" ${!canCheck() || busy ? "disabled" : ""}>${esc(tr("html.group.next"))}</button>
+          <button type="submit" class="btn-primary ck-submit" ${!canCheck() || busy || !ready ? "disabled" : ""}>${esc(ready ? tr("analyze.submit") : tr("common.loadingModels"))}</button>`}
         </div>
-        <span class="rp-small">${esc(tr("form.hint"))}</span>
+        <span class="rp-small">${esc(inGroup() ? tr("html.group.formHint") : tr("form.hint"))}</span>
       </form>`;
   }
 
@@ -454,16 +465,18 @@
   function resultsHTML() {
     if (!view) return "";
     const state = tr("analyze.checkedIn", { s: num(view.seconds, 1) });
-    const healable = !view.chat && view.report && view.report.verdict !== "grounded"; // the light check has no fixes
+    const healable = !view.chat && !view.group?.run && view.report && view.report.verdict !== "grounded"; // the light check has no fixes, nor has an agent's run here
     return `
       <div class="ck-view">
+        ${view.group ? `<h4 class="gs-of">${esc(view.group.title)}</h4>` : ""}
         ${view.chat ? `<p class="section-note">${esc(tr("html.c.fromChat", { q: view.chat }))}</p>` : ""}
         <div class="ck-bar">
           <span class="mono rp-small">${esc(!view.report ? state : view.chat ? (view.report.model_version ? `model ${view.report.model_version}` : "") : tr("analyze.model", { state, v: view.report.model_version ?? "" }))}${!view.chat && view.how?.task ? `<br>${esc(view.how.profile ? tr("analyze.checkedAsProfile", { task: label("task", view.how.task), profile: view.how.profile }) : tr("analyze.checkedAs", { task: label("task", view.how.task) }))}` : ""}</span>
           <div class="chips">
             ${heal.result ? `<button type="button" class="btn-ghost" data-act="back">${esc(tr("heal.showReport"))}</button>` : `
+              ${!view.chat && !view.group && !inGroup() ? `<button type="button" class="btn-ghost" data-act="next-of" title="${esc(tr("html.group.nextHint"))}" ${working() ? "disabled" : ""}>${esc(tr("html.group.next"))}</button>` : ""}
               <button type="button" class="btn-ghost" data-act="json">${esc(tr("analyze.download"))}</button>
-              ${healable ? `<button type="button" class="btn-primary" data-act="heal" ${heal.running || check.running ? "disabled" : ""}>${esc(tr("analyze.heal"))}</button>` : ""}`}
+              ${healable ? `<button type="button" class="btn-primary" data-act="heal" ${working() ? "disabled" : ""}>${esc(tr("analyze.heal"))}</button>` : ""}`}
           </div>
         </div>
         ${heal.running ? healingHTML() : ""}
@@ -475,7 +488,7 @@
   function draw() {
     const focus = document.activeElement && root.contains(document.activeElement) ? document.activeElement.id || document.activeElement.dataset?.source : null;
     root.querySelector("#ck-try-label").textContent = tr("analyze.try");
-    root.querySelector("#ck-form-card").innerHTML = `<h4>${esc(tr("common.orOwn"))}</h4>${formHTML()}`;
+    root.querySelector("#ck-form-card").innerHTML = `<h4>${esc(inGroup() ? tr("html.group.form", { n: int(window.TGGroup.next()) }) : tr("common.orOwn"))}</h4>${formHTML()}`;
     root.querySelector(".ck-results").innerHTML = `
         ${check.running ? `<div id="ck-progress">${progressHTML()}</div>` : ""}
         ${check.error ? `<p class="rp-warn" role="alert">${esc(tr("common.checkFailed", { error: check.error }))}</p>` : ""}
@@ -506,8 +519,42 @@
 
   // Typing changes the input without drawing the whole tab again; only the submit button's state follows it.
   function refreshSubmit() {
-    const btn = root.querySelector(".ck-submit");
-    if (btn) btn.disabled = !canCheck() || check.running || heal.running || !ready;
+    const btn = root.querySelector("#ck-form .ck-submit");
+    if (btn) btn.disabled = inGroup() ? !canAdd() || working() || window.TGGroup.full() : !canCheck() || working() || !ready;
+    const next = root.querySelector("#ck-form .ck-next");
+    if (next) next.disabled = !canCheck() || working();
+  }
+
+  // The sample in the form, or the one whose report is shown, goes to the group, and the form is empty for the next one
+  // (D-400). A ready-made example takes its annotators' label with it.
+  function toGroup(of = null) {
+    if (!window.TGGroup || working()) return;
+    const value = of ? of.input : input;
+    const gold = of ? of.gold : example && example.id === input.exampleId ? example : null;
+    const found = of && (of.report || of.light) ? { report: of.report ?? null, light: of.light ?? null, seconds: of.seconds, task: of.how?.task ?? null, profile: of.how?.profile ?? null } : null;
+    if (!window.TGGroup.add(value, found, gold?.gold ?? null)) return;
+    picking++;
+    input = blank();
+    example = null;
+    note = null;
+    clear();
+    root.querySelector("#ck-form-card").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    root.querySelector("#ck-question")?.focus({ preventScroll: true });
+  }
+
+  // The report of one sample of a group, under the group; and none, when its sample goes.
+  function show(value, found, of) {
+    stopHeal();
+    check.error = null;
+    view = { report: found.report, light: found.light, seconds: found.seconds, input: value, gold: null, chat: null, how: { task: found.task, profile: found.profile }, group: of };
+    draw();
+    root.querySelector(".ck-results")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function clear() {
+    stopHeal();
+    view = null;
+    check.error = null;
+    draw();
   }
 
   function download(name, data) {
@@ -544,6 +591,8 @@
     sources?.addEventListener("dragleave", (e) => { if (!sources.contains(e.relatedTarget)) sources.classList.remove("drop"); });
     sources?.addEventListener("drop", (e) => { e.preventDefault(); sources.classList.remove("drop"); addFiles([...e.dataTransfer.files]); });
     const submit = () => {
+      if (inGroup()) { if (canAdd()) toGroup(); return; }
+      if (window.TGGroup?.running()) return;
       if (!canCheck() || check.running || heal.running || !ready) return;
       picking++;
       run(input, example && example.id === input.exampleId ? example : null);
@@ -554,6 +603,8 @@
     root.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", () => {
       const act = b.dataset.act;
       if (act === "json") download(`truth-guardian-report-${view.report?.id ?? "answer"}.json`, { input: body(view.input), report: view.report, ...(view.light ? { light: view.light } : {}) });
+      if (act === "next") toGroup();
+      if (act === "next-of") toGroup(view);
       if (act === "heal") startHeal();
       if (act === "back") { stopHeal(); draw(); }
       if (act === "copy") navigator.clipboard?.writeText(heal.result.answer);
@@ -571,13 +622,22 @@
     view = { report: answer.report, seconds: 0, input: { ...blank(), question, answer: answer.text, sources: sources.length ? sources : [""] }, gold: null, chat: question };
     draw();
   }
-  window.TGCheck = { showChat };
+  // The files in the form when no answer stands beside them, taken out of it: a list of samples given after them is
+  // checked against them (js/group.js).
+  function filesAlone() {
+    if (input.answer.trim() || input.exampleId || !input.names.some(Boolean) || input.sources.some((s, i) => s.trim() && !input.names[i])) return null;
+    const value = input;
+    input = { ...blank(), question: value.question };
+    note = null;
+    return value;
+  }
+  window.TGCheck = { showChat, filesAlone, stream, base64, show, clear, redraw: () => draw(), accept: ACCEPT, ready: () => ready, busy: () => check.running || heal.running, version: () => version };
 
   // The models' state: the check waits until they are ready.
   async function poll() {
     try {
       const h = await (await fetch("/api/health", { cache: "no-store" })).json();
-      if (h.state === "ready") { ready = true; draw(); return; }
+      if (h.state === "ready") { ready = true; version = h.model_version ?? null; draw(); window.TGGroup?.refresh(); return; }
     } catch { /* not up yet */ }
     setTimeout(poll, 2000);
   }

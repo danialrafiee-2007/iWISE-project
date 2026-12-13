@@ -45,7 +45,7 @@ from truth_guardian.rag.media import MEDIA_KINDS, Kept, concerns, kind_of, shown
 from truth_guardian.schema import Pages, Sample
 from truth_guardian.tasks import guess_task
 from truth_guardian.text import split_sentences
-from truth_guardian.web import activity, contact
+from truth_guardian.web import activity, contact, groups
 from truth_guardian.web.engine import ROOT, Cancelled, Engine, NotChecked
 from truth_guardian.web.documents import MAX_BYTES, SUPPORTED, extract, split_at
 from truth_guardian.web.examples import Example, ExampleStore, fool_answers
@@ -446,24 +446,40 @@ def create_app(
     def refused(e: NotChecked) -> HTTPException:
         return HTTPException(422, {"code": e.reason, "language": e.route.answer, "sources": e.route.sources})
 
-    def light(sample: Sample, route) -> StreamingResponse:
+    def light(sample: Sample, route) -> dict:
         """For an answer no check reads beside its sources: the chat's light check, sentence by sentence, with no verdict,
         so that a check always ends in a report (D-388, the owner's rule) and never in an error."""
+        from truth_guardian.rag.answer import light_check
 
-        def work(emit, cancelled) -> dict:
-            from truth_guardian.rag.answer import light_check
+        started = time.perf_counter()
+        sources = [d for d in sample.documents if d.source != "question"]
+        given = given_report(sample, lambda s: None)
+        left = [LeftOut(document_id=d.id, origin=d.origin, language=code) for d, code in zip(sources, route.sources)]
+        found = {
+            "claims": [c.model_dump(mode="json") for c in light_check(sample.answer, sources)], "language": route.answer,
+            "left_out": [d.model_dump(mode="json") for d in left], "given": with_pages(given, sample).model_dump(mode="json") if given else None,
+        }
+        return {"report": None, "light": found, "seconds": round(time.perf_counter() - started, 2), "task": sample.meta.task}
 
-            started = time.perf_counter()
-            sources = [d for d in sample.documents if d.source != "question"]
-            given = given_report(sample, lambda s: None)
-            left = [LeftOut(document_id=d.id, origin=d.origin, language=code) for d, code in zip(sources, route.sources)]
-            found = {
-                "claims": [c.model_dump(mode="json") for c in light_check(sample.answer, sources)], "language": route.answer,
-                "left_out": [d.model_dump(mode="json") for d in left], "given": with_pages(given, sample).model_dump(mode="json") if given else None,
-            }
-            return {"report": None, "light": found, "seconds": round(time.perf_counter() - started, 2), "task": sample.meta.task}
+    def full(sample: Sample, left: list[LeftOut], profile: str | None, policy: str, hint: str | None, emit, cancelled) -> dict:
+        """The Guardian's whole check of one sample, its stages told as they pass."""
+        started = time.perf_counter()
+        how = {"task": sample.meta.task, "profile": profile}  # what the check was told or found (D-339)
+        if engine.busy():
+            emit({"type": "queued"})
+        stage = lambda name: emit({"type": "stage", "stage": name, "t": round(time.perf_counter() - started, 2)})
+        report = engine.analyze(sample, profile, policy, stage, cancelled, hint).model_copy(update={"left_out": left})
+        return {"report": report.model_dump(mode="json"), "seconds": round(time.perf_counter() - started, 2), **how}
 
-        return _stream(work, log, "check", "light check")
+    def look(sample: Sample, profile: str | None, emit, cancelled) -> dict:
+        """One sample of a group (web/groups.py, D-400), checked as check() checks one answer."""
+        try:
+            sample, left = engine.readable(sample, None)
+        except NotChecked as e:
+            if e.reason == "not_installed":
+                raise ValueError("the check of this language is not installed") from None
+            return light(sample, e.route)
+        return full(sample, left, profile if profile in getattr(engine, "profiles", {}) else None, "strict", None, emit, cancelled)
 
     def check(sample: Sample, profile: str | None = None, policy: str = "strict", hint: str | None = None) -> StreamingResponse:
         """Every check runs the models, a ready-made example's or a queue card's too (D-351): a report kept from an
@@ -474,18 +490,9 @@ def create_app(
         except NotChecked as e:
             if e.reason == "not_installed":
                 raise refused(e) from None
-            return light(sample, e.route)
-
-        def work(emit, cancelled) -> dict:
-            started = time.perf_counter()
-            how = {"task": sample.meta.task, "profile": profile}  # what the check was told or found (D-339)
-            if engine.busy():
-                emit({"type": "queued"})
-            stage = lambda name: emit({"type": "stage", "stage": name, "t": round(time.perf_counter() - started, 2)})
-            report = engine.analyze(sample, profile, policy, stage, cancelled, hint).model_copy(update={"left_out": left})
-            return {"report": report.model_dump(mode="json"), "seconds": round(time.perf_counter() - started, 2), **how}
-
-        return _stream(work, log, "check")
+            route = e.route
+            return _stream(lambda emit, cancelled: light(sample, route), log, "check", "light check")
+        return _stream(lambda emit, cancelled: full(sample, left, profile, policy, hint, emit, cancelled), log, "check")
 
     def given_with(body: CheckIn | AgentIn) -> list[str]:
         return [t for t in body.evidence if t.strip()]
@@ -1368,6 +1375,9 @@ def create_app(
         return bot
 
     app.state.requery = requery_bot  # the bot as this app makes it, for the tests to run one step of it
+
+    # Several samples checked together on Check an answer, each kept with its report on the owner's computer (D-400).
+    groups.add_routes(app, root, groups.Checks(look, owner, ready, _stream, lambda: engine.version, Cancelled), log)
 
     @app.get("/api/improve")
     def improve_report(request: Request) -> dict:
