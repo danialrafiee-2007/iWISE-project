@@ -15,7 +15,7 @@ window.TG = { lang, t: (key, vars = {}) => Object.entries(vars).reduce((text, [k
 const drawers = {};
 window.drawers = drawers;
 const report = read("report");
-vm.runInThisContext(report.replace("  window.TGReport = {", "  Object.assign(window.drawers, { givenHTML, claimHTML, sideHTML, lightReportHTML });\n  window.TGReport = {"));
+vm.runInThisContext(report.replace("  window.TGReport = {", "  Object.assign(window.drawers, { givenHTML, claimHTML, verdictHTML, sideHTML, lightReportHTML });\n  window.TGReport = {"));
 vm.runInThisContext(read("claimmap"));
 drawers.claimMap = (...args) => window.TGClaimMap.html(...args);
 const agent = read("agent");

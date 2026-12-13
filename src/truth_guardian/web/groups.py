@@ -277,6 +277,8 @@ def _sample(line, shelf: Shelf, key: int) -> dict:
     if len(evidence) > MAX_PARTS or any(len(e) > MAX_EVIDENCE for e in evidence):
         raise _Fault("long_evidence")
     told, names = _first(line, "documents"), _first(line, "file")
+    if isinstance(told, list):  # the project's own samples hold the question as a document where no source is (D-405)
+        told = [d for d in told if not (isinstance(d, dict) and d.get("source") == "question" and str(d.get("text")).strip() == (question or "").strip())]
     files, named = _documents(told, shelf, {(s.observation or "").strip() for s in steps}) if told is not None else ([], [])
     named += [str(n).strip() for n in (names if isinstance(names, list) else [names] if names is not None else [])]
     if sum(len(shelf.files[i].parts) for i in files) > MAX_PARTS:

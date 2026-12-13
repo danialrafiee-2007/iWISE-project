@@ -251,7 +251,8 @@ degrees"), and where the source's sentence says more than the quote, the whole o
 may be the word that matters (D-403). It never counts as a source beside them, so an invented passage cannot make an
 invented answer look grounded; only when no source is given does it stand in for one, and the report says so. An answer
 given with its question alone is read beside the question, and the report says that this does not show whether it is
-true; in a language no full check reads nothing is checked then, and the page says so.
+true. It then shows no grade, no triage lane and no conformal guarantee, which were all measured on answers with sources
+(D-405). In a language no full check reads nothing is checked then, and the page says so.
 
 **Several samples together** (D-400, `web/groups.py`, `js/group.js`). The page turns to a group by itself when there are several
 answers, never for several files alone, which stay one answer's sources. Two ways in: a JSONL file of samples in the same

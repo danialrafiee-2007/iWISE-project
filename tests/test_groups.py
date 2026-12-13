@@ -84,6 +84,18 @@ def test_the_project_s_own_samples_are_read_with_their_agent_log():
     assert (found["label"], found["kind"]) == ("hallucinated", "Retrieval")
 
 
+def test_the_question_a_project_s_sample_holds_as_its_document_is_no_source():
+    """Read as a source it had a grade and a guarantee that a question alone does not get (D-405)."""
+    from truth_guardian.diagnosis import without_source
+
+    line = {"question": "When did it open?", "answer": "In 1950.", "documents": [{"id": "task", "text": "When did it open?", "source": "question"}]}
+    made = lambda found: groups.sample_of(groups.SampleOf.model_validate({k: found[k] for k in groups.SampleOf.model_fields}), groups.read(jsonl(line))["files"])
+    found = groups.read(jsonl(line))
+    assert found["files"] == [] and found["samples"][0]["files"] == [] and without_source(made(found["samples"][0]))
+    other = groups.read(jsonl(line | {"documents": [{"text": EN, "source": "question"}]}))  # another list's own word for where its text is from
+    assert [f["parts"] for f in other["files"]] == [[EN]]
+
+
 def test_an_agent_s_chat_log_gives_its_tools_outputs_as_sources_and_its_last_answer():
     log = [{"role": "assistant", "content": "I look it up."}, {"role": "tool", "content": EN}, {"role": "final", "content": "It opened in 1950."}]
     found = groups.read(jsonl({"logs": log}))["samples"][0]

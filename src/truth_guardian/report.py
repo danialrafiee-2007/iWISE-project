@@ -201,9 +201,9 @@ class Dimension(_Strict):
 
 
 class Card(_Strict):
-    """Reliability card: a grade from the calibrated risk alone, with the other dimensions shown beside it."""
+    """Reliability card: a grade from the calibrated risk alone (none without a source, D-405), with the other dimensions shown beside it."""
 
-    grade: Literal["A", "B", "C", "D", "F"]
+    grade: Literal["A", "B", "C", "D", "F"] | None
     risk: float
     dimensions: list[Dimension]
 

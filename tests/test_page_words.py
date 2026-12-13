@@ -452,6 +452,30 @@ def test_a_question_alone_changes_no_verdict_and_a_wrong_calculation_is_still_to
     assert same(build()) == same(told_) and told_.claims[0].status == "contradicted"
 
 
+def test_an_answer_beside_its_question_alone_gets_no_grade_and_no_guarantee():
+    """The grade, the triage lane and the conformal guarantee were measured on answers with sources (D-405)."""
+    from truth_guardian import adapt
+    from truth_guardian.conformal import Calibration, calibrate
+    from truth_guardian.triage import Policy
+
+    calibration = Calibration(model_version="m", data="unit", pooled=calibrate([0.9, 0.8, 0.7, 0.2, 0.1, 0.05] * 5, [1, 1, 1, 0, 0, 0] * 5), by_task={})
+    policy = Policy(model_version="m", data="unit", pass_below=0.2, block_from=0.8)
+    profile = adapt.fit("unit-domain", [0.1, 0.2, 0.3, 0.7, 0.8, 0.9] * 5, [0, 0, 0, 1, 1, 1] * 5, "m")
+    asked, said = "How long is the North Bridge?", "The bridge is 650 m long."
+    steps = [{"step": 1, "kind": "action", "content": "search", "observation": said}]
+    for options in ({"calibration": calibration, "triage_policy": policy}, {"profile": profile}):
+        read = lambda *a, **k: analyze(make_sample(said, *a, **k), trained_model(), encode=fake_encode, **options)
+        blank = read([], asked, [steps[0] | {"observation": " \n"}])  # a tool that gave nothing back is no source either
+        alone = read([], asked)
+        assert (alone.guarantee, alone.triage, alone.card.grade) == (None, None, None) == (blank.guarantee, blank.triage, blank.card.grade)
+        notes = {d.name: (d.score, d.note) for d in alone.card.dimensions}
+        assert notes["grounding"] == (None, "needs a source")  # the grade's own number
+        assert alone.card.risk == (alone.domain.calibrated_risk if alone.domain else alone.risk) and alone.verdict  # the model's word stays
+        for beside in (read([said], asked), read([], asked, steps), read([], asked, evidence=[said])):
+            assert beside.guarantee and beside.triage and beside.card.grade
+            assert next(d for d in beside.card.dimensions if d.name == "grounding").score == 1 - beside.card.risk
+
+
 def test_healing_beside_a_question_alone_names_no_source():
     from truth_guardian.heal import corrections
     from truth_guardian.report import Fix
@@ -619,7 +643,7 @@ def test_the_page_has_every_new_word_in_seven_languages():
     i18n = (JS / "i18n.js").read_text(encoding="utf-8")
     keys = ("given.cut", "given.contested", "given.other", "blame.no_sources", "html.sv.dx.no_sources", "html.sv.d.needsSource", "html.sv.alone", "agent.judgeShortened", "agent.judgeNoDocuments",
             "agent.finalTitle.alone", "html.sv.alone.replace", "html.sv.alone.verify", "html.full.lightAlone", "agent.finalTitle.encyclopedia", "agent.finalTitle.plain",
-            "agent.judgeOtherPassages")
+            "agent.judgeOtherPassages", "panels.alone")
     for key in keys + tuple(f"given.{s}" for s in GivenPiece.model_fields["status"].annotation.__args__):
         assert len(re.findall(rf'^  "{re.escape(key)}": ".+",$', i18n, re.M)) == 7, key
     for line in re.findall(r'^  "agent.judgeShortened": "(.+)",$', i18n, re.M):
@@ -651,6 +675,18 @@ def test_tg5_tells_that_it_did_not_read_the_passages_a_live_answer_was_written_f
     judged = agentjudge.RunJudgement(state="answered", probability=0.8, texts=5, went_wrong=True).model_dump()
     page = drawn(elsewhere=["judgeHTML", [judged, {"elsewhere": True}]], own=["judgeHTML", [judged, {}]])
     assert "not the passages this answer was written from" in page["elsewhere"] and "passages this answer" not in page["own"]
+
+
+@pytest.mark.skipif(not NODE, reason="node is not installed")
+@pytest.mark.parametrize("lang, line", [("en", "No grade and no guarantee are shown"), ("fa", "نمره و تضمین")])
+def test_the_verdict_card_tells_why_a_question_alone_has_no_grade(lang, line):
+    card = lambda grade: {"grade": grade, "risk": 0.1, "dimensions": []}
+    plain = report_with([]).model_dump() | {"card": card("A")}
+    alone = plain | {"card": card(None), "diagnosis": {"blame": "no_sources", "message": MESSAGES["no_sources"]}}
+    page = drawn(lang, plain=["verdictHTML", [plain]], alone=["verdictHTML", [alone]], older=["verdictHTML", [alone | {"card": card("A")}]])
+    assert page["plain"].startswith("A ") and line not in page["plain"]
+    assert not page["alone"].startswith("A ") and line in page["alone"]
+    assert page["older"].startswith("A ") and line not in page["older"]  # a report kept from before D-405 stays as it was
 
 
 def test_a_group_does_not_call_an_answer_read_that_nothing_read():

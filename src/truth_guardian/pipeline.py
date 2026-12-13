@@ -83,7 +83,7 @@ def make_sample(
         Document(id=f"source{i}", text=t, origin=origins[i - 1] if i - 1 < len(origins) else None, pages=pages[i - 1] if i - 1 < len(pages) else None)
         for i, t in enumerate(sources, 1) if t.strip()
     ]
-    documents += [Document(id=f"step{s.step}", text=s.observation, source=f"step {s.step} tool output") for s in steps if s.observation]
+    documents += [Document(id=f"step{s.step}", text=s.observation, source=f"step {s.step} tool output") for s in steps if s.observation and s.observation.strip()]
     evidence = [t for t in evidence or [] if t.strip()]
     if not documents:
         documents = [Document(id=f"source{i}", text=t, source=GIVEN) for i, t in enumerate(evidence, 1)]
@@ -161,7 +161,8 @@ def analyze(
 ) -> Report:
     """consistency, encode and classify override HHEM, the sentence encoder and NLI in the tracer, claim, citation,
     omission, blame and conflict checks (tests); calibration adds the conformal guarantee at error rate alpha and
-    triage_policy the triage lane, both from RAGTruth; a domain profile replaces them with its own calibration.
+    triage_policy the triage lane, both from RAGTruth; a domain profile replaces them with its own calibration. Both were
+    measured on answers with sources, so an answer read beside its question alone gets neither (D-405).
     progress is told the name of each stage as it starts (each signal, then "score", "claims", "checks", "verdict")."""
     sentences = split_sentences(sample.answer)
     if not sentences:
@@ -267,14 +268,15 @@ def analyze(
             "domain": DomainReport(name=profile.name, examples=profile.examples, calibrated_risk=risk, model_risk=report.risk, decision=profile.decision),
         })
     report = with_diagnosis(report, diagnosis.diagnose(sample, report.verdict != "grounded", encode))
-    if profile is not None:
-        report = with_guarantee(report, profile.calibration(), alpha, risk=report.domain.calibrated_risk)
-        report = _domain_lane(report, profile, report.domain.calibrated_risk)
-    else:
-        if calibration is not None:
-            report = with_guarantee(report, calibration, alpha, sample.meta.task)
-        if triage_policy is not None:
-            report = _lane(report, triage_policy)
+    if not diagnosis.without_source(sample):
+        if profile is not None:
+            report = with_guarantee(report, profile.calibration(), alpha, risk=report.domain.calibrated_risk)
+            report = _domain_lane(report, profile, report.domain.calibrated_risk)
+        else:
+            if calibration is not None:
+                report = with_guarantee(report, calibration, alpha, sample.meta.task)
+            if triage_policy is not None:
+                report = _lane(report, triage_policy)
     return report.model_copy(update={"card": build_card(report)})
 
 

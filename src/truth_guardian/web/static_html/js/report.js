@@ -337,6 +337,7 @@
         <div class="gauge-scale mono"><span>0</span>${marks.map(([n, x]) => `<span>${esc(label("panels.mark", n))} ${num(x)}</span>`).join("")}<span>1</span></div>
         ${g ? `<p class="rp-small">${esc(g.flagged_with_alarm_guarantee ? tr("panels.alarm", { a: pct(g.alpha) }) : g.flagged_with_catch_guarantee ? tr("panels.catchAbove", { a: pct(g.alpha) }) : tr("panels.catchBelow", { a: pct(g.alpha) }))} ${esc(tr("panels.conformal", { on: said(g.calibrated_on).text }))}</p>` : ""}
         ${r.triage ? `<div class="rp-lane"><span class="pill lane-${r.triage.lane}">${esc(label("lane", r.triage.lane))}</span><span class="rp-small">${sentenceHTML(r.triage.reason)}</span></div>` : ""}
+        ${alone(r) && !grade ? `<p class="rp-small">${esc(tr("panels.alone"))}</p>` : ""}
       </div>`;
   }
 

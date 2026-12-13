@@ -6,6 +6,7 @@ B below 0.25, C below 0.4, D below 0.7, F above;
 scripts/evaluate_card.py reports the observed hallucination rate per grade. The other dimensions (claims supported,
 source relevance, completeness, certainty, source agreement, citations, agent trajectory) are shown beside the
 grade, not mixed into it: how much each should weigh against the risk cannot be learned from the labels available.
+An answer read beside its question alone gets no grade: the rates were observed on answers with sources (D-405).
 """
 
 from truth_guardian.report import Card, Dimension, Report
@@ -34,7 +35,7 @@ def build_card(report: Report) -> Card:
     beside = lambda score, note: {"score": None, "note": "needs a source"} if alone else {"score": score, "note": note}
     unasked = report.diagnosis is not None and report.diagnosis.relevance is None
     dimensions = [
-        Dimension(name="grounding", score=1 - risk, note="probability that the answer contains no hallucination"),
+        Dimension(name="grounding", **beside(1 - risk, "probability that the answer contains no hallucination")),
         Dimension(name="claims supported", **beside(supported / len(claims) if claims else None, f"{supported} of {len(claims)} claims are supported by the sources")),
         Dimension(
             name="source relevance",
@@ -58,4 +59,4 @@ def build_card(report: Report) -> Card:
             name="agent trajectory", score=1 - report.agent.risk,
             note=f"the live guardian would have stopped the agent at step {stop}" if stop is not None else "the live guardian would not have stopped the agent",
         ))
-    return Card(grade=grade(risk), risk=risk, dimensions=dimensions)
+    return Card(grade=None if alone else grade(risk), risk=risk, dimensions=dimensions)
