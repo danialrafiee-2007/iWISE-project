@@ -9,20 +9,23 @@ Anyone who passes on the work or one of its models, changed or not, keeps this n
 Models trained or made by the Truth Guardian team
 
 Each model below carries a TG name (TG for Truth Guardian). The team claims only what its training added, the
-improvement measured beside it; the base model it started from belongs to its makers and keeps their licence. The
-data, the numbers and the decision rows are in docs/MODEL_LICENSES.md and docs/DECISIONS.md. The project's earlier
+improvement measured beside it; the base model it started from belongs to its makers and keeps their licence.
+"learned from" is how much the training read, as the model's own training record holds it. The data, the numbers and the decision rows are in docs/MODEL_LICENSES.md and docs/DECISIONS.md. The project's earlier
 records call TG1 to TG7 P1 to P7, TG_AUDIO M1 and TG_IMAGE M2 (D-278).
 
 TG1, exact words
   trained by the Truth Guardian team from ModernBERT-base (Answer.AI and LightOn, Apache-2.0) on RAGTruth train
+  learned from: 41,455 examples
   improved: exact words in flagged sentences, cross-fitted span F1 on RAGTruth dev 0.406 (TG_WORDS_LITE) -> 0.581
 
 TG_WORDS_LITE, the first exact-word detector (used when TG1 is missing)
   trained by the Truth Guardian team from all-MiniLM-L6-v2 (sentence-transformers, Apache-2.0) on RAGTruth train
+  learned from: 41,455 examples
   improved: exact words in flagged sentences, cross-fitted span F1 on RAGTruth dev 0.406
 
 TG2, Persian and other languages
   trained by the Truth Guardian team from mDeBERTa-v3-base (Microsoft, MIT) on RAGTruth train and PsiloQA train
+  learned from: 186,815 sentences in 14 languages (PsiloQA), after the 41,455 examples of RAGTruth
   improved: Persian answers, answer AUROC on PsiloQA Persian dev (164 answers) 0.788 -> 0.885
 
 TG3, meaning flips
@@ -31,6 +34,7 @@ TG3, meaning flips
 
 TG4, long context
   trained by the Truth Guardian team from ModernBERT-base (Answer.AI and LightOn, Apache-2.0) on RAGTruth train
+  learned from: 13,448 answers, each with its whole sources
   improved: suspect words, span F1 on RAGTruth dev 0.511 -> 0.603; TG_FUSION's answer AUROC 0.884 -> 0.906 with it
 
 TG5, agent runs (the team's work on a model used as it is)
@@ -45,22 +49,26 @@ TG5, agent runs (the team's work on a model used as it is)
 TG6, short answers (CC BY-SA 4.0 from 16 February 2027)
   trained by the Truth Guardian team from mDeBERTa-v3-base-mnli-xnli (Moritz Laurer, MIT) on SQuAD v1.1 train
   (CC BY-SA 4.0, Rajpurkar et al.)
+  learned from: 260,001 question-and-answer pairs in its second training, after 201,172 in its first
   improved: short answers, AUROC on the app's XQuAD cases (60 a language): English 0.495 -> 0.981, four other
   languages 0.977 to 0.994; 2,053 purposely hard short answers told right, 73% -> 94%
 
 TG7, kind of error
   trained by the Truth Guardian team from TG4 on RAGTruth train
+  learned from: 23,301 marked claims
   improved: conflict or not on 830 flagged RAGTruth dev sentences, accuracy 0.682 (the rules) -> 0.948, macro F1
   0.405 -> 0.940
 
 TG_AUDIO, speech
   trained by the Truth Guardian team from Whisper large-v3-turbo (OpenAI, MIT) on FLEURS train (CC BY 4.0, Google)
+  learned from: 19,604 recordings in seven languages
   improved: word error rate on FLEURS test, 25 recordings a language, on a computer's processor, mean of seven
   languages 0.221 with the speech model the app had before -> 0.092 (Persian 0.560 -> 0.131)
 
 TG_IMAGE, images (non-commercial research and teaching only)
   trained by the Truth Guardian team from Qwen3-VL-2B-Instruct (Qwen team, Alibaba Cloud, Apache-2.0) on PixMo-Cap,
   PixMo-AMA and PixMo-Docs (Allen Institute for AI, ODC-BY-1.0), TextVQA, COCO and FLEURS
+  learned from: 12,784 examples, each a picture, a request and its answer
   improved: on 300 COCO dev images, objects named that are not in the picture (CHAIRi) 0.116 in the base model's
   whole description -> 0.072 in the first two sentences the app keeps (0.152 in its whole description), which name
   57% of the objects there instead of 33%
@@ -69,23 +77,27 @@ TG_IMAGE, images (non-commercial research and teaching only)
 
 TG_FUSION, the fusion model
   the Truth Guardian team's own model, with no base model: logistic regression and gradient boosting over the signals
+  learned from: 13,448 answers (109,106 sentences)
   improved: answer AUROC on RAGTruth dev 0.884 -> 0.906 with TG3 and TG4 on Kaggle (95% CI 0.888-0.922), 0.904 for the
   copy the app runs, rebuilt here; the locked sets, with the Guardian of 2026-11-07, its fusion model before TG3 and
   TG4: RAGTruth test 0.856 (first opening, 2026-10-24: 0.859), HaluEval QA 0.933, dialogue 0.670, summary 0.691
 
 TG_FUSION_MULTI, the multilingual fusion model
   the Truth Guardian team's own model, with no base model, on RAGTruth machine-translated and PsiloQA
+  learned from: 4,427 answers (21,036 sentences)
   improved: answers in other languages, dev AUROC Spanish 0.849 (480 answers), Chinese 0.844 (587), French 0.814
   (455), Arabic 0.770 (106)
 
 TG_TRACER, the tracer
   the Truth Guardian team's own model, with no base model, on AgentHallu dev
+  learned from: 231 agent runs
   improved: whether an agent run went wrong, AUROC out of fold 0.562 on AgentHallu dev (231 runs); 0.760 on the
   team's agent runs (220), the step within one of the right one in 83%; 0.534 on the locked AgentHallu test
   (2026-10-24)
 
 TG_PROFILES, the domain profiles
   the Truth Guardian team's own, with no base model, on HaluEval (QA, dialogue, summary)
+  learned from: 150 answers, 50 a domain
   improved: fitted for today's TG_FUSION on 50 labelled HaluEval dev answers a domain; on the 450 they did not see,
   AUROC QA 0.874 -> 0.912, dialogue 0.660 -> 0.725, summary 0.658 -> 0.791
 

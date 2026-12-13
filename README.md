@@ -457,24 +457,24 @@ a newer tool result (1 of 5 caught).
 Every model the team trained or made carries a TG name (D-278; the earlier records call TG1 to TG7 P1 to P7,
 TG_AUDIO M1 and TG_IMAGE M2). The team claims only what its training added; the base model keeps its makers' name and
 licence. Each was measured on development data; TG_TRACER (D-109) and TG5 (D-381) were also run on the locked agent
-test. Training ran on Kaggle.
+test. Training ran on Kaggle. "Learned from" is how much each training read, as the model's own training record holds it.
 
-| Name | What it does | Started from | Measured improvement |
-|---|---|---|---|
-| TG1 | exact words in flagged sentences | ModernBERT-base | span F1 on RAGTruth dev 0.406 → 0.581 |
-| TG2 | Persian and other languages | mDeBERTa-v3-base | answer AUROC on PsiloQA Persian dev 0.788 → 0.885 |
-| TG3 | meaning flips | nli-deberta-v3-base | TG_FUSION's answer AUROC 0.849 → 0.884 |
-| TG4 | the whole source at once (long context) | ModernBERT-base | suspect words span F1 0.511 → 0.603; TG_FUSION 0.884 → 0.906 |
-| TG5 | whole agent runs | Qwen3.6-35B-A3B, used as it is (not trained) | AUROC 0.647 on 231 AgentHallu dev runs (TG_TRACER 0.562); 0.666 on the 462 locked runs (TG_TRACER 0.534) |
-| TG6 | short answers ("308") | mDeBERTa-v3-base-mnli-xnli | AUROC on the app's XQuAD cases: English 0.495 → 0.981, four other languages 0.977 to 0.994; purposely hard answers (a false detail beside the right one, half answers) told right 73% → 94% |
-| TG7 | kind of error (conflict or baseless) | TG4 | accuracy on 830 flagged dev sentences 0.682 → 0.948 |
-| TG_AUDIO | speech | Whisper large-v3-turbo | word error rate over seven languages 0.221 (the speech model before) → 0.092 (Persian 0.560 → 0.131) |
-| TG_IMAGE | images | Qwen3-VL-2B-Instruct | objects named that are not there (CHAIRi) 0.116 → 0.072 |
-| TG_FUSION | the verdict | the team's own | answer AUROC 0.884 → 0.906 with TG3 and TG4 |
-| TG_FUSION_MULTI | other languages' verdict | the team's own | dev AUROC Spanish 0.849, Chinese 0.844, French 0.814, Arabic 0.770 |
-| TG_TRACER | the faulty step of an agent run | the team's own | AUROC 0.562 out of fold on AgentHallu dev; 0.760 on the team's 220 runs |
-| TG_PROFILES | domain profiles | the team's own | on HaluEval answers they did not see: QA 0.874 → 0.912, dialogue 0.660 → 0.725, summary 0.658 → 0.791 |
-| TG_WORDS_LITE | exact words when TG1 is missing | all-MiniLM-L6-v2 | span F1 0.406 |
+| Name | What it does | Started from | Learned from | Measured improvement |
+|---|---|---|---|---|
+| TG1 | exact words in flagged sentences | ModernBERT-base | 41,455 examples | span F1 on RAGTruth dev 0.406 → 0.581 |
+| TG2 | Persian and other languages | mDeBERTa-v3-base | 186,815 sentences in 14 languages | answer AUROC on PsiloQA Persian dev 0.788 → 0.885 |
+| TG3 | meaning flips | nli-deberta-v3-base | to be added: it is being trained again | TG_FUSION's answer AUROC 0.849 → 0.884 |
+| TG4 | the whole source at once (long context) | ModernBERT-base | 13,448 answers | suspect words span F1 0.511 → 0.603; TG_FUSION 0.884 → 0.906 |
+| TG5 | whole agent runs | Qwen3.6-35B-A3B, used as it is | not trained | AUROC 0.647 on 231 AgentHallu dev runs (TG_TRACER 0.562); 0.666 on the 462 locked runs (TG_TRACER 0.534) |
+| TG6 | short answers ("308") | mDeBERTa-v3-base-mnli-xnli | 260,001 question-and-answer pairs | AUROC on the app's XQuAD cases: English 0.495 → 0.981, four other languages 0.977 to 0.994; purposely hard answers (a false detail beside the right one, half answers) told right 73% → 94% |
+| TG7 | kind of error (conflict or baseless) | TG4 | 23,301 marked claims | accuracy on 830 flagged dev sentences 0.682 → 0.948 |
+| TG_AUDIO | speech | Whisper large-v3-turbo | 19,604 recordings | word error rate over seven languages 0.221 (the speech model before) → 0.092 (Persian 0.560 → 0.131) |
+| TG_IMAGE | images | Qwen3-VL-2B-Instruct | 12,784 examples | objects named that are not there (CHAIRi) 0.116 → 0.072 |
+| TG_FUSION | the verdict | the team's own | 13,448 answers | answer AUROC 0.884 → 0.906 with TG3 and TG4 |
+| TG_FUSION_MULTI | other languages' verdict | the team's own | 4,427 answers | dev AUROC Spanish 0.849, Chinese 0.844, French 0.814, Arabic 0.770 |
+| TG_TRACER | the faulty step of an agent run | the team's own | 231 agent runs | AUROC 0.562 out of fold on AgentHallu dev; 0.760 on the team's 220 runs |
+| TG_PROFILES | domain profiles | the team's own | 150 answers | on HaluEval answers they did not see: QA 0.874 → 0.912, dialogue 0.660 → 0.725, summary 0.658 → 0.791 |
+| TG_WORDS_LITE | exact words when TG1 is missing | all-MiniLM-L6-v2 | 41,455 examples | span F1 0.406 |
 
 Features the team made in code: TG_CLAIMMAP (the claim map), TG_CALC (calculations recomputed and fixed: 14 of 15
 wrong ones caught, none of 22 right ones flagged) and TG_LIAR (the local model slipping one lie into an answer: 255

@@ -142,8 +142,8 @@ def matched(name: str) -> tuple | None:
 
 
 def notice(root: Path) -> dict[str, dict]:
-    """NOTICE's blocks by their title: the base model a team model started from, what its training improved, and the
-    note its title gives in brackets (a licence of its own, say)."""
+    """NOTICE's blocks by their title: the base model a team model started from, how much it learned from, what its
+    training improved, and the note its title gives in brackets (a licence of its own, say)."""
     path = root / "NOTICE"
     blocks, block, field = {}, None, None
     for line in path.read_text(encoding="utf-8").splitlines() if path.exists() else []:
@@ -152,7 +152,7 @@ def notice(root: Path) -> dict[str, dict]:
             blocks[line.strip()] = block
         elif block is not None and line.startswith("  ") and line.strip():
             text = line.strip()
-            head = next((h for h in ("trained by", "improved:", "fusion model:", "the truth guardian team's own", "pixmo holds",
+            head = next((h for h in ("trained by", "learned from:", "improved:", "fusion model:", "the truth guardian team's own", "pixmo holds",
                                      "reads ", "the team's work:") if text.lower().startswith(h)), None)
             if head:
                 field = head
@@ -171,6 +171,7 @@ def notice(root: Path) -> dict[str, dict]:
         bracket = re.search(r"\(([^)]*)\)\s*$", title)
         found[title] = {
             "base": base.group(1) if base else None,  # None for the team's own models with no base (TG_FUSION, TG_TRACER)
+            "learned": f.get("learned from:", "").removeprefix("learned from:").strip() or None,  # how much (D-406)
             "improved": improved.replace("->", "→") or None,
             "note": bracket.group(1) if bracket else None,
         }
@@ -265,7 +266,7 @@ def about_models(root: Path, parts: list | None = None) -> dict:
             return
         told = _told(blocks, told_as or model) if team else {}
         rows[key] = {"key": key, "role": role, "model": model, "team": team, "present": present,
-                     "base": told.get("base"), "improved": told.get("improved"), "note": told.get("note"),
+                     "base": told.get("base"), "learned": told.get("learned"), "improved": told.get("improved"), "note": told.get("note"),
                      # From 16 February 2027 (D-274, D-275): the team's models by MODEL_LICENSES.md; the others keep
                      # their makers' licences, which the page sends to the sources and licences below.
                      "licence": _titled(licences, model) if team else None, "why": None}

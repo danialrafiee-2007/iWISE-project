@@ -48,7 +48,7 @@
     { group: "multi", name: "RAGTruth (es · fr · zh) · PsiloQA · XQuAD", use: "multi", size: [["4,436 + 1,628", "answers"]], src: ["RAGTruth", "PsiloQA", "XQuAD"] },
     { group: "media", name: "FLEURS train", use: "audioTrain", size: [["7", "languages"]], src: ["FLEURS"] },
     { group: "media", name: "FLEURS test", use: "audioTest", size: [["≤ 400", "recordingsPerLang"]], src: ["FLEURS"] },
-    { group: "media", name: "PixMo-Cap · PixMo-AMA · PixMo-Docs · TextVQA · COCO · FLEURS text", use: "imageTrain", size: [["~22,000", "items"]], src: ["PixMo", "TextVQA"] },
+    { group: "media", name: "PixMo-Cap · PixMo-AMA · PixMo-Docs · TextVQA · COCO · FLEURS text", use: "imageTrain", size: [["21,158", "items"]], src: ["PixMo", "TextVQA"] },
     { group: "media", name: "COCO val · TextVQA validation · FLEURS test text", use: "imageTest", size: [["–", ""]], src: ["TextVQA", "FLEURS"] },
     // D-305: the first speech reader's FLEURS dev recordings went with its measure (D-304); Tesseract's photos stay.
     { group: "media", name: "TextVQA · MTVQA", use: "mediaEval", size: [["450", "questions"]], src: ["TextVQA", "MTVQA"] },
@@ -138,7 +138,7 @@
     return `<tr class="${r.team ? "ab-team" : "ab-used"}${r.present ? "" : " ab-absent"}">
       <td>${esc(known(`html.role.${r.role}`, r.role))}</td>
       <td>${en(r.model)}${r.team ? ` <span class="own">${esc(tr(r.code ? "html.ab.ownCode" : "html.ownModel"))}</span>` : ""}${r.note ? `<small class="ab-note">${en(r.note)}</small>` : ""}${r.present || r.note ? "" : `<small class="ab-missing">${esc(tr("html.ab.missing"))}</small>`}</td>
-      <td>${r.base ? en(r.base) : `<span class="ab-asis">${esc(tr(r.code ? "html.ab.noModel" : r.team ? "html.ab.own" : "html.ab.asIs"))}</span>`}</td>
+      <td>${r.base ? en(r.base) : `<span class="ab-asis">${esc(tr(r.code ? "html.ab.noModel" : r.team ? "html.ab.own" : "html.ab.asIs"))}</span>`}${r.learned ? `<small class="ab-note">${esc(tr("html.ab.learned"))} ${en(r.learned)}</small>` : ""}</td>
       <td>${improved}</td>
       <td class="ab-lic">${r.licence ? en(r.licence) : r.team ? "–" : `<span class="ab-asis">${esc(tr("html.ab.makers"))}</span>`}</td></tr>`;
   }
