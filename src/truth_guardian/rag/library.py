@@ -179,11 +179,11 @@ class Library:
 
     def add(
         self, name: str, data: bytes, collection: str = MINE, progress: Callable[[int, int], None] | None = None, languages: Sequence[str] = (), describe: bool = True,
-        read_scans: ReadScans | None = None,
+        read_scans: ReadScans | None = None, replaces: Sequence[int] = (),
     ) -> Entry:
         """Raises ValueError with a message meant for the person when the file cannot be used. Adding the same file again
         changes nothing. languages and describe are for a recording or an image: see rag/media.py; read_scans is for the
-        pages of a PDF that are pictures: see web/documents.py."""
+        pages of a PDF that are pictures: see web/documents.py; replaces is for the documents it takes the place of: see _store."""
         digest = hashlib.sha256(data).hexdigest()
         known = self._known(collection, digest)
         if known is not None:
@@ -204,7 +204,7 @@ class Library:
         if found.scans:
             reader = found.scans.reader
             doubts = [f"{what}: pages {listed(pages)}" for what, pages in (("hard to read", found.scans.unsure), ("not read", found.scans.unread)) if pages]
-        return self._store(name, digest, pieces, collection, progress, found.kind, found.pages, detect(found.text[:5000]).code, reader, "\n".join(doubts) or None)
+        return self._store(name, digest, pieces, collection, progress, found.kind, found.pages, detect(found.text[:5000]).code, reader, "\n".join(doubts) or None, replaces=replaces)
 
     def draft(self, name: str, data: bytes, languages: Sequence[str] = (), describe: bool = True) -> Draft:
         """Reads a recording or an image without adding it; add_reviewed takes it from there. Only the latest MAX_DRAFTS wait."""
@@ -226,16 +226,15 @@ class Library:
 
     def add_reviewed(self, draft_id: str, kept: Sequence[Kept], collection: str = MINE, progress: Callable[[int, int], None] | None = None) -> Entry:
         """Adds a reading as a person left it, in place of any copy of the file added without review. Raises KeyError for a
-        draft that is gone, and ValueError as add does. A draft that could not be used stays, so the person can try again."""
+        draft that is gone, and ValueError as add does. A draft that could not be used stays, and so does the copy already
+        there, so the person can try again."""
         with self._lock:
             made = self._drafts[draft_id]
         reading = reviewed(made.reading, kept)
         if not cut(reading):
             raise ValueError("nothing is left to add; keep at least one part")
         old = self._known(collection, made.digest)
-        if old is not None:
-            self.remove(old.id, collection)
-        entry = self._store_reading(made.name, made.digest, reading, collection, progress, time.strftime("%Y-%m-%dT%H:%M:%S"), made.picture)
+        entry = self._store_reading(made.name, made.digest, reading, collection, progress, time.strftime("%Y-%m-%dT%H:%M:%S"), made.picture, [old.id] if old else [])
         with self._lock:
             self._drafts.pop(draft_id, None)
         return entry
@@ -269,23 +268,30 @@ class Library:
             row = self._db.execute("SELECT data FROM pictures WHERE document_id = ?", (document_id,)).fetchone()
         return row[0] if row else None
 
-    def _store_reading(self, name: str, digest: str, reading: Reading, collection: str, progress, reviewed_at: str | None = None, picture: bytes | None = None) -> Entry:
+    def _store_reading(self, name: str, digest: str, reading: Reading, collection: str, progress, reviewed_at: str | None = None, picture: bytes | None = None, replaces: Sequence[int] = ()) -> Entry:
         pieces = cut(reading)
         language = reading.language.split("-")[0] if reading.language else detect(" ".join(p.text for p in pieces)[:5000]).code
-        return self._store(name, digest, pieces, collection, progress, reading.kind, None, language, reading.reader, "\n".join(concerns(reading)) or None, reviewed_at, picture)
+        return self._store(name, digest, pieces, collection, progress, reading.kind, None, language, reading.reader, "\n".join(concerns(reading)) or None, reviewed_at, picture, replaces)
 
     def _store(
         self, name: str, digest: str, pieces: list[Passage], collection: str, progress, kind: str, pages: int | None, language: str | None,
-        reader: str | None = None, doubts: str | None = None, reviewed_at: str | None = None, picture: bytes | None = None,
+        reader: str | None = None, doubts: str | None = None, reviewed_at: str | None = None, picture: bytes | None = None, replaces: Sequence[int] = (),
     ) -> Entry:
+        """replaces: the documents of the same collection this one takes the place of. They leave in the transaction that
+        brings it in, so whatever goes wrong on the way (a full library, the model, the disk) leaves them as they were (D-401)."""
         if not pieces:
             raise ValueError("no text was found in the file")
+        old = [(document_id, collection) for document_id in replaces]
+        marks = ", ".join("?" * len(old))
         with self._lock:
-            documents, stored = self._db.execute("SELECT (SELECT COUNT(*) FROM documents), (SELECT COUNT(*) FROM passages)").fetchone()
+            documents, stored = self._db.execute(
+                f"SELECT (SELECT COUNT(*) FROM documents WHERE id NOT IN ({marks})), (SELECT COUNT(*) FROM passages WHERE document_id NOT IN ({marks}))", [*replaces, *replaces],
+            ).fetchone()
         if documents >= MAX_DOCUMENTS or stored + len(pieces) > MAX_PASSAGES:
             raise ValueError(f"the library is full ({MAX_DOCUMENTS} documents or {MAX_PASSAGES:,} passages); remove something first")
         vectors = self._embed([p.text for p in pieces], progress)
         with self._lock, self._db:
+            self._db.executemany("DELETE FROM documents WHERE id = ? AND collection = ?", old)
             row = self._db.execute(
                 "INSERT INTO documents (collection, name, sha256, kind, pages, language, added_at, reader, concerns, reviewed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (collection, name, digest, kind, pages, language, time.strftime("%Y-%m-%dT%H:%M:%S"), reader, doubts, reviewed_at),
@@ -332,10 +338,7 @@ class Library:
             data = path.read_bytes()
             if self._known(PROJECT, hashlib.sha256(data).hexdigest()) is not None:
                 continue
-            for entry in self.documents(PROJECT):
-                if entry.name == relative:
-                    self.remove(entry.id, PROJECT)
-            self.add(relative, data, PROJECT)
+            self.add(relative, data, PROJECT, replaces=[entry.id for entry in self.documents(PROJECT) if entry.name == relative])
             added += 1
         return added
 

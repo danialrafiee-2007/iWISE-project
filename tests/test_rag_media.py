@@ -249,6 +249,38 @@ def test_a_review_replaces_the_copy_added_without_one(tmp_path):
     books.close()
 
 
+@pytest.mark.parametrize("why", ["full", "embedding", "disk"])
+def test_a_review_that_cannot_be_stored_leaves_the_copy_already_there(tmp_path, monkeypatch, why):
+    """D-401: the earlier copy was removed first, so a full library, a model out of memory or a full disk left neither."""
+    books = shelf(tmp_path, said(("The musem.", 0.0, 5.0)))
+    first = books.add("talk.mp3", b"sound")
+    made = books.draft("talk.mp3", b"sound")
+    if why == "full":
+        monkeypatch.setattr("truth_guardian.rag.library.MAX_PASSAGES", 0)
+    elif why == "embedding":
+        monkeypatch.setattr(books, "encode", lambda texts, kind: (_ for _ in ()).throw(RuntimeError("out of memory")))
+    else:  # the database itself refuses the new passages, after the old ones were taken out
+        books._db.execute("CREATE TRIGGER no_room BEFORE INSERT ON passages BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END")
+    with pytest.raises((ValueError, RuntimeError, sqlite3.DatabaseError)):
+        books.add_reviewed(made.id, [Kept(0, "The museum.")])
+    assert [e.id for e in books.documents()] == [first.id] and books.has_draft(made.id)
+    assert [p.text for p in books.passages_of(first.id)] == ["The musem."]
+    monkeypatch.undo()
+    assert books.search("musem", (MINE,)).hits[0].document_id == first.id
+    books.close()
+
+
+def test_a_review_takes_its_own_files_place_in_a_full_library(tmp_path, monkeypatch):
+    books = shelf(tmp_path, said(("The musem.", 0.0, 5.0)))
+    books.add("talk.mp3", b"sound")
+    made = books.draft("talk.mp3", b"sound")
+    monkeypatch.setattr("truth_guardian.rag.library.MAX_DOCUMENTS", 1)
+    monkeypatch.setattr("truth_guardian.rag.library.MAX_PASSAGES", 1)
+    second = books.add_reviewed(made.id, [Kept(0, "The museum.")])
+    assert [e.id for e in books.documents()] == [second.id] and second.reviewed_at
+    books.close()
+
+
 @pytest.mark.parametrize("kept", [[Kept(5, "x")], [Kept(-1, "x")], [Kept(0, "x"), Kept(0, "y")]])
 def test_parts_that_are_not_of_this_reading_are_refused_and_the_draft_stays(tmp_path, kept):
     books = shelf(tmp_path, said(("The museum.", 0.0, 5.0)))

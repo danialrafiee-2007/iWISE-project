@@ -265,6 +265,12 @@ for one-sentence answers and 43 → 48 of 50 for whole ones, with no more right 
 `eval/results/numbers_20261213.json`). It does not tell every one: of eleven wrong numbers written by hand about our own
 27-page slides three still come out as grounded, alone or among right sentences, and none of the ten right ones is doubted.
 
+**A suggested correction** is made only from a sentence that speaks of the same thing (D-401, `correct.py`): the 8 euros
+of a child's ticket are not proposed for an adult's, nor one of several numbers with nothing to choose by; then the
+closest sentence is shown without a number. Of the numbers it proposes for a changed one, beside the answer's own sources,
+93% are the right one (81% before); about one right proposal in eight is no longer made
+(`eval/results/fix_numbers_20261213.json`, RAGTruth dev).
+
 ### Check an agent
 
 Two ways in (D-320, D-323):

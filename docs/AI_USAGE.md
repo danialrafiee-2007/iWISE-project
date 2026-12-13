@@ -17,6 +17,7 @@ team's TG models, the models they start from and the free online services the ch
 
 | Date | Tool / model | Used by | Purpose | Components affected | Verification by the team | Verified by |
 |---|---|---|---|---|---|---|
+| 2026-12-13 | Claude Code (Claude Opus 5.5) | Danial Rafiee, Majid Rafiee | Fix-it no longer proposes the number of another subject, so Heal does not write it in; replacing a file of the library keeps the old one until the new one is stored (D-401) | `src/truth_guardian/correct.py`, `src/truth_guardian/rag/library.py`, `src/truth_guardian/web/static_html/js/arch-src.js`, `scripts/evaluate_fix_numbers.py`, `eval/results/fix_numbers_20261213.json`, `tests/` (`test_correct.py`, `test_rag_media.py`, `test_rag_library.py`), `README.md`, `docs/DECISIONS.md`, `docs/AI_USAGE.md` | New tests seen to fail first; the rule chosen on one half of the training answers and reported on the other half and the dev answers, right proposals beside wrong ones; D-399's answers and the Fool the Guardian edits before and after; a full library, a failed model and a full disk acted out; the whole test suite; on the owner's word tried by hand in the running app with the real models: ten answers checked and healed, the report in the browser, and a picture's text replaced while the disk refused the new one | Pending Majid review |
 | 2026-12-13 | Claude Code (Claude Opus 5.5) | Danial Rafiee, Majid Rafiee | A wrong number no longer passes in Check an answer because the same digits stand elsewhere in a long file, and an answer of one sentence has that sentence's own risk; the report, About, the Architecture page and the README tell it (D-399) | `src/truth_guardian/` (`elsewhere.py`, `overrides.py`, `pipeline.py`, `explain.py`, `correct.py`, `web/static_html/`: `js/report.js`, `js/credits.js`, `js/arch-data.js`, `js/arch-graph.js`, `js/arch-src.js`, `js/i18n.js`), `scripts/evaluate_numbers.py`, `eval/results/numbers_20261213.json`, `tests/` (`test_elsewhere.py`, `test_overrides.py`, `test_report_and_pipeline.py`, `test_html_ui.py`), `README.md`, `docs/DECISIONS.md`, `docs/AI_USAGE.md` | New tests seen to fail first, English before the other languages; the rule chosen on one half of the answers and reported on the other, right numbers beside wrong ones; every labelled dev answer before and after; the site's ready examples before and after; the report in the browser beside a 27-page PDF, in seven languages; the whole test suite; the translations are AI-made and no native speaker has read them | Pending Majid review |
 | 2026-12-13 | Claude Code (Claude Opus 5.5) | Danial Rafiee, Majid Rafiee | Evidence from a PDF names its page in both check pages, under a chat answer and in the live agent's citations, in seven languages; the number printed on a PDF's pages is left out of its text; About, the Architecture page and the README tell it (D-396) | `src/truth_guardian/` (`pages.py`, `schema.py`, `pipeline.py`, `report.py`, `rag/answer.py`, `web/documents.py`, `web/app.py`, `web/engine.py`, `web/static_html/`: `index.html`, `js/claimmap.js`, `js/report.js`, `js/check.js`, `js/agent.js`, `js/chat.js`, `js/arch-data.js`, `js/arch-graph.js`, `js/arch-src.js`, `js/i18n.js`), `tests/` (`test_pages.py`, `test_documents.py`, `test_rag_answer.py`, `test_html_ui.py`, `test_intro.py`), `README.md`, `docs/DECISIONS.md`, `docs/AI_USAGE.md` | New tests seen to fail first, English before the other languages; the page named for 8,825 sentences of six real PDFs compared with a second PDF reader; both check pages and a live run in the browser with a 27-page PDF, in seven languages; the whole test suite; the translations are AI-made and no native speaker has read them | Pending Majid review |
 | 2026-12-13 | Claude Code (Claude Opus 5.5) | Majid Rafiee | Mojdeh Ghazvinian's seven commits and one co-author line take her GitHub noreply address, so GitHub shows them under her account, which writes the history once more on the owner's word; the private Hugging Face backup takes TG6's new files (D-398) | `AGENTS.md`, `docs/` (`DECISIONS.md`, `AI_USAGE.md`), the cited hashes in `eval/` and `scripts/`, the private Hugging Face repo | Old and new history compared commit by commit on `main` and on Sepehr's branch: the same files, dates, names, committers and messages, only the address and the parents differ; the private repo's ten TG6 files and papers read back and equal by SHA-256, the other 869 files untouched | Pending Majid review |
@@ -343,9 +344,9 @@ to the app, the licence and stage R.
 <!-- commits-by-member:start -->
 ### Each commit by member (D-382)
 
-Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `b05d898` (2026-12-13), 257 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
+Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `2d2114b` (2026-12-13), 258 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
 
-<details><summary><b>Danial Rafiee</b>: 98 commits (88 as author, 10 as co-author)</summary>
+<details><summary><b>Danial Rafiee</b>: 99 commits (89 as author, 10 as co-author)</summary>
 
 | Commit | Date | Author | Co-author | What it did |
 |---|---|---|---|---|
@@ -447,6 +448,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `b05d898` (202
 | [`55410c0`](https://github.com/danialrafiee-2007/iWISE-project/commit/55410c0ba2f0b529660f3582347f96c324f29934) | 2026-12-12 | Danial Rafiee | Majid Rafiee | A scanned PDF is read offline, a file stays beside a sample, TG5 no longer calls a run right, and a check beside a long file takes a third of the time (D-391, D-392) |
 | [`e2d869b`](https://github.com/danialrafiee-2007/iWISE-project/commit/e2d869bf05009dae30eb269f82d1a95eab286cef) | 2026-12-12 | Danial Rafiee | Majid Rafiee | Beside a long file the check reads what an answer rests on, and an agent's step takes from it only what stands beside its words (D-393, D-394) |
 | [`b6926d0`](https://github.com/danialrafiee-2007/iWISE-project/commit/b6926d0a81b47813bec3201ace8445b6381971f2) | 2026-12-13 | Danial Rafiee | Majid Rafiee | A right short answer with a false detail beside it no longer passes, the answer to half a question is told as incomplete, and TG6 is trained once more (D-390) |
+| [`2d2114b`](https://github.com/danialrafiee-2007/iWISE-project/commit/2d2114b4a52f5aa95254930141e5867c863e2929) | 2026-12-13 | Danial Rafiee | Majid Rafiee | A wrong number no longer passes because its digits stand elsewhere in a long file, and evidence from a PDF names its page (D-396, D-399) |
 
 </details>
 
@@ -493,7 +495,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `b05d898` (202
 
 </details>
 
-<details><summary><b>Majid Rafiee</b>: 162 commits (143 as author, 19 as co-author)</summary>
+<details><summary><b>Majid Rafiee</b>: 163 commits (143 as author, 20 as co-author)</summary>
 
 | Commit | Date | Author | Co-author | What it did |
 |---|---|---|---|---|
@@ -659,6 +661,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `b05d898` (202
 | [`b6926d0`](https://github.com/danialrafiee-2007/iWISE-project/commit/b6926d0a81b47813bec3201ace8445b6381971f2) | 2026-12-13 | Danial Rafiee | Majid Rafiee | A right short answer with a false detail beside it no longer passes, the answer to half a question is told as incomplete, and TG6 is trained once more (D-390) |
 | [`c2d4dd6`](https://github.com/danialrafiee-2007/iWISE-project/commit/c2d4dd65ad689ac2615354920919c4b3e7c0cd0e) | 2026-12-13 | Majid Rafiee |  | The judges' download drops a connection that goes silent and goes on from the bytes already here, instead of hanging (D-397) |
 | [`b05d898`](https://github.com/danialrafiee-2007/iWISE-project/commit/b05d898a7dab25e09a40693acca568f8c92282bf) | 2026-12-13 | Majid Rafiee |  | Mojdeh Ghazvinian's commits are linked to her GitHub account, and the private backup repo holds the new TG6 (D-398) |
+| [`2d2114b`](https://github.com/danialrafiee-2007/iWISE-project/commit/2d2114b4a52f5aa95254930141e5867c863e2929) | 2026-12-13 | Danial Rafiee | Majid Rafiee | A wrong number no longer passes because its digits stand elsewhere in a long file, and evidence from a PDF names its page (D-396, D-399) |
 
 </details>
 

@@ -1,0 +1,110 @@
+{
+ "script": "scripts/evaluate_fix_numbers.py",
+ "data": "RAGTruth answers, one number changed; annotators' notes",
+ "before": {
+  "train, kept aside": {
+   "whole": {
+    "asked": 634,
+    "proposed_right": 440,
+    "proposed_wrong": 101
+   },
+   "gone": {
+    "asked": 634,
+    "proposed_right": 0,
+    "proposed_wrong": 277
+   },
+   "notes": {
+    "asked": 130,
+    "proposed_right": 46,
+    "proposed_wrong": 35
+   }
+  },
+  "train, chosen on": {
+   "whole": {
+    "asked": 566,
+    "proposed_right": 375,
+    "proposed_wrong": 113
+   },
+   "gone": {
+    "asked": 566,
+    "proposed_right": 0,
+    "proposed_wrong": 262
+   },
+   "notes": {
+    "asked": 129,
+    "proposed_right": 71,
+    "proposed_wrong": 31
+   }
+  },
+  "dev": {
+   "whole": {
+    "asked": 533,
+    "proposed_right": 358,
+    "proposed_wrong": 84
+   },
+   "gone": {
+    "asked": 533,
+    "proposed_right": 0,
+    "proposed_wrong": 240
+   },
+   "notes": {
+    "asked": 35,
+    "proposed_right": 20,
+    "proposed_wrong": 10
+   }
+  }
+ },
+ "now": {
+  "train, kept aside": {
+   "whole": {
+    "asked": 634,
+    "proposed_right": 375,
+    "proposed_wrong": 26
+   },
+   "gone": {
+    "asked": 634,
+    "proposed_right": 0,
+    "proposed_wrong": 79
+   },
+   "notes": {
+    "asked": 130,
+    "proposed_right": 37,
+    "proposed_wrong": 17
+   }
+  },
+  "train, chosen on": {
+   "whole": {
+    "asked": 566,
+    "proposed_right": 331,
+    "proposed_wrong": 23
+   },
+   "gone": {
+    "asked": 566,
+    "proposed_right": 0,
+    "proposed_wrong": 66
+   },
+   "notes": {
+    "asked": 129,
+    "proposed_right": 54,
+    "proposed_wrong": 10
+   }
+  },
+  "dev": {
+   "whole": {
+    "asked": 533,
+    "proposed_right": 316,
+    "proposed_wrong": 23
+   },
+   "gone": {
+    "asked": 533,
+    "proposed_right": 0,
+    "proposed_wrong": 58
+   },
+   "notes": {
+    "asked": 35,
+    "proposed_right": 15,
+    "proposed_wrong": 3
+   }
+  }
+ }
+}

@@ -203,6 +203,18 @@ def test_the_projects_documents_are_added_once_and_replaced_when_they_change(tmp
     assert "hallucinations" in shelf.search("Truth Guardian", (PROJECT,), k=1).hits[0].text
 
 
+def test_a_project_document_that_cannot_be_read_again_keeps_its_older_text(tmp_path, shelf, monkeypatch):
+    """D-401: its older copy was removed before the new one was embedded."""
+    (tmp_path / "README.md").write_text("Truth Guardian checks answers.", encoding="utf-8")
+    shelf.ensure_project(tmp_path)
+    (tmp_path / "README.md").write_text("Truth Guardian finds hallucinations.", encoding="utf-8")
+    monkeypatch.setattr(shelf, "encode", lambda texts, kind: (_ for _ in ()).throw(RuntimeError("out of memory")))
+    with pytest.raises(RuntimeError):
+        shelf.ensure_project(tmp_path)
+    (kept,) = shelf.documents(PROJECT)
+    assert [p.text for p in shelf.passages_of(kept.id)] == ["Truth Guardian checks answers."]
+
+
 def test_a_project_document_the_project_no_longer_lists_leaves_the_library(tmp_path, shelf):
     (tmp_path / "README.md").write_text("Truth Guardian checks answers.", encoding="utf-8")
     shelf.add("docs/OLD.md", b"An older route the project no longer has.", PROJECT)
