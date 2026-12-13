@@ -31,6 +31,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import subprocess
 import threading
 import time
@@ -40,6 +41,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from truth_guardian.evidence import GIVEN
 from truth_guardian.media import ONE_MODEL, ROOT, llama_server, make_room, one_at_a_time
 from truth_guardian.schema import Sample
 
@@ -91,6 +93,9 @@ class RunJudgement(BaseModel):
     model: str = MODEL
     seconds: float | None = None
     tokens: int | None = Field(default=None, description="The run's length as the model read it")
+    texts: int = Field(default=0, description="How many texts the run holds: its question, steps, tool outputs and final answer")
+    shortened: int = Field(default=0, description="How many of them it did not get whole (D-403)")
+    unread: int = Field(default=0, description="The documents and passages of evidence given with the run, which it does not read")
     detail: str = Field(default="", description="Why there is no answer, when there is none")
     measured: dict = Field(default_factory=lambda: dict(MEASURED))
     locked: dict = Field(default_factory=lambda: dict(LOCKED))
@@ -115,29 +120,65 @@ def clip(text: str | None, n: int) -> str:
     return text if len(text) <= n else (text[: max(0, n - 20)] + " [... cut ...]" if n > 0 else "[cut]")
 
 
-def serialize(sample: Sample, observation_cap: int = FIELD_CAP, words_cap: int = FIELD_CAP) -> str:
-    """The run as one text, as P5's data writes it (training/p5-agents/p5_data.py): the question, each step's header,
-    words and tool output, and the final answer when the last step does not already hold it."""
-    parts = [f"Question: {clip(sample.question, FIELD_CAP)}\n"]
+def pieces(sample: Sample, observation_cap: int = FIELD_CAP, words_cap: int = FIELD_CAP) -> list[tuple[str, str | None]]:
+    """The run as P5's data writes it (training/p5-agents/p5_data.py): the question, each step's header, words and tool
+    output, and the final answer when the last step does not already hold it. Beside each piece, the text of the run it
+    was written from (None: a header); a final answer left out has a piece with nothing in it."""
+    found: list[tuple[str, str | None]] = [("Question: ", None), (clip(sample.question, FIELD_CAP), sample.question), ("\n", None)]
     for s in sample.agent_log or []:
-        parts.append(f"\n[Step {s.step} | {s.kind}{' | tool: ' + s.tool if s.tool else ''}]\n")
-        parts.append(clip(s.content, min(FIELD_CAP, words_cap)) or "(no words)")
+        found.append((f"\n[Step {s.step} | {s.kind}{' | tool: ' + s.tool if s.tool else ''}]\n", None))
+        found.append((clip(s.content, min(FIELD_CAP, words_cap)) or "(no words)", s.content))
         if s.observation:
-            parts.append(f"\nObservation: {clip(s.observation, min(FIELD_CAP, observation_cap))}")
+            found += [("\nObservation: ", None), (clip(s.observation, min(FIELD_CAP, observation_cap)), s.observation)]
     answer = (sample.answer or "").strip()
-    if answer and sample.agent_log and answer[:200] not in (sample.agent_log[-1].content or ""):
-        parts.append("\n[Final answer]\n" + clip(answer, FIELD_CAP))
-    return "".join(parts)
+    if answer and sample.agent_log:
+        last = sample.agent_log[-1].content or ""
+        if answer[:200] not in last:
+            found += [("\n[Final answer]\n", None), (clip(answer, FIELD_CAP), answer)]
+        elif _said(answer) not in _said(last):
+            found.append(("", answer))
+    return found
+
+
+def _said(text: str) -> str:
+    """A text without its [n] marks and spaces: the agent's last step with its citations tidied says the same."""
+    return re.sub(r"\[\d+(?:\s*,\s*\d+)*\]|\s+", "", text)
+
+
+def serialize(sample: Sample, observation_cap: int = FIELD_CAP, words_cap: int = FIELD_CAP) -> str:
+    """The run as one text."""
+    return "".join(piece for piece, _ in pieces(sample, observation_cap, words_cap))
+
+
+def _fitted(sample: Sample) -> list[tuple[str, str | None]]:
+    """The longest version of the run within MAX_CHARS: tool outputs cut first, then the other steps' words."""
+    for observation_cap, words_cap in [(c, FIELD_CAP) for c in CUTS] + [(0, c) for c in CUTS[1:]]:
+        found = pieces(sample, observation_cap, words_cap)
+        if sum(len(piece) for piece, _ in found) <= MAX_CHARS:
+            break
+    return found
 
 
 def run_text(sample: Sample) -> str:
-    """The longest version of the run within MAX_CHARS: tool outputs cut first, then the other steps' words."""
-    plans = [(c, FIELD_CAP) for c in CUTS] + [(0, c) for c in CUTS[1:]]
-    for observation_cap, words_cap in plans:
-        text = serialize(sample, observation_cap, words_cap)
-        if len(text) <= MAX_CHARS:
-            return text
-    return text[:MAX_CHARS]
+    return "".join(piece for piece, _ in _fitted(sample))[:MAX_CHARS]
+
+
+def shortened(sample: Sample) -> tuple[int, int]:
+    """How many of the run's texts the model does not get whole, and how many there are: one cut to fit or cut out, one past
+    the end, or a final answer left out because the last step begins as it does (D-403)."""
+    at = cut = texts = 0
+    for piece, text in _fitted(sample):
+        at += len(piece)
+        if text and text.strip():
+            texts += 1
+            cut += piece != text.strip() or at > MAX_CHARS
+    return cut, texts
+
+
+def beside(sample: Sample) -> int:
+    """How many documents and passages of evidence were given with the run; its text holds none of them."""
+    evidence = sample.evidence or []
+    return len(evidence) + sum(d.source not in ("question", GIVEN) and not (d.source or "").endswith("tool output") for d in sample.documents)
 
 
 def request(text: str) -> dict:
@@ -300,6 +341,8 @@ def judge(sample: Sample, root: Path = ROOT, post=None) -> RunJudgement:
     if not sample.agent_log:
         return RunJudgement(state="failed", detail="the run has no steps")
     text = run_text(sample)
+    cut, texts = shortened(sample)
+    told = {"texts": texts, "shortened": cut, "unread": beside(sample)}
     name = hashlib.sha256(f"{model.name}\n{text}".encode()).hexdigest()
     with _lock:
         waiting = _asking.get(name)
@@ -308,13 +351,13 @@ def judge(sample: Sample, root: Path = ROOT, post=None) -> RunJudgement:
             _asking[name] = threading.Event()
     if waiting is not None:
         waiting.wait(START_TIMEOUT + ASK_TIMEOUT + 30)
-        return _cache.get(name) or RunJudgement(state="failed", detail="the same run was being read and got no answer")
+        return _cache[name].model_copy(update=told) if name in _cache else RunJudgement(state="failed", detail="the same run was being read and got no answer")
     started = time.perf_counter()
     try:
         try:
             got = read_reply((post or _server.post)(request(text), model))
             result = RunJudgement(state="answered", seconds=round(time.perf_counter() - started, 1),
-                                  went_wrong=got["probability"] >= MEASURED["line"], **got)
+                                  went_wrong=got["probability"] >= MEASURED["line"], **got, **told)
         except (OSError, ValueError, KeyError, IndexError, TypeError, RuntimeError, TimeoutError) as e:
             result = RunJudgement(state="failed", seconds=round(time.perf_counter() - started, 1), detail=str(e)[:300])
         with _lock:

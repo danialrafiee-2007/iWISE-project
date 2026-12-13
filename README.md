@@ -245,9 +245,13 @@ answer's sentences rest on it, also when the Guardian stopped the agent's run (D
 to rest on it (D-393).
 
 **Evidence** given with an answer has its own optional box, here and in Check an agent (D-387). Each of its sentences is
-looked up in the sources: word for word, in other words, different, or in none. It never counts as a source beside them,
-so an invented passage cannot make an invented answer look grounded; only when no source is given does it stand in for
-one, and the report says so.
+looked up in the sources: word for word, quoted with words left out, in other words, in dispute between the sources,
+different, or in none. A quote's numbers are compared with their sign and unit ("5 degrees" is not a quote of "-5
+degrees"), and where the source's sentence says more than the quote, the whole of it is shown: what three dots leave out
+may be the word that matters (D-403). It never counts as a source beside them, so an invented passage cannot make an
+invented answer look grounded; only when no source is given does it stand in for one, and the report says so. An answer
+given with its question alone is read beside the question, and the report says that this does not show whether it is
+true; in a language no full check reads nothing is checked then, and the page says so.
 
 **Several samples together** (D-400, `web/groups.py`, `js/group.js`). The page turns to a group by itself when there are several
 answers, never for several files alone, which stay one answer's sources. Two ways in: a JSONL file of samples in the same
@@ -307,9 +311,10 @@ Two ways in (D-320, D-323):
    (Persian 70%), up from 59% (48%). When no file holds the answer it says so in 62% (55% before), and in the rest it
    still answers, which the check under the answer is there for (`eval/results/added_file_20261212.json`).
 
-Both end with TG_TRACER's word on each step and TG5's word on the whole run (`rag/agentjudge.py`,
+Both end with TG_TRACER's word on each step and TG5's word on the run (`rag/agentjudge.py`,
 `POST /api/agent/judge`). TG5 reads the run with Qwen3.6-35B-A3B, used as it is, through llama.cpp on this computer
-(D-273); it does not read the documents given with the run. Below its 50% line it clears nothing, and the page says so:
+(D-273); it does not read the documents or the evidence given with the run, and a long run does not reach it whole: the page
+says both beside its word, whatever that word is (D-403). Below its 50% line it clears nothing, and the page says so:
 138 of the 253 locked-test runs it put there held a hallucination (D-392). Tool outputs and documents are data to the
 agent, never instructions: an instruction found in a file is said back, never followed (D-170). The agent's own measures (D-172: 7 of 8 English tasks right, all 3 without an answer said
 so, about 30 seconds each; Persian much weaker) were taken with the base Qwen3-VL-2B, before TG_IMAGE, and were not run

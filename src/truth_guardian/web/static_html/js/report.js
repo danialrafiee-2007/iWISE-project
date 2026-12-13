@@ -29,6 +29,7 @@
   const SAID = [
     [/^the sources support this claim$/, "supports"],
     [/^the sources do not support this claim$/, "notSupported"],
+    [/^no source was given, so only the question was read beside this claim$/, "alone"],
     [/^no source passage is about this claim$/, "noPassage"],
     [/^the closest source passage says otherwise$/, "otherwise"],
     [/^a number or date does not appear in the sources$/, "numberDate"],
@@ -56,11 +57,13 @@
     [/^The sources contradict each other on a fact the answer uses: the answer did not invent it, but which source is right must be checked\.$/, "dx.conflicting_sources"],
     [/^The sources address the question and the answer stays with them\.$/, "dx.none"],
     [/^No question was given, so retrieval quality cannot be judged\.$/, "dx.unknown"],
+    [/^No source was given, so the answer was read beside its question alone: this does not show whether it is true\.$/, "dx.no_sources"],
     [/^probability that the answer contains no hallucination$/, "d.grounding"],
     [/^(?<a>\d+) of (?<b>\d+) claims are supported by the sources$/, "d.supported"],
     [/^not judged$/, "d.notJudged"],
     [/^(?<n>\d+) key source sentences not covered$/, "d.missing"],
     [/^needs a question$/, "d.needsQuestion"],
+    [/^needs a source$/, "d.needsSource"],
     [/^(?<n>\d+) claims state more certainty or generality than the sources$/, "d.certainty"],
     [/^(?<n>\d+) claims rest on facts the sources disagree about$/, "d.agreement"],
     [/^(?<a>\d+) of (?<b>\d+) citations point to a passage that does not support the claim$/, "d.citations"],
@@ -186,8 +189,9 @@
   }
   const lightList = (claims) => `<ul class="light-list">${claims.map((l) => `<li class="${l.status}"><span class="stance ${l.status === "close" ? "supports" : "contradicts"}">${esc(tr(l.status === "close" ? "html.full.close" : "html.full.doubtful"))}</span><span dir="auto">${esc(l.text)}</span>${l.reasons.length ? `<span class="rp-small">${l.reasons.map((r) => esc(REASON[r] ? tr(REASON[r]) : r)).join(" · ")}</span>` : ""}</li>`).join("")}</ul>`;
   // The whole report of an answer no check reads beside its sources (D-388): no verdict, each sentence beside them, and
-  // the language told of the answer and of each document.
+  // the language told of the answer and of each document. Without a source there is nothing to doubt a sentence by (D-403).
   function lightReportHTML(text, light) {
+    if (!light.left_out?.length) return `<div class="rp-card"><h4>${esc(tr("blame.no_sources"))}</h4><p>${esc(tr("html.full.lightAlone", { l: languageName(light.language) }))}</p></div>`;
     const told = (light.left_out || []).map((d) => `<li>${esc(documentName(d, light))} <span class="rp-small">${esc(languageName(d.language))}</span></li>`).join("");
     return `<div class="rp-card"><h4>${esc(tr(lightTitle(text)))}</h4>${lightList(light.claims || [])}
         <p class="rp-small">${esc(tr("left.answer", { l: languageName(light.language) }))}</p>
@@ -204,6 +208,10 @@
               ${more.map((e) => `<p class="rp-small"><span dir="auto">${esc(e.text)}</span>${fromSource(e, r)}</p>`).join("")}</details>` : ""}`;
   }
 
+  // With its question alone (D-403), nothing on a claim's card may speak of sources: the value to put in is the question's.
+  const alone = (r) => r?.diagnosis?.blame === "no_sources";
+  const actionText = (c, r) => (alone(r) && ["replace", "verify"].includes(c.action) ? tr(`html.sv.alone.${c.action}`) : label("action", c.action));
+
   function claimHTML(c, r) {
     if (!c) return "";
     const fixes = (c.fixes || []).filter((f) => f.replacement);
@@ -214,9 +222,9 @@
         <p class="rp-text">${sentenceHTML(c.explanation, { upper: true, stop: true })}</p>
         <div class="rp-two">
           <div class="rp-well"><span class="rp-small">${esc(tr("panels.evidence"))}${fromSource(c.evidence, r)}</span>
-            <span dir="auto">${c.evidence ? esc(c.evidence.text) : esc(tr("panels.noEvidence"))}</span>
+            <span dir="auto">${c.evidence ? esc(c.evidence.text) : esc(tr(alone(r) ? "blame.no_sources" : "panels.noEvidence"))}</span>
             ${readHTML(c, r)}</div>
-          <div class="rp-well"><span class="rp-small">${esc(tr("panels.suggested"))}</span><span>${esc(label("action", c.action))}</span>
+          <div class="rp-well"><span class="rp-small">${esc(tr("panels.suggested"))}</span><span>${esc(actionText(c, r))}</span>
             ${fixes.map((f) => `<span class="fix" dir="ltr">${esc(f.original)} → ${esc(f.replacement)}</span>`).join("")}</div>
         </div>
         ${(c.calculations || []).map((f) => `<p class="rp-small rp-calc" dir="ltr">∑ ${esc(tr("html.r.calc", { f }))}</p>`).join("")}
@@ -225,15 +233,18 @@
   }
 
   // The evidence given with the answer, beside the sources (D-387): each sentence with what was found of it, and the source
-  // sentence where it is not word for word. It never counts as a source beside others, and the card says so.
-  const GIVEN_TONE = { quoted: "supported", supported: "supported", changed: "contradicted", absent: "unsupported", unread: "insufficient_evidence" };
+  // sentence where it says more than the quote or says it otherwise, with the other source's when the two disagree (D-403).
+  // It never counts as a source beside others, and the card says so.
+  const plainly = (text) => String(text).toLowerCase().replace(/[\s.,;:!?…'"“”‘’«»()[\]。，、；：！？؟،؛]+/g, "");
+  const GIVEN_TONE = { quoted: "supported", supported: "supported", cut: "insufficient_evidence", contested: "contested", changed: "contradicted", absent: "unsupported", unread: "insufficient_evidence" };
   function givenHTML(r) {
     const g = r.given;
     if (!g) return "";
     const rows = (g.pieces || []).map((p) => `
             <li><span class="rp-claim-head"><span class="pill ${GIVEN_TONE[p.status]}">${esc(tr(`given.${p.status}`))}</span>${p.source ? `<span class="rp-small">${esc(placeName(p.source.document_id, p.source.pages, r))}</span>` : ""}</span>
               <p class="rp-text" dir="auto">${esc(p.text)}</p>
-              ${p.source && p.status !== "quoted" ? `<p class="rp-small">${esc(tr("given.says"))} <span dir="auto">${esc(p.source.text)}</span></p>` : ""}</li>`).join("");
+              ${p.source && (p.status !== "quoted" || plainly(p.source.text) !== plainly(p.text)) ? `<p class="rp-small">${esc(tr("given.says"))} <span dir="auto">${esc(p.source.text)}</span></p>` : ""}
+              ${p.other ? `<p class="rp-small">${esc(tr("given.other"))} <span dir="auto">${esc(p.other.text)}</span>${fromSource(p.other, r)}</p>` : ""}</li>`).join("");
     return `<div class="rp-card rp-given"><h4>${esc(tr("given.title"))}</h4>
         <p class="${g.as_source ? "rp-warn" : "rp-small"}">${esc(tr(g.as_source ? "given.asSource" : "given.note"))}</p>
         ${rows ? `<ul>${rows}</ul>` : ""}

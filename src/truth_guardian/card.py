@@ -30,9 +30,12 @@ def build_card(report: Report) -> Card:
     citing = [c for c in claims if c.citation is not None]
     wrong = sum(not c.citation.supported for c in citing)
     risk = report.domain.calibrated_risk if report.domain else report.risk
+    alone = report.diagnosis is not None and report.diagnosis.blame == "no_sources"  # nothing is then measured beside a source (D-403)
+    beside = lambda score, note: {"score": None, "note": "needs a source"} if alone else {"score": score, "note": note}
+    unasked = report.diagnosis is not None and report.diagnosis.relevance is None
     dimensions = [
         Dimension(name="grounding", score=1 - risk, note="probability that the answer contains no hallucination"),
-        Dimension(name="claims supported", score=supported / len(claims) if claims else None, note=f"{supported} of {len(claims)} claims are supported by the sources"),
+        Dimension(name="claims supported", **beside(supported / len(claims) if claims else None, f"{supported} of {len(claims)} claims are supported by the sources")),
         Dimension(
             name="source relevance",
             score=report.diagnosis.relevance if report.diagnosis else None,
@@ -40,12 +43,14 @@ def build_card(report: Report) -> Card:
         ),
         Dimension(
             name="completeness",
-            score=report.completeness.score if report.completeness else None,
-            note=f"{len(report.completeness.missing)} key source sentences not covered" if report.completeness else "needs a question",
+            **beside(
+                report.completeness.score if report.completeness else None,
+                f"{len(report.completeness.missing)} key source sentences not covered" if report.completeness else "needs a question" if unasked else "not judged",
+            ),
         ),
-        Dimension(name="certainty", score=_share(overclaims, len(claims)), note=f"{overclaims} claims state more certainty or generality than the sources"),
-        Dimension(name="source agreement", score=_share(contested, len(claims)), note=f"{contested} claims rest on facts the sources disagree about"),
-        Dimension(name="citations", score=_share(wrong, len(citing)), note=f"{wrong} of {len(citing)} citations point to a passage that does not support the claim" if citing else "no citations"),
+        Dimension(name="certainty", **beside(_share(overclaims, len(claims)), f"{overclaims} claims state more certainty or generality than the sources")),
+        Dimension(name="source agreement", **beside(_share(contested, len(claims)), f"{contested} claims rest on facts the sources disagree about")),
+        Dimension(name="citations", **beside(_share(wrong, len(citing)), f"{wrong} of {len(citing)} citations point to a passage that does not support the claim" if citing else "no citations")),
     ]
     if report.agent is not None:
         stop = report.agent.guardian_stop

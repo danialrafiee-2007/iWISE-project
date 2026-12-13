@@ -247,7 +247,7 @@ window.TG_ARCH = {
       // D-389: stages 1 and 2 of the check pages (D-386 to D-388): documents and evidence given with an answer.
       { id: "i_left", type: "leaf", group: "g_lang", title: "readable_with()", w: 0.5, src: "language.py:readable_with", in: ["answer", "sources"], out: ["which sources a check reads beside the answer"] },
       { id: "e_read", type: "leaf", group: "e_enc", title: "sentences_read()", w: 0.5, src: "signals.py:sentences_read", in: ["Sample", "sentences"], out: ["five source sentences per claim, the closest first"] },
-      { id: "e_quoted", type: "leaf", group: "e_enc", title: "quoted_from()", w: 0.4, src: "evidence.py:quoted_from", in: ["a sentence of the evidence given", "sources"], out: ["the source that holds it, word for word"] },
+      { id: "e_quoted", type: "leaf", group: "e_enc", title: "quoted_from()", w: 0.4, src: "evidence.py:quoted_from", in: ["a sentence of the evidence given", "sources"], out: ["the source's own sentences that hold it", "whether words are left out"] },
       { id: "t_p7differs", type: "leaf", group: "t_p7", title: "differs()", w: 0.5, src: "errortype.py:differs", in: ["flagged claim", "its wrong words", "source sentences"], out: ["the source sentence with another value, or none"] },
       { id: "v_given", type: "leaf", group: "g_rep", title: "given_report()", w: 0.6, src: "report.py:given_report", in: ["evidence given with the answer", "sources"], out: ["GivenReport"] },
       { id: "e_pages", type: "leaf", group: "g_rep", title: "pages_of()", w: 0.4, src: "pages.py:pages_of", in: ["a sentence the report shows", "where each page of the PDF begins"], out: ["the pages it stands on"] },
@@ -278,7 +278,7 @@ window.TG_ARCH = {
       { id: "v_policy", type: "leaf", group: "v_triage", title: "Policy", w: 0.6, src: "triage.py:Policy", in: ["risk"], out: ["send, review or block"] },
       { id: "v_domain", type: "leaf", group: "v_triage", title: "DomainProfile", w: 0.5, model: "TG_PROFILES", src: "adapt.py:DomainProfile", in: ["a few labelled answers"], out: ["the domain's thresholds"], made: "the team's own, no base model, fitted for today's TG_FUSION on HaluEval dev (3 × 500 answers): 50 labelled answers a domain · AUROC on the 450 it did not see: QA 0.874 → 0.912 · dialogue 0.660 → 0.725 · summary 0.658 → 0.791" },
       { id: "v_help", type: "hub", title: "diagnosis · correct · card", w: 0.6, in: ["Report"], out: ["blame, fix, grade"] },
-      { id: "v_diag", type: "leaf", group: "v_help", title: "diagnose()", w: 0.5, src: "diagnosis.py:diagnose", in: ["Sample", "flagged sentences"], out: ["retriever or generator"] },
+      { id: "v_diag", type: "leaf", group: "v_help", title: "diagnose()", w: 0.5, src: "diagnosis.py:diagnose", in: ["Sample", "flagged sentences"], out: ["retriever, generator or no source given"] },
       { id: "v_fix", type: "leaf", group: "v_help", title: "suggest()", w: 0.5, src: "correct.py:suggest", in: ["flagged value", "sources"], out: ["Suggestion"] },
       { id: "v_card", type: "leaf", group: "v_help", title: "build_card()", w: 0.5, src: "card.py:build_card", in: ["Report"], out: ["one grade and its dimensions"] },
       { id: "v_test", type: "hub", title: "testing the Guardian", w: 0.6, in: ["grounded answers"], out: ["answers made wrong on purpose"] },

@@ -51,7 +51,7 @@
         ["TG_CLAIMMAP", "the team's own code (C1): each claim → its evidence → its source, in the full report"],
         ["each source", "supports · contradicts · unrelated"],
         ["shown", "the closest source sentence and the next two → the right one among them for 37% → 77% of 87 quoted conflicts (RAGTruth dev, D-387)"],
-        ["evidence given", "each sentence: word for word · in other words · different · in no source → 237 of 240 right, 231 of 240 on a second draw (RAGTruth dev); never a source beside the sources"],
+        ["evidence given", "each sentence: word for word · with words left out · in other words · in dispute between the sources · different · in no source → 237 of 240 right before the second and the fourth were told apart (D-403), 231 of 240 on a second draw (RAGTruth dev); never a source beside the sources"],
         ["scanned PDF", "its pages read offline by Tesseract 5.5 → words read right 99.7% in English, 72.5% in Persian (51 pages of known text in eight languages, D-391)"],
         ["code", "evidence.py · retrieval.py · claims.py · report.py · js/claimmap.js"],
       ],

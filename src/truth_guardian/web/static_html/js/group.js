@@ -446,7 +446,7 @@
       const j = judged(r);
       return `${verdictOf(v.verdict)}${j ? `&nbsp;<span class="gs-judged ${j}" title="${esc(t(`judged.${j}`))}" aria-label="${esc(t(`judged.${j}`))}">${{ right: "✓", wrong: "✗", unsure: "?" }[j]}</span>` : ""}${step != null ? `<span class="rp-small">${esc(t("step", { i: int(step) }))}</span>` : ""}`;
     }
-    if (r.result?.light) return `<span class="rp-small">${esc(t("light"))}</span>`;
+    if (r.result?.light) return `<span class="rp-small">${esc(r.result.light.left_out?.length ? t("light") : tr("blame.no_sources"))}</span>`;
     return `<span class="rp-small">${esc(waits(r) ? t("choose") : t("waiting"))}</span>`;
   }
 

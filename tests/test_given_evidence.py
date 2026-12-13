@@ -34,13 +34,13 @@ def report_of(sample, statuses: dict[str, str]) -> Report:
 
 def test_a_quote_is_found_word_for_word_and_an_ellipsis_may_leave_words_out():
     sample = make_sample("x", [MUSEUM, BRIDGE])
-    assert quoted_from("the port alder bridge opened in 1998", sample) == 1
-    assert quoted_from("“It is closed on Mondays.”", sample) == 0
-    assert quoted_from("The Port Alder bridge ... was designed by Helen Ward.", sample) == 1
+    assert quoted_from("the port alder bridge opened in 1998", sample).document == 1
+    assert quoted_from("“It is closed on Mondays.”", sample).document == 0
+    assert quoted_from("The Port Alder bridge ... was designed by Helen Ward.", sample).document == 1
     assert quoted_from("It was designed by Helen Ward … The Port Alder bridge opened", sample) is None  # not in that order
     assert quoted_from("The Port Alder bridge opened in 1850.", sample) is None
     assert quoted_from("It is closed on Mon", sample) is None  # whole words only
-    assert quoted_from("桥于1998年开放", make_sample("x", ["该桥于1998年开放。"])) == 0  # no spaces between words there
+    assert quoted_from("桥于1998年开放", make_sample("x", ["该桥于1998年开放。"])).document == 0  # no spaces between words there
     assert same_words("It is closed on Mondays", MUSEUM) and not same_words("It is closed on Fridays", MUSEUM)
     assert given_sentences(["One fact. Another fact.", "One fact.", " "]) == ["One fact.", "Another fact."]
 

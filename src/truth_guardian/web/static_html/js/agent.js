@@ -309,12 +309,18 @@
   }
 
   // Below its line TG5 clears nothing (D-392): more than half of the runs it put there on the locked test held a
-  // hallucination. So its word is then neither green nor "right": it says that it saw no error, what that is worth, that
-  // the Guardian's stop stands, and that it read the run without the documents given with it.
-  function notProof(L, { stop = null, given = false }) {
+  // hallucination. So its word is then neither green nor "right": it says that it saw no error, what that is worth, and
+  // that the Guardian's stop stands.
+  function notProof(L, { stop = null }) {
     const held = (L.hallucinated ?? 0) - (L.caught ?? 0);
     const under = held + (L.faithful ?? 0) - (L.false_alarms ?? 0);
-    return [under ? tr("agent.judgeNotProof", { k: int(held), n: int(under) }) : "", stop == null ? "" : tr("agent.judgeStopStands", { i: int(stop) }), given ? tr("agent.judgeNoDocuments") : ""].filter(Boolean).join(" ");
+    return [under ? tr("agent.judgeNotProof", { k: int(held), n: int(under) }) : "", stop == null ? "" : tr("agent.judgeStopStands", { i: int(stop) })].filter(Boolean).join(" ");
+  }
+
+  // What of the run it did not read, told whatever its word (D-403): the documents and the evidence given with the run, and
+  // the texts that reached it shortened or not at all.
+  function notRead(j, about) {
+    return [about.elsewhere ? tr("agent.judgeOtherPassages") : j.unread ? tr("agent.judgeNoDocuments") : "", j.shortened ? tr("agent.judgeShortened", { k: int(j.shortened), n: int(j.texts) }) : ""].filter(Boolean).join(" ");
   }
 
   function judgeHTML(j, about = {}) {
@@ -331,6 +337,7 @@
           <div class="bar ${j.went_wrong ? "bad" : "none"}"><span style="width:${Math.max(2, j.probability * 100).toFixed(0)}%"></span></div><span class="mono">${pct(j.probability)}</span></div>
         <p class="rp-text">${esc(tr("agent.judgeScore", { p: pct(j.probability), l: pct(k.line ?? 0.5) }))}</p>
         ${j.went_wrong ? "" : `<p class="rp-small">${esc(notProof(L, about))}</p>`}
+        ${notRead(j, about) ? `<p class="rp-warn">${esc(notRead(j, about))}</p>` : ""}
         ${j.first_wrong_step != null ? `<p class="rp-small">${esc(tr("agent.judgeStep", { i: int(j.first_wrong_step) }))}</p>` : ""}
         ${j.reason ? `<p class="rp-small"><span>${esc(tr("agent.judgeReason", { reason: "" }))}</span><span dir="ltr">${esc(j.reason)}</span></p>` : ""}
         <p class="rp-small">${esc(tr("agent.judgeNote", { model: m, s: num(j.seconds, 0) }))}</p>
@@ -789,7 +796,8 @@
 
   // The final answer's card names what it was checked against: the documents given, the tools' outputs, or both; the
   // evidence given with the answer only where there was neither (D-387).
-  const finalTitle = (r) => r.report?.given?.as_source ? "agent.finalTitle.evidence" : !r.given?.length ? "agent.finalTitle" : r.steps.some((x) => x.observation) ? "agent.finalTitle.both" : "agent.finalTitle.given";
+  const finalTitle = (r) => (r.report || r.light)?.given?.as_source ? "agent.finalTitle.evidence" : r.light && !r.light.left_out?.length ? "agent.finalTitle.plain" : !r.given?.length ? (r.steps.some((x) => x.observation) ? "agent.finalTitle" : "agent.finalTitle.alone") : r.steps.some((x) => x.observation) ? "agent.finalTitle.both" : "agent.finalTitle.given";
+  const liveTitle = (r, took, fellBack, fromEncyclopedia) => !r.report ? "agent.finalTitle.plain" : fromEncyclopedia ? "agent.finalTitle.encyclopedia" : fellBack || !took ? "agent.finalTitle.given" : "agent.finalTitle";
 
   // What became of each document given with the run (D-388): under the final answer, and under the path of a run the
   // Guardian stopped, where the final answer is not shown (D-392).
@@ -836,7 +844,7 @@
           steps: run.steps, alertFor: (s) => a?.alerts?.find((x) => x.step === s.step) || null, shown, stop, finished, playing, suspected: run.plain ? null : a.suspected_step, live: false,
         })}</div>
         ${halted && !finished && givenReadHTML() ? `<div class="rp-card">${givenReadHTML()}</div>` : ""}
-        ${finished || halted ? judgeHTML(judged, { stop: stop >= 0 ? a.guardian_stop : null, given: !!run.given?.length }) : ""}`}
+        ${finished || halted ? judgeHTML(judged, { stop: stop >= 0 ? a.guardian_stop : null }) : ""}`}
         ${finished ? `
           <div class="${a ? "rp-grid" : ""}">
             <div class="rp-main">
@@ -923,7 +931,7 @@
             ${fromEncyclopedia ? `<p class="rp-small">${esc(tr("agent.end.fromEncyclopedia"))}</p>` : ""}
             ${r.status === "stopped" ? `<p class="rp-small">${esc(tr("agent.end.stopped"))}</p>${(r.notes || []).map((n) => `<p class="rp-small" dir="ltr">${esc(n)}</p>`).join("")}` : ""}
           </div>
-          ${r.text ? `<div class="rp-card"><h4>${esc(tr("agent.finalTitle"))}</h4><div id="agent-final"></div>
+          ${r.text ? `<div class="rp-card"><h4>${esc(tr(liveTitle(r, took, fellBack, fromEncyclopedia)))}</h4><div id="agent-final"></div>
             ${(r.citations || []).length ? `<h5 class="agent-cites-h">${esc(tr("agent.citations"))}</h5><ol class="agent-cites">${r.citations.map((c) => `<li><span class="mono">[${int(c.n)}]</span> <b dir="auto">${esc(c.document)}${c.page ? ` · ${esc(window.TGClaimMap.pagesName([c.page]))}` : ""}</b> <span dir="auto">${esc(short(c.text || "", 220))}</span></li>`).join("")}</ol>` : ""}</div>` : ""}
           ${r.unsourced ? memoryHTML(r.unsourced) : ""}
           ${["judging", "done"].includes(reading?.state) ? "" : `<div class="rp-card agent-read">
@@ -934,7 +942,7 @@
               : reading.state === "tracing" ? `<p class="rp-small">${esc(tr("agent.read.tracing"))}</p>` : ""}
           </div>`}
           ${reading?.agent ? tracerHTML(reading.agent) : ""}
-          ${reading?.judged ? judgeHTML(reading.judged) : ""}
+          ${reading?.judged ? judgeHTML(reading.judged, { elsewhere: fellBack || fromEncyclopedia }) : ""}
         ` : ""}
       ` : ""}`;
   }

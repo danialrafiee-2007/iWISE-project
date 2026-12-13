@@ -10,19 +10,20 @@ conformal guarantee, the reliability card and warnings. "Insufficient evidence" 
 """
 
 from collections.abc import Callable
+from itertools import groupby
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from truth_guardian.citations import CitationCheck, cite
 from truth_guardian.completeness import Completeness
-from truth_guardian.conflicts import Conflict
+from truth_guardian.conflicts import Conflict, _mentions, contested
 from truth_guardian.conformal import Calibration
 from truth_guardian.correct import Suggestion as FixSuggestion
 from truth_guardian.correct import _source_index, _singular
-from truth_guardian.diagnosis import MESSAGES, Blame, Diagnosis
+from truth_guardian.diagnosis import MESSAGES, Blame, Diagnosis, without_source
 from truth_guardian.evaluation import Prediction
-from truth_guardian.evidence import GIVEN, MAX_GIVEN, given_sentences, misquotes, quoted_from, same_words
+from truth_guardian.evidence import GIVEN, MAX_GIVEN, Quote, given_sentences, holds, misquotes, quote_parts, quoted_from, same_words, undotted
 from truth_guardian.explain import explain_sentence
 from truth_guardian.guardian import Alert
 from truth_guardian.language import script
@@ -52,12 +53,14 @@ class Evidence(_Strict):
 
 class GivenPiece(_Strict):
     """One sentence of the evidence given with an answer, beside the sources (D-387): quoted, in a source word for word;
-    supported, in other words; changed, a source says otherwise; absent, in no source; unread, in a language no check
-    compares with the sources."""
+    cut, word for word but with words left out (D-403); supported, in other words; contested, another source says
+    otherwise (D-403); changed, a source says otherwise; absent, in no source; unread, in a language no check compares
+    with the sources."""
 
     text: str
-    status: Literal["quoted", "supported", "changed", "absent", "unread"]
-    source: Evidence | None = None
+    status: Literal["quoted", "cut", "supported", "contested", "changed", "absent", "unread"]
+    source: Evidence | None = Field(default=None, description="what the source says there: for a quote, the whole sentences it is taken from")
+    other: Evidence | None = Field(default=None, description="for a contested sentence, what the other source says")
 
 
 class GivenReport(_Strict):
@@ -320,6 +323,9 @@ def _cautions(row: dict, citation: CitationCheck | None) -> list[str]:
     return cautions
 
 
+ALONE = "no source was given, so only the question was read beside this claim"
+
+
 def claim_report(
     sample: Sample,
     sentence: Sentence,
@@ -500,8 +506,11 @@ def build_report(
             sentences, rows, fixes, focus or [[] for _ in sentences], sides or empty, citations or empty, contributions or empty
         )
     ]
-    warnings = []
-    if claims and all(c.evidence is None for c in claims):
+    alone = without_source(sample)
+    if alone:  # the question stands where the sources would: nothing is then supported, or denied, by a source (D-403)
+        claims = [c if row.get("calc_wrong") else c.model_copy(update={"explanation": ALONE}) for c, row in zip(claims, rows)]
+    warnings = [MESSAGES["no_sources"]] if alone else []
+    if not warnings and claims and all(c.evidence is None for c in claims):
         warnings.append("the sources share almost no words with the answer; they may not be about this question")
     for caveat in (completeness.omitted_caveats if completeness else [])[:2]:
         warnings.append(f'the answer leaves out a condition stated in the sources: "{caveat}"')
@@ -523,7 +532,8 @@ def build_report(
             ConflictReport(first=c.first, first_document=c.first_document, second=c.second, second_document=c.second_document, first_value=c.first_value, second_value=c.second_value)
             for c in conflicts
         ],
-        cited_answer=cited_answer(sample, claims),
+        cited_answer=None if alone else cited_answer(sample, claims),
+        diagnosis=DiagnosisReport(blame="no_sources", message=MESSAGES["no_sources"]) if alone else None,
         warnings=warnings,
         model_version=model_version,
     )
@@ -534,7 +544,8 @@ ABOUT_IT = 0.6  # the share of a given sentence's words a source sentence holds 
 
 def given_report(sample: Sample, check: Callable[[Sample], Report | None]) -> GivenReport | None:
     """The evidence given with the answer, beside the sources (D-387). A sentence that stands in a source word for word needs
-    no model; the others are read as an answer is, by check (the whole Guardian; None when no check reads their language).
+    no model; the others are read as an answer is, by check (the whole Guardian; None when no check reads their language),
+    and so is a quote whose dots leave words out (D-403).
     The question is left out: evidence need not answer it (TG6 would judge a short sentence by that), nor is it a source."""
     if not sample.evidence:
         return None
@@ -543,37 +554,49 @@ def given_report(sample: Sample, check: Callable[[Sample], Report | None]) -> Gi
     sample = sample.model_copy(update={"question": None, "documents": [d for d in sample.documents if d.source != "question"]})
     found = given_sentences(sample.evidence)
     texts = found[:MAX_GIVEN]
-    places = [quoted_from(text, sample) for text in texts]
-    groups: dict[str | None, list[str]] = {}  # by script: one English line must not leave the Persian ones beside it unread
-    for text, place in zip(texts, places):
-        if place is None:
-            groups.setdefault(script(text)[0], []).append(text)
-    read: dict[str, GivenPiece] = {}
-    for letters, others in groups.items():
-        report = check(sample.model_copy(update={"id": f"{sample.id}-evidence", "answer": "\n".join(others), "evidence": None, "agent_log": None, "labels": None}))
+    quotes = [quoted_from(text, sample) for text in texts]
+    groups: dict[str | None, list[tuple[str, str]]] = {}  # by script: one English line must not leave the Persian ones beside it unread
+    for text, quote in zip(texts, quotes):
+        if quote is None or quote.cut:
+            groups.setdefault(script(text)[0], []).append((text, text if quote is None else undotted(text)))
+    read: dict[str, list[ClaimReport]] = {}
+    conflicts: list[ConflictReport] = []  # the evidence's own check finds them also when the answer's looks for none
+    for letters, lines in groups.items():
+        report = check(sample.model_copy(update={"id": f"{sample.id}-evidence", "answer": "\n".join(line for _, line in lines), "evidence": None, "agent_log": None, "labels": None}))
         if report and report.language and report.language.check == "persian" and letters != "Arabic":
             report = None  # a few words in another language over Persian sources are taken as Persian, which they are not
+        conflicts += report.conflicts if report else []
         at = 0
-        for text in others:
-            claims = [c for c in report.claims if c.start < at + len(text) and c.end > at] if report else []
-            read[text] = _given_piece(text, claims)
-            at += len(text) + 1
-    pieces = [
-        read[text] if place is None else GivenPiece(text=text, status="quoted", source=Evidence(text=text, document_id=sample.documents[place].id))
-        for text, place in zip(texts, places)
-    ]
+        for text, line in lines:
+            read[text] = [c for c in report.claims if c.start < at + len(line) and c.end > at] if report else []
+            at += len(line) + 1
+    pieces = [_given_piece(text, read[text]) if quote is None else _quoted_piece(text, quote, sample, read.get(text, [])) for text, quote in zip(texts, quotes)]
+    pieces = [_in_dispute(p, conflicts) for p in pieces]
     return GivenReport(pieces=pieces, left=len(found) - len(texts)) if pieces else None
+
+
+def _worst(claims: list[ClaimReport]) -> ClaimReport:
+    """The claim a given sentence is told by: a flagged one first, then one the sources disagree about."""
+    return max(claims, key=lambda c: (c.status not in ("supported", "contested"), c.status == "contested", c.risk))
+
+
+def _quoted_piece(text: str, quote: Quote, sample: Sample, claims: list[ClaimReport]) -> GivenPiece:
+    """A sentence that stands in a source, with the whole of what the source says there. Of one with words left out the
+    claims tell whether what is left says otherwise; it is never absent, since its words do stand there."""
+    changed = quote.cut and claims and _worst(claims).status == "contradicted"
+    status = "changed" if changed else "cut" if quote.cut else "quoted"
+    return GivenPiece(text=text, status=status, source=Evidence(text=quote.text, document_id=sample.documents[quote.document].id))
 
 
 def _given_piece(text: str, claims: list[ClaimReport]) -> GivenPiece:
     if not claims:
         return GivenPiece(text=text, status="unread")
-    worst = max(claims, key=lambda c: (c.status not in ("supported", "contested"), c.risk))
+    worst = _worst(claims)
     if worst.evidence is None:
         return GivenPiece(text=text, status="absent")  # no sentence of a source to show for it
     if worst.status in ("supported", "contested"):
         misquoted = misquotes(worst.text, worst.evidence.text)
-        return GivenPiece(text=text, status="changed" if misquoted else "supported", source=worst.evidence)
+        return GivenPiece(text=text, status="changed" if misquoted else worst.status, source=worst.evidence)
     words = content_words(worst.text)
     near = bool(words) and len(words & content_words(worst.evidence.text)) / len(words) >= ABOUT_IT
     if worst.status == "contradicted" or near:
@@ -581,13 +604,35 @@ def _given_piece(text: str, claims: list[ClaimReport]) -> GivenPiece:
     return GivenPiece(text=text, status="absent")
 
 
+def _in_dispute(piece: GivenPiece, conflicts: list[ConflictReport]) -> GivenPiece:
+    """The piece with the other side beside it when the source sentence it rests on is one that another source denies, and
+    it states that value: a quote, too, is then not settled (D-403). Another fact with the same number is not in dispute."""
+    if piece.status not in ("quoted", "cut", "supported", "contested") or piece.source is None or piece.other:
+        return piece
+    # What a quote says of the value is told by its own part that names it: its source sentences may say more.
+    parts = quote_parts(piece.text) if piece.status in ("quoted", "cut") else [piece.source.text]
+    for c in conflicts:
+        taken = contested(Sentence(0, len(piece.text), piece.text), [c])
+        for own, document, value, other, elsewhere in ((c.first, c.first_document, c.first_value, c.second, c.second_document), (c.second, c.second_document, c.second_value, c.first, c.first_document)):
+            if taken and taken[1] == document == piece.source.document_id and any(_mentions(x, value) and same_words(own, x) and not holds(other, x) for x in parts):
+                return piece.model_copy(update={"status": "contested", "other": Evidence(text=other, document_id=elsewhere)})
+    return piece
+
+
 def with_given(report: Report, given: GivenReport | None) -> Report:
     """The report with its given evidence, and each sentence shown for a claim marked as in that evidence or not. The risk
-    and the verdict stay: they rest on the sources."""
+    and the verdict stay: they rest on the sources. The sources' own disagreements, found for the answer, are told of the
+    evidence as well."""
     if given is None or given.as_source:
         return report.model_copy(update={"given": given})
-    held = [text for p in given.pieces if p.status in ("quoted", "supported") for text in (p.text, p.source.text if p.source else "") if text]
-    mark = lambda e: e.model_copy(update={"given": any(same_words(e.text, text) for text in held)})
+    given = given.model_copy(update={"pieces": [_in_dispute(p, report.conflicts) for p in given.pieces]})
+    # A sentence of the evidence, or several that follow one another, may hold the one shown; so does a sentence in other
+    # words that rests on it. A quote with words left out never does.
+    whole = lambda p: p.status in ("quoted", "supported") or p.status == "contested" and (undotted(p.text) == " ".join(p.text.split()) or holds(p.source.text, p.text))
+    runs = [list(pieces) for said, pieces in groupby(given.pieces, whole) if said]
+    texts = [" ".join(p.text for p in run) for run in runs]
+    rests = [p.source.text for run in runs for p in run if p.source and not holds(p.source.text, p.text)]
+    mark = lambda e: e.model_copy(update={"given": any(holds(x, e.text) for x in (*texts, *rests))})
     claims = [
         c.model_copy(update={"evidence": mark(c.evidence) if c.evidence else None, "more_evidence": [mark(e) for e in c.more_evidence]})
         for c in report.claims

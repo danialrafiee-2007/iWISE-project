@@ -59,7 +59,7 @@ def forget() -> None:
     from truth_guardian import correct, evidence, polarity, signals
 
     models.forget()
-    for kept in (errortype._probabilities, evidence._evidence, signals._bm25, correct._source_index, polarity._index):
+    for kept in (errortype._probabilities, evidence._evidence, evidence._read, signals._bm25, correct._source_index, polarity._index):
         kept.cache_clear()
 
 
@@ -247,7 +247,7 @@ def analyze(
     if tracer is not None and sample.agent_log:
         agent = agent_report(sample, *tracer.analyse(sample, consistency), alerts=replay(sample, guardian_policy))
     progress("checks")
-    omissions = completeness_report(completeness.check(sample, encode))
+    omissions = None if diagnosis.without_source(sample) else completeness_report(completeness.check(sample, encode))
     found = conflicts.find_conflicts(sample, classify)
     sides = [conflicts.contested(s, found) for s in sentences]
     citation_checks = citations.check_sample(sample, sentences, consistency)

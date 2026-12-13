@@ -141,7 +141,7 @@
     }).join("");
     const evNodes = evidence.map((e, i) => node(1, i, evidence.length, cut(e.text, chars), e.text, "#557063", "cm-ev", `data-claim="${e.claims[0]}" role="button" tabindex="-1"`)).join("");
     const srcNodes = sources.map((s, i) => node(2, i, sources.length, cut(sourceName(s.doc, report), fit(COLS[2]) + 2), sourceName(s.doc, report), "#173f2b", "cm-src")).join("");
-    const none = !evidence.length ? `<text class="cm-head" x="${x(1) + COLS[1] / 2}" y="${TOP + 24}" text-anchor="middle">${esc(tr("html.map.none"))}</text>` : "";
+    const none = !evidence.length ? `<text class="cm-head" x="${x(1) + COLS[1] / 2}" y="${TOP + 24}" text-anchor="middle">${esc(tr(report.diagnosis?.blame === "no_sources" ? "blame.no_sources" : "html.map.none"))}</text>` : "";
     return `
       <div class="rp-card claim-map">
         <h4>${esc(tr("html.map.title"))}</h4>

@@ -49,6 +49,8 @@ def pages_of(document: Document, text: str) -> list[int]:
     places = [(s.start, s.end) for s in split_sentences(read) if s.text.strip() == wanted]
     if not places and document.pages.text is None:
         places = [m.span() for m in re.finditer(re.escape(wanted), read)]
+    if not places and " … " in wanted:  # sentences far apart, as evidence.quoted_from brings them
+        return sorted({page for part in wanted.split(" … ") for page in pages_of(document, part)})
     starts = sorted(document.pages.starts)
     first = [bisect_right(starts, start, key=lambda m: m[0]) for start, _ in places]
     return sorted({page for i, (_, end) in zip(first, places) for at, page in starts[max(i - 1, 0) :] if at < end})

@@ -44,21 +44,23 @@ def _clause(c: ClaimReport) -> tuple[int, int] | None:
     return c.focus[0]
 
 
-def _correct(c: ClaimReport, clauses: bool = True) -> list[Change]:
+def _correct(c: ClaimReport, clauses: bool = True, alone: bool = False) -> list[Change]:
+    """alone: no source was given, so the value comes from the question, whose sentence is no answer to put in (D-403)."""
     fixes = [f for f in c.fixes if f.replacement]
     if fixes:
-        return [Change(f.start, f.end, f.original, f.replacement, "replaced with the value in the sources") for f in fixes]
-    if c.status == "contradicted" and c.evidence is not None:
+        return [Change(f.start, f.end, f.original, f.replacement, f"replaced with the value in the {'question' if alone else 'sources'}") for f in fixes]
+    if c.status == "contradicted" and c.evidence is not None and not alone:
         return [Change(c.start, c.end, c.text, c.evidence.text, "replaced with the source sentence it contradicts")]
     clause = _clause(c) if clauses else None
     if clause:
         a, b = clause
         return [Change(a, b, c.text[a - c.start : b - c.start], "", "removed the unsupported clause")]
-    return [Change(c.start, c.end, c.text, "", "removed: the sources do not support it")]
+    return [Change(c.start, c.end, c.text, "", "removed: no source was given for it" if alone else "removed: the sources do not support it")]
 
 
 def corrections(report: Report, clauses: bool = True) -> list[Change]:
-    return [change for c in report.claims if c.status not in ("supported", "contested") for change in _correct(c, clauses)]
+    alone = report.diagnosis is not None and report.diagnosis.blame == "no_sources"
+    return [change for c in report.claims if c.status not in ("supported", "contested") for change in _correct(c, clauses, alone)]
 
 
 def attributed(report: Report, min_contribution: float = MIN_CONTRIBUTION) -> list[Change]:
