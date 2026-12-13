@@ -356,16 +356,289 @@ def test_a_task_written_beside_a_document_is_kept_and_the_document_read_first(sh
     assert found.status == "checked" and found.citations[0].document != "t-stop.txt"
 
 
+# ---- A file added beside the task, read whole or part by part (D-395) ----
+FACT = "The lighthouse keeper of Skellig buried his green lantern under the third step."
+
+
+def parts_of_a_file(n: int, at: int | None = None, fact: str = FACT) -> bytes:
+    """n sentences of about 70 words, each long enough to be a part by itself; the fact stands in part number at (from 0)."""
+    letters = lambda k: chr(97 + k // 26) + chr(97 + k % 26)
+    said = ["Row " + " ".join(f"fill{letters(i)}{letters(j)}" for j in range(66)) + "." for i in range(n)]
+    if at is not None:
+        said[at] = f"{fact[:-1]} " + " ".join(f"fill{letters(at)}{letters(j)}" for j in range(55)) + "."
+    return " ".join(said).encode()
+
+
+def prompts(writer) -> list[str]:
+    return [messages[-1]["content"] for _, messages in writer.asked]
+
+
+def test_a_short_file_is_whole_in_every_prompt_of_the_run(shelf):
+    """Until D-395 its first eight parts were taken and their text cut at 1,800 characters before the model read it, and
+    to 250 once two tools had spoken after it."""
+    entry = shelf.add("note.txt", parts_of_a_file(10, 9))
+    found, writer = run(shelf, move("search", "Riverside Museum opened"), move("search", "ticket cost"), move("search", "old bridge"), move("finish", "It opened in 1950 [11]."), documents=[entry.id])
+    words = [p.text for p in shelf.passages_of(entry.id)]
+    assert len(words) == 10 and len(prompts(writer)) == 4
+    assert all(text in prompt for prompt in prompts(writer) for text in words)
+    assert [c.model_dump() for c in found.coverage] == [{"document": "note.txt", "read": 10, "parts": 10, "first": "all"}]
+
+
+def test_of_a_long_file_the_parts_nearest_the_task_are_read_first_and_the_run_says_how_many(shelf):
+    entry = shelf.add("long.txt", parts_of_a_file(60, 41))
+    writer = Script(move("finish", "Under the third step [1]."))
+    found = run_agent("Where did the lighthouse keeper of Skellig bury his green lantern?", shelf, Checker(), writer, (MINE,), documents=[entry.id])
+    told = prompts(writer)[0]
+    words = [p.text for p in shelf.passages_of(entry.id)]
+    given = [i for i, text in enumerate(words) if text in told]
+    assert len(words) == 60 and 41 in given and 8 < len(given) < 60
+    assert [told.index(words[i]) for i in given] == sorted(told.index(words[i]) for i in given)  # shown in the file's order
+    assert [c.model_dump() for c in found.coverage] == [{"document": "long.txt", "read": len(given), "parts": 60, "first": "nearest"}]
+    read = next(s for s in found.steps if s.tool == "read")
+    assert read.coverage.read == len(given) and read.coverage.parts == 60
+    assert "60" not in read.observation  # a count is no fact of the file: the Guardian must not take it as one
+
+
+def test_a_long_file_with_no_task_is_read_from_its_beginning(shelf):
+    entry = shelf.add("long.txt", parts_of_a_file(60))
+    writer = Script(move("finish", "The file holds rows of filler words [1]."))
+    found = run_agent("", shelf, Checker(), writer, (MINE,), documents=[entry.id])
+    words = [p.text for p in shelf.passages_of(entry.id)]
+    given = [i for i, text in enumerate(words) if text in prompts(writer)[0]]
+    assert given == list(range(len(given))) and len(given) > 8
+    assert found.coverage[0].first == "beginning" and found.coverage[0].read == len(given)
+
+
+def test_when_the_parts_read_do_not_hold_the_answer_the_next_ones_are_read(shelf):
+    from truth_guardian.rag.agent import READ_ROUNDS
+    from truth_guardian.rag.answer import NO_ANSWER
+
+    entry = shelf.add("long.txt", parts_of_a_file(60))
+    for other in shelf.documents():
+        if other.id != entry.id:
+            shelf.remove(other.id)
+    writer = Script(*[move("finish", NO_ANSWER, f"Look {i}.") for i in range(READ_ROUNDS)])
+    found = run_agent("Where did the lighthouse keeper bury his lantern?", shelf, Checker(), writer, (MINE,), documents=[entry.id])
+    words = [p.text for p in shelf.passages_of(entry.id)]
+    given = [{i for i, text in enumerate(words) if text in prompt} for prompt in prompts(writer)]
+    assert len(given) == READ_ROUNDS and all(not a & b for n, a in enumerate(given) for b in given[n + 1 :])
+    assert found.status == "not_in_documents" and [s.tool for s in found.steps if s.tool] == ["read"] * READ_ROUNDS
+    assert found.coverage[0].read == sum(map(len, given)) < 60
+
+
+def test_a_file_read_whole_is_not_read_again_for_an_answer_it_does_not_hold(shelf):
+    from truth_guardian.rag.answer import NO_ANSWER
+
+    entry = shelf.add("note.txt", parts_of_a_file(5))
+    for other in shelf.documents():
+        if other.id != entry.id:
+            shelf.remove(other.id)
+    writer = Script(move("finish", NO_ANSWER))
+    found = run_agent("Where did the lighthouse keeper bury his lantern?", shelf, Checker(), writer, (MINE,), documents=[entry.id])
+    assert found.status == "not_in_documents" and len(writer.asked) == 1 and found.coverage[0].read == found.coverage[0].parts == 5
+
+
+def test_what_the_added_file_does_not_hold_is_searched_in_the_other_documents_before_the_run_says_no(shelf):
+    from truth_guardian.rag.answer import NO_ANSWER
+
+    entry = shelf.add("note.txt", parts_of_a_file(5))
+    found, writer = run(shelf, move("finish", NO_ANSWER), move("search", "Riverside Museum opened"), move("finish", "It opened in 1950 [6]."), documents=[entry.id])
+    assert "Search the other documents" in prompts(writer)[1] and found.status == "checked" and "1950" in found.text
+    found, writer = run(shelf, move("finish", NO_ANSWER), move("finish", NO_ANSWER), documents=[entry.id])
+    assert found.status == "not_in_documents" and len(writer.asked) == 2  # told once, not again and again
+
+
+def test_files_added_together_share_the_room_and_the_short_one_is_read_whole(shelf):
+    long, short = shelf.add("long.txt", parts_of_a_file(60, 41)), shelf.add("note.txt", b"The note says the ferry leaves at nine.")
+    writer = Script(move("finish", "Under the third step [1]."))
+    found = run_agent("Where did the lighthouse keeper of Skellig bury his green lantern?", shelf, Checker(), writer, (MINE,), documents=[long.id, short.id])
+    coverage = {c.document: c for c in found.coverage}
+    assert coverage["note.txt"].first == "all" and coverage["note.txt"].read == coverage["note.txt"].parts == 1
+    assert coverage["long.txt"].first == "nearest" and 8 < coverage["long.txt"].read < 60
+    assert "ferry leaves at nine" in prompts(writer)[0] and FACT[:-1] in prompts(writer)[0]
+
+
+def test_the_next_parts_fill_the_room_and_leave_the_rest_waiting(shelf):
+    from truth_guardian.rag.agent import next_parts
+
+    long, short = (shelf.hits_of(shelf.add(name, data).id) for name, data in (("long.txt", parts_of_a_file(30)), ("note.txt", b"The ferry leaves at nine.")))
+    waiting = {1: list(reversed(long)), 2: short}
+    taken = next_parts(waiting, 600)
+    assert taken[2] == short and waiting[2] == []
+    assert taken[1] == long[-len(taken[1]) :] and waiting[1] == list(reversed(long))[len(taken[1]) :]  # its order in the file
+    assert 1 < len(taken[1]) < 30 and not next_parts(waiting, 600).get(2)
+    # Ten files beside each other still get a part each while the room lasts, and no room is passed.
+    many = {n: list(long) for n in range(10)}
+    assert sum(len(hits) for hits in next_parts(many, 600).values()) >= 3
+
+
+def test_files_that_fit_the_room_together_are_read_whole_whatever_their_parts_weigh(shelf):
+    """Few heavy parts beside many light ones, as a Persian file beside an English one: sorted by the number of their parts,
+    the heavy file was cut to its share and the rest of the room stayed empty."""
+    persian = " ".join(f"ردیف {'الف' * (1 + i % 3)} " + " ".join("کشتی‌ها بندر" for _ in range(44)) + "." for i in range(4))
+    heavy, light = shelf.add("fa.txt", persian.encode()), shelf.add("en.txt", parts_of_a_file(5))
+    writer = Script(move("finish", "The file holds rows [1]."))
+    found = run_agent("What do the files hold?", shelf, Checker(), writer, (MINE,), documents=[heavy.id, light.id])
+    assert heavy.passages < light.passages and {c.document: (c.read, c.first) for c in found.coverage} == {"fa.txt": (heavy.passages, "all"), "en.txt": (5, "all")}
+
+
+def test_of_a_file_just_over_the_room_the_nearest_parts_are_read_first_too(shelf):
+    """Its text alone fitted, its parts' headings did not: it was read from its beginning and told as the nearest first."""
+    from truth_guardian.rag.agent import READ_ROOM
+    from truth_guardian.rag.chunks import tokens
+
+    name = "Quarterly business review of the northern region, final version for the board.txt"
+    for n in range(10, 60):  # the first length whose text fits and whose parts with their headings do not
+        entry = shelf.add(name, parts_of_a_file(n, n - 1))
+        text = sum(tokens(p.text) for p in shelf.passages_of(entry.id))
+        if text + n * 20 > READ_ROOM:
+            break
+        shelf.remove(entry.id)
+    assert text <= READ_ROOM
+    writer = Script(move("finish", "Under the third step [1]."))
+    found = run_agent("Where did the lighthouse keeper of Skellig bury his green lantern?", shelf, Checker(), writer, (MINE,), documents=[entry.id])
+    assert found.coverage[0].read < found.coverage[0].parts and found.coverage[0].first == "nearest" and FACT[:-1] in prompts(writer)[0]
+
+
+def stored_by_older_code(shelf, monkeypatch, name: str, text: str):
+    """A document whose parts were made before they were held to a size in tokens."""
+    with monkeypatch.context() as m:
+        m.setattr("truth_guardian.rag.chunks.MAX_TOKENS", 10**9)
+        return shelf.add(name, text.encode())
+
+
+ORDERS = "\n".join(f"2026-01-{i % 28 + 1:02d},ORD-{10_000 + i},Tehran,{3 * i}.50" for i in range(120))
+
+
+def test_a_part_larger_than_the_room_is_read_piece_by_piece(shelf, monkeypatch):
+    """A table with no spaces made one part of 3,000 tokens: it was never read, nor was any part queued behind it."""
+    from truth_guardian.rag.agent import PROMPT_ROOM, READ_ROUNDS
+    from truth_guardian.rag.answer import NO_ANSWER
+    from truth_guardian.rag.chunks import tokens
+
+    entry = stored_by_older_code(shelf, monkeypatch, "orders.txt", ORDERS)
+    assert entry.passages == 1
+    writer = Script(*[move("finish", NO_ANSWER, f"Look {i}.") for i in range(READ_ROUNDS)])
+    found = run_agent("Where did order ORD-10110 go?", shelf, Checker(), writer, (MINE,), documents=[entry.id])
+    told = prompts(writer)
+    assert all(any(row in prompt for prompt in told) for row in ORDERS.split("\n")) and max(map(tokens, told)) <= PROMPT_ROOM
+    assert [c.model_dump() for c in found.coverage] == [{"document": "orders.txt", "read": 1, "parts": 1, "first": "all"}]
+    # One room of it is not the whole part, and the answer is checked against the part itself.
+    guardian, writer = Checker(), Script(move("finish", "Order ORD-10003 went to Tehran [1]."))
+    found = run_agent("Where did order ORD-10003 go?", shelf, guardian, writer, (MINE,), documents=[entry.id])
+    assert found.coverage[0].read == 0 and found.citations[0].document == "orders.txt"
+
+
+def test_a_part_larger_than_the_room_does_not_hide_those_after_it_beside_another_file(shelf, monkeypatch):
+    table = stored_by_older_code(shelf, monkeypatch, "orders.txt", ORDERS + "\n\n" + parts_of_a_file(6).decode())
+    other = shelf.add("long.txt", parts_of_a_file(16))
+    writer = Script(move("finish", "They hold rows [1]."))
+    run_agent("", shelf, Checker(), writer, (MINE,), documents=[table.id, other.id])
+    assert "ORD-10003,Tehran" in prompts(writer)[0] and "fillaaaa" in prompts(writer)[0]
+
+
+def test_a_short_file_stays_before_the_model_while_a_long_one_is_read_on(shelf):
+    """Read whole in the first room, it left the prompt with the second, so what needs both files was never together."""
+    from truth_guardian.rag.answer import NO_ANSWER
+
+    long, short = shelf.add("long.txt", parts_of_a_file(60)), shelf.add("note.txt", b"The note says the ferry leaves at nine.")
+    for other in shelf.documents():
+        if other.id not in (long.id, short.id):
+            shelf.remove(other.id)
+    writer = Script(move("finish", NO_ANSWER, "Look 1."), move("finish", NO_ANSWER, "Look 2."), move("finish", NO_ANSWER, "Look 3."))
+    found = run_agent("Where did the lighthouse keeper bury his lantern?", shelf, Checker(), writer, (MINE,), documents=[long.id, short.id])
+    from truth_guardian.rag.agent import PROMPT_ROOM
+    from truth_guardian.rag.chunks import tokens
+    assert len(prompts(writer)) == 3 and all("ferry leaves at nine" in prompt and tokens(prompt) <= PROMPT_ROOM for prompt in prompts(writer))
+    words = [p.text for p in shelf.passages_of(long.id)]
+    given = [{i for i, text in enumerate(words) if text in prompt} for prompt in prompts(writer)]
+    assert all(len(g) > 4 for g in given) and not given[0] & given[1] and not given[1] & given[2]
+    assert [s.content for s in found.steps if s.tool] == ["read: long.txt", "read: note.txt", "read: long.txt", "read: long.txt"]
+
+
+def test_a_long_task_leaves_the_tools_their_room(shelf):
+    """A task of a thousand characters beside a file that fills the reading room left nothing for what a search found."""
+    entry = shelf.add("long.txt", parts_of_a_file(60))
+    task = "请告诉我河滨博物馆的开放时间和门票价格，" * 48 + "Riverside Museum?"
+    writer = Script(move("search", "Riverside Museum opened"), move("finish", "It opened in 1950 [40]."))
+    run_agent(task, shelf, Checker(), writer, (MINE,), documents=[entry.id])
+    assert "(nothing yet)" not in prompts(writer)[1] and "1950" in prompts(writer)[1]
+
+
+def test_what_the_ordinary_answer_was_given_counts_as_read_when_the_run_falls_back(shelf):
+    """The answer cited a part of the file that the same page told as unread."""
+    entry = shelf.add("long.txt", parts_of_a_file(60, 41))
+    writer = Script("no JSON", "no JSON either", "The keeper buried it under the third step [1].")
+    found = run_agent("", shelf, Checker(), writer, (MINE,), language="en", documents=[entry.id])
+    words = [p.text for p in shelf.passages_of(entry.id)]
+    assert FELL_BACK in found.notes and found.citations
+    assert found.coverage[0].read == sum(any(text in prompt for prompt in prompts(writer)) for text in words)
+
+
+def test_with_many_files_and_no_task_the_task_names_the_first_ones_only(shelf):
+    """The names of all of them took the room of their own words, and past 1,000 characters the run could not be checked after."""
+    entries = [shelf.add(f"a report with a name of some length, number {i}.txt", f"The ferry number {i} leaves at nine.".encode()) for i in range(40)]
+    writer = Script(move("finish", "They say when the ferries leave [1]."))
+    found = run_agent("", shelf, Checker(), writer, (MINE,), language="en", documents=[e.id for e in entries])
+    assert found.question.startswith("What does a report with a name of some length, number 0.txt, ") and found.question.endswith(", … say?") and len(found.question) < 400
+    assert len(found.coverage) == 40 and sum(c.read for c in found.coverage) == 40
+    entry = shelf.add("n" * 180 + ".txt", b"The ferry leaves at ten.")
+    found = run_agent("", shelf, Checker(), Script(move("finish", "The ferry leaves at ten [1].")), (MINE,), language="en", documents=[entry.id])
+    assert len(found.question) < 110 and found.coverage[0].document == entry.name
+
+
+def test_a_citation_past_ninety_nine_is_a_citation():
+    """Three rooms of a long deck's short pages number more than 99 passages in one run."""
+    from truth_guardian.rag.answer import _tidy_citations
+    from truth_guardian.rag.library import Hit
+
+    hits = [Hit(i, 1, "deck.pdf", MINE, i, f"Page {i}.", 1.0, 1.0) for i in range(1, 121)]
+    text, citations, _ = _tidy_citations("The forecast says so [104].", hits)
+    assert text == "The forecast says so [104]." and [c.page for c in citations] == [104]
+    # With fewer passages three digits in brackets are the answer's own words: an interval, a code.
+    said = "The score lies in [0, 100], the server answered [404], and the museum opened in 1950 [1]."
+    text, citations, notes = _tidy_citations(said, hits[:5])
+    assert text == said and [c.page for c in citations] == [1] and notes == []
+
+
+def test_a_part_a_search_finds_later_counts_as_read_too(shelf):
+    entry = shelf.add("long.txt", parts_of_a_file(60, 41))
+    found, writer = run(shelf, move("search", "lighthouse keeper Skellig green lantern"), move("finish", "The keeper buried his green lantern under the third step."), documents=[entry.id])
+    words = [p.text for p in shelf.passages_of(entry.id)]
+    assert found.coverage[0].read == sum(any(text in prompt for prompt in prompts(writer)) for text in words)
+    assert words[41] not in prompts(writer)[0] and words[41] in prompts(writer)[1]
+
+
+def test_with_no_file_added_the_run_says_nothing_of_parts(shelf):
+    found, _ = run(shelf, move("search", "Riverside Museum opened"), move("finish", "It opened in 1950 [1]."))
+    assert found.coverage == [] and all(s.coverage is None for s in found.steps)
+
+
+def test_what_the_model_is_given_never_passes_its_room():
+    """Two long tool outputs beside a file that fills its own room: the older output is cut first, the file never."""
+    from truth_guardian.rag.agent import PROMPT_ROOM, READ_ROOM
+    from truth_guardian.rag.chunks import tokens
+
+    persian = "در این سند آمده است که کشتی ساعت نه از بندر حرکت می‌کند. "
+    read = persian * 200
+    read = read[: int(len(read) * READ_ROOM / tokens(read))]
+    turns = [("thought", "I will search."), ("action", "search: a"), ("observation", persian * 60), ("action", "search: b"), ("observation", "latest " + persian * 60)]
+    told = _so_far("کشتی چه ساعتی حرکت می‌کند؟", turns, True, read)
+    assert read in told and tokens(told) <= PROMPT_ROOM
+    assert "latest" in told and told.endswith("use finish now.")
+
+
 def test_the_api_runs_with_documents_and_no_task_but_not_with_neither(shelf):
     entry = shelf.add("t-stop.txt", "To stop it: press Ctrl+C.".encode())
-    writers = {"local": Script(move("finish", "Ctrl+C stops it [1]."))}
+    writers = {"local": Script(move("finish", "Ctrl+C stops it [1]."), move("finish", "Ctrl+C stops it [1]."))}
     with TestClient(create_app(AnsweringEngine(), ExampleStore(ROOT), load=False, library=shelf, generators=writers)) as c:
         found = events(c.post("/api/agent/run", json={"task": "", "documents": [entry.id], "language": "en"}))
         assert {"type": "task", "task": "What does t-stop.txt say?"} in found and found[-1]["answer"]["status"] == "checked"
         gone = events(c.post("/api/agent/run", json={"task": "", "documents": [10_000]}))
         assert gone[-1]["type"] == "error" and "no longer in the library" in gone[-1]["message"]
         assert c.post("/api/agent/run", json={"task": "  ", "documents": []}).status_code == 422
-        assert c.post("/api/agent/run", json={"task": "", "documents": list(range(11))}).status_code == 422
+        many = events(c.post("/api/agent/run", json={"task": "How is it stopped?", "documents": [entry.id] + list(range(10_000, 10_015))}))
+        assert many[-1]["answer"]["status"] == "checked"  # the page sends every file added
 
 
 def test_the_api_waits_for_the_guardian_before_running(shelf):

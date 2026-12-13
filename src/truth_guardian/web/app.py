@@ -62,7 +62,7 @@ def ui_folder(choice: str | None = None) -> Path:
 
 STATIC = ui_folder(os.environ.get("TG_UI"))
 MAX_QUESTION, MAX_ANSWER, MAX_SOURCE, MAX_SOURCES = 1_000, 5_000, 20_000, 10
-MAX_STEPS, MAX_STEP = 30, 5_000
+MAX_STEPS, MAX_STEP, MAX_OBSERVATION = 30, 5_000, 10_000  # a tool output may be a short file read whole (D-395)
 MAX_GIVEN_TEXT = 5_000  # one passage of evidence given with an answer (D-387)
 MAX_MEDIA_BYTES = 25_000_000
 MAX_LIES = 64  # the Liar's turns kept until they are checked (C3)
@@ -115,7 +115,7 @@ class StepIn(_Strict):
     step: int = Field(ge=0, le=1_000)
     kind: Literal["thought", "action", "observation", "answer"]
     content: str = Field(max_length=MAX_STEP)
-    observation: str | None = Field(default=None, max_length=MAX_STEP)
+    observation: str | None = Field(default=None, max_length=MAX_OBSERVATION)
 
 
 class AgentIn(_Strict):
@@ -235,7 +235,7 @@ class LearnedIn(_Strict):
 
 class AgentRunIn(_Strict):
     task: str = Field(default="", max_length=MAX_QUESTION, description="empty when documents are given: the agent then says what they say (D-344)")
-    documents: list[int] = Field(default_factory=list, max_length=10, description="the person's documents added from the page, read before the agent's first turn")
+    documents: list[int] = Field(default_factory=list, max_length=200, description="the person's documents added from the page (at most as many as the library holds), read before the agent's first turn")
     collections: Annotated[list[Literal["mine", "project", "learned"]], Field(min_length=1, max_length=3)] = ["mine", "project", "learned"]
     generator: Literal["local"] = "local"
     policy: Literal["strict", "lenient"] = "strict"

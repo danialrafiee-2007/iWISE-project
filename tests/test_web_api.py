@@ -214,6 +214,16 @@ def test_agent_needs_steps_and_an_answer(client):
     assert client.engine.calls[-1][0].documents[0].text == "It opened in 1932."
 
 
+def test_a_live_run_is_read_again_with_the_whole_file_its_agent_read(client):
+    """D-395: a file short enough to be read whole is one tool output of up to about 8,600 characters; cut at 5,000, the
+    check after the run would not know what stood at its end."""
+    whole = "The bridge is made of grey stone. " * 250 + "It opened in 1932."
+    steps = [{"step": 1, "kind": "action", "content": "read: bridge.txt", "observation": whole}, {"step": 2, "kind": "answer", "content": "It opened in 1932."}]
+    assert 8_000 < len(whole) < 10_000 and events(client.post("/api/agent", json={"question": "When?", "steps": steps}))[-1]["type"] == "result"
+    assert client.engine.calls[-1][0].documents[0].text.endswith("It opened in 1932.")
+    assert client.post("/api/agent", json={"steps": [{**steps[0], "content": "x" * 5_001}, steps[1]]}).status_code == 422
+
+
 def test_a_ready_run_takes_the_documents_the_agent_was_given(client):
     """D-386: Check a ready run takes the documents the agent retrieved, as the Check page takes its sources; an empty
     box is left out and a file's name goes with its text."""

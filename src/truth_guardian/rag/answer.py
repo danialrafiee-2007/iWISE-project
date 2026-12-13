@@ -78,6 +78,7 @@ NOT_IN_DOCUMENTS = {
     "fr": "Les documents ne le disent pas.", "ru": "В документах об этом не сказано.", "zh": "文档中没有提到这一点。",
 }
 _MARK = re.compile(r"\s*\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\]")
+_MARK_OF_MANY = re.compile(r"\s*\[(\d{1,3}(?:\s*,\s*\d{1,3})*)\]")  # with a hundred passages or more; else "[0, 100]" is an interval
 _LEADING_MARK = re.compile(r"^(\[[\d, ]+\])\s+")
 _WORDS = re.compile(r"\w")
 # no_answer: the online model said it has none (rag/free.py); no_data: nothing anywhere held one, which is said (D-252).
@@ -236,7 +237,7 @@ def _tidy_citations(text: str, hits: list[Hit]) -> tuple[str, list[Citation], li
         used.update(good)
         return f" [{', '.join(map(str, good))}]" if good else ""
 
-    tidy = _LEADING_MARK.sub(r"\1 ", _MARK.sub(keep, text).strip())
+    tidy = _LEADING_MARK.sub(r"\1 ", (_MARK if len(hits) < 100 else _MARK_OF_MANY).sub(keep, text).strip())
     return tidy, [_citation(n, hits[n - 1]) for n in sorted(used)], list(dict.fromkeys(notes))
 
 
@@ -301,12 +302,14 @@ def answer(
     cancelled: threading.Event | None = None,
     remembered: Sequence[Hit] = (),
     margin: float = 0.0,
+    given: Callable[[list[Hit]], None] | None = None,
 ) -> Answer:
     """language: the interface's, for the fixed sentence when the question is too short to tell its own. emit gets the
     stages and the text as it comes. cancelled: the person has gone, so the writing and the checks stop. remembered: the
     person's own words earlier in the conversation, given to the model before the documents' passages (rag/memory.py,
     D-252); with any, the model is asked even when no passage is close. margin: how far under the documents' own line a
-    passage still counts, for the last look once the online model has no answer (rag/recall.py)."""
+    passage still counts, for the last look once the online model has no answer (rag/recall.py). given: told the passages
+    put before the model."""
     started = time.perf_counter()
     emit = emit or (lambda event: None)
     stage = lambda name: emit({"type": "stage", "stage": name, "t": round(time.perf_counter() - started, 2)})
@@ -334,6 +337,8 @@ def answer(
         return done(status="not_in_documents", searched_for=searched_for, text=fixed, similarity=found.similarity, cost_usd=round(spent, 4))
     # The person's words first, then the passages; passages under the line are not given beside them.
     hits = [*remembered, *(found.hits if found.enough else [])]
+    if given:
+        given(hits)
 
     stage("write")
     pictures = _pictures(found, library) if found.enough else {}

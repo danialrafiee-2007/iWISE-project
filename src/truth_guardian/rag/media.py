@@ -19,7 +19,7 @@ from typing import NamedTuple
 
 from truth_guardian.media.contract import LOW_TEXT, Reading, Segment
 from truth_guardian.media.evidence import OPINION
-from truth_guardian.rag.chunks import MAX_WEIGHT, OVERLAP, Passage, _join, _pieces, passages, weight
+from truth_guardian.rag.chunks import MAX_TOKENS, MAX_WEIGHT, OVERLAP, Passage, _join, _pieces, passages, tokens, weight
 
 MEDIA_KINDS = {
     "image": {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff", ".gif"},
@@ -79,7 +79,8 @@ def clock(seconds: float) -> str:
 
 
 def _spoken(segments: list[Segment]) -> list[Passage]:
-    """Passages like chunks.passages, whole segments up to MAX_WEIGHT with the last one repeated, that know their time."""
+    """Passages like chunks.passages, whole segments up to MAX_WEIGHT and MAX_TOKENS with the last one repeated, that know
+    their time."""
     out, current, used = [], [], 0
 
     def close() -> None:
@@ -89,11 +90,12 @@ def _spoken(segments: list[Segment]) -> list[Passage]:
     for segment in segments:
         for piece in _pieces(" ".join(segment.text.split())):
             size = weight(piece)
-            if current and used + size > MAX_WEIGHT:
+            full = lambda: used + size > MAX_WEIGHT or tokens(_join([*(p for p, _ in current), piece])) > MAX_TOKENS
+            if current and full():
                 close()
                 current = current[-OVERLAP:]
                 used = sum(weight(p) for p, _ in current)
-                if used + size > MAX_WEIGHT:
+                if full():
                     current, used = [], 0
             current.append((piece, segment))
             used += size

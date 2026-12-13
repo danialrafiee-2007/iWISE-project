@@ -3421,6 +3421,7 @@ button.pa-code:hover, button.pa-code:focus-visible { border-color: #39d98a; colo
 }
 .gp-tool span { min-width: 0; unicode-bidi: plaintext; text-align: start; }
 .gp-tool-icon { margin-top: 2px; color: #4f7f69; }
+.gp-read { margin-top: 6px; }
 .gp-alert { margin: 10px 0 0; padding: 8px 12px; border-radius: 12px; font-size: 0.86rem; font-weight: 600; line-height: 1.45; unicode-bidi: plaintext; text-align: start; }
 .gp-alert.stop { background: rgb(210 60 60 / 0.1); color: #8f1f1f; }
 .gp-alert.warning { background: rgb(224 164 35 / 0.15); color: #74500a; }

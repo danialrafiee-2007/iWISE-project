@@ -482,3 +482,11 @@ def test_what_an_image_answer_says_the_image_reads_is_checked_against_the_ocr_re
     assert [c.status for c in found.seen.claims] == ["supported", "contradicted", "unverifiable"]
     assert found.seen.verdict == "hallucinated" and found.seen.checked_share == round(2 / 3, 3) and "CHOPPER" in found.seen.read
     books.close()
+
+
+def test_a_transcript_written_without_spaces_is_held_to_the_models_room_too():
+    """Thai, for one: a segment is one word by its spaces, so a hundred of them made one part."""
+    from truth_guardian.rag.chunks import MAX_TOKENS, tokens
+
+    found = cut(said(*[("สวัสดีครับวันนี้เราจะพูดถึงเรื่องท่าเรือ", float(i), float(i + 1)) for i in range(100)]))
+    assert len(found) > 3 and all(tokens(p.text) <= MAX_TOKENS for p in found) and found[0].place.startswith("00:00")

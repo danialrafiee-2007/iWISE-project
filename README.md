@@ -299,7 +299,13 @@ Two ways in (D-320, D-323):
 2. **Our agent, live**: the local model works in steps with tools that only read (search the library, list the
    documents, calculate, and, when ticked, the offline encyclopedia), with the live Guardian reading each step as it
    happens (D-170, `POST /api/agent/run`). An answer stating what no tool returned goes back once; a second time ends
-   the run with no answer. A file added with no task: the agent says what it holds (D-345).
+   the run with no answer. A file added goes with the task and is read before the first turn; with no task, the agent
+   says what it holds (D-345). One that fits the local model's room, about 1,000 English or 550 Persian words, stays
+   whole before it in every turn. Of a longer one it gets the parts nearest the task, then the next ones while the
+   answer is not in them, up to three rooms, and the run tells how many of the file's parts were read (D-395).
+   Of 1,038 questions answered by the added file, in seven languages, the answer now holds the data set's words in 73%
+   (Persian 70%), up from 59% (48%). When no file holds the answer it says so in 62% (55% before), and in the rest it
+   still answers, which the check under the answer is there for (`eval/results/added_file_20261212.json`).
 
 Both end with TG_TRACER's word on each step and TG5's word on the whole run (`rag/agentjudge.py`,
 `POST /api/agent/judge`). TG5 reads the run with Qwen3.6-35B-A3B, used as it is, through llama.cpp on this computer

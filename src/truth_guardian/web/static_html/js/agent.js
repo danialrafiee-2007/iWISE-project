@@ -189,7 +189,7 @@
   // The documents added from this tab and read (D-344): with no task written, the agent reads them and says what they
   // say, so the button runs once one is added, the box left empty.
   const added = () => uploads.filter((u) => u.state === "ok" && u.id != null);
-  const canRun = () => localReady !== false && (!!task.trim() || added().length > 0);
+  const canRun = () => localReady !== false && !uploads.some((u) => u.state === "busy") && (!!task.trim() || added().length > 0);
   // This computer (/api/device): on a strong one TG5 reads each run by itself; on one like the team's laptop it is asked
   // on a button with the time it takes there; without its model it answers at once that it is not here.
   let device = null;
@@ -582,7 +582,9 @@
   // A live step in the check's terms (the steps /api/agent and TG5 read): its thought, its tool call with what the tool
   // returned, its answer; the Guardian's own words to the agent are left out. Numbered from 1, as on the rail.
   const forCheck = (steps) => steps.filter((s) => s.kind !== "guardian")
-    .map((s) => ({ step: s.step + 1, kind: s.kind, content: s.content.slice(0, 5000), ...(s.observation ? { observation: s.observation.slice(0, 5000) } : {}) }));
+    .map((s) => ({ step: s.step + 1, kind: s.kind, content: s.content.slice(0, 5000), ...(s.observation ? { observation: s.observation.slice(0, 10000) } : {}) }));
+  // How much of an added file the agent was given (D-395), by name; a part is a passage of the library.
+  const coverageText = (c) => tr(`agent.coverage.${c.first}`, { name: `\u2068${c.document}\u2069`, k: int(c.read), n: int(c.parts) });
   const liveBody = () => ({ question: live.task, steps: forCheck(live.steps).slice(0, 30), answer: live.result?.text || null, policy });
 
   function seconds() {
@@ -601,19 +603,20 @@
 
   async function runLive() {
     const words = task.trim();
-    const read = words ? [] : added();
+    const read = added();
     if ((!words && !read.length) || live?.controller) return;
     clearInterval(clock);
     const controller = new AbortController();
-    // This run's own record: Reset may drop it mid-run, and then nothing of it is drawn again. With no task written, the
-    // server says the task it gave the agent (a "task" event); until then the files' names stand for it.
+    // This run's own record: Reset may drop it mid-run, and then nothing of it is drawn again. The files added here go with
+    // the task, and the agent reads them first (D-395). With no task written, the server says the task it gave the agent
+    // (a "task" event); until then the files' names stand for it.
     const mine = { task: words || read.map((u) => u.name).join(", "), steps: [], stage: read.length ? "read" : "think", stageAt: performance.now(), startedAt: performance.now(), endedAt: 0, text: "", result: null, error: null, cancelled: false, controller, reading: null };
     live = mine;
     window.TGLog?.log("agent", "live run", mine.task);
     draw();
     clock = setInterval(tickClock, 250);
     try {
-      const result = await stream("/api/agent/run", { task: words, ...(read.length ? { documents: read.map((u) => u.id) } : {}), collections: [...docs], policy, language: lang(), ...(withEncyclopedia() ? { encyclopedia: true } : {}) }, (e) => {
+      const result = await stream("/api/agent/run", { task: words, ...(read.length ? { documents: [...new Set(read.map((u) => u.id))] } : {}), collections: [...docs], policy, language: lang(), ...(withEncyclopedia() ? { encyclopedia: true } : {}) }, (e) => {
         if (live !== mine) return;
         if (e.type === "task") {
           mine.task = e.task;
@@ -753,6 +756,7 @@
             <h5 class="gp-title">${esc(titleOf(s, skipped ? null : alert))}</h5>
             <p class="gp-text" dir="auto">${esc(short(s.content))}</p>
             ${s.observation ? `<div class="gp-tool">${icon(KIND.observation, "gp-tool-icon")}<span dir="auto">${esc(short(s.observation))}</span></div>` : ""}
+            ${s.coverage ? `<p class="rp-small gp-read" dir="auto">${esc(coverageText(s.coverage))}</p>` : ""}
             ${alert && !skipped && s.kind !== "guardian" ? `<p class="gp-alert ${alert.level}">${esc(alert.level === "stop" ? tr("agent.alertStop", { reason: alert.reason }) : tr("agent.alertWarning", { reason: alert.reason }))}</p>` : ""}` : ""}
         </div>
       </li>`;
@@ -913,6 +917,8 @@
             <h4>${esc(tr("agent.end.title"))}</h4>
             <p><span class="pill ${r.status === "stopped" ? "contradicted" : r.status === "not_in_documents" ? "insufficient_evidence" : "supported"}">${esc(has(`ask.status.${r.status}`) ? tr(`ask.status.${r.status}`) : r.status)}</span>
               <span class="rp-small">${esc(tr("agent.live.summary", { n: int(steps.filter((s) => s.kind !== "guardian").length), c: int(sentBack), s: num(r.seconds, 1) }))}</span></p>
+            ${(r.coverage || []).map((c) => `<p class="rp-small agent-coverage" dir="auto">${esc(coverageText(c))}</p>`).join("")}
+            ${!fellBack && (r.coverage || []).some((c) => c.read < c.parts) ? `<p class="rp-small">${esc(tr("agent.coverage.note"))}</p>` : ""}
             ${fellBack ? `<p class="rp-small">${esc(tr(took ? "agent.end.fellBack" : "agent.end.fellBackNone"))}</p>` : ""}
             ${fromEncyclopedia ? `<p class="rp-small">${esc(tr("agent.end.fromEncyclopedia"))}</p>` : ""}
             ${r.status === "stopped" ? `<p class="rp-small">${esc(tr("agent.end.stopped"))}</p>${(r.notes || []).map((n) => `<p class="rp-small" dir="ltr">${esc(n)}</p>`).join("")}` : ""}

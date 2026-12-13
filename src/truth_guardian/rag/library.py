@@ -253,6 +253,18 @@ class Library:
             rows = self._db.execute(query, (document_id, -1 if limit is None else limit)).fetchall()
         return [Hit(*row[:6], 1.0, 1.0, row[6], row[7], row[8] is not None) for row in rows]
 
+    def nearest_of(self, document_id: int, query: str) -> list[Hit]:
+        """All of a document's passages, the nearest to the query first, by the two rankings a search joins: for the agent
+        reading a long file part by part (rag/agent.py, D-395)."""
+        hits = self.hits_of(document_id)
+        if not hits:
+            return []
+        with self._lock:
+            rows = self._db.execute("SELECT vector FROM passages WHERE document_id = ? ORDER BY id", (document_id,)).fetchall()
+        dense = np.stack([np.frombuffer(row[0], dtype=np.float32) for row in rows]) @ np.asarray(self.encode([query], "query")[0], dtype=np.float32)
+        fused = fuse(dense, WordIndex([hit.text for hit in hits]).scores(query))
+        return [hits[i]._replace(similarity=float(dense[i]), score=float(fused[i])) for i in np.argsort(-fused, kind="stable")]
+
     def second_of(self, document_id: int) -> tuple[str, str] | None:
         """A second model's transcript of a recording: (model, text), kept when it was added."""
         with self._lock:

@@ -223,7 +223,7 @@ def test_a_run_is_written_by_hand_in_plain_lines_and_the_person_adds_their_own_d
     assert 'let custom = "";' in agent and 'placeholder="${esc(plainRun(SAMPLE))}"' in agent and 'tr("agent.own.needed")' in agent
     assert "LIMITS = { steps: 30, step: 5000, question: 1000 }" in agent
     server = (ROOT / "src" / "truth_guardian" / "web" / "app.py").read_text(encoding="utf-8")
-    assert "MAX_QUESTION, MAX_ANSWER, MAX_SOURCE, MAX_SOURCES = 1_000," in server and "MAX_STEPS, MAX_STEP = 30, 5_000" in server
+    assert "MAX_QUESTION, MAX_ANSWER, MAX_SOURCE, MAX_SOURCES = 1_000," in server and "MAX_STEPS, MAX_STEP, MAX_OBSERVATION = 30, 5_000, 10_000" in server
     assert '"/api/library/documents"' in agent and "function addDoc(" in agent and 'docs.add("mine")' in agent
     assert 'let task = "";' in agent and 'filter((t) => t !== ".json")' in agent
     i18n = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
@@ -974,6 +974,28 @@ def test_the_two_ways_of_checking_an_agent_say_whose_run_it_is():
     assert "Check a ready run" not in i18n and "Run with the offline model" not in i18n
 
 
+def test_the_live_agent_is_given_the_file_added_with_or_without_a_task_and_says_how_much_it_read():
+    """D-395: until then a task written beside a file went without it, so the agent found the file only by searching. The
+    page now sends it each time, and says under the step and at the end of the run how many of its parts were read."""
+    agent = (HTML / "js" / "agent.js").read_text(encoding="utf-8")
+    i18n = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
+    live = agent[agent.index("async function runLive("):agent.index("function reset(")]
+    assert "const read = added();" in live and "documents: [...new Set(read.map((u) => u.id))]" in live
+    assert "const coverageText = (c) => tr(`agent.coverage.${c.first}`" in agent
+    assert agent.count("coverageText(") == 2 and "s.coverage ?" in agent and "(r.coverage || [])" in agent
+    # A name in another script than the sentence's keeps its own order in it, as in the report's sources.
+    assert "name: `\\u2068${c.document}\\u2069`" in agent
+    # The ordinary way may have read other parts after the run: the note on unread parts is the run's own.
+    assert "!fellBack && (r.coverage || []).some((c) => c.read < c.parts)" in agent
+    # A file still being read in would be left out of the run, so the button waits for it.
+    assert '!uploads.some((u) => u.state === "busy")' in agent
+    for key in ("agent.coverage.all", "agent.coverage.nearest", "agent.coverage.beginning", "agent.coverage.note"):
+        assert i18n.count(f'"{key}":') == 7, key
+    assert "leave the task empty and run it to have the file read" not in i18n
+    # The step that read a file holds up to about 8,600 characters; TG_TRACER gets them all.
+    assert "s.observation.slice(0, 10000)" in agent
+
+
 def test_evidence_has_its_own_box_and_card_and_a_source_its_name():
     """D-387: the evidence given with an answer has one optional box in both tabs, its card says what the sources hold of
     it and that it is not one of them, a claim shows more of what was read for it, and Check an agent shows the claim
@@ -1126,7 +1148,7 @@ def test_what_the_check_pages_gained_is_on_the_about_and_architecture_pages_with
     kind, shown, given, lang = (measured[k] for k in ("kind_of_error_short_sources", "source_sentence_shown", "evidence_given", "language"))
     table = js["credits"][js["credits"].index("const CHECKS = ["):js["credits"].index("const MEDIA = [")]
     rows = [[c.replace(".0%", "%") for c in re.findall(r'"([^"]*)"', line)[1:]] for line in table.splitlines()
-            if line.startswith('    ["') and "file" not in line and "TG6" not in line]  # a long file: the test of D-392; TG6: D-390's
+            if line.startswith('    ["') and not any(w in line for w in ("file", "TG6", "Live agent"))]  # a long file: the test of D-392; TG6: D-390's; the live agent: test_added_file.py
     english = [(d, d.get("answers", d.get("runs"))) for d in lang["full_english_check"].values()]
     told = lang["psiloqa_test_passages_told_right"]
     assert rows == [

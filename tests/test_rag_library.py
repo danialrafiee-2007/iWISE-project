@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from truth_guardian.rag import library as library_module
-from truth_guardian.rag.chunks import MAX_WEIGHT, passages, weight
+from truth_guardian.rag.chunks import MAX_WEIGHT, passages, tokens, weight
 from truth_guardian.rag.library import MINE, PROJECT, Library, close_enough, fuse, open_library
 from truth_guardian.rag.words import WordIndex, terms
 from truth_guardian.web import examples
@@ -273,3 +273,56 @@ def test_without_the_retrieval_model_the_api_says_so(tmp_path, monkeypatch):
     with TestClient(create_app(FakeEngine(), ExampleStore(ROOT), load=False)) as c:
         missing = c.get("/api/library")
     assert missing.status_code == 503 and "not on this computer" in missing.json()["detail"]
+
+
+def test_a_documents_passages_come_nearest_to_the_words_first(shelf):
+    """For the agent reading a long file part by part (D-395): every passage of that document and of no other."""
+    text = " ".join(f"Row {i} " + " ".join(f"word{i}x{j}" for j in range(66)) + "." for i in range(12)) + " The green lantern stands under the third step of the stair."
+    entry = shelf.add("long.txt", text.encode())
+    shelf.add("other.txt", b"A green lantern stands under the third step here too.")
+    near = shelf.nearest_of(entry.id, "Where is the green lantern, under the third step?")
+    assert "green lantern" in near[0].text and {h.document for h in near} == {"long.txt"}
+    assert sorted(h.passage_id for h in near) == [h.passage_id for h in shelf.hits_of(entry.id)]
+    assert shelf.nearest_of(10_000, "lantern") == []
+
+
+@pytest.mark.parametrize("text, counted", [
+    ("The Riverside Museum opened in 1950 next to the old bridge, and a ticket costs 12 euros for each adult visitor.", 29),
+    ("کشتی ساعت نه صبح از بندر حرکت می‌کند و بلیت هر بزرگسال ۱۲ یورو است.", 42),
+    ("轮渡每天早上九点从港口出发，成人票价为十二欧元。", 16),
+    ("تهران ۹۷۳۰۹۰۹ ۳۸۵۹۴۷۹ ۶۹۰۴۳۲ شیراز ۴۸۵۱۰۲۷ ۱۹۲۳۸۸۰ ۵۵۰۱۳۶", 92),
+    ("ﺗﻬﺮان ﭘﺎﻳﺘﺨﺖ اﻳﺮان اﺳﺖ و ﺑﺰرگ‌ﺗﺮﻳﻦ ﺷﻬﺮ ﻛﺸﻮر ﺑﻪ ﺷﻤﺎر ﻣﻰ‌رود.", 60),
+    ("14/03/2026 Card payment 1,250.00 18,402.77 15/03/2026 Card payment 89.99 18,312.78", 60),
+])
+def test_the_writers_tokens_are_told_closely_without_asking_it(text, counted):
+    """counted: what the local writer's own tokenizer says (D-395). A digit is a token by itself there, so a table of
+    figures takes three times the room its words would."""
+    assert 0.8 <= tokens(text) / counted <= 1.35
+
+
+def test_a_table_with_no_spaces_is_cut_into_parts_the_retrieval_model_can_read(shelf):
+    """Its rows count as one word each, so 120 of them made one part of some 3,000 tokens: multilingual E5 reads 512, and
+    the agent has 2,300 for all the files added (D-395)."""
+    from truth_guardian.rag.chunks import MAX_TOKENS, passages, tokens
+
+    rows = [f"2026-01-{i % 28 + 1:02d},ORD-{10_000 + i},Tehran,{3 * i}.50" for i in range(120)]
+    parts = passages("\n".join(rows))
+    assert len(parts) > 3 and all(tokens(p.text) <= MAX_TOKENS for p in parts)
+    assert all(any(row in p.text for p in parts) for row in rows)  # no row is cut in two
+    solid = passages("0123456789" * 400)  # a line that is one long run of characters
+    assert all(tokens(p.text) <= MAX_TOKENS for p in solid) and "".join(p.text for p in solid) == "0123456789" * 400
+
+
+def test_a_line_with_no_spaces_is_not_cut_inside_a_number():
+    """Half of "7325022" at the end of a part is another number, and it stands in the source the answer is checked against."""
+    from truth_guardian.rag.chunks import MAX_TOKENS, passages, tokens
+
+    orders = [f'{{"id":{10_001 + i},"total":{7_325_022 + 91 * i}}}' for i in range(300)]
+    parts = passages("[" + ",".join(orders) + "]")
+    assert len(parts) > 5 and all(tokens(p.text) <= MAX_TOKENS for p in parts)
+    numbers = {n for order in orders for n in re.findall(r"\d+", order)}
+    assert all(n in numbers for p in parts for n in re.findall(r"\d+", p.text))
+    # A comma can stand inside a number, and a dash inside a date: they are cut at only when nothing better is there.
+    for row, value in ((";".join(f"{70 + i},{9061 + i}" for i in range(400)), r"\d+,\d+"), (",".join(f"2026-01-{10 + i % 18}T10:37" for i in range(200)), r"2026-01-\d\dT10:37")):
+        parts = passages(row)
+        assert len(parts) > 2 and all(re.fullmatch(rf"(?:{value}[;,]?)+", p.text) for p in parts)

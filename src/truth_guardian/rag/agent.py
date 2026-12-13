@@ -12,6 +12,10 @@ send or reach outside this computer. Everything tools return is given to the mod
 When the person allows it and setup has put it on this computer, a fifth tool reads the offline encyclopedia (English
 Wikipedia from Kiwix, rag/encyclopedia.py), and a task the documents cannot answer is then answered from its articles,
 checked against them like any other: all offline (the owner's choice, 2026-12-06).
+
+A file the person adds is read before the first turn (D-345). Files that fit the writer's room together are in front of it whole, in
+every turn, and so is a short one beside a longer one; of the longer one it gets the parts nearest the task, then the next ones
+while the answer is not in them, and the run says how many of the file's parts were read (D-395).
 """
 
 import ast
@@ -33,8 +37,9 @@ from truth_guardian.pipeline import make_sample
 from truth_guardian.rag.answer import NO_ANSWER, NOT_IN_DOCUMENTS, OPINION_NOTE, Answer, _tidy_citations, _where, answer, check_written
 from truth_guardian.rag import encyclopedia as _encyclopedia
 from truth_guardian.rag import unsourced as _unsourced
+from truth_guardian.rag.chunks import tokens, within
 from truth_guardian.rag.generators import Generator, NotAvailable
-from truth_guardian.rag.library import LEARNED, MINE, PROJECT, Hit, Library
+from truth_guardian.rag.library import LEARNED, MINE, PROJECT, Entry, Hit, Library
 from truth_guardian.schema import AgentStep
 from truth_guardian.web.engine import _proceed
 
@@ -45,8 +50,15 @@ FELL_BACK = "the agent could not finish by itself, so this is the answer without
 ENCYCLOPEDIA = "encyclopedia"  # the collection an encyclopedia article is told as
 ENCYCLOPEDIA_NOTE = "the documents did not hold it, so the answer was written from the offline encyclopedia (English Wikipedia on this computer) and checked against its articles"
 SEARCH_HITS = 3
-READ_PASSAGES = 8  # of each document the person added and asked the agent to read, its first passages (D-344)
+# What the local writer can be given, in tokens as chunks.tokens tells them (D-395): its 4,096, less 400 for the reply and 280
+# for the instructions, less the sixth by which that count can be under. The files added have READ_ROOM of it, about 1,000
+# English words or 550 Persian ones, and less beside a long task, so that TOOLS_ROOM is left for what the tools say; a
+# longer file is read in up to READ_ROUNDS such rooms, each about 20 seconds here.
+PROMPT_ROOM, READ_ROOM, TOOLS_ROOM = 2_900, 2_300, 450
+READ_ROUNDS = 3
+MORE_PARTS = "(These are only some of the documents' parts; search finds others.)"
 # The task when the person added documents and wrote none (D-344): what they say, in the interface's language.
+NAMED = 5  # of many files, only the first are named in it: the task takes room from their words
 READ_TASK = {
     "en": "What does {names} say?",
     "fa": "در {names} چه آمده است؟",
@@ -93,6 +105,16 @@ SYSTEM_ENCYCLOPEDIA = SYSTEM.replace(
 _OPERATORS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv, ast.Pow: operator.pow, ast.Mod: operator.mod, ast.USub: operator.neg, ast.UAdd: operator.pos}
 
 
+class Coverage(BaseModel):
+    """How much of a file the person added the agent was given (D-395). A part is a passage of the library, 120 words at
+    most, and counts once it stood whole before the model."""
+
+    document: str
+    read: int
+    parts: int
+    first: Literal["all", "nearest", "beginning"]  # which were read first: those nearest to the task, or with no task those at its beginning
+
+
 class StepView(BaseModel):
     step: int
     kind: Literal["thought", "action", "answer", "guardian"]
@@ -102,11 +124,13 @@ class StepView(BaseModel):
     failed: bool = False
     alert: Literal["warning", "stop"] | None = None
     reason: str | None = None
+    coverage: Coverage | None = None  # on a step that read an added file: what had been read of it by then
 
 
 class AgentRun(Answer):
     steps: list[StepView] = Field(default_factory=list)
     corrections: int = 0
+    coverage: list[Coverage] = Field(default_factory=list)  # one for each file the person added to this run
     # Under the lenient policy, a task nothing holds: the model's own answer, never checked (rag/unsourced.py).
     unsourced: _unsourced.Unsourced | None = None
 
@@ -206,15 +230,46 @@ def _read_move(reply: str) -> dict | None:
     return {"thought": str(move.get("thought") or ""), "tool": move["tool"], "input": str(move.get("input") or "")}
 
 
-def _so_far(task: str, turns: list[str], last_turn: bool) -> str:
-    """The task and what happened so far, the older tool outputs shortened to fit."""
-    outputs = [i for i, (kind, _) in enumerate(turns) if kind == "observation"]
-    shown = []
-    for i, (kind, text) in enumerate(turns):
-        room = SHORT_CHARS if i in outputs[:-FULL_OBSERVATIONS] else FULL_CHARS
-        shown.append(f"{kind}: {text[:room]}")
+def _so_far(task: str, turns: list[str], last_turn: bool, read: str = "") -> str:
+    """The task, the parts of the added files now read, and what happened so far. The files' words are never cut; of the
+    tools' outputs the newest are shown in full and the older shortened, the oldest losing their place first when the
+    writer's room is short (D-395)."""
+    head = f"Task: {task}\n\n" + (f"Read for you from the added documents:\n{read}\n\n" if read else "") + "So far:\n"
     closing = "\n\nThis is your last turn: use finish now." if last_turn else ""
-    return f"Task: {task}\n\nSo far:\n" + ("\n".join(shown) or "(nothing yet)") + closing
+    outputs = [i for i, (kind, _) in enumerate(turns) if kind == "observation"]
+    room, shown = PROMPT_ROOM - tokens(head + closing), []
+    for i, (kind, text) in reversed(list(enumerate(turns))):
+        line = f"{kind}: {text[: SHORT_CHARS if i in outputs[:-FULL_OBSERVATIONS] else FULL_CHARS]}"
+        size = tokens(line)
+        if size > room:
+            line = line[: len(line) * max(room, 0) // size]
+        room -= size
+        shown.append(line)
+    return head + ("\n".join(line for line in reversed(shown) if line) or "(nothing yet)") + closing
+
+
+def _size(hit: Hit) -> int:
+    """The tokens a part takes before the model, its heading with it."""
+    return tokens(f"[99] ({_where(hit)})\n{hit.text}")
+
+
+def next_parts(waiting: dict[int, list[Hit]], room: int = READ_ROOM) -> dict[int, list[Hit]]:
+    """Takes the next parts of the added files out of those waiting to be read, as many as the writer's room holds, and
+    gives them by file, each file's in its own order (D-395). The files share the room, the smallest first, and what a small
+    one leaves goes to the larger ones, so files that fit the room together are all read whole."""
+    taken = {}
+    left = sorted((document for document, hits in waiting.items() if hits), key=lambda document: sum(map(_size, waiting[document])))
+    for n, document in enumerate(left):
+        share, batch = room // (len(left) - n), []
+        for hit in waiting[document]:
+            size = _size(hit)
+            if size > (share if batch else room):
+                break
+            batch.append(hit)
+            share, room = share - size, room - size
+        waiting[document] = waiting[document][len(batch) :]
+        taken[document] = sorted(batch, key=lambda hit: hit.passage_id)
+    return taken
 
 
 def _hallucinated(found: Answer) -> bool:
@@ -236,17 +291,19 @@ def run_agent(
 ) -> AgentRun:
     """encyclopedia: also offer the offline encyclopedia, when setup has put it here, and answer from it a task the
     documents do not hold. documents: the library ids of documents the person added to ask about, read before the first
-    turn; with no task, the task is what they say (READ_TASK)."""
+    turn, whole or part by part (D-395); with no task, the task is what they say (READ_TASK)."""
     started = time.perf_counter()
     emit = emit or (lambda event: None)
     stage = lambda name: emit({"type": "stage", "stage": name, "t": round(time.perf_counter() - started, 2)})
     known = {entry.id: entry for entry in library.documents()} if documents else {}
     given = [known[i] for i in dict.fromkeys(documents) if i in known]
+    parts_of = {entry.id: library.hits_of(entry.id) for entry in given}
     if not task.strip() and not given:
         raise ValueError("the documents to read are no longer in the library: add the file again, or write a task")
-    if not task.strip():
+    asked = bool(task.strip())
+    if not asked:
         asked_in = (language or "en").replace("_", "-").split("-")[0].lower()
-        task = READ_TASK.get(asked_in, READ_TASK["en"]).format(names=", ".join(entry.name for entry in given))
+        task = READ_TASK.get(asked_in, READ_TASK["en"]).format(names=", ".join([entry.name if len(entry.name) <= 80 else f"{entry.name[:79]}…" for entry in given[:NAMED]] + ["…"] * (len(given) > NAMED)))
         emit({"type": "task", "task": task})
     guardian = AgentGuardian(task, policy)
     book = _encyclopedia.shared() if encyclopedia else None
@@ -259,6 +316,14 @@ def run_agent(
     spent, corrections, idle, last_thought, seen_calls, refused = 0.0, 0, 0, "", set(), set()
     code =(detect(task).code or language or "en").replace("_", "-").split("-")[0].lower()
     fixed = NOT_IN_DOCUMENTS.get(code, NOT_IN_DOCUMENTS["en"])
+    waiting: dict[int, list[Hit]] = {}  # each added file's parts still to be read, in the order they will be
+    # A part of a file stored before parts were held to MAX_TOKENS can be larger than the room: it is read in pieces.
+    pieces_of = {hit.passage_id: within(hit.text) for hits in parts_of.values() for hit in hits}
+    whole_hits = {hit.passage_id: hit for hits in parts_of.values() for hit in hits}
+    was_before: set[tuple[int, str]] = set()  # the pieces that stood before the model
+    short_files: dict[int, str] = {}  # what was read of the files that were read whole in the first room
+    room = min(READ_ROOM, PROMPT_ROOM - tokens(task) - TOOLS_ROOM)
+    reading, rounds = "", 0  # the parts of the added files now before the model, and how many times they were changed
     # Any of the seven languages told surely is named, as in the chat (language.write_in, D-256).
     name = write_in(task)
     base = SYSTEM_ENCYCLOPEDIA if book else SYSTEM
@@ -277,14 +342,18 @@ def run_agent(
                 fields["unsourced"] = memory
                 if memory.text:
                     fields["notes"] = [*fields.get("notes", []), _unsourced.NOTE]
-        return AgentRun(question=task, searched_for=task, generator=generator.name, cost_usd=round(spent, 4), seconds=round(time.perf_counter() - started, 2), steps=views, corrections=corrections, **fields)
+        return AgentRun(question=task, searched_for=task, generator=generator.name, cost_usd=round(spent, 4), seconds=round(time.perf_counter() - started, 2), steps=views, corrections=corrections, coverage=[covered(entry) for entry in given], **fields)
+
+    def covered(entry: Entry) -> Coverage:
+        read = sum(all((hit.passage_id, piece) in was_before for piece in pieces_of[hit.passage_id]) for hit in parts_of[entry.id])
+        return Coverage(document=entry.name, read=read, parts=len(parts_of[entry.id]), first="all" if read == len(parts_of[entry.id]) else "nearest" if asked else "beginning")
 
     def show(view: StepView) -> StepView:
         views.append(view)
         emit({"type": "step", "step": view.model_dump(mode="json")})
         return view
 
-    def watch(kind: str, content: str, tool: str | None = None, observation: str | None = None, failed: bool = False) -> StepView:
+    def watch(kind: str, content: str, tool: str | None = None, observation: str | None = None, failed: bool = False, coverage: Coverage | None = None) -> StepView:
         """The tracer's own test for a failed tool reads words such as "failed" in any output, and a document may hold them; here the tool itself says."""
         number = len(log)
         entry = {"step": number, "kind": kind, "content": content, **({"tool": tool} if tool else {}), **({"observation": observation} if observation else {})}
@@ -294,7 +363,11 @@ def run_agent(
         alert = guardian.judge(step, trace._replace(tool_error=failed))
         if alert and alert.level == "stop" and kind == "answer":
             refused.update(atom.text.casefold() for atom in trace.unsupported)
-        return show(StepView(step=number, kind=kind, content=content, tool=tool, observation=observation, failed=failed, alert=alert.level if alert else None, reason=alert.reason if alert else None))
+        return show(StepView(step=number, kind=kind, content=content, tool=tool, observation=observation, failed=failed, alert=alert.level if alert else None, reason=alert.reason if alert else None, coverage=coverage))
+
+    def was_given(hits: Sequence[Hit]) -> None:
+        """Parts of the added files, or pieces of them, that stood before the model."""
+        was_before.update((hit.passage_id, piece) for hit in hits for piece in pieces_of.get(hit.passage_id, []) if piece in hit.text)
 
     def from_encyclopedia(*notes: str) -> AgentRun | None:
         """A task the documents do not hold, answered from the encyclopedia's first articles for it (given to the ordinary
@@ -308,7 +381,7 @@ def run_agent(
             return None
         if not articles:
             return None
-        found = answer(task, library, engine, generator, collections, language=language, emit=emit, cancelled=cancelled, remembered=articles)
+        found = answer(task, library, engine, generator, collections, language=language, emit=emit, cancelled=cancelled, remembered=articles, given=was_given)
         if found.status in ("not_in_documents", "no_answer"):
             return None
         nonlocal spent
@@ -324,7 +397,7 @@ def run_agent(
         Eiffel Tower, and the model writing from memory), is answered again from its articles; that answer is shown when
         the Guardian does not find it hallucinated, else the documents' answer stays with its verdict."""
         nonlocal spent
-        found = answer(task, library, engine, generator, collections, language=language, emit=emit, cancelled=cancelled)
+        found = answer(task, library, engine, generator, collections, language=language, emit=emit, cancelled=cancelled, given=was_given)
         spent += found.cost_usd
         nothing = found.status in ("not_in_documents", "no_answer")
         if nothing or _hallucinated(found):
@@ -335,28 +408,50 @@ def run_agent(
         fields["notes"] = [*found.notes, FELL_BACK]
         return done(**fields)
 
+    def elsewhere() -> bool:
+        """Whether the agent may read documents besides the files added."""
+        return any(entry.id not in parts_of for collection in collections for entry in library.documents(collection))
+
+    def read_on() -> None:
+        """Puts the next parts of the added files before the model, in place of those there now, each file a step. A short
+        file beside a long one, read whole in the first room, stays: the answer may need both."""
+        nonlocal reading, rounds
+        rounds += 1
+        batches = next_parts(waiting, room - sum(map(tokens, short_files.values())))
+        texts = list(short_files.values())
+        for entry in given:
+            if not batches.get(entry.id) and (rounds > 1 or parts_of[entry.id]):
+                continue
+            _proceed(cancelled)
+            stage("read")
+            lines = []
+            for hit in batches.get(entry.id, []):
+                if all(seen.passage_id != hit.passage_id for seen in tools.hits):
+                    tools.hits.append(whole_hits[hit.passage_id])
+                number = next(n for n, seen in enumerate(tools.hits, 1) if seen.passage_id == hit.passage_id)
+                lines.append(f"[{number}] ({_where(hit)})\n{hit.text}")
+            was_given(batches.get(entry.id, []))
+            output = "\n\n".join(lines) or "This document holds no text."
+            seen_calls.add(("read", entry.name))
+            watch("action", f"read: {entry.name}", "read", output, coverage=covered(entry))
+            turns.append(("action", f"read: {entry.name}"))
+            texts.append(output)
+            if rounds == 1 and not waiting[entry.id] and tokens(output) + sum(map(tokens, short_files.values())) <= room // 2:
+                short_files[entry.id] = output
+        if any(waiting.values()) or rounds > 1:
+            texts.append(MORE_PARTS)
+        reading = "\n\n".join(texts)
+
     # The documents the person added to ask about are read first, as a tool reads, so the agent has their words before
     # its first turn (D-344): search finds passages close to its words, not a file by its name, and a short file's words
-    # ("برای توقف: Ctrl+C", on the owner's app) are close to no question about them.
-    for entry in given:
-        _proceed(cancelled)
-        stage("read")
-        hits = library.hits_of(entry.id, READ_PASSAGES)
-        lines = []
-        for hit in hits:
-            if all(seen.passage_id != hit.passage_id for seen in tools.hits):
-                tools.hits.append(hit)
-            number = next(n for n, seen in enumerate(tools.hits, 1) if seen.passage_id == hit.passage_id)
-            lines.append(f"[{number}] ({_where(hit)})\n{hit.text}")
-        output = "\n\n".join(lines) or "This document holds no text."
-        if entry.passages > len(hits):
-            output += "\n\n(The document goes on: search it for more.)"
-        seen_calls.add(("read", entry.name))
-        watch("action", f"read: {entry.name}", "read", output)
-        turns.append(("action", f"read: {entry.name}"))
-        turns.append(("observation", output))
+    # ("برای توقف: Ctrl+C", on the owner's app) are close to no question about them. Files that fit the writer's room
+    # together are read whole; else the parts nearest the task come first, or with no task the first ones (D-395).
+    if given:
+        in_order = lambda entry: library.nearest_of(entry.id, task) if asked else parts_of[entry.id]
+        waiting = {entry.id: [hit._replace(text=piece) for hit in in_order(entry) for piece in pieces_of[hit.passage_id]] for entry in given}
+        read_on()
 
-    finish_now = False
+    finish_now = sent_elsewhere = False
     for turn in range(MAX_TURNS):
         if idle >= MAX_IDLE_TURNS:
             return fall_back()
@@ -364,7 +459,9 @@ def run_agent(
         stage("think")
         last_turn = turn == MAX_TURNS - 1
         forced, finish_now = finish_now or last_turn, False
-        reply = generator.write(system, [{"role": "user", "content": _so_far(task, turns, last_turn)}], schema=MOVE_FINISH if forced else schema)
+        told = _so_far(task, turns, last_turn, reading)
+        was_given([hit for hit in tools.hits if hit.text in told])  # found by a search
+        reply = generator.write(system, [{"role": "user", "content": told}], schema=MOVE_FINISH if forced else schema)
         spent += reply.cost_usd
         move = _read_move(reply.text)
         if move is None:
@@ -380,6 +477,15 @@ def run_agent(
         if move["tool"] == "finish":
             words = move["input"].strip()
             if NO_ANSWER in words or not words:
+                if any(waiting.values()) and rounds < READ_ROUNDS and not last_turn:
+                    read_on()
+                    idle = 0
+                    continue
+                # With the added file before it the model may say no without a look at the rest of the shelf.
+                if given and asked and not sent_elsewhere and not last_turn and not any(tool == "search" for tool, _ in seen_calls) and elsewhere():
+                    sent_elsewhere = True
+                    turns.append(("guardian", "What was read for you does not hold it. Search the other documents before you finish."))
+                    continue
                 # Held to finish, it may say no answer where the ordinary answer still finds one in the passages.
                 if forced:
                     return fall_back()

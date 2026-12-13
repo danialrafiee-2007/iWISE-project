@@ -101,6 +101,8 @@ window.TG_ARCH = {
       { id: "a_agree", type: "leaf", group: "a_sec", title: "agree()", w: 0.6, src: "rag/second.py:agree", in: ["answer", "second opinion"], out: ["agreed, disputed, unclear"] },
       { id: "a_agent", type: "hub", title: "agent.py", w: 0.55, src: "rag/agent.py", in: ["task"], out: ["steps with the Guardian's word"] },
       { id: "a_run", type: "leaf", group: "a_agent", title: "run_agent()", w: 0.7, src: "rag/agent.py:run_agent", in: ["task", "library"], out: ["AgentRun"] },
+      // D-395: a file added to the task, read whole or part by part.
+      { id: "a_parts", type: "leaf", group: "a_agent", title: "next_parts()", w: 0.5, src: "rag/agent.py:next_parts", in: ["the added files' parts not read yet", "the writer's room"], out: ["the parts read now"] },
       { id: "a_calc", type: "leaf", group: "a_agent", title: "calculate()", w: 0.4, src: "rag/agent.py:calculate", in: ["expression"], out: ["number"] },
       // D-347: the chat's question asked online and of the Guardian at once (rag/both.py, D-341), the offline
       // encyclopedia the Guardian's own answer reads, and its own record when it is asked its name (D-340).
@@ -398,7 +400,7 @@ window.TG_ARCH_CHAIN = {
     { node: "a0", made: ["on the documents alone, before the chat asked online at once (D-341): 200 questions in five languages, for each 20 the documents answer and 20 they cannot; answered · the right article cited · 'not in the documents' said: English 95% · 95% · 95%, Arabic 95% · 95% · 90%, Spanish 100% · 95% · 90%, Russian 85% · 100% · 90%, Chinese 100% · 100% · 85%"] },
     { node: "a_gen", name: "answers offline", tag: "TG_IMAGE", kind: "trained", made: "TG_IMAGE again, writing offline from the passages, and for the chat's own answer from the offline encyclopedia's articles too" },
     { node: "a_check" },
-    { node: "a_agent", made: ["the agent working from the documents: 7 of 8 tasks right (3 of 4 in Persian), 25 s at the median"] },
+    { node: "a_agent", made: ["the agent working from the documents: 7 of 8 tasks right (3 of 4 in Persian), 25 s at the median", "questions answered by a file added to its task, 1,038 in seven languages: 59% → 73% right (D-395)"] },
     { node: "r_mem" },
     { node: "r_recall" },
     { node: "r_learn" },
@@ -521,7 +523,7 @@ window.TG_ARCH_PATHS = [
     { nodes: ["g_tr"] },
     { nodes: ["g_live"] },
     { nodes: ["d_judge", "d_stale"], when: "judge" },
-    { nodes: ["a_run", "a_calc"], when: "task" },
+    { nodes: ["a_run", "a_parts", "a_calc"], when: "task" },
   ] },
   { key: "test", api: "POST /api/heal · POST /api/fool/check · POST /api/liar/lie", steps: [
     { nodes: ["g_healf", "g_attr"], when: "healing" },
