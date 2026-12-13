@@ -4070,6 +4070,7 @@ html { cursor: var(--tg-cursor); }
 .gs-h { margin: 4px 0 0; font-size: 0.9rem; font-weight: 600; }
 .gs-sum .table-wrap { margin-top: 0; }
 .gs-kept { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.gs-kept .chips { max-block-size: 8.5rem; overflow-y: auto; }
 @media (max-width: 700px) {
   .gs-run { grid-template-columns: minmax(0, 1fr) auto; }
   .gs-run .gs-bar { grid-column: 1 / -1; }

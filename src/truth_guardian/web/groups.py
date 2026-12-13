@@ -81,6 +81,8 @@ class SampleOf(_Strict):
     kind: str | None = Field(default=None, max_length=80, description="the kind of its hallucination, as the JSONL names it")
     task: Literal["qa", "summary", "data2text", "other"] | None = None
     profile: str | None = Field(default=None, max_length=80)
+    chosen: bool | None = Field(default=None, description="whether a person gave or chose its files; none in a group kept before this was told")
+    named: list[str] = Field(default=[], description="the files its line names without their text; one not added yet is waited for, also when the group is opened again")
 
 
 class ResultOf(_Strict):
@@ -285,6 +287,14 @@ def _sample(line, shelf: Shelf, key: int) -> dict:
     return {**made.model_dump(mode="json"), "named": named, "odd_label": odd}
 
 
+def _load(text: str):
+    """The JSON of a text. Half of a cut emoji, which no report can carry, is read as "?"."""
+    try:
+        return json.loads(json.dumps(json.loads(text), ensure_ascii=False).encode("utf-8", "replace"))
+    except RecursionError:
+        raise ValueError("nested too deep") from None
+
+
 def read(text: str) -> dict:
     """The samples of a JSONL file (or of a JSON list), their own sources, and for each line that is no sample why. A
     sample's "named" are the files it names without their text, to be found among the files given beside it."""
@@ -293,14 +303,14 @@ def read(text: str) -> dict:
     faults = []
     if text.lstrip()[:1] == "[":
         try:
-            lines = list(enumerate(json.loads(text), 1))
+            lines = list(enumerate(_load(text), 1))
         except ValueError:
             faults.append({"line": 1, "code": "json"})
     else:
         for number, line in enumerate(text.split("\n"), 1):
             if line.strip():
                 try:
-                    lines.append((number, json.loads(line)))
+                    lines.append((number, _load(line)))
                 except ValueError:
                     faults.append({"line": number, "code": "json"})
     shelf, samples, left = Shelf(), [], 0
@@ -459,7 +469,14 @@ class Store:
         with self._lock, self._db:
             if key is None:
                 return bool(self._db.execute("DELETE FROM groups WHERE id = ?", (group,)).rowcount)
-            return bool(self._db.execute("DELETE FROM samples WHERE group_id = ? AND key = ?", (group, key)).rowcount)
+            if not self._db.execute("DELETE FROM samples WHERE group_id = ? AND key = ?", (group, key)).rowcount:
+                return False
+            # A text only that sample had goes with it; its place stays, since the others name theirs by number.
+            files = json.loads(self._db.execute("SELECT files FROM groups WHERE id = ?", (group,)).fetchone()[0])
+            used = {i for (sample,) in self._db.execute("SELECT sample FROM samples WHERE group_id = ?", (group,)) for i in json.loads(sample)["files"]}
+            files = [{"name": None, "own": True, "parts": [""], "pages": []} if f["own"] and i not in used else f for i, f in enumerate(files)]
+            self._db.execute("UPDATE groups SET files = ? WHERE id = ?", (json.dumps(files, ensure_ascii=False), group))
+            return True
 
 
 # ---- The check, and the app's routes ----

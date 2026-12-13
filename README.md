@@ -255,7 +255,9 @@ file box (each line with any of `question`, `documents`, `answer`, `evidence`, `
 [example](src/truth_guardian/web/static_html/samples/truth-guardian-samples.jsonl) is on the page), or **Add the next
 sample too**, under the form and under a report, which makes the sample there the first row. Each sample is checked on its
 own with its own sources. When several files are given, the site finds each answer's file by the words they share, marks it
-as its guess before anything is checked, and the person can change it; an answer it is not sure of waits for a choice.
+as its guess before anything is checked, and the person can change it; an answer it is not sure of waits for a choice. Files
+may come one after another: with each, the answers whose file no person gave or chose are matched anew, and one that moves
+loses its report and waits for a new check (D-402).
 Every report is shown as soon as it is ready and Stop keeps what is done. The table then gives each verdict, risk and
 number of flagged sentences, and, where the right answer is known, the share judged right, precision, recall, F1 and what
 was missed or wrongly flagged; CSV and JSONL take it away. A group holds at most 100 samples. Samples, files and reports
@@ -525,7 +527,7 @@ installer's own copy of `Get-Truth-Guardian.bat` in the folder above it and the 
 | `tests/`, `scripts/`, `eval/`, `benchmark/`, `docs/` | tests, tools, measures and their results, TG-Bench, documents | yes |
 | `deploy/` | the locked keys of the online helpers (`api-keys.enc`, D-372), and the older package's texts | yes |
 | `models/` | every trained model, profile and export, from the public Hugging Face repo (D-373) | no |
-| `data/` | the datasets (`raw`, `processed` with the locked sets, which never leave the computer, `features`) and the site's record (`web`: memory, library, Improvement queue, the Liar's rounds) | only `data/web/learned_seed.json` |
+| `data/` | the datasets (`raw`, `processed` with the locked sets, which never leave the computer, `features`) and the site's record (`web`: memory, library, Improvement queue, the Liar's rounds, the groups of samples checked together) | only `data/web/learned_seed.json` |
 | `runtime/` | uv, Python, the package cache, the language models, the readers, llama.cpp, kiwix-serve, the encyclopedia, logs and temporary files | no |
 | `.venv/` | built by the launcher from `runtime/`, for this folder only | no |
 

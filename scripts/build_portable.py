@@ -42,6 +42,7 @@ LEFT_OUT = {
     "data/web/memory", "runtime/chat-training",  # this computer's conversation and the training examples made of it (D-252)
     "data/web/library/answers",  # the online answers learned on this computer, each with its report (D-255)
     "data/web/retry",  # the files that could not be added on this computer, kept to be tried again (D-358)
+    "data/web/groups",  # the samples checked together on this computer, with their files and reports (D-400)
 }
 # The chat's document library: the project's documents go into the package, the person's own never (D-214).
 LIBRARY = "data/web/library/library.sqlite"

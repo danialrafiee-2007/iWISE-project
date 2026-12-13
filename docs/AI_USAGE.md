@@ -17,6 +17,7 @@ team's TG models, the models they start from and the free online services the ch
 
 | Date | Tool / model | Used by | Purpose | Components affected | Verification by the team | Verified by |
 |---|---|---|---|---|---|---|
+| 2026-12-13 | Claude Code (Claude Opus 5.5) | Danial Rafiee, Majid Rafiee | The group check's faults mended: files added one after another are matched anew, who chose a file and which files a line names are kept, no sample changes its file during a check, a removed sample's text leaves the file, a broken line does not stop a list, and the page's words tell the truth; the About page and the Architecture map tell the group, in seven languages (D-402) | `src/truth_guardian/web/static_html/` (`index.html`, `js/group.js`, `js/check.js`, `js/about.js`, `js/arch-data.js`, `js/arch-graph.js`, `js/arch-src.js`, `js/i18n.js`, `css/style.css`), `src/truth_guardian/web/` (`groups.py`, `app.py`), `scripts/build_portable.py`, `tests/` (`test_groups.py`, `group_page.js`, `test_intro.py`, `test_portable.py`), `README.md`, `docs/DECISIONS.md`, `docs/AI_USAGE.md` | An independent reading of the whole change, each finding checked a second time, and the mended code read once more; twenty-three tests that failed before the change, the page's own script run in Node against the app's routes; the same trial by hand in the running app with the real models, before and after; About and the map looked at in the running app. The translations were not read by native speakers | Pending Majid review |
 | 2026-12-13 | Claude Code (Claude Opus 5.5) | Danial Rafiee, Majid Rafiee | Fix-it no longer proposes the number of another subject, so Heal does not write it in; replacing a file of the library keeps the old one until the new one is stored (D-401) | `src/truth_guardian/correct.py`, `src/truth_guardian/rag/library.py`, `src/truth_guardian/web/static_html/js/arch-src.js`, `scripts/evaluate_fix_numbers.py`, `eval/results/fix_numbers_20261213.json`, `tests/` (`test_correct.py`, `test_rag_media.py`, `test_rag_library.py`), `README.md`, `docs/DECISIONS.md`, `docs/AI_USAGE.md` | New tests seen to fail first; the rule chosen on one half of the training answers and reported on the other half and the dev answers, right proposals beside wrong ones; D-399's answers and the Fool the Guardian edits before and after; a full library, a failed model and a full disk acted out; the whole test suite; on the owner's word tried by hand in the running app with the real models: ten answers checked and healed, the report in the browser, and a picture's text replaced while the disk refused the new one | Pending Majid review |
 | 2026-12-13 | Claude Code (Claude Opus 5.5) | Danial Rafiee, Majid Rafiee | Several samples checked together on Check an answer, each with its own sources, kept on this computer and compared, with the share judged right where the right answers are given, in seven languages; a ready example file (D-400) | `src/truth_guardian/web/` (`groups.py`, `app.py`, `static_html/`: `index.html`, `css/style.css`, `js/group.js`, `js/check.js`, `js/i18n.js`, `samples/truth-guardian-samples.jsonl`), `tests/` (`test_groups.py`, `test_html_ui.py`, `test_intro.py`), `README.md`, `docs/DECISIONS.md`, `docs/AI_USAGE.md` | Tests for reading, matching, scoring, keeping, deleting and the page; the page tried in the browser in Persian and English, wide and narrow, with a stand-in for the models. Not yet tried with the real models, and the translations were not read by native speakers | Pending Majid review |
 | 2026-12-13 | Claude Code (Claude Opus 5.5) | Danial Rafiee, Majid Rafiee | A wrong number no longer passes in Check an answer because the same digits stand elsewhere in a long file, and an answer of one sentence has that sentence's own risk; the report, About, the Architecture page and the README tell it (D-399) | `src/truth_guardian/` (`elsewhere.py`, `overrides.py`, `pipeline.py`, `explain.py`, `correct.py`, `web/static_html/`: `js/report.js`, `js/credits.js`, `js/arch-data.js`, `js/arch-graph.js`, `js/arch-src.js`, `js/i18n.js`), `scripts/evaluate_numbers.py`, `eval/results/numbers_20261213.json`, `tests/` (`test_elsewhere.py`, `test_overrides.py`, `test_report_and_pipeline.py`, `test_html_ui.py`), `README.md`, `docs/DECISIONS.md`, `docs/AI_USAGE.md` | New tests seen to fail first, English before the other languages; the rule chosen on one half of the answers and reported on the other, right numbers beside wrong ones; every labelled dev answer before and after; the site's ready examples before and after; the report in the browser beside a 27-page PDF, in seven languages; the whole test suite; the translations are AI-made and no native speaker has read them | Pending Majid review |
@@ -345,9 +346,9 @@ to the app, the licence and stage R.
 <!-- commits-by-member:start -->
 ### Each commit by member (D-382)
 
-Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `cb13b1a` (2026-12-13), 259 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
+Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `7bc9f47` (2026-12-13), 260 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
 
-<details><summary><b>Danial Rafiee</b>: 100 commits (90 as author, 10 as co-author)</summary>
+<details><summary><b>Danial Rafiee</b>: 101 commits (91 as author, 10 as co-author)</summary>
 
 | Commit | Date | Author | Co-author | What it did |
 |---|---|---|---|---|
@@ -451,6 +452,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `cb13b1a` (202
 | [`b6926d0`](https://github.com/danialrafiee-2007/iWISE-project/commit/b6926d0a81b47813bec3201ace8445b6381971f2) | 2026-12-13 | Danial Rafiee | Majid Rafiee | A right short answer with a false detail beside it no longer passes, the answer to half a question is told as incomplete, and TG6 is trained once more (D-390) |
 | [`2d2114b`](https://github.com/danialrafiee-2007/iWISE-project/commit/2d2114b4a52f5aa95254930141e5867c863e2929) | 2026-12-13 | Danial Rafiee | Majid Rafiee | A wrong number no longer passes because its digits stand elsewhere in a long file, and evidence from a PDF names its page (D-396, D-399) |
 | [`cb13b1a`](https://github.com/danialrafiee-2007/iWISE-project/commit/cb13b1a5cbea8eed257541eeca4757a5fe54c348) | 2026-12-13 | Danial Rafiee | Majid Rafiee | Fix-it no longer proposes the number of another subject, and a library file stays until its new version is stored (D-401) |
+| [`7bc9f47`](https://github.com/danialrafiee-2007/iWISE-project/commit/7bc9f479783dccfd79ad6878b57fa82b71e103e6) | 2026-12-13 | Danial Rafiee | Majid Rafiee | Several samples are checked together on Check an answer, each with its own sources, and compared (D-400) |
 
 </details>
 
@@ -497,7 +499,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `cb13b1a` (202
 
 </details>
 
-<details><summary><b>Majid Rafiee</b>: 164 commits (143 as author, 21 as co-author)</summary>
+<details><summary><b>Majid Rafiee</b>: 165 commits (143 as author, 22 as co-author)</summary>
 
 | Commit | Date | Author | Co-author | What it did |
 |---|---|---|---|---|
@@ -665,6 +667,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `cb13b1a` (202
 | [`b05d898`](https://github.com/danialrafiee-2007/iWISE-project/commit/b05d898a7dab25e09a40693acca568f8c92282bf) | 2026-12-13 | Majid Rafiee |  | Mojdeh Ghazvinian's commits are linked to her GitHub account, and the private backup repo holds the new TG6 (D-398) |
 | [`2d2114b`](https://github.com/danialrafiee-2007/iWISE-project/commit/2d2114b4a52f5aa95254930141e5867c863e2929) | 2026-12-13 | Danial Rafiee | Majid Rafiee | A wrong number no longer passes because its digits stand elsewhere in a long file, and evidence from a PDF names its page (D-396, D-399) |
 | [`cb13b1a`](https://github.com/danialrafiee-2007/iWISE-project/commit/cb13b1a5cbea8eed257541eeca4757a5fe54c348) | 2026-12-13 | Danial Rafiee | Majid Rafiee | Fix-it no longer proposes the number of another subject, and a library file stays until its new version is stored (D-401) |
+| [`7bc9f47`](https://github.com/danialrafiee-2007/iWISE-project/commit/7bc9f479783dccfd79ad6878b57fa82b71e103e6) | 2026-12-13 | Danial Rafiee | Majid Rafiee | Several samples are checked together on Check an answer, each with its own sources, and compared (D-400) |
 
 </details>
 

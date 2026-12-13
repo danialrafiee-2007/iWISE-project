@@ -232,6 +232,12 @@ window.TG_ARCH = {
     nodes: [
       { id: "i_dates", type: "leaf", group: "g_lang", title: "calendar()", w: 0.4, src: "dates.py:calendar", in: ["text"], out: ["days and months, in the seven languages"] },
       { id: "i_names", type: "leaf", group: "g_lang", title: "skeleton()", w: 0.4, src: "names.py:skeleton", in: ["name"], out: ["its letters as in any script"] },
+      // D-402: several samples together (D-400), the sixth stage of the check pages.
+      { id: "i_group", type: "hub", title: "groups.py", w: 0.7, src: "web/groups.py", in: ["several answers: a JSONL file, or one after the other", "their files"], out: ["a report for each, side by side"] },
+      { id: "i_gread", type: "leaf", group: "i_group", title: "read()", w: 0.6, src: "web/groups.py:read", in: ["a JSONL file, or a JSON list"], out: ["the samples", "what is wrong with a line that is none"] },
+      { id: "i_gmatch", type: "leaf", group: "i_group", title: "match()", w: 0.6, src: "web/groups.py:match", in: ["answers with their questions", "files"], out: ["each answer's file, or none when none stands out"] },
+      { id: "i_gstore", type: "leaf", group: "i_group", title: "Store", w: 0.5, src: "web/groups.py:Store", in: ["samples", "their files", "their reports"], out: ["data/web/groups/groups.sqlite"] },
+      { id: "i_gscore", type: "leaf", group: "i_group", title: "score()", w: 0.5, src: "web/groups.py:score", in: ["verdicts", "right answers, where known"], out: ["judged right", "precision, recall and F1"] },
       { id: "e_enc", type: "hub", title: "evidence.py", w: 0.7, src: "evidence.py", in: ["sources"], out: ["source sentences", "their embeddings"] },
       { id: "e_evid", type: "leaf", group: "e_enc", title: "evidence_for()", w: 0.7, src: "evidence.py:evidence_for", in: ["Sample", "encoder"], out: ["Evidence"] },
       { id: "e_encode", type: "leaf", group: "e_enc", title: "encode()", w: 0.6, src: "models.py:encode", in: ["sentences"], out: ["MiniLM embeddings"] },
@@ -309,7 +315,7 @@ window.TG_ARCH = {
 // runs a part, opened from its centre (D-259). The last part, `meta`, is the map explaining itself, opened from its
 // corner button.
 window.TG_ARCH_PARTS = [
-  { key: "input", angle: -120, src: "language.py:route", in: ["answer", "sources", "question"], out: ["Route"], modules: ["m0", "g_lang", "m_sp", "m_ocr", "m_vis"] },
+  { key: "input", angle: -120, src: "language.py:route", in: ["answer", "sources", "question"], out: ["Route"], modules: ["m0", "g_lang", "i_group", "m_sp", "m_ocr", "m_vis"] },
   { key: "evidence", angle: -60, src: "retrieval.py:retrieve", in: ["BM25 ranks", "embedding ranks"], out: ["evidence indices"], modules: ["g_ret", "a_lib", "a_chunks", "m_ml", "e_enc", "e_ency"] },
   { key: "detect", angle: 0, skills: true, src: "signals.py", in: ["sentences", "evidence"], out: ["per-sentence signals"], modules: ["t_p1", "t_p4", "t_p3", "t_p2", "t_p6", "t_p7", "d_p5", "g_sig", "d_nlim", "d_hhemm", "d_rules", "d_agree", "g_sym", "g_multi", "g_trace", "t0"] },
   { key: "verdict", angle: 60, src: "pipeline.py:analyze", in: ["Sample", "models"], out: ["Report"], modules: ["g_fus", "g_pipe", "g_rep", "g_exp", "g_heal", "v_triage", "v_help", "v_test"] },
@@ -340,6 +346,7 @@ window.TG_ARCH_CHAIN = {
     { node: "m_sp", name: "speech", tag: "TG_AUDIO", kind: "trained", made: ["from Whisper large-v3-turbo (OpenAI, MIT), its decoder trained on FLEURS train in seven languages", "word error rate on FLEURS test, 25 recordings a language, on this CPU: 0.221 (the speech model the app had before, D-237) → 0.092; Persian 0.560 → 0.131, Arabic 0.317 → 0.164, Chinese (characters) 0.200 → 0.086, French 0.151 → 0.084, Russian 0.158 → 0.060, Spanish 0.059 → 0.031, English 0.101 → 0.091"] },
     { node: "m_ocr", name: "Tesseract 5.5 OCR", kind: "used", made: ["Tesseract 5.5 with tessdata_fast (Apache-2.0), used as it is", "on labelled photos (D-139): TextVQA, 150 English photos, text found in 92.7%, the answer's words read in 8.7%; MTVQA, 100 a language, text found 100% · 98% · 100%, the answer's words read 4% · 26% · 20% (Arabic · French · Russian)", "on scanned pages of a PDF (D-391), 51 pages of known text as a 200 dpi scanner gives them: words read right English and Spanish 99.7%, Italian 99.6%, German 97.5%, French 95.3%, Arabic 94.8%, Chinese (characters) 81.4%, Persian 72.5%; two seconds a page"] },
     { node: "m_vis", name: "images", tag: "TG_IMAGE", kind: "trained", made: ["from Qwen3-VL-2B-Instruct (Qwen, Apache-2.0), LoRA on PixMo-Cap, PixMo-AMA, PixMo-Docs, TextVQA, COCO and FLEURS (~22,000 items)", "300 COCO dev images: objects named that are not there (CHAIRi) 0.116 in the base's whole description → 0.072 in the first two sentences the app keeps (0.152 in the whole); objects named 33% → 57%"] },
+    { node: "i_group" },
     { node: "m0" },
   ],
   evidence: [
@@ -477,9 +484,10 @@ window.TG_ARCH_PATHS = [
     { nodes: ["a_cs", "a_fi"], when: "image" },
     { nodes: ["a_agree"], when: "key" },
   ] },
-  { key: "check", api: "POST /api/analyze · web/app.py check → web/engine.py analyze → pipeline.py analyze", steps: [
+  { key: "check", api: "POST /api/analyze · POST /api/groups/check · web/app.py check → web/engine.py analyze → pipeline.py analyze", steps: [
     { nodes: ["a_docs"], when: "file" },
     { nodes: ["m_pages", "m_scan", "m_rt"], when: "scan" },
+    { nodes: ["i_gread", "i_gmatch"], when: "group" },
     { nodes: ["g_route"] },
     { nodes: ["i_left"], when: "left" },
     { nodes: ["a_light"], when: "unread" },
@@ -505,6 +513,7 @@ window.TG_ARCH_PATHS = [
     { nodes: ["e_quoted", "v_given"], when: "evidence" },
     { nodes: ["e_pages"], when: "file" },
     { nodes: ["v_claimmap"] },
+    { nodes: ["i_gstore", "i_gscore"], when: "group" },
   ] },
   { key: "agent", api: "POST /api/agent · POST /api/agent/judge · POST /api/agent/run", steps: [
     { path: "check" },

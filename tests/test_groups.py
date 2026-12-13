@@ -3,15 +3,20 @@
 import inspect
 import json
 import re
+import shutil
+import subprocess
 import threading
+import time
 from pathlib import Path
 
 import pytest
+import uvicorn
 from fastapi.testclient import TestClient
 from test_web_api import EN, FA, FakeEngine, events
 
+from truth_guardian.report import AgentReport, AgentStepReport
 from truth_guardian.web import groups
-from truth_guardian.web.app import create_app
+from truth_guardian.web.app import CheckIn, create_app
 from truth_guardian.web.engine import ROOT, Cancelled
 from truth_guardian.web.examples import ExampleStore
 
@@ -104,6 +109,17 @@ def test_a_line_that_is_no_sample_says_why_and_the_others_are_read():
 def test_the_right_answer_is_read_and_a_bare_number_is_never_guessed(line, label, odd):
     found = groups.read(jsonl({"answer": "It opened in 1950.", "context": EN, **line}))["samples"][0]
     assert (found["label"], found["odd_label"]) == (label, odd)
+
+
+@pytest.mark.parametrize("bad", ['{"question": "Half \\ud83d a sign?", "answer": "Half \\ud83d a sign.", "documents": ["Half \\ud83d of it."]}', '{"answer": "It is.", "documents": ' + "[" * 100_000 + "]" * 100_000 + "}"], ids=["half a sign", "nested"])
+def test_a_line_cut_inside_a_sign_or_nested_without_end_does_not_stop_the_others(bad):
+    """Data sets cut texts by their UTF-16 units, which leaves half of an emoji; no report can carry that half."""
+    found = groups.read(jsonl({"answer": "It is so."}) + "\n" + bad)
+    assert found["samples"][0]["answer"] == "It is so."
+    if "ud83d" in bad:
+        assert found["samples"][1]["answer"] == "Half ? a sign." and found["files"][0]["parts"] == ["Half ? of it."] and not found["faults"]
+    else:
+        assert found["faults"] == [{"line": 2, "code": "json"}]
 
 
 def test_a_json_list_is_read_as_lines_are_and_a_hundred_samples_are_the_most():
@@ -286,12 +302,15 @@ def test_a_label_given_after_the_check_is_kept_and_scored(client):
 
 def test_a_deleted_sample_or_group_leaves_nothing_of_its_text_in_the_file(client, tmp_path):
     secret = "The vault code of the Zanzibar branch is kept by Mrs Quillfeather."
-    files, samples = [file(secret)], [sample(0, "Mrs Quillfeather keeps it.", 0), sample(1, "Mr Oddsocks keeps it.", 0), sample(2, "She keeps it.", 0)]
+    files = [file(secret), {"name": "Pettigrew's letter", "own": True, "parts": ["Mr Oddsocks lives in Marmalade Lane."]}]
+    samples = [sample(0, "Mrs Quillfeather keeps it.", 0), sample(1, "Mr Oddsocks keeps it.", 1), sample(2, "She keeps it.", 0)]
     group = check(client, files, samples)[0]["group"]
     path = tmp_path / "groups" / groups.FILE
-    assert b"Oddsocks" in path.read_bytes()
+    assert all(word in path.read_bytes() for word in (b"Oddsocks", b"Marmalade", b"Pettigrew"))
     assert client.delete(f"/api/groups/{group}/samples/1").json() == {"deleted": True}
-    assert b"Oddsocks" not in path.read_bytes() and len(client.get(f"/api/groups/{group}").json()["samples"]) == 2
+    assert not any(word in path.read_bytes() for word in (b"Oddsocks", b"Marmalade", b"Pettigrew"))  # its own source goes with it
+    kept = client.get(f"/api/groups/{group}").json()
+    assert [s["files"] for s in kept["samples"]] == [[0], [0]] and kept["files"][0]["parts"] == [secret]
     assert client.delete(f"/api/groups/{group}").json() == {"deleted": True} and client.get(f"/api/groups/{group}").status_code == 404
     assert b"Quillfeather" not in path.read_bytes() and client.delete(f"/api/groups/{group}").json() == {"deleted": False}
 
@@ -347,8 +366,8 @@ def test_the_next_sample_button_is_under_the_form_and_under_a_report_and_the_rep
 
 def test_the_sites_guess_is_told_before_anything_is_checked_and_can_be_changed():
     js = JS["group"]
-    assert "r.guess && !r.result" in js and 't("guessNote")' in js and "r.guess = place != null && files.length > 1;" in js
-    assert 'type="checkbox" data-file=' in js and "chosen: true, guess: false, result: null" in js
+    assert "r.guess && !r.result" in js and 't("guessNote")' in js
+    assert 'type="checkbox" data-file=' in js
     # A check starts from a button, never from a file that was added.
     starts = re.findall(r"\bcheck\((?:true)?\)", js)
     assert starts == ["check()", "check(true)"] and "const toCheck = () => ready().filter((r) => !r.result);" in js
@@ -377,3 +396,208 @@ def test_the_example_file_is_a_group_with_every_label_known():
     assert len(found["samples"]) == 6 and not found["faults"] and not found["left"]
     assert {s["label"] for s in found["samples"]} == {"grounded", "hallucinated"} and not any(s["odd_label"] for s in found["samples"])
     assert any(s["steps"] for s in found["samples"]) and "/samples/truth-guardian-samples.jsonl" in JS["check"]
+
+
+# ---- The page's own script, run by Node against the app's own routes (D-402) ----
+
+class AgentEngine(FakeEngine):
+    """Tells the suspected step of a run as the models do: the step of the highest suspicion, in a right run too."""
+
+    def analyze(self, sample, *given, **more):
+        report = super().analyze(sample, *given, **more)
+        if not sample.agent_log:
+            return report
+        steps = [AgentStepReport(step=s.step, kind=s.kind, suspicion=0.1 * s.step, reason="x") for s in sample.agent_log]
+        return report.model_copy(update={"agent": AgentReport(risk=report.risk, suspected_step=steps[-1].step, steps=steps)})
+
+
+@pytest.fixture
+def page(tmp_path, monkeypatch):
+    """Plays steps on the group of the page and gives back what they return."""
+    if not shutil.which("node"):
+        pytest.skip("the page's script is run by Node, which is not on this computer")
+    monkeypatch.setattr(groups, "FOLDER", tmp_path / "groups")
+    server = uvicorn.Server(uvicorn.Config(create_app(AgentEngine(), ExampleStore(ROOT), load=False), host="127.0.0.1", port=0, log_level="error"))
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    while not server.started:
+        assert thread.is_alive()
+        time.sleep(0.02)
+    address = f"http://127.0.0.1:{server.servers[0].sockets[0].getsockname()[1]}"
+
+    def play(steps: str, **given):
+        told = "".join(f"const {name} = {json.dumps(value)};\n" for name, value in given.items())
+        done = subprocess.run(["node", str(Path(__file__).with_name("group_page.js")), address, str(HTML / "js")], input=told + steps, capture_output=True, encoding="utf-8", timeout=60)
+        assert done.returncode == 0, done.stderr
+        return json.loads(done.stdout)
+
+    yield play
+    server.should_exit = True
+    thread.join(5)
+
+
+TWO = jsonl({"question": "When did Anne Frank die?", "answer": "She died in Bergen-Belsen in 1945."}, {"question": "How long is the arch?", "answer": "The steel arch of the bridge spans 503 metres."})
+GUESS = "html.group.guess"
+
+
+def test_a_second_file_moves_the_samples_that_are_about_it(page):
+    """The only file stands beside every sample; with the next one each sample finds its own, and is marked as guessed."""
+    one, two = page("""await TGGroup.take([file("answers.jsonl", TWO)]); await add(file("anne.txt", ANNE)); const one = rows();
+        await add(file("bridge.txt", BRIDGE)); return [one, rows()];""", TWO=TWO, ANNE=ANNE, BRIDGE=BRIDGE)
+    assert [files for files, _ in one] == ["anne.txt", "anne.txt"]
+    assert [files for files, _ in two] == [f"anne.txt {GUESS}", f"bridge.txt {GUESS}"]
+
+
+def test_a_sample_that_moves_to_another_file_loses_the_report_it_got_beside_the_first(page):
+    before, after, opened, again = page("""await TGGroup.take([file("answers.jsonl", TWO)]); await add(file("anne.txt", ANNE)); await press("do=check click"); const before = rows();
+        await add(file("bridge.txt", BRIDGE)); const after = rows(); await press("do=close click"); await press("open=1 click"); const opened = rows();
+        await add(file("bridge.txt", BRIDGE)); return [before, after, opened, rows()];""", TWO=TWO, ANNE=ANNE, BRIDGE=BRIDGE)
+    assert [state for _, state in before] == ["verdict.grounded"] * 2
+    assert after == [[f"anne.txt {GUESS}", "verdict.grounded"], [f"bridge.txt {GUESS}", "html.group.waiting"]]
+    assert [files for files, _ in opened] == ["anne.txt", "anne.txt"]  # a group kept with one file is placed anew as well
+    assert again == after
+
+
+def test_a_file_a_person_chose_or_gave_with_the_answer_is_never_moved(page):
+    rows = page("""await TGGroup.take([file("answers.jsonl", TWO)]); await add(file("anne.txt", ANNE)); await press("file=0@1 change", { checked: false }); await press("file=0@1 change", { checked: true });
+        TGGroup.add(form("How long is the arch?", "The steel arch spans 503 metres.", "A text typed for this answer alone.")); await settle();
+        await add(file("bridge.txt", BRIDGE)); return rows();""", TWO=TWO, ANNE=ANNE, BRIDGE=BRIDGE)
+    assert [files for files, _ in rows] == [f"anne.txt {GUESS}", "anne.txt", "html.group.own.one"]
+
+
+def test_a_sample_that_fits_neither_of_two_files_waits_for_the_person(page):
+    rows = page("""await TGGroup.take([file("answers.jsonl", LIST)]); await add(file("anne.txt", ANNE)); await add(file("bridge.txt", BRIDGE)); return rows();""",
+                LIST=jsonl({"question": "Is it?", "answer": "Yes, it is."}, {"answer": "Bananas are yellow."}), ANNE=ANNE, BRIDGE=BRIDGE)
+    assert rows == [["html.group.choose", "html.group.choose"]] * 2
+
+
+def test_the_step_that_went_wrong_is_told_only_of_a_hallucinated_run(page):
+    """The report names its most suspected step in every run; "went wrong at step 2" under a grounded answer is untrue."""
+    log = [{"step": 1, "kind": "action", "content": "search('Anne Frank')", "observation": ANNE}, {"step": 2, "kind": "answer", "content": "x"}]
+    rows, csv = page("""await TGGroup.take([file("answers.jsonl", LIST)]); await press("do=check click"); await press("do=csv click"); return [rows(), await saved[0].text()];""",
+                     LIST=jsonl({"question": "When did she die?", "answer": "She died in 1945.", "agent_log": log}, {"question": "When did she die?", "answer": "She died in 2022.", "agent_log": log}))
+    assert [state for _, state in rows] == ["verdict.grounded", "verdict.hallucinated html.group.step"]
+    head, *lines = [line.strip("\ufeff").split(",") for line in csv.split("\r\n") if line]
+    assert [line[head.index('"failed_step"')] for line in lines] == ['""', '"2"']
+
+
+def test_what_was_wrong_with_the_lines_of_a_list_stays_when_a_file_is_added(page):
+    before, after = page("""await TGGroup.take([file("answers.jsonl", LIST)]); const before = notes(); await add(file("anne.txt", ANNE)); return [before, notes()];""", LIST=TWO + "\nnot a sample", ANNE=ANNE)
+    assert before == ["html.group.read.other", "html.group.faultLine"] and after == before
+
+
+def test_the_form_promises_a_file_of_the_group_only_when_the_group_has_one():
+    """With no file to match, an answer left without a source is checked by its question alone, and the form says so; one
+    with evidence of its own is never matched, so both texts name the evidence too."""
+    assert 'inGroup() ? tr(window.TGGroup.finds() ? "html.group.formHint" : "html.group.formAlone") : tr("form.hint")' in JS["check"]
+    assert "Leave the sources and the evidence empty" in JS["i18n"] and "with neither a source nor evidence" in JS["i18n"]
+
+
+def test_a_kept_group_remembers_who_chose_each_file(page):
+    """Closed and opened again, a file given with the answer is never moved, and the site's guess is still its guess."""
+    given, guessed, third = page("""TGGroup.add(form("When did Anne Frank die?", "She died in 1945.", ANNE, "anne.txt")); TGGroup.add(form("How long is the arch?", "The arch spans 503 metres.", ANNE, "anne.txt"));
+        await settle(); await press("do=check click"); await press("do=close click"); await press("open=1 click"); await add(file("bridge.txt", BRIDGE)); const given = rows(); await press("do=close click");
+        await TGGroup.take([file("answers.jsonl", TWO), file("anne.txt", ANNE), file("other.txt", "Bananas are yellow and sweet.")]); await settle(); await press("do=check click"); await press("do=close click");
+        await press("open=2 click"); const guessed = rows(); await add(file("bridge.txt", BRIDGE)); return [given, guessed, rows()];""", TWO=TWO, ANNE=ANNE, BRIDGE=BRIDGE)
+    assert given == [["anne.txt", "verdict.grounded"]] * 2
+    assert guessed[0] == [f"anne.txt {GUESS}", "verdict.grounded"]
+    assert third == [[f"anne.txt {GUESS}", "verdict.grounded"], [f"bridge.txt {GUESS}", "html.group.waiting"]]
+
+
+def test_a_kept_group_still_waits_for_the_files_its_lines_name(page):
+    """Opened again, a sample whose file was never added is not checked by its question alone, and one that had only some
+    of its files takes the others when they come."""
+    lines = jsonl({"question": "When did she die?", "answer": "In 1945.", "files": ["anne.txt"]}, {"question": "How long is it?", "answer": "It is so.", "files": ["anne.txt", "bridge.txt"]}, {"answer": "The arch.", "documents": [BRIDGE]})
+    first, some, opened, whole, line = page("""await TGGroup.take([file("answers.jsonl", LINES)]); await press("do=check click"); await press("do=jsonl click"); await press("do=close click"); await press("open=1 click"); const first = rows();
+        await add(file("anne.txt", ANNE)); await press("do=check click"); const some = rows(); await press("do=close click"); await press("open=1 click"); const opened = rows();
+        await add(file("bridge.txt", BRIDGE)); return [first, some, opened, rows(), JSON.parse((await saved[0].text()).split("\\n")[1])];""", LINES=lines, ANNE=ANNE, BRIDGE=BRIDGE)
+    assert first == [["html.group.notFound", "html.group.choose"]] * 2 + [["html.group.own.one", "verdict.grounded"]]
+    assert some[:2] == opened[:2] == [["anne.txt", "verdict.grounded"], ["anne.txt html.group.notFound", "verdict.grounded"]]
+    assert whole[:2] == [["anne.txt", "verdict.grounded"], ["anne.txt bridge.txt", "html.group.waiting"]]
+    assert line["files"] == ["anne.txt", "bridge.txt"] and not line["documents"]  # the download, given back, waits for them too
+
+
+def test_a_file_that_comes_during_the_check_moves_a_sample_only_after_it(page):
+    """The report of the running check was read beside the old file, so it never stands beside the new one."""
+    after, last = page("""await TGGroup.take([file("answers.jsonl", TWO)]); await add(file("anne.txt", ANNE)); hold["/api/groups/check"] = [900]; begin("do=check click");
+        await TGGroup.take([file("more.jsonl", MORE), file("bridge.txt", BRIDGE)]); await settle(); const after = rows(); await press("do=check click"); return [after, rows()];""",
+                       TWO=TWO, MORE=jsonl({"question": "Who was Anne Frank?", "answer": "Anne Frank wrote a diary."}), ANNE=ANNE, BRIDGE=BRIDGE)
+    assert after[:2] == [[f"anne.txt {GUESS}", "verdict.grounded"], [f"bridge.txt {GUESS}", "html.group.waiting"]]
+    assert [state for _, state in last] == ["verdict.grounded"] * 3
+
+
+def test_a_file_still_being_read_goes_to_no_other_group(page):
+    kept = page("""await TGGroup.take([file("answers.jsonl", TWO)]); await add(file("anne.txt", ANNE)); await press("do=check click"); await press("do=close click");
+        TGGroup.add(form("How long is the arch?", "It spans 503 metres.", "It spans 503 metres.")); hold["/api/documents/read"] = [700]; begin("add change", { target: { files: [file("bridge.txt", BRIDGE)] } });
+        await new Promise((r) => setTimeout(r, 100)); begin("do=close click"); await new Promise((r) => setTimeout(r, 200)); begin("open=1 click"); await new Promise((r) => setTimeout(r, 1200)); await settle(); return [rows(), html().includes("bridge.txt")];""",
+                TWO=TWO, ANNE=ANNE, BRIDGE=BRIDGE)
+    assert kept == [[["anne.txt", "verdict.grounded"]] * 2, False]
+
+
+def test_a_file_taken_out_while_the_files_are_matched_leaves_the_table_whole(page):
+    rows = page("""await TGGroup.take([file("answers.jsonl", TWO)]); await add(file("anne.txt", ANNE)); hold["/api/groups/match"] = [700]; begin("add change", { target: { files: [file("bridge.txt", BRIDGE)] } });
+        for (let i = 0; i < 100 && !html().includes('data-drop="1"') && hold["/api/groups/match"].length; i++) await new Promise((r) => setTimeout(r, 20)); TGGroup.refresh(); begin("drop=0 click");
+        await new Promise((r) => setTimeout(r, 1000)); await settle(); return rows();""", TWO=TWO, ANNE=ANNE, BRIDGE=BRIDGE)
+    assert [files for files, _ in rows] == ["bridge.txt", "bridge.txt"]
+
+
+def test_a_text_that_only_a_removed_sample_had_is_not_sent_to_be_kept_again(page):
+    files = page("""TGGroup.add(form("Who?", "Mr Oddsocks.", "Mr Oddsocks lives in Marmalade Lane.")); TGGroup.add(form("What?", "The arch.", BRIDGE)); TGGroup.add(form("When?", "In 1945.", ANNE)); await settle();
+        await press("do=check click"); await press("out=0 click"); await press("label=1 change"); await press("do=again click"); return (await (await fetch("/api/groups/1")).json()).files;""", ANNE=ANNE, BRIDGE=BRIDGE)
+    assert [f["parts"] for f in files] == [[""], [BRIDGE], [ANNE]]
+
+
+def test_checking_all_again_takes_the_old_report_off_the_page(page):
+    before, after = page("""await TGGroup.take([file("answers.jsonl", TWO)]); await add(file("anne.txt", ANNE)); await press("do=check click"); await press("report=0 click"); const before = window.cleared || 0;
+        await press("do=again click"); return [before, window.cleared || 0];""", TWO=TWO, ANNE=ANNE)
+    assert after == before + 1
+
+
+def test_a_named_file_that_was_not_added_is_told_also_when_another_was(page):
+    one, both, out = page("""await TGGroup.take([file("answers.jsonl", LIST)]); await add(file("anne.txt", ANNE)); const one = rows(); await press("file=0@0 change", { checked: false }); const out = rows();
+        await press("file=0@0 change", { checked: true }); return [one, rows(), out];""", LIST=jsonl({"question": "When?", "answer": "In 1945.", "files": ["docs/anne.txt", "bridge.txt"]}, {"answer": "It is so."}), ANNE=ANNE)
+    assert one[0] == ["anne.txt html.group.notFound", "html.group.waiting"] and both[0][0] == "anne.txt"
+    assert out[0][0] == "html.group.notFound"  # bridge.txt alone: docs/anne.txt was added
+
+
+def test_the_parts_of_a_long_file_are_not_glued_together_in_the_download(page):
+    long = " ".join(f"The bridge has {n} bolts." for n in range(2_000))
+    text = page("""await TGGroup.take([file("answers.jsonl", TWO)]); await add(file("long.txt", LONG)); await press("do=check click"); await press("do=jsonl click"); return JSON.parse((await saved[0].text()).split("\\n")[0]).documents[0].text;""", TWO=TWO, LONG=long)
+    assert text.split() == long.split()
+
+
+def test_every_kept_group_can_be_opened_and_deleted(page):
+    told = page("""await TGGroup.take([file("answers.jsonl", TWO)]); await add(file("anne.txt", ANNE)); await press("do=check click"); const one = await (await fetch("/api/groups/1")).json();
+        const body = { group: null, files: one.files, samples: one.samples.map(({ result, version, checked, ...s }) => s), run: [] };
+        for (let i = 0; i < 13; i++) await (await fetch("/api/groups/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).text();
+        await press("do=close click"); return [...html().matchAll(/data-open=/g)].length;""", TWO=TWO, ANNE=ANNE)
+    assert told == 14
+
+
+def test_what_was_wrong_with_the_lines_of_a_list_also_stays_when_a_sample_is_added(page):
+    before, after = page("""await TGGroup.take([file("answers.jsonl", LIST)]); const before = notes(); TGGroup.add(form("When?", "In 1945.", ANNE)); await settle(); return [before, notes()];""", LIST=TWO + "\nnot a sample", ANNE=ANNE)
+    assert after == before and len(before) == 2
+
+
+def test_heal_takes_the_question_a_group_took_and_the_limits_told_are_the_code_s():
+    assert CheckIn(question="x" * groups.MAX_QUESTION, answer="It is so.").question
+    assert f"at most {groups.MAX_STEPS} steps of {groups.MAX_STEP:,} characters, and {groups.MAX_OBSERVATION:,} for what a tool gave back" in JS["i18n"]
+
+
+def test_about_and_the_architecture_map_tell_the_group_as_the_code_does():
+    """D-402: About's first card and the map say what several samples together are; the map's nodes open the group's own
+    code, on the path of an answer to check, and the limit told is the code's. Each text in the seven languages."""
+    data, about = ((HTML / "js" / f"{n}.js").read_text(encoding="utf-8") for n in ("arch-data", "about"))
+    nodes = dict(re.findall(r'\{ id: "(i_g\w+)".*?src: "([^"]+)"', data))
+    assert nodes == {"i_group": "web/groups.py", "i_gread": "web/groups.py:read", "i_gmatch": "web/groups.py:match", "i_gstore": "web/groups.py:Store", "i_gscore": "web/groups.py:score"}
+    path = data[data.index('{ key: "check", api:'):data.index('{ key: "agent", api:')]
+    first, last = ('{ nodes: ["i_gread", "i_gmatch"], when: "group" }', '{ nodes: ["i_gstore", "i_gscore"], when: "group" }')
+    assert path.index(first) < path.index('"g_route"') and path.index('"v_claimmap"') < path.index(last) and "POST /api/groups/check" in path
+    assert f'["several samples", "up to {groups.MAX_SAMPLES} together, ' in about and "web/groups.py" in about[about.index("d1: {"):about.index("d2: {")]
+    for key in [*(f"html.ag.{n}" for n in nodes), "html.ag.paths.when.group"]:
+        words = re.findall(rf'^  "{re.escape(key)}": "(.+)",$', JS["i18n"], re.M)
+        assert len(words) == len(set(words)) == 7, key
+    several = ("[Ss]everal (?:samples|answers)", "عدة (?:عيّنات|إجابات)", "多个(?:样本|回答)", "[Pp]lusieurs (?:échantillons|réponses)", "[Нн]ескольк\\w+ (?:образц|ответ)", "[Vv]arias (?:muestras|respuestas)", "چند (?:نمونه|پاسخ)")
+    for key in ("html.chx.d1", "html.ag.part.input.s", "html.ag.paths.check.in", "html.ag.paths.check.shown"):
+        told = re.findall(rf'^  "{re.escape(key)}": "(.+)",$', JS["i18n"], re.M)
+        assert len(told) == 7 and all(re.search(way, words) for way, words in zip(several, told)), key

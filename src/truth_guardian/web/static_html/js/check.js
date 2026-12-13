@@ -372,7 +372,7 @@
           <button type="button" class="btn-ghost ck-next" data-act="next" title="${esc(tr("html.group.nextHint"))}" ${!canCheck() || busy ? "disabled" : ""}>${esc(tr("html.group.next"))}</button>
           <button type="submit" class="btn-primary ck-submit" ${!canCheck() || busy || !ready ? "disabled" : ""}>${esc(ready ? tr("analyze.submit") : tr("common.loadingModels"))}</button>`}
         </div>
-        <span class="rp-small">${esc(inGroup() ? tr("html.group.formHint") : tr("form.hint"))}</span>
+        <span class="rp-small">${esc(inGroup() ? tr(window.TGGroup.finds() ? "html.group.formHint" : "html.group.formAlone") : tr("form.hint"))}</span>
       </form>`;
   }
 

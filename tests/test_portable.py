@@ -49,6 +49,7 @@ def test_keys_logs_caches_and_raw_data_stay_out(install):
         "runtime/rag-eval/en-all.sqlite", "runtime/npm-cache/_cacache/index", "runtime/tmp/pytest/x.txt", "runtime/media-smoke/ocr-en.png",
         "data/web/library/learned.json",  # this computer's own setting for keeping what was learned online (D-222)
         "data/web/liar/rounds.jsonl",  # this computer's rounds of the Liar (D-227)
+        "data/web/groups/groups.sqlite",  # the samples checked together on this computer, with their files and reports (D-400)
     ]
     write(install, *left_out, "runtime/hf/hub/m/model.safetensors", "data/web/examples/a.json", "data/web/learned_seed.json",
           "models/detector/modernbert/model.safetensors", "models/detector/modernbert/thresholds.json")

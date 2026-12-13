@@ -322,7 +322,7 @@
     x_rest: "circle", x_rad: "circle", x_draw: "brush", x_paint: "brush", x_tags: "tag", x_classes: "sun", x_act: "pointer",
     x_select: "pointer", x_hover: "pointer", x_drag: "zoom", x_zoom: "zoom", x_wheel: "back", x_meta: "code",
     i_sent: "scissors", a_docs: "document", a_media: "wave", t_p1lite: "marker", g_feat: "sliders", v_claimmap: "link", // D-290
-    a_both: "handshake", a_askb: "chat", a_attach: "document", a_query: "cloud", a_docsrc: "books", a_comp: "scales",
+    a_both: "handshake", a_askb: "chat", a_attach: "document", i_group: "rows", i_gread: "list", i_gmatch: "link", i_gstore: "database", i_gscore: "checklist", a_query: "cloud", a_docsrc: "books", a_comp: "scales",
     a_models: "list", e_ency: "wiki", e_wiki: "wiki", e_look: "search", e_near: "anchor", o_asks: "idcard",
     o_record: "idcard", a_me: "idcard", // D-347
   };

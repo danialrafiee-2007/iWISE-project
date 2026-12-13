@@ -96,7 +96,7 @@ class _Strict(BaseModel):
 
 class CheckIn(_Strict):
     example_id: str | None = None
-    question: str | None = Field(default=None, max_length=MAX_QUESTION)
+    question: str | None = Field(default=None, max_length=groups.MAX_QUESTION)  # what a group checked can be healed as well (D-400)
     sources: Annotated[list[Annotated[str, Field(max_length=MAX_SOURCE)]], Field(max_length=MAX_SOURCES)] = []
     source_names: Annotated[list[Annotated[str, Field(max_length=255)] | None], Field(max_length=MAX_SOURCES)] = []
     source_pages: Annotated[list[Pages | None], Field(max_length=MAX_SOURCES)] = []
