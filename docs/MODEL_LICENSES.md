@@ -22,12 +22,10 @@ CC BY-NC 4.0).
    started from belongs to its makers, is named beside it with its makers and licence, and keeps that licence.
 3. **The credit stays when a model is passed on.** Anyone who passes on a team model, changed or not, keeps the name
    TG name and the credit in `NOTICE`: for the Apache-2.0 models this is section 4(d) of that licence (a
-   `NOTICE` file's attribution notices must be kept), for TG6 the attribution term of CC BY-SA 4.0, and for TG_IMAGE its
+   `NOTICE` file's attribution notices must be kept), for TG3 and TG6 the attribution term of CC BY-SA 4.0, and for TG_IMAGE its
    research-only terms in `LICENSE`.
-
-**Still open (2026-12-14, D-408):** TG3's second training also read sentences made from English Wikipedia's text
-(CC BY-SA 4.0). Whether TG3 then follows its ShareAlike term from the Change Date, as TG6 follows SQuAD's (decision 1),
-is the owner's to decide; `LICENSE` is unchanged until then, and `NOTICE` credits the source.
+4. **TG3 follows Wikipedia as TG6 follows SQuAD (2026-12-14, D-409).** TG3's second training (D-408) also read sentences
+   made from English Wikipedia's text (CC BY-SA 4.0), so from the Change Date TG3 is under **CC BY-SA 4.0** too.
 
 ## The models
 
@@ -36,7 +34,7 @@ is the owner's to decide; `LICENSE` is unchanged until then, and `NOTICE` credit
 | TG1, exact words | `detector/modernbert` | ModernBERT-base (Answer.AI and LightOn, Apache-2.0) | RAGTruth train (MIT) and the team's own edits of it | the exact words in flagged sentences, span F1 on RAGTruth dev: 0.406 before TG1, 0.581 (D-228, D-235) | Apache-2.0 |
 | TG_WORDS_LITE, the first exact-word detector | `detector/full` | all-MiniLM-L6-v2 (sentence-transformers, Apache-2.0) | RAGTruth train (MIT) and the team's edits, 41,455 examples | the app's first word-level detector, read when TG1 is missing (D-082): exact words in flagged sentences, cross-fitted span F1 on RAGTruth dev 0.406 | Apache-2.0 |
 | TG2, Persian and other languages | `detector/persian` | mDeBERTa-v3-base (Microsoft, MIT) | RAGTruth train (MIT), then PsiloQA train (CC BY 4.0; its wrong words were marked by GPT-4o) | Persian answers, answer AUROC on PsiloQA Persian dev (164 answers): 0.788 before, 0.885 (D-230) | Apache-2.0, crediting PsiloQA |
-| TG3, meaning flips | `p3` | nli-deberta-v3-base (cross-encoder, from Microsoft's DeBERTa-v3, Apache-2.0) | RAGTruth train sentences (MIT) and the team's edits (`perturb.py`); then sentences the team's code made from English Wikipedia (CC BY-SA 4.0), RAGTruth train and PsiloQA train (CC BY 4.0) (D-408) | TG_FUSION's answer AUROC on RAGTruth dev: 0.849 without TG3, 0.884 with it (D-229); a name, cause, sign or unit said of the wrong thing, caught by TG3 itself: 65.7% before its second training, 92.4% of 10,052 sentences made by code (D-408) | Apache-2.0, crediting Wikipedia and PsiloQA |
+| TG3, meaning flips | `p3` | nli-deberta-v3-base (cross-encoder, from Microsoft's DeBERTa-v3, Apache-2.0) | RAGTruth train sentences (MIT) and the team's edits (`perturb.py`); then sentences the team's code made from English Wikipedia (CC BY-SA 4.0), RAGTruth train and PsiloQA train (CC BY 4.0) (D-408) | TG_FUSION's answer AUROC on RAGTruth dev: 0.849 without TG3, 0.884 with it (D-229); a name, cause, sign or unit said of the wrong thing, caught by TG3 itself: 65.7% before its second training, 92.4% of 10,052 sentences made by code (D-408) | **CC BY-SA 4.0**, crediting Wikipedia and PsiloQA |
 | TG4, long context | `p4` | ModernBERT-base (Answer.AI and LightOn, Apache-2.0) | RAGTruth train (MIT) | the suspect words, span F1 on RAGTruth dev: 0.511 before, 0.603; TG_FUSION's dev AUROC 0.884 to 0.906 with it (D-231) | Apache-2.0 |
 | TG6, short answers | `p6` | mDeBERTa-v3-base-mnli-xnli (Moritz Laurer, MIT) | SQuAD v1.1 train (CC BY-SA 4.0) | short answers, AUROC on the app's XQuAD cases, 60 a language: English 0.495 before, 0.981; four other languages 0.977 to 0.994 (D-232, D-390); 2,053 purposely hard short answers told right: 73% before its second training and the rules beside it, 94% (D-390) | **CC BY-SA 4.0**, crediting SQuAD |
 | TG7, kind of error | `p7` | TG4 (from ModernBERT-base, Apache-2.0) | RAGTruth train span labels (MIT) | conflict or not on 830 flagged RAGTruth dev sentences: accuracy 0.682 with the rules before, 0.948; macro F1 0.405 to 0.940 (D-233) | Apache-2.0 |

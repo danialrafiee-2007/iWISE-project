@@ -499,7 +499,7 @@ development, on Windows: the sound and image readers, llama.cpp and kiwix-serve 
 1. Take the models, the encyclopedia, the tools and the site's record from the public Hugging Face repo, 406 files,
    38.6 GB (`data/web` replaces this folder's own record):
    ```bash
-   hf download Majid1511360/truth-guardian-models models/ runtime/ data/web/ --revision 11262df4b92f4ac31637c9c8551bf199122a2e30 --local-dir .
+   hf download Majid1511360/truth-guardian-models models/ runtime/ data/web/ --revision 0d7bee877c3eb8591fe0677ab6f2350c5b422f01 --local-dir .
    ```
 2. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run `TruthGuardian.bat setup` once with
    internet. Its eight steps:
@@ -583,7 +583,7 @@ title, summary, team information, images and demonstration footage as the compet
 documents, data and trained models; everything made by others keeps its own licence, listed in `docs/CREDITS.md`. The
 full text is in `LICENSE` (D-274).
 
-Two of the team's models follow their training data instead (D-275): TG6 (short answers, trained on SQuAD) opens under
-CC BY-SA 4.0, and TG_IMAGE (images, whose data holds outputs of Claude and GPT-4o mini) is for non-commercial research
+Three of the team's models follow their training data instead (D-275, D-409): TG6 (short answers, trained on SQuAD) and
+TG3 (meaning flips, trained in part on sentences made from Wikipedia) open under CC BY-SA 4.0, and TG_IMAGE (images, whose data holds outputs of Claude and GPT-4o mini) is for non-commercial research
 and teaching only. `NOTICE` lists each model with its base model and measured improvement, and it stays with any copy,
 changed or not.

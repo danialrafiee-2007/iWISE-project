@@ -3,8 +3,8 @@
 Licenses marked "verified" were read on the official page on the given date. Re-check before submission.
 
 The project's own work (its code, documents and data, and the models the team trained) is under `LICENSE` (D-274):
-closed until 16 February 2027 except for the iWISE 2026 organisers and judges, and Apache-2.0 from then, except TG6
-(CC BY-SA 4.0) and TG_IMAGE (non-commercial research and teaching only), as their training data asks (D-275). The team's
+closed until 16 February 2027 except for the iWISE 2026 organisers and judges, and Apache-2.0 from then, except TG3
+and TG6 (CC BY-SA 4.0) and TG_IMAGE (non-commercial research and teaching only), as their training data asks (D-275, D-409). The team's
 models are named by their TG names (D-278) and listed in `NOTICE` and `docs/MODEL_LICENSES.md` with the base models they started
 from and what the team's training improved. Everything below keeps its own licence, before and after that date.
 

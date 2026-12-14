@@ -86,6 +86,7 @@ def test_every_model_the_app_runs_has_its_row_and_notices_words_for_the_teams_ow
     # The licence from 16 February 2027: the team's by MODEL_LICENSES.md, the others' by CREDITS.md (D-274, D-275).
     if (ROOT / "docs" / "MODEL_LICENSES.md").exists():
         assert rows["p1"]["licence"].startswith("Apache-2.0") and rows["p6"]["licence"].startswith("CC BY-SA 4.0")
+        assert rows["p3"]["licence"].startswith("CC BY-SA 4.0") and "BY-SA" in rows["p3"]["note"]  # D-409
         assert rows["m2"]["licence"].startswith("non-commercial")
     assert rows["nli"]["licence"] == "Apache-2.0" and rows["entities"]["licence"] == "MIT"
     assert STRINGS.count('"html.ab.p5why"') == 7

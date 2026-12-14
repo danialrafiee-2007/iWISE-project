@@ -2,7 +2,7 @@ Truth Guardian
 Copyright (c) 2026 the Truth Guardian team (iWISE 2026 AI Challenge 4; the members are named on the app's Team page).
 
 The terms are in LICENSE: closed until 16 February 2027, except for the iWISE 2026 organisers and judges; from then
-Apache-2.0, except TG6 (CC BY-SA 4.0) and TG_IMAGE (non-commercial research and teaching only).
+Apache-2.0, except TG3 and TG6 (CC BY-SA 4.0) and TG_IMAGE (non-commercial research and teaching only).
 Anyone who passes on the work or one of its models, changed or not, keeps this notice.
 
 
@@ -28,7 +28,7 @@ TG2, Persian and other languages
   learned from: 186,815 sentences in 14 languages (PsiloQA), after the 41,455 examples of RAGTruth
   improved: Persian answers, answer AUROC on PsiloQA Persian dev (164 answers) 0.788 -> 0.885
 
-TG3, meaning flips
+TG3, meaning flips (CC BY-SA 4.0 from 16 February 2027)
   trained by the Truth Guardian team from nli-deberta-v3-base (cross-encoder, Apache-2.0) on RAGTruth train, then on
   sentences the team's code made from English Wikipedia (CC BY-SA 4.0), RAGTruth train and PsiloQA train (CC BY 4.0)
   learned from: 214,427 sentences, each beside its evidence: 148,067 of its first training and 66,360 new ones

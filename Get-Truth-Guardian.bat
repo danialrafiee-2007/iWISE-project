@@ -29,7 +29,7 @@ title Truth Guardian - download and run
 set "REPO=danialrafiee-2007/iWISE-project"
 set "REF=refs/heads/main"
 set "HF_REPO=Majid1511360/truth-guardian-models"
-set "HF_REV=11262df4b92f4ac31637c9c8551bf199122a2e30"
+set "HF_REV=0d7bee877c3eb8591fe0677ab6f2350c5b422f01"
 set "UV_VERSION=0.13.5"
 set "UV_SHA256=a38b8d1902b7cfbc76b423ba1bb456f623f42064cdc72628b6075b89afd1019a"
 rem The online helpers' keys come with the code locked in KEYS_FILE; KEYS_PASS opens it.
