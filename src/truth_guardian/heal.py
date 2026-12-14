@@ -1,8 +1,9 @@
 """Self-healing: turn a report's findings into a corrected answer, then check the corrected answer again.
 
 Each round handles the flagged claims: apply their Fix-it replacements (a wrong number or name becomes the source's);
-else replace a contradicted sentence with the source sentence it should have restated; else remove the unsupported
-part, only the wrong clause when the error sits in a subordinate or coordinated clause. Contested claims stay, since
+else replace a contradicted sentence with the source sentence it should have restated, when that speaks of the same
+thing (subject.py, D-407); else remove the unsupported part, only the wrong clause when the error sits in a subordinate
+or coordinated clause. Contested claims stay, since
 the sources disagree. When no claim is flagged but the answer is still not judged grounded, the answer-level risk is
 spread over several sentences: the claim whose removal lowers that risk most (leave-one-out contribution of at least
 MIN_CONTRIBUTION) is removed, at most a third of the original claims in all. Every round is checked again, for at most
@@ -15,6 +16,8 @@ from typing import NamedTuple
 
 from truth_guardian.report import ClaimReport, Report
 from truth_guardian.schema import Sample
+from truth_guardian.subject import by_words, of_the_same
+from truth_guardian.text import split_sentences
 
 MAX_ROUNDS = 4
 MIN_CONTRIBUTION = 0.05
@@ -44,12 +47,13 @@ def _clause(c: ClaimReport) -> tuple[int, int] | None:
     return c.focus[0]
 
 
-def _correct(c: ClaimReport, clauses: bool = True, alone: bool = False) -> list[Change]:
-    """alone: no source was given, so the value comes from the question, whose sentence is no answer to put in (D-403)."""
+def _correct(c: ClaimReport, clauses: bool = True, alone: bool = False, fits: Callable[[ClaimReport], bool] = lambda c: True) -> list[Change]:
+    """alone: no source was given, so the value comes from the question, whose sentence is no answer to put in (D-403).
+    fits: whether the source sentence speaks of what the claim does; another thing's is never put in its place (D-407)."""
     fixes = [f for f in c.fixes if f.replacement]
     if fixes:
         return [Change(f.start, f.end, f.original, f.replacement, f"replaced with the value in the {'question' if alone else 'sources'}") for f in fixes]
-    if c.status == "contradicted" and c.evidence is not None and not alone:
+    if c.status == "contradicted" and c.evidence is not None and not alone and fits(c):
         return [Change(c.start, c.end, c.text, c.evidence.text, "replaced with the source sentence it contradicts")]
     clause = _clause(c) if clauses else None
     if clause:
@@ -58,9 +62,23 @@ def _correct(c: ClaimReport, clauses: bool = True, alone: bool = False) -> list[
     return [Change(c.start, c.end, c.text, "", "removed: no source was given for it" if alone else "removed: the sources do not support it")]
 
 
-def corrections(report: Report, clauses: bool = True) -> list[Change]:
+def about_it(sample: Sample, report: Report) -> Callable[[ClaimReport], bool]:
+    """Whether a claim's source sentence speaks of what the claim speaks of (subject.py): parsed in English, by its words
+    in the other languages."""
+    if report.language is not None and report.language.check != "english":
+        return lambda c: by_words(c.text, c.evidence.text)
+
+    def fits(c: ClaimReport) -> bool:
+        before = [s.text for s in split_sentences(sample.answer[: c.start])]
+        holding = next((d.text for d in sample.documents if c.evidence.text in d.text), "")
+        return of_the_same(c.text, None, before, c.evidence.text, None, [s.text for s in split_sentences(holding.partition(c.evidence.text)[0])])
+
+    return fits
+
+
+def corrections(report: Report, clauses: bool = True, fits: Callable[[ClaimReport], bool] = lambda c: True) -> list[Change]:
     alone = report.diagnosis is not None and report.diagnosis.blame == "no_sources"
-    return [change for c in report.claims if c.status not in ("supported", "contested") for change in _correct(c, clauses, alone)]
+    return [change for c in report.claims if c.status not in ("supported", "contested") for change in _correct(c, clauses, alone, fits)]
 
 
 def attributed(report: Report, min_contribution: float = MIN_CONTRIBUTION) -> list[Change]:
@@ -107,7 +125,7 @@ def heal(
     reports, rounds, current = [report], [], sample
     budget = int(len(report.claims) * MAX_ATTRIBUTED_SHARE) if attribute else 0
     for _ in range(max_rounds):
-        changes = corrections(report, clauses)
+        changes = corrections(report, clauses, about_it(current, report))
         if not changes and report.verdict != "grounded" and budget > 0:
             changes = attributed(report, min_contribution)
             budget -= len(changes)

@@ -47,6 +47,7 @@ from spacy.lang.en.stop_words import STOP_WORDS
 
 from truth_guardian.correct import Suggestion, _singular
 from truth_guardian.polarity import _index
+from truth_guardian.quantities import turned
 from truth_guardian.schema import Sample
 from truth_guardian.text import Sentence, content_words
 
@@ -55,6 +56,7 @@ CANDIDATES = 3  # source sentences, by BM25, tried as the one the answer sentenc
 MIN_SHARED = 0.5  # share of the answer sentence's content words its source sentence must hold
 MIN_SHARED_NUMBER = 0.3  # the same, when a number ties the two words (a unit, a scale word, a bound)
 MIN_WORDS = 3
+SIGN_CANDIDATES = 30  # source sentences, by BM25, in which a number may stand with the other sign, or with the answer's
 MAX_PHRASE = 4
 SWAPPED_NAMES = ("PERSON", "ORG", "GPE", "LOC", "NORP", "FAC")
 _TOKEN = re.compile(r"[A-Za-z]+(?:['’][a-z]+)?|\d+(?:[.,/]\d+)*")  # "1/4" is one number
@@ -497,6 +499,15 @@ def _matched(seq: list[str], other: list[str]) -> int:
     return sum(block.size for block in difflib.SequenceMatcher(None, seq, other, autojunk=False).get_matching_blocks())
 
 
+def other_sign(sentence: str, sources: list[str], scores=None) -> MismatchCheck:
+    """A number of the sentence that its source sentence has with the other sign: "5 degrees" for "-5 degrees" (quantities.py, D-407)."""
+    order = None if scores is None else sorted(range(len(sources)), key=lambda i: -scores[i])[:SIGN_CANDIDATES]
+    found = turned(sentence, sources, order)
+    if found is None:
+        return MismatchCheck()
+    return MismatchCheck("sign", ((found.start, found.end),), found.original, found.replacement, found.evidence, f'"{found.original}" where the source sentence it restates has "{found.there}"')
+
+
 def check_sample(sample: Sample, sentences: list[Sentence]) -> list[MismatchCheck]:
     from truth_guardian.symbolic import _ner
 
@@ -513,6 +524,8 @@ def check_sample(sample: Sample, sentences: list[Sentence]) -> list[MismatchChec
         if not found.confirmed:
             inside = [n for n in names if s.start <= n[0] and n[1] <= s.end]
             found = swapped(s, sources, scores, source_tokens, inside)
+        if not found.confirmed:
+            found = other_sign(s.text, sources, scores)
         out.append(found._replace(spans=tuple((s.start + x, s.start + y) for x, y in found.spans)) if found.confirmed else found)
     return out
 

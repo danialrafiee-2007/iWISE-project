@@ -291,6 +291,17 @@ closest sentence is shown without a number. Of the numbers it proposes for a cha
 93% are the right one (81% before); about one right proposal in eight is no longer made
 (`eval/results/fix_numbers_20261213.json`, RAGTruth dev).
 
+**Equal quantities, signs and whose name it is** (D-407). "0.65 km" beside a source's "650 m" used to be called a
+hallucination; the sources are now read with the answer's unit beside their own (`quantities.py`), and a wrong
+conversion gets no such help. A number with the other sign than in its source sentence ("5 degrees" for "-5 degrees") is
+found. A name is proposed, and a source sentence put in a claim's place, only when the source speaks there of the same
+thing (`subject.py`): the designer of the tunnel is not proposed for the bridge's. TG5 reads how a long final answer
+ends. In cases made for it: right conversions called grounded, 7 → 80 of 80 in English and 1 → 43 of 60 in Persian, and
+wrong ones caught as before (124 of 140); other signs caught, 1 → 31 of 42 and 29 → 32 of 32; source sentences about
+something else put in by Heal, 8 → 3, with as many right words back (65). No verdict changed on the 1,407 development
+answers compared (`eval/results/faults_20261214.json`). Of the names proposed for 1,000 changed ones, 86% are the right
+one (67% before): wrong ones 91 → 26, right ones 188 → 154 (`eval/results/fix_names_20261214.json`, RAGTruth).
+
 ### Check an agent
 
 Two ways in (D-320, D-323):

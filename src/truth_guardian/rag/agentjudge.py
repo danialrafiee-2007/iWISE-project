@@ -120,10 +120,18 @@ def clip(text: str | None, n: int) -> str:
     return text if len(text) <= n else (text[: max(0, n - 20)] + " [... cut ...]" if n > 0 else "[cut]")
 
 
+def clip_middle(text: str | None, n: int) -> str:
+    """A final answer, cut in the middle: how it ends may be what went wrong (D-407)."""
+    text = (text or "").strip()
+    half = (n - 20) // 2
+    return clip(text, n) if len(text) <= n or half <= 0 else f"{text[:half].rstrip()} [... cut ...] {text[-half:].lstrip()}"
+
+
 def pieces(sample: Sample, observation_cap: int = FIELD_CAP, words_cap: int = FIELD_CAP) -> list[tuple[str, str | None]]:
     """The run as P5's data writes it (training/p5-agents/p5_data.py): the question, each step's header, words and tool
     output, and the final answer when the last step does not already hold it. Beside each piece, the text of the run it
-    was written from (None: a header); a final answer left out has a piece with nothing in it."""
+    was written from (None: a header). P5's data took a final answer that begins as the last step does for the same; here one that
+    ends otherwise, or whose end the last step lost when it was cut, is written out, with its end (D-407)."""
     found: list[tuple[str, str | None]] = [("Question: ", None), (clip(sample.question, FIELD_CAP), sample.question), ("\n", None)]
     for s in sample.agent_log or []:
         found.append((f"\n[Step {s.step} | {s.kind}{' | tool: ' + s.tool if s.tool else ''}]\n", None))
@@ -133,10 +141,8 @@ def pieces(sample: Sample, observation_cap: int = FIELD_CAP, words_cap: int = FI
     answer = (sample.answer or "").strip()
     if answer and sample.agent_log:
         last = sample.agent_log[-1].content or ""
-        if answer[:200] not in last:
-            found += [("\n[Final answer]\n", None), (clip(answer, FIELD_CAP), answer)]
-        elif _said(answer) not in _said(last):
-            found.append(("", answer))
+        if answer[:200] not in last or _said(answer) not in _said(clip(last, min(FIELD_CAP, words_cap))):
+            found += [("\n[Final answer]\n", None), (clip_middle(answer, FIELD_CAP), answer)]
     return found
 
 
@@ -159,20 +165,35 @@ def _fitted(sample: Sample) -> list[tuple[str, str | None]]:
     return found
 
 
+def _kept(found: list[tuple[str, str | None]]) -> list[bool]:
+    """Of a run too long even with everything cut, the pieces that are read: from its start, and its last words."""
+    last = max((i for i, (piece, text) in enumerate(found) if text is None and piece.lstrip().startswith("[")), default=len(found))
+    room = MAX_CHARS - sum(len(piece) for piece, _ in found[last:]) - len(LEFT_OUT)
+    kept, at = [], 0
+    for i, (piece, _) in enumerate(found):
+        at += len(piece)
+        kept.append(i >= last or at <= room)
+    return kept
+
+
+LEFT_OUT = "\n[... steps left out ...]\n"
+
+
 def run_text(sample: Sample) -> str:
-    return "".join(piece for piece, _ in _fitted(sample))[:MAX_CHARS]
+    found = _fitted(sample)
+    if sum(len(piece) for piece, _ in found) <= MAX_CHARS:
+        return "".join(piece for piece, _ in found)
+    kept = _kept(found)
+    first = kept.index(False)
+    return ("".join(piece for piece, _ in found[:first]) + LEFT_OUT + "".join(piece for (piece, _), keep in list(zip(found, kept))[first:] if keep))[:MAX_CHARS]
 
 
 def shortened(sample: Sample) -> tuple[int, int]:
-    """How many of the run's texts the model does not get whole, and how many there are: one cut to fit or cut out, one past
-    the end, or a final answer left out because the last step begins as it does (D-403)."""
-    at = cut = texts = 0
-    for piece, text in _fitted(sample):
-        at += len(piece)
-        if text and text.strip():
-            texts += 1
-            cut += piece != text.strip() or at > MAX_CHARS
-    return cut, texts
+    """How many of the run's texts the model does not get whole, and how many there are: one cut to fit, or cut out (D-403)."""
+    found = _fitted(sample)
+    kept = _kept(found) if sum(len(piece) for piece, _ in found) > MAX_CHARS else [True] * len(found)
+    texts = [(piece, text.strip(), keep) for (piece, text), keep in zip(found, kept) if text and text.strip()]
+    return sum(piece != text or not keep for piece, text, keep in texts), len(texts)
 
 
 def beside(sample: Sample) -> int:

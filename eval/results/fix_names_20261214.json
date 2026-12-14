@@ -1,0 +1,118 @@
+{
+ "about": "The names Fix-it proposes for a changed one (D-407), scripts/evaluate_fix_names.py: beside the whole sources, and beside the sources without the sentences that hold the right name.",
+ "measured": "2026-12-14",
+ "runs": [
+  {
+   "data": "ragtruth_train",
+   "half": 0,
+   "answers": 400,
+   "used_to_choose_the_rule": true,
+   "before": {
+    "whole": {
+     "right": 106,
+     "none": 281,
+     "wrong": 13
+    },
+    "gone": {
+     "none": 374,
+     "wrong": 26
+    }
+   },
+   "after": {
+    "whole": {
+     "right": 86,
+     "none": 308,
+     "wrong": 6
+    },
+    "gone": {
+     "none": 393,
+     "wrong": 7
+    }
+   }
+  },
+  {
+   "data": "ragtruth_train",
+   "half": 1,
+   "answers": 400,
+   "used_to_choose_the_rule": false,
+   "before": {
+    "whole": {
+     "none": 309,
+     "right": 76,
+     "wrong": 15
+    },
+    "gone": {
+     "none": 378,
+     "wrong": 22
+    }
+   },
+   "after": {
+    "whole": {
+     "none": 332,
+     "right": 63,
+     "wrong": 5
+    },
+    "gone": {
+     "none": 393,
+     "wrong": 7
+    }
+   }
+  },
+  {
+   "data": "ragtruth_dev",
+   "half": 0,
+   "answers": 300,
+   "used_to_choose_the_rule": false,
+   "before": {
+    "whole": {
+     "wrong": 17,
+     "none": 227,
+     "right": 56
+    },
+    "gone": {
+     "wrong": 12,
+     "none": 288
+    }
+   },
+   "after": {
+    "whole": {
+     "none": 254,
+     "right": 43,
+     "wrong": 3
+    },
+    "gone": {
+     "none": 297,
+     "wrong": 3
+    }
+   }
+  },
+  {
+   "data": "ragtruth_dev",
+   "half": 1,
+   "answers": 300,
+   "used_to_choose_the_rule": false,
+   "before": {
+    "whole": {
+     "none": 235,
+     "right": 56,
+     "wrong": 9
+    },
+    "gone": {
+     "none": 284,
+     "wrong": 16
+    }
+   },
+   "after": {
+    "whole": {
+     "none": 247,
+     "right": 48,
+     "wrong": 5
+    },
+    "gone": {
+     "none": 297,
+     "wrong": 3
+    }
+   }
+  }
+ ]
+}

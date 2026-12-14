@@ -511,10 +511,19 @@ def test_tg5_tells_what_of_the_run_reached_it_shortened(on):  # noqa: F811
 def test_a_final_answer_or_steps_it_never_got_are_counted():
     same = "Y" * 200
     sample = run(same + " 900 m", [{"step": 1, "kind": "thought", "content": "look"}, {"step": 2, "kind": "answer", "content": same + " 650 m"}])
-    assert "900" not in agentjudge.run_text(sample) and agentjudge.shortened(sample) == (1, 4)
+    assert agentjudge.run_text(sample).endswith(same + " 650 m\n[Final answer]\n" + same + " 900 m") and agentjudge.shortened(sample) == (0, 4)  # D-407
     sample = run("It is 650 m long.", [{"step": i, "kind": "thought", "content": f"{i} " + "w " * 200} for i in range(1, 700)] + [{"step": 700, "kind": "answer", "content": "done"}])
     cut, texts = agentjudge.shortened(sample)
-    assert texts == 702 and cut >= 700
+    assert texts == 702 and cut == 700  # the question and the final answer are whole
+    sample = run("It is 650 m long.", [{"step": i, "kind": "thought", "content": f"{i} " + "w " * 200} for i in range(1, 1500)] + [{"step": 1500, "kind": "answer", "content": "done"}])
+    text = agentjudge.run_text(sample)
+    assert text.endswith("[Final answer]\nIt is 650 m long.") and "steps left out" in text and len(text) <= agentjudge.MAX_CHARS
+
+
+def test_tg5_gets_how_a_long_answer_ends():
+    long = "The survey went on for a year. " * 300
+    text = agentjudge.run_text(run(long + "The road is 900 m long.", [{"step": 1, "kind": "thought", "content": "look"}, {"step": 2, "kind": "answer", "content": long + "The road is 650 m long."}]))
+    assert text.endswith("The road is 900 m long.") and agentjudge.MAX_CHARS >= len(text) < 11_000
 
 
 def test_a_text_cut_out_is_counted_also_when_its_words_stand_elsewhere():
@@ -530,11 +539,12 @@ def test_a_final_answer_that_only_tidies_the_last_steps_citations_was_read():
     words = "The bridge was measured by the harbour office. " * 5 + "It is 650 metres long"
     tidy = lambda said, last: agentjudge.shortened(run(said, [{"step": 1, "kind": "action", "content": "read", "observation": "650"}, {"step": 2, "kind": "answer", "content": last}]))
     assert tidy(f"{words} [1].", f"{words}[1].") == (0, 4) and tidy(f"{words}.", f"{words}[7].") == (0, 4)
-    assert tidy(f"{words} [1].", f"{words.replace('650', '900')}[1].") == (1, 5)
+    assert tidy(f"{words} [1].", f"{words.replace('650', '900')}[1].") == (0, 5)  # written out since D-407
 
 
 def test_the_text_tg5_gets_is_the_one_it_was_measured_with():
-    """The plain way to write it, as training/p5-agents wrote it; a change here is a new reader to measure again (0.666)."""
+    """The plain way to write it, as training/p5-agents wrote it; a change here is a new reader to measure again (0.666).
+    Since D-407 only the end of the final answer differs, where it is cut (2 of the 451 runs kept for development)."""
     clip = lambda text, n: (text or "").strip() if len((text or "").strip()) <= n else ((text or "").strip()[: max(0, n - 20)] + " [... cut ...]" if n > 0 else "[cut]")
 
     def plain(s, seen, words):
@@ -547,7 +557,7 @@ def test_the_text_tg5_gets_is_the_one_it_was_measured_with():
 
     for size in (0, 1, 30, 400, 1_300, 5_200, 40_000):
         steps = [{"step": i, "kind": "action", "tool": "search" if i % 2 else None, "content": " look " * (size % 37) + str(i), "observation": "o" * size if i % 3 else None} for i in range(1, 12)]
-        sample = run("It is 650 m long. " * (size // 40 + 1), steps)
+        sample = run("It is 650 m long. " * min(size // 40 + 1, 200), steps)
         for seen, words in ((5_000, 5_000), (600, 5_000), (0, 120), (0, 0)):
             assert agentjudge.serialize(sample, seen, words) == plain(sample, seen, words)
 

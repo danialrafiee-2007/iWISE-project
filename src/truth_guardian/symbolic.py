@@ -14,6 +14,7 @@ from typing import NamedTuple
 
 from spacy.lang.en.stop_words import STOP_WORDS
 
+from truth_guardian.quantities import read as read_quantities, same
 from truth_guardian.schema import Sample
 from truth_guardian.text import Sentence, tokens
 
@@ -248,6 +249,11 @@ def _null_terms(sample: Sample) -> set[str]:
     return {t for t in terms if not _word_known(t, reviews)}
 
 
+@lru_cache(maxsize=64)
+def _quantities_of(text: str) -> list:
+    return read_quantities(text)
+
+
 MAX_NER_CHARS = 5_000
 _CAPITALISED = re.compile(r"\b[A-Z][a-z]")
 
@@ -257,6 +263,7 @@ class EvidenceIndex:
 
     def __init__(self, text: str = ""):
         self.numbers: set[str] = set()
+        self.quantities: list = []
         self.words: set[str] = set()
         self.raw_words: set[str] = set()
         self.caps: set[str] = set()
@@ -268,6 +275,7 @@ class EvidenceIndex:
     def add(self, text: str) -> None:
         if not text:
             return
+        self.quantities = self.quantities + read_quantities(text)
         text = fold(text)
         self.numbers |= {form for m in _numbers_in(text) for form in number_forms(text, m)} | _word_number_forms(text)
         self.words |= set(tokens(text)) | {c.replace("-", "") for c in _CHUNK.findall(text.lower()) if "-" in c}
@@ -284,6 +292,7 @@ class EvidenceIndex:
         more = EvidenceIndex(text)
         for seen in ("numbers", "words", "raw_words", "caps", "initials", "proper"):
             setattr(more, seen, getattr(self, seen) | getattr(more, seen))
+        more.quantities = self.quantities + more.quantities
         more._expanded = None
         return more
 
@@ -295,7 +304,10 @@ class EvidenceIndex:
         return self._expanded
 
     def number_known(self, text: str, m: re.Match) -> bool:
-        return bool(number_forms(text, m) & self.numbers)
+        """Whether the evidence has the number, or the quantity it stands in, in another unit (D-407)."""
+        if number_forms(text, m) & self.numbers:
+            return True
+        return any(same(q, there) for q in _quantities_of(text) if q.start <= m.start() < q.end for there in self.quantities)
 
     def entity_known(self, text: str, label: str) -> bool | None:
         """Whether every checkable word of an entity is in the evidence; None when nothing is checkable."""

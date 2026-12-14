@@ -6,7 +6,8 @@ the same NER label). Unspecified attributes get a "remove" suggestion with the s
 
 A number is proposed only when its sentence speaks of the same thing (D-401): a word beside it is the claim's too, what is
 counted and what the sentence is about are not another of their kind ("a ticket for children" for "a ticket for adults",
-"40 rooms" for "55 employees"), and the sources do not give several numbers there with nothing to choose by.
+"40 rooms" for "55 employees"), and the sources do not give several numbers there with nothing to choose by. A name is
+proposed only when the source says it of the claim's own subject (D-407, subject.py).
 """
 
 import difflib
@@ -16,6 +17,7 @@ from typing import NamedTuple
 
 from truth_guardian.retrieval import Bm25
 from truth_guardian.schema import Sample
+from truth_guardian.subject import of_another, of_the_same
 from truth_guardian.symbolic import NULL_VALUE, Atom, _ner, _numbers_in, check_sample, normalize_number
 from truth_guardian.text import Sentence, content_words, split_sentences
 
@@ -217,17 +219,42 @@ def _one_of_several(text: str, atom: Atom, source: str, m: re.Match, sources: li
 
 
 MIN_ENTITY_CONTEXT = 0.5
+RESTATED, RESTATED_WORDS, NEAR = 0.8, 5, 2  # _in_its_place: chosen on half of RAGTruth's training answers (D-407)
 
 
-def _best_entity(atom: Atom, answer_sentence: str, candidates: list[str]) -> tuple[str, str, float] | None:
-    """Only from a source sentence that shares at least half of the claim's other content words."""
+def _in_its_place(claim: str, atom: Atom, source: str, e, words: set[str], before: list[str], source_before: list[str]) -> bool:
+    """Whether the source sentence restates the claim around the name: nearly all the claim's words; or the same word of
+    meaning beside the name ("French authorities", "banned from the"), unless it is plainly said of something else there."""
+    at, there = (atom.start, atom.end), (e.start_char, e.end_char)
+    if len(words) >= RESTATED_WORDS and len(words & content_words(source)) >= RESTATED * len(words):
+        return True
+    return any(a & b for a, b in zip(_nearest(claim, *at), _nearest(source, *there))) and not of_another(claim, at, before, source, there, source_before)
+
+
+def _nearest(text: str, start: int, end: int) -> tuple[set[str], set[str]]:
+    """The word of meaning nearest to a name on each side of it, past at most NEAR small words ("banned from the")."""
+    return tuple(next((w for word in side[: NEAR + 1] if (w := content_words(word))), set()) for side in (_WORD.findall(text[:start])[::-1], _WORD.findall(text[end:])))
+
+
+def _before(sentence: str, sources: list[str]) -> list[str]:
+    """The source sentences that stand before this one, the nearest last."""
+    at = sources.index(sentence) if sentence in sources else 0
+    return sources[max(0, at - 3) : at]
+
+
+def _best_entity(atom: Atom, answer_sentence: str, candidates: list[str], before: list[str] = (), sources: list[str] = ()) -> tuple[str, str, float] | None:
+    """Only from a source sentence that shares at least half of the claim's other content words, and where the name is said
+    of what the claim speaks of (subject.py, D-407). before: the answer's sentences before this one."""
     lowered = answer_sentence.lower()
     claim_words = content_words(answer_sentence) - content_words(atom.text)
     for rank, sentence in enumerate(candidates):
         if not claim_words or len(claim_words & content_words(sentence)) / len(claim_words) < MIN_ENTITY_CONTEXT:
             continue
         for e in _ner()(sentence).ents:
-            if e.label_ == atom.label and e.text.lower() not in lowered:
+            if e.label_ == atom.label and e.text.lower() not in lowered and (
+                _in_its_place(answer_sentence, atom, sentence, e, claim_words, list(before), _before(sentence, sources))
+                or of_the_same(answer_sentence, (atom.start, atom.end), list(before), sentence, (e.start_char, e.end_char), _before(sentence, sources))
+            ):
                 return e.text, sentence, max(0.3, 0.8 - 0.2 * rank)
     return None
 
@@ -268,7 +295,9 @@ def suggest(sample: Sample, sentence: Sentence, elsewhere: list[list[int]] | tup
                 found = None
             found = found and (_format_like(atom.text, found[0].group()), *found[1:])
         else:
-            found = _best_entity(atom, sentence.text, candidates)
+            here = Atom(local[0], local[1], atom.text, atom.kind, atom.label)
+            before = [s.text for s in split_sentences(sample.answer[: sentence.start])]
+            found = _best_entity(here, sentence.text, candidates, before, source_sentences)
         if found:
             replacement, evidence, confidence = found
             suggestions.append(Suggestion(atom.start, atom.end, atom.text, replacement, evidence, atom.kind, confidence))

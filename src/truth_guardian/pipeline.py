@@ -15,6 +15,7 @@ so any question, sources and answer can be checked.
 import os
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from functools import wraps
 
 from truth_guardian import calc, citations, completeness, conflicts, diagnosis, errortype, mismatch, models, multicheck, persian, shortanswer, values
 from truth_guardian.card import build_card
@@ -34,6 +35,7 @@ from truth_guardian.overrides import apply_calc, apply_flips, apply_mismatch, ap
 from truth_guardian.report import DomainReport, LanguageReport, Report, ShortAnswerReport, SuspectWord, agent_report, build_report, completeness_report, verdict, with_diagnosis, with_guarantee, with_triage
 from truth_guardian.triage import BLOCK_FALSE_ALARM
 from truth_guardian.triage import Policy as TriagePolicy
+from truth_guardian.quantities import beside
 from truth_guardian.schema import AgentStep, Document, Meta, Pages, Sample
 from truth_guardian.signals import SIGNALS, p4_words, premises, sentences_read
 from truth_guardian.text import Sentence, split_sentences
@@ -133,6 +135,19 @@ def contributions(sample: Sample, model, per_signal: dict[str, list[dict]], risk
     return [risk - _risk(sample, model, per_signal, [j for j in range(n) if j != i], use_polarity, use_shifts, whole) for i in range(n)]
 
 
+def _in_its_units(check):
+    """A check that reads the sources' quantities in the answer's units ("0.65 km (650 m)", quantities.py, D-407) and shows
+    them as the sources have them."""
+
+    @wraps(check)
+    def read(sample: Sample, *args, **kwargs) -> Report:
+        reading = beside(sample)
+        return reading.shown(check(reading.sample, *args, **kwargs))
+
+    return read
+
+
+@_in_its_units
 def analyze(
     sample: Sample,
     model: FusionModel | EnsembleModel,
@@ -280,6 +295,7 @@ def analyze(
     return report.model_copy(update={"card": build_card(report)})
 
 
+@_in_its_units
 def analyze_multilingual(
     sample: Sample,
     model: FusionModel | EnsembleModel,
@@ -330,12 +346,14 @@ def suspect_words(answer: str, found: list[tuple[int, int, float]]) -> list[Susp
     return words
 
 
+@_in_its_units
 def analyze_persian(sample: Sample, language: LanguageReport, progress: Callable[[str], None] | None = None) -> Report:
     """The Persian check (D-230, persian.py) of a Persian answer over Persian sources: each sentence's risk is the
     highest probability the Persian detector gives one of its tokens, the answer's the highest of its sentences, and
     a flagged sentence's exact words are its tokens at the word line, which also mark the suspect words of every
-    sentence. Left out, because they read English only or were calibrated on it: the English rules, HHEM, Fix-it,
-    atomic claims, the citation, omission, conflict and blame checks, and the RAGTruth guarantee and triage."""
+    sentence. A number with the other sign than in its source sentence is found by a rule (mismatch.other_sign, D-407).
+    Left out, because they read English only or were calibrated on it: the other English rules, HHEM, Fix-it, atomic
+    claims, the citation, omission, conflict and blame checks, and the RAGTruth guarantee and triage."""
     progress = progress or (lambda stage: None)
     sentences = split_sentences(sample.answer)
     if not sentences:
@@ -346,9 +364,16 @@ def analyze_persian(sample: Sample, language: LanguageReport, progress: Callable
     prediction = Prediction(
         id=sample.id, score=max(r["det_max"] for r in rows), sentences=[SentenceScore(start=r["start"], end=r["end"], score=r["det_max"]) for r in rows]
     )
+    source_sentences = [s.text for d in sample.documents if d.source != "question" for s in split_sentences(d.text)]
+    for s, row in zip(sentences, rows):  # the detector reads "5" for "-5" as the same word (D-407)
+        found = mismatch.other_sign(s.text, source_sentences)
+        if found.confirmed:
+            row |= {"mis_confirmed": 1, "mis_kind": found.kind, "mis_spans": [[s.start + a, s.start + b] for a, b in found.spans], "mis_original": found.original,
+                    "mis_replacement": found.replacement, "mis_evidence": found.evidence, "mis_detail": found.detail}
+    prediction = apply_mismatch(prediction, rows)
     progress("verdict")
     thresholds = {"response": line["answer"], "sentence": line["answer"]}
-    report = build_report(sample, sentences, prediction, rows, [[] for _ in sentences], thresholds, persian.version())
+    report = build_report(sample, sentences, prediction, rows, [mismatch.fixes(row) for row in rows], thresholds, persian.version())
     found = []
     for r in rows:
         tokens = [tuple(t) for t in r["det_tokens"]]
