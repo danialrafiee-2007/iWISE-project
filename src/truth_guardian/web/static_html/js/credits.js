@@ -86,9 +86,9 @@
     { group: "halueval", name: "HaluEval summary", answers: "1,000", tg: "0.691", base: "0.642", ref: "0.541", f1: "0.474", precision: "0.664", recall: "0.368", ece: "0.220" },
   ];
   const PROFILES = [
-    { name: "HaluEval QA (dev)", answers: "450", before: "0.874", after: "0.912" },
-    { name: "HaluEval dialogue (dev)", answers: "450", before: "0.660", after: "0.725" },
-    { name: "HaluEval summary (dev)", answers: "450", before: "0.658", after: "0.791" },
+    { name: "HaluEval QA (dev)", answers: "450", before: "0.867", after: "0.911" },
+    { name: "HaluEval dialogue (dev)", answers: "450", before: "0.652", after: "0.721" },
+    { name: "HaluEval summary (dev)", answers: "450", before: "0.658", after: "0.790" },
   ];
 
   const th = (text, num) => `<th${num ? ' class="num"' : ""}>${esc(text)}</th>`;
@@ -209,6 +209,7 @@
     ["Seconds for a check beside a four-page file, on an eight-core computer", "1", "146", "47"],
     ["The right source sentence among those shown beside a conflict (quoted conflicts of RAGTruth dev)", "87", "36.8%", "77.0%"],
     ["Short answers to a question told right: right ones, a false detail beside the right one, half answers (purposely hard; TG6)", "2,053", "72.6%", "94.1%"],
+    ["A name, cause, sign or unit said of the wrong thing, caught by TG3 itself (sentences made by code, D-408)", "10,052", "65.7%", "92.4%"],
     ["Evidence given with an answer, told right (RAGTruth dev; the rule's own draw)", "240", "–", "98.8%"],
     ["Evidence given with an answer, told right (RAGTruth dev; a second draw)", "240", "–", "96.3%"],
     ["English answers given the full English check, RAGTruth dev", "1,506", "94.4%", "100%"],
@@ -253,12 +254,12 @@
     ["Persian", "5", "72.5%", "62%"],
   ];
   const TRIAGE = [
-    ["Hallucinated answers caught (sent to a person or blocked)", "97.4%"],
-    ["Hallucinated among the answers passed", "6.0%"],
-    ["Hallucinated among the answers blocked", "91.6%"],
+    ["Hallucinated answers caught (sent to a person or blocked)", "98.0%"],
+    ["Hallucinated among the answers passed", "5.2%"],
+    ["Hallucinated among the answers blocked", "91.7%"],
     ["Grounded answers blocked", "4.9%"],
-    ["Answers passed · to a person · blocked", "12.1% · 55.8% · 32.1%"],
-    ["Hallucinations missed at the 10% conformal line, over 200 splits", "10.0%"],
+    ["Answers passed · to a person · blocked", "8.9% · 58.8% · 32.3%"],
+    ["Hallucinations missed at the 10% conformal line, over 200 splits", "10.1%"],
     // D-300: each calibration error with the system it measured (calibration.json is the first opening's, 2026-10-24).
     ["Calibration error (ECE), today's TG_FUSION, RAGTruth dev: on Kaggle · rebuilt here", "0.021 · 0.025"],
     ["Calibration error (ECE), locked RAGTruth test: the 2026-11-07 system (the 2026-10-24 system)", "0.069 (0.061)"],
@@ -412,7 +413,7 @@
         rows: CALIB.filter((s) => calib()?.[s.key]).map((s) => `<tr><td>${esc(tr(s.label))}</td><td class="num">${esc(calib()[s.key].answers.toLocaleString("en"))}</td><td class="num strong">${esc(fixed(calib()[s.key].ece, 3))}</td></tr>`),
         html: calibration, note: tr("html.ab.note.calibration") },
       { key: "results:triage", tag: "TG_FUSION", tagEn: true, title: tr("html.ab.rg.triage"), fewEn: true,
-        few: "97.4% of hallucinations caught · 6.0% among the passed · ECE 0.021",
+        few: "98.0% of hallucinations caught · 5.2% among the passed · ECE 0.021",
         head: [th(tr("html.ab.col.measure")), th(tr("html.ab.col.value"), true)], rows: TRIAGE.map((c) => tableRow(c)), note: tr("html.ab.note.triage") },
       { key: "results:chat", tag: `200 ${tr("html.unit.questions")}`, title: tr("html.ab.rg.chat"), fewEn: true,
         few: "answered 85–100% · the right article cited 95–100% · 'not in the documents' 85–95%",

@@ -56,6 +56,10 @@ def test_the_last_training_comes_from_the_models_own_manifests(tmp_path):
     (root / "models" / "p6" / "p6_manifest.json").write_text(json.dumps({"built": "2026-11-28T12:22:41+00:00", "round_two": {"built": "2026-12-12T20:06:30+00:00"}}))
     found = progress(root)
     assert found["built"]["TG6"] == "2026-12-12T20:06:30+00:00" and found["last"]["model"] == "TG6"
+    (root / "models" / "p3").mkdir()  # and TG3, whose training in the project is its third try (D-408)
+    (root / "models" / "p3" / "p3_manifest.json").write_text(json.dumps({"built": "2026-11-27T13:07:45+00:00", "round_three": {"built": "2026-12-14T06:00:00+00:00"}}))
+    found = progress(root)
+    assert found["built"]["TG3"] == "2026-12-14T06:00:00+00:00" and found["last"]["model"] == "TG3"
 
 
 def test_the_project_history_and_the_tab():
@@ -100,7 +104,8 @@ def test_every_measured_name_of_the_map_has_its_line(tmp_path):
     assert [s["after"] for s in p5] == [0.526, 0.647] and p5[-1]["before"] == p5[0]["after"]
     assert not [s for line in found["lines"] for s in line["steps"] if s["d"] == "D-248"]
     assert next(s for s in lines["guardian"]["steps"] if s["d"] == "D-231")["note"] == "html.pg.note.rebuilt"
-    assert found["built"]["TG_PROFILES"] == "2026-12-05" and found["last"]["model"] == ("TG6" if "TG6" in found["built"] else "TG_PROFILES")
+    assert found["built"]["TG_PROFILES"] == "2026-12-14"  # fitted again with TG3's second training (D-408), the same day
+    assert found["last"]["model"] == ("TG3" if found["built"].get("TG3", "") > "2026-12-14" else "TG_PROFILES")
     root = _project(tmp_path, [("v1", "2026-10-22T08:00:00+00:00", 0.845, 0.033)])
     folder = root / "models" / "tracer" / "t1"
     folder.mkdir(parents=True)

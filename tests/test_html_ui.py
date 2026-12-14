@@ -1148,7 +1148,7 @@ def test_what_the_check_pages_gained_is_on_the_about_and_architecture_pages_with
     kind, shown, given, lang = (measured[k] for k in ("kind_of_error_short_sources", "source_sentence_shown", "evidence_given", "language"))
     table = js["credits"][js["credits"].index("const CHECKS = ["):js["credits"].index("const MEDIA = [")]
     rows = [[c.replace(".0%", "%") for c in re.findall(r'"([^"]*)"', line)[1:]] for line in table.splitlines()
-            if line.startswith('    ["') and not any(w in line for w in ("file", "TG6", "Live agent"))]  # a long file: the test of D-392; TG6: D-390's; the live agent: test_added_file.py
+            if line.startswith('    ["') and not any(w in line for w in ("file", "TG3", "TG6", "Live agent"))]  # a long file: the test of D-392; TG3: test_p3_signal.py; TG6: D-390's; the live agent: test_added_file.py
     english = [(d, d.get("answers", d.get("runs"))) for d in lang["full_english_check"].values()]
     told = lang["psiloqa_test_passages_told_right"]
     assert rows == [

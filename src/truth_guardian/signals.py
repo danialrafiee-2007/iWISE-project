@@ -133,7 +133,8 @@ def p3(sample: Sample, sentences: list[Sentence]) -> list[dict]:
     return [{"p3_risk": float(v)} for v in (models.p3_risk(pairs) if pairs else [])]
 
 
-# The P3 model this signal was trained into the fusion model with: the Kaggle run that made it (scriptVersionId).
+# The P3 model this signal was trained into the fusion model with: the Kaggle run that made it (scriptVersionId). The
+# one trained again (D-408) is read on this one's scale (models.on_scale), so the fusion model stays.
 P3_VERSION = "v1:p3-nli-deberta-v3-base:kaggle-374823165"
 
 

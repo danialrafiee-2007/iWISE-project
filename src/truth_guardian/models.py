@@ -34,7 +34,7 @@ REVISIONS = {
 }
 CACHE_SIZE = 50_000
 # P3 (D-229): the NLI model above fine-tuned on a Kaggle GPU into "is this sentence unsupported by its evidence?"
-# (branch train/p3-flips, notebook6a7b606cfa); scored exactly as on Kaggle: the pair cut to 320 tokens from the evidence.
+# (branch train/p3-flips, notebook6a7b606cfa), and again on new kinds of error (D-408); scored exactly as on Kaggle: the pair cut to 320 tokens from the evidence.
 P3_MODEL = Path(__file__).resolve().parents[2] / "models" / "p3"
 P3_MAX_LENGTH = 320
 # P4 (D-231): a long-context exact-word detector, answerdotai/ModernBERT-base fine-tuned on a Kaggle GPU (branch
@@ -188,6 +188,23 @@ def p3_available() -> bool:
     return (P3_MODEL / "model.safetensors").exists()
 
 
+def p3_scale() -> dict | None:
+    """The map of P3's score to the scale TG_FUSION learned on, from its manifest (D-408); none for the weights before."""
+    path = P3_MODEL / "p3_manifest.json"
+    return json.loads(path.read_text(encoding="utf-8")).get("scale") if path.exists() else None
+
+
+def on_scale(risks, scale: dict | None) -> np.ndarray:
+    """Risks moved between a scale's points, "from" to "to", both log-odds in rising order: which of two sentences is the
+    riskier stays. TG_FUSION learned how far to trust P3 from the scores of the one before; the one trained again orders
+    the sentences better, but says the same thing with other numbers."""
+    risks = np.asarray(risks, dtype=float)
+    if not scale or not len(risks):
+        return risks
+    p = np.clip(risks, 1e-4, 1 - 1e-4)
+    return 1 / (1 + np.exp(-np.interp(np.log(p / (1 - p)), scale["from"], scale["to"])))
+
+
 def p3_risk(pairs: list[tuple[str, str]]) -> np.ndarray:
     """(evidence, sentence) pairs to P3's probability that the sentence is not supported, in [0, 1]."""
 
@@ -202,7 +219,7 @@ def p3_risk(pairs: list[tuple[str, str]]) -> np.ndarray:
                 enc = tokenizer([p for p, _ in chunk], [h for _, h in chunk], truncation="only_first", max_length=P3_MAX_LENGTH,
                                 padding=True, return_tensors="pt")
                 out += torch.softmax(model(**enc).logits.float(), dim=-1)[:, 1].tolist()
-        return np.array(out, dtype=float)
+        return on_scale(out, p3_scale())
 
     return _cached("p3", [tuple(p) for p in pairs], compute)
 

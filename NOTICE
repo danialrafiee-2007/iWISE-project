@@ -29,8 +29,11 @@ TG2, Persian and other languages
   improved: Persian answers, answer AUROC on PsiloQA Persian dev (164 answers) 0.788 -> 0.885
 
 TG3, meaning flips
-  trained by the Truth Guardian team from nli-deberta-v3-base (cross-encoder, Apache-2.0) on RAGTruth train
-  improved: TG_FUSION's answer AUROC on RAGTruth dev 0.849 -> 0.884
+  trained by the Truth Guardian team from nli-deberta-v3-base (cross-encoder, Apache-2.0) on RAGTruth train, then on
+  sentences the team's code made from English Wikipedia (CC BY-SA 4.0), RAGTruth train and PsiloQA train (CC BY 4.0)
+  learned from: 214,427 sentences, each beside its evidence: 148,067 of its first training and 66,360 new ones
+  improved: TG_FUSION's answer AUROC on RAGTruth dev 0.849 -> 0.884; a name, cause, sign or unit said of the wrong
+  thing (10,052 sentences made by code), caught by TG3 itself 65.7% -> 92.4%
 
 TG4, long context
   trained by the Truth Guardian team from ModernBERT-base (Answer.AI and LightOn, Apache-2.0) on RAGTruth train
@@ -99,7 +102,7 @@ TG_PROFILES, the domain profiles
   the Truth Guardian team's own, with no base model, on HaluEval (QA, dialogue, summary)
   learned from: 150 answers, 50 a domain
   improved: fitted for today's TG_FUSION on 50 labelled HaluEval dev answers a domain; on the 450 they did not see,
-  AUROC QA 0.874 -> 0.912, dialogue 0.660 -> 0.725, summary 0.658 -> 0.791
+  AUROC QA 0.867 -> 0.911, dialogue 0.652 -> 0.721, summary 0.658 -> 0.790
 
 
 Features the team made (code, not models)

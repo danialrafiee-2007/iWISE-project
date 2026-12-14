@@ -426,11 +426,11 @@ dialogue / summary against our 0.933 / 0.670 / 0.691. See D-109 and D-172.
 **After both openings** the team trained TG1 to TG7, TG_AUDIO and TG_IMAGE (D-228 to D-235) and rebuilt TG_FUSION with
 TG3 and TG4. The locked sets were not opened again for them, except once for TG5 (above): each was chosen and measured
 on development data only. Today's TG_FUSION has an answer AUROC of 0.906 on RAGTruth dev on Kaggle (95% CI 0.888 to
-0.922; 0.884 before TG4), 0.904 for the copy the app runs (D-231). Its own risk has a calibration error of 0.025 on
-RAGTruth dev and 0.192 on HaluEval dev, a domain it never saw, until a domain profile recalibrates it (D-304; the
-About page draws the reliability diagram). TG5 judges whole agent runs at AUROC 0.647 (95% CI 0.571 to 0.717) on all
-231 AgentHallu dev runs, against TG_TRACER's 0.562 (D-273), and 0.666 on the locked test (D-381). Every model's own
-measure is on the Architecture page and in the About page's Models.
+0.922; 0.884 before TG4), 0.904 for the copy the app runs (D-231), the same with TG3 trained again (D-408). Its own risk
+has a calibration error of 0.025 on RAGTruth dev and 0.191 on HaluEval dev, a domain it never saw, until a domain
+profile recalibrates it (D-304; the About page draws the reliability diagram). TG5 judges whole agent runs at AUROC
+0.647 (95% CI 0.571 to 0.717) on all 231 AgentHallu dev runs, against TG_TRACER's 0.562 (D-273), and 0.666 on the locked
+test (D-381). Every model's own measure is on the Architecture page and in the About page's Models.
 
 **Speed.** A whole check took 8.75 seconds on average on the team's laptop CPU (p50 7.14, p95 18.32; 20 RAGTruth dev
 answers, `scripts/benchmark_speed.py`, D-304). D-322 then made it about 30% faster without changing what it says: on 20
@@ -474,7 +474,7 @@ test. Training ran on Kaggle. "Learned from" is how much each training read, as 
 |---|---|---|---|---|
 | TG1 | exact words in flagged sentences | ModernBERT-base | 41,455 examples | span F1 on RAGTruth dev 0.406 → 0.581 |
 | TG2 | Persian and other languages | mDeBERTa-v3-base | 186,815 sentences in 14 languages | answer AUROC on PsiloQA Persian dev 0.788 → 0.885 |
-| TG3 | meaning flips | nli-deberta-v3-base | to be added: it is being trained again | TG_FUSION's answer AUROC 0.849 → 0.884 |
+| TG3 | meaning flips | nli-deberta-v3-base | 214,427 sentences, each beside its evidence | TG_FUSION's answer AUROC 0.849 → 0.884; a name, cause, sign or unit said of the wrong thing (10,052 made by code): 65.7% → 92.4% caught by TG3 itself |
 | TG4 | the whole source at once (long context) | ModernBERT-base | 13,448 answers | suspect words span F1 0.511 → 0.603; TG_FUSION 0.884 → 0.906 |
 | TG5 | whole agent runs | Qwen3.6-35B-A3B, used as it is | not trained | AUROC 0.647 on 231 AgentHallu dev runs (TG_TRACER 0.562); 0.666 on the 462 locked runs (TG_TRACER 0.534) |
 | TG6 | short answers ("308") | mDeBERTa-v3-base-mnli-xnli | 260,001 question-and-answer pairs | AUROC on the app's XQuAD cases: English 0.495 → 0.981, four other languages 0.977 to 0.994; purposely hard answers (a false detail beside the right one, half answers) told right 73% → 94% |
@@ -484,7 +484,7 @@ test. Training ran on Kaggle. "Learned from" is how much each training read, as 
 | TG_FUSION | the verdict | the team's own | 13,448 answers | answer AUROC 0.884 → 0.906 with TG3 and TG4 |
 | TG_FUSION_MULTI | other languages' verdict | the team's own | 4,427 answers | dev AUROC Spanish 0.849, Chinese 0.844, French 0.814, Arabic 0.770 |
 | TG_TRACER | the faulty step of an agent run | the team's own | 231 agent runs | AUROC 0.562 out of fold on AgentHallu dev; 0.760 on the team's 220 runs |
-| TG_PROFILES | domain profiles | the team's own | 150 answers | on HaluEval answers they did not see: QA 0.874 → 0.912, dialogue 0.660 → 0.725, summary 0.658 → 0.791 |
+| TG_PROFILES | domain profiles | the team's own | 150 answers | on HaluEval answers they did not see: QA 0.867 → 0.911, dialogue 0.652 → 0.721, summary 0.658 → 0.790 |
 | TG_WORDS_LITE | exact words when TG1 is missing | all-MiniLM-L6-v2 | 41,455 examples | span F1 0.406 |
 
 Features the team made in code: TG_CLAIMMAP (the claim map), TG_CALC (calculations recomputed and fixed: 14 of 15

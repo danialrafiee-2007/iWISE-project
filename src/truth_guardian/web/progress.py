@@ -60,7 +60,7 @@ def built(root: Path) -> dict[str, str]:
     found = {}
     for tag, rel in MANIFESTS.items():
         told = _read(root / rel) or {}
-        date = (told.get("round_two") or {}).get("built") or told.get("built")  # TG6's second training (D-390)
+        date = (told.get("round_three") or told.get("round_two") or {}).get("built") or told.get("built")  # TG3 (D-408), TG6 (D-390)
         if date:
             found[tag] = date
     for tag, rel in VERSIONED.items():

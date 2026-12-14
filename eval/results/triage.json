@@ -4,37 +4,61 @@
   "block_false_alarm": 0.05,
   "confidence": 0.9,
   "held_out": {
-    "pass": 0.12067460317460316,
-    "review": 0.5583531746031746,
-    "block": 0.3209722222222222,
-    "hallucinated_among_passed": 0.059694809922169426,
-    "hallucinated_among_blocked": 0.9156694893655907,
-    "grounded_blocked": 0.04912877103052912,
-    "hallucinations_caught": 0.9744289076456307,
-    "passed_within_target": 0.7261146496815286,
+    "pass": 0.08931878306878308,
+    "review": 0.5875859788359789,
+    "block": 0.3230952380952381,
+    "hallucinated_among_passed": 0.05237873255531249,
+    "hallucinated_among_blocked": 0.9168261025740264,
+    "grounded_blocked": 0.048830458956269085,
+    "hallucinations_caught": 0.9799813391243356,
+    "passed_within_target": 0.7062937062937062,
     "blocked_within_target": 0.55
   },
   "risk_coverage": {
-    "10%": 0.04666666666666667,
-    "20%": 0.06312292358803986,
+    "10%": 0.06,
+    "20%": 0.0664451827242525,
     "30%": 0.09977827050997783,
-    "40%": 0.10631229235880399,
-    "50%": 0.12749003984063745,
-    "60%": 0.1760797342192691
+    "40%": 0.10465116279069768,
+    "50%": 0.1301460823373174,
+    "60%": 0.17718715393134
   },
   "base_rate": 0.4435590969455511,
   "final_policy": {
     "model_version": "20261128-094628-ensemble-p3-p4",
     "data": "ragtruth_dev.jsonl",
-    "pass_below": 0.12263671268912761,
-    "block_from": 0.6991944844119938,
+    "pass_below": 0.12274415649554837,
+    "block_from": 0.6878169280143539,
     "pass_error": 0.1,
     "block_false_alarm": 0.05,
     "confidence": 0.9
   },
   "halueval": {
-    "qa": "not computed: no cached HaluEval signals for this model",
-    "dialogue": "not computed: no cached HaluEval signals for this model",
-    "summary": "not computed: no cached HaluEval signals for this model"
+    "qa": {
+      "pass": 0.38,
+      "review": 0.502,
+      "block": 0.118,
+      "hallucinated_among_passed": 0.28421052631578947,
+      "hallucinated_among_blocked": 0.9830508474576272,
+      "grounded_blocked": 0.004,
+      "hallucinations_caught": 0.784
+    },
+    "dialogue": {
+      "pass": 0.022,
+      "review": 0.344,
+      "block": 0.634,
+      "hallucinated_among_passed": 0.09090909090909091,
+      "hallucinated_among_blocked": 0.6056782334384858,
+      "grounded_blocked": 0.5,
+      "hallucinations_caught": 0.996
+    },
+    "summary": {
+      "pass": 0.262,
+      "review": 0.574,
+      "block": 0.164,
+      "hallucinated_among_passed": 0.2824427480916031,
+      "hallucinated_among_blocked": 0.6097560975609756,
+      "grounded_blocked": 0.128,
+      "hallucinations_caught": 0.852
+    }
   }
 }

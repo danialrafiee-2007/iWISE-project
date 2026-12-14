@@ -10,7 +10,8 @@
     {"id": "guardian", "tag": "TG_FUSION", "name": "fusion model", "role": "html.pg.role.guardian", "metric": "html.pg.m.aurocDev", "better": "higher", "source": "fusion", "field": "auroc", "baseline": 0.674},
     {"id": "calibration", "tag": "ECE", "name": "TG_FUSION", "role": "html.pg.role.calibration", "metric": "html.pg.m.eceDev", "better": "lower", "source": "fusion", "field": "ece"},
     {"id": "calibrationHalu", "tag": "ECE", "name": "TG_FUSION · HaluEval", "role": "html.pg.role.calHalu", "metric": "html.pg.m.eceHalu", "better": "lower", "steps": [
-      {"date": "2026-12-05", "d": "D-304", "before": null, "after": 0.192}
+      {"date": "2026-12-05", "d": "D-304", "before": null, "after": 0.192},
+      {"date": "2026-12-14", "d": "D-408", "before": 0.192, "after": 0.191}
     ]},
     {"id": "test", "tag": "Test", "name": "RAGTruth test", "role": "html.pg.role.test", "metric": "html.pg.m.aurocTest", "better": "higher", "steps": [
       {"date": "2026-10-24", "d": "D-109", "before": 0.687, "after": 0.859},
@@ -28,6 +29,9 @@
     ]},
     {"id": "p3", "tag": "TG3", "name": "consistency · from nli-deberta-v3-base", "role": "html.pg.role.p3", "metric": "html.pg.m.aurocWithP3", "better": "higher", "model": "TG3", "steps": [
       {"date": "2026-11-27", "d": "D-229", "before": 0.849, "after": 0.884}
+    ]},
+    {"id": "p3kinds", "tag": "TG3", "name": "things said of the wrong one", "role": "html.pg.role.p3kinds", "metric": "html.pg.m.p3kinds", "better": "higher", "model": "TG3", "steps": [
+      {"date": "2026-12-14", "d": "D-408", "before": 0.657, "after": 0.924}
     ]},
     {"id": "suspect", "tag": "TG1 · TG4", "name": "suspect words", "role": "html.pg.role.suspect", "metric": "html.pg.m.spanSuspect", "better": "higher", "model": "TG4", "steps": [
       {"date": "2026-11-27", "d": "D-228", "before": null, "after": 0.511},
@@ -62,10 +66,14 @@
     {"id": "language", "tag": "Language", "name": "which check reads it · the team's own code", "role": "html.pg.role.language", "metric": "html.pg.m.language", "better": "higher", "steps": [
       {"date": "2026-12-12", "d": "D-388", "before": 0.944, "after": 1.000}
     ]},
-    {"id": "profiles", "tag": "TG_PROFILES", "name": "domain profiles · for today's TG_FUSION", "role": "html.pg.role.profiles", "metric": "html.pg.m.aurocProfiles", "better": "higher", "model": "TG_PROFILES", "built": "2026-12-05", "steps": [
+    {"id": "profiles", "tag": "TG_PROFILES", "name": "domain profiles · for today's TG_FUSION", "role": "html.pg.role.profiles", "metric": "html.pg.m.aurocProfiles", "better": "higher", "model": "TG_PROFILES", "built": "2026-12-14", "steps": [
       {"date": "2026-12-05", "d": "D-279", "before": 0.874, "after": 0.912, "also": [
         {"part": "html.pg.part.dialogue", "before": 0.660, "after": 0.725},
         {"part": "html.pg.part.summary", "before": 0.658, "after": 0.791}
+      ]},
+      {"date": "2026-12-14", "d": "D-408", "before": 0.912, "after": 0.911, "also": [
+        {"part": "html.pg.part.dialogue", "before": 0.725, "after": 0.721},
+        {"part": "html.pg.part.summary", "before": 0.791, "after": 0.790}
       ]}
     ]},
     {"id": "m1", "tag": "TG_AUDIO", "name": "speech · from Whisper large-v3-turbo", "role": "html.pg.role.m1", "metric": "html.pg.m.wer", "better": "lower", "model": "TG_AUDIO", "steps": [
