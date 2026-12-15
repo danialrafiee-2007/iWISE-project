@@ -15,7 +15,9 @@ Entry for iWISE 2026 AI & Web Programming Challenge, AI Challenge 4.
   <a href="https://www.truthguardian.dev">www.truthguardian.dev</a>; click the button and it opens in the browser, with nothing to download or
   install. Everyone who opens it shares the one server, so a long check may wait its turn, and what is typed there
   reaches that server. If the page does not open, the server is off: the file below runs the same app on your own
-  computer, offline.
+  computer, offline.<br>
+  <sub>GitHub opens links in the same tab: to keep this page open, Ctrl+click the button (or click it with the mouse
+  wheel) and the site opens in a new tab.</sub>
 </p>
 
 <!-- D-223: the judges' one file, downloaded straight from the latest Release with one click. -->
@@ -644,7 +646,7 @@ installer's own copy of `Get-Truth-Guardian.bat` in the folder above it and the 
 
 ## Documentation
 
-- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-430)
+- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-431)
 - `docs/AI_USAGE.md`: AI tools used, by whom, for what, and how outputs were verified
 - `docs/CREDITS.md`: datasets, models and libraries with their licences
 - `NOTICE` and `docs/MODEL_LICENSES.md`: each model the team trained or made, by its TG name, with its base model,
