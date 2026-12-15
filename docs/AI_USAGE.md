@@ -1,5 +1,7 @@
 # AI Usage Disclosure
 
+**Truth Guardian was analysed layer by layer by the members of the team. Every layer of the site, the training of the team's own models and the research behind what was built from the ground up were done, followed closely and checked by the team's members: they chose what to build and why, chose and prepared the data, trained and measured the models, and directed and reviewed every piece of work an AI tool helped with, as each row below records with the member who answers for it.**
+
 Required by the iWISE rules: every AI tool, how it was used, which components it influenced, and how the team verified the output.
 Add a row every time an AI tool contributes to code, data, text or design. "Verified by" must be a team member who can explain the result.
 
@@ -17,6 +19,7 @@ team's TG models, the models they start from and the free online services the ch
 
 | Date | Tool / model | Used by | Purpose | Components affected | Verification by the team | Verified by |
 |---|---|---|---|---|---|---|
+| 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The team's statement in bold at the top of AI_USAGE (D-427) | `docs/AI_USAGE.md` | Written from the owner's own words; read against the rows and "Work done directly by the team" so it claims nothing they contradict; the tests that read AI_USAGE run | Pending Majid review |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | A button for the live site at the README's top (D-426) | `README.md` | The tests that read the README, DECISIONS and AI_USAGE run; the button's image checked to load; the app's host check read, so the owner was told the server needs `TG_ALLOWED_HOSTS` set to the site's host | Pending Majid review |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The overview's two files in the latest release and the AI usage link in both releases' notes (D-425) | The releases judges-20261214-1408 and demo-film-20261210 (files and notes) | The two files' SHA-256 compared with GitHub's and with the files downloaded back from the latest release; the Releases page looked at in the owner's Chrome; the latest release checked to be unchanged | Pending Majid review |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | A button for the AI usage disclosure at the README's top (D-424) | `README.md` | The tests that read the README, DECISIONS and AI_USAGE run; the button's link checked to open docs/AI_USAGE.md | Pending Majid review |
@@ -371,7 +374,7 @@ to the app, the licence and stage R.
 <!-- commits-by-member:start -->
 ### Each commit by member (D-382)
 
-Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `224fd60` (2026-12-15), 294 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
+Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `da795aa` (2026-12-15), 295 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
 
 <details><summary><b>Danial Rafiee</b>: 113 commits (102 as author, 11 as co-author)</summary>
 
@@ -536,7 +539,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `224fd60` (202
 
 </details>
 
-<details><summary><b>Majid Rafiee</b>: 199 commits (166 as author, 33 as co-author)</summary>
+<details><summary><b>Majid Rafiee</b>: 200 commits (167 as author, 33 as co-author)</summary>
 
 | Commit | Date | Author | Co-author | What it did |
 |---|---|---|---|---|
@@ -739,6 +742,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `224fd60` (202
 | [`768b1bd`](https://github.com/danialrafiee-2007/iWISE-project/commit/768b1bd3a394f7255fd797c2709b78909ed6f5a4) | 2026-12-15 | Majid Rafiee |  | The AI usage row of D-423 is verified by the owner, and no row is pending now |
 | [`4aa747d`](https://github.com/danialrafiee-2007/iWISE-project/commit/4aa747d8b01854fc9713e5ba748714a9f10b66ea) | 2026-12-15 | Majid Rafiee |  | The README's top has a button for the AI usage disclosure, docs/AI_USAGE.md (D-424) |
 | [`224fd60`](https://github.com/danialrafiee-2007/iWISE-project/commit/224fd608d99476d9cba905c5f2709a06907c3379) | 2026-12-15 | Majid Rafiee |  | The overview's two files are in the latest release too, and both releases link the AI usage disclosure under them (D-425) |
+| [`da795aa`](https://github.com/danialrafiee-2007/iWISE-project/commit/da795aa0aa94bf70c13aea47874de027adc70cce) | 2026-12-15 | Majid Rafiee |  | The README's top has a button for the live site, truthguardian.dev, above the installer's (D-426) |
 
 </details>
 
