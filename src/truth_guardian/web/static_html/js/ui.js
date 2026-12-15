@@ -1050,5 +1050,98 @@
   });
   listeners.add(() => { if (tour) words(); });
 
+  // ---- The hourglass (D-418): wherever the site waits on its models, a small hourglass empties into its lower half and
+  // turns over beside the words that say so, so that a pause reads as work going on and a judge knows to wait. The page
+  // is watched: an element whose whole text is one of the waiting texts below, in any of the seven languages, gets one,
+  // and loses it when its text changes to something else. The texts themselves are not changed. The lamps of the rail
+  // ("Guardian · loading…") have their own light and are left out.
+  const WAITING = [
+    "common.loadingModels", "app.loading", "card.loading", "html.m.loading", "analyze.checking", "panels.waiting",
+    "heal.checkingOriginal", "heal.checkingRound", "html.group.checking", "form.reading", "form.scan.progress",
+    "library.reading", "library.adding", "agent.preparingText", "agent.read.tracing", "agent.judgeAsking",
+    "fool.loadingAnswers", "fool.checking", "html.liar.writing", "html.liar.trying", "html.f.finding",
+    "ask.stage.search", "ask.stage.write", "ask.stage.check", "ask.stage.heal", "ask.stage.think",
+    "ask.stage.documents", "ask.stage.calculate", "html.chat.reading", "html.chat.transcribing", "html.chat.thinking",
+    "html.chat.online", "html.free.asking", "html.free.waiting", "html.free.sources", "html.free.checking",
+    "html.mem.recall", "html.mem.writing", "html.full.pending", "html.both.start", "html.both.o.asking",
+    "html.both.o.waiting", "html.both.o.sources", "html.both.o.check", "html.both.g.search", "html.both.g.encyclopedia",
+    "html.both.g.write", "html.both.g.check", "html.both.compare", "html.improve.loading", "contact.sending",
+  ];
+  const HOURGLASS_MS = 2600; // one emptying and turn, as style.css's tg-hg-* animations last
+  const HOURGLASS = '<svg viewBox="0 0 24 24" focusable="false"><g class="tg-hg-turn">'
+    + '<path class="tg-hg-glass" d="M8 4C8 8.5 11.2 10 11.2 12S8 15.5 8 20H16C16 15.5 12.8 14 12.8 12S16 8.5 16 4Z"/>'
+    + '<path class="tg-hg-top" d="M9.3 6.2H14.7L12 11.2Z"/><path class="tg-hg-bottom" d="M12 14.6L15 19.2H9Z"/>'
+    + '<path class="tg-hg-stream" d="M12 11.4V19"/><path class="tg-hg-caps" d="M6.5 4H17.5M6.5 20H17.5"/></g></svg>';
+  const SKIP = "script, style, textarea, select, option, title, svg, .tour-card, .tg-hourglass";
+  const INLINE = new Set(["SPAN", "B", "I", "EM", "STRONG", "SMALL", "BDI", "CODE", "Q"]);
+  const squeeze = (s) => s.replace(/\s+/g, " ").trim();
+  let waitTexts = null;
+  function isWaiting(text) {
+    if (!text || text.length > 600) return false; // a waiting text is one short line; a long block is never one
+    const said = squeeze(text);
+    if (!waitTexts) {
+      waitTexts = { exact: new Set(), shaped: [] };
+      const quote = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      for (const code of Object.keys(MESSAGES)) for (const key of WAITING) {
+        const parts = MESSAGES[code]?.[key] ? squeeze(MESSAGES[code][key]).split(/\{\w+\}/) : null;
+        if (parts?.length === 1) waitTexts.exact.add(parts[0]);
+        else if (parts) waitTexts.shaped.push(new RegExp(`^${parts.map(quote).join("[\\s\\S]*?")}$`));
+      }
+    }
+    return waitTexts.exact.has(said) || waitTexts.shaped.some((r) => r.test(said));
+  }
+  const glassOf = (el) => el.querySelector(":scope > .tg-hourglass");
+  // The element holding a waiting text whole: the text's own, or the one around it when bold or a span splits it.
+  function holder(node) {
+    for (let el = node.parentElement; el; el = el.parentElement) {
+      if (el.closest(SKIP)) return null;
+      if (isWaiting(el.textContent)) return el;
+      if (!INLINE.has(el.tagName)) return null;
+    }
+    return null;
+  }
+  function mark(el) {
+    if (glassOf(el)) return;
+    const around = el.parentElement?.closest("[data-tg-wait]");
+    if (around && glassOf(around)) return;
+    const glass = document.createElement("span");
+    glass.className = "tg-hourglass";
+    glass.setAttribute("aria-hidden", "true");
+    glass.innerHTML = HOURGLASS;
+    // Every hourglass at the same point of its turn, also one drawn again when its text is written again each second.
+    glass.style.setProperty("--tg-hg-at", `${-Math.round(performance.now() % HOURGLASS_MS)}ms`);
+    el.dataset.tgWait = "";
+    el.prepend(glass);
+  }
+  function settle(el) {
+    if (!el?.hasAttribute?.("data-tg-wait")) return;
+    if (glassOf(el) && isWaiting(el.textContent)) return;
+    glassOf(el)?.remove();
+    delete el.dataset.tgWait;
+  }
+  function look(node) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const el = node.data.trim() && holder(node);
+      if (el) mark(el);
+      return;
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE || node.closest(SKIP)) return;
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    for (let text = walker.nextNode(); text; text = walker.nextNode()) look(text);
+  }
+  new MutationObserver((records) => {
+    for (const r of records) {
+      if (r.type === "characterData") {
+        settle(r.target.parentElement?.closest("[data-tg-wait]"));
+        look(r.target);
+        continue;
+      }
+      settle(r.target);
+      r.addedNodes.forEach(look);
+    }
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  look(document.body);
+  window.TG.waiting = isWaiting;
+
   apply();
 })();

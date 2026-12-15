@@ -4080,3 +4080,22 @@ html { cursor: var(--tg-cursor); }
   .gs-bar span { transition: none; }
   .gs-dot { animation: none; }
 }
+
+/* The hourglass beside every waiting text (D-418, ui.js): its sand runs into the lower half, then it turns over and
+   starts again, in one slow breath, so that a pause reads as work going on. Peach sand in an emerald glass. */
+.tg-hourglass { --tg-hg-at: 0ms; display: inline-block; width: 1.3em; height: 1.3em; margin-inline-end: 0.45em;
+  vertical-align: -0.3em; filter: drop-shadow(0 1px 1.5px rgb(var(--emerald) / 0.25)); }
+.tg-hourglass svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.tg-hourglass * { animation-delay: var(--tg-hg-at); animation-duration: 2600ms; animation-iteration-count: infinite; }
+.tg-hg-turn { transform-box: view-box; transform-origin: 12px 12px; animation-name: tg-hg-turn; animation-timing-function: ease-in-out; }
+.tg-hg-glass { fill: rgb(255 255 255 / 0.6); stroke: rgb(var(--emerald) / 0.8); stroke-width: 1.3; stroke-linejoin: round; }
+.tg-hg-caps { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; }
+.tg-hg-top, .tg-hg-bottom { fill: var(--accent); transform-box: fill-box; transform-origin: 50% 100%; animation-timing-function: linear; }
+.tg-hg-top { animation-name: tg-hg-drain; }
+.tg-hg-bottom { animation-name: tg-hg-fill; }
+.tg-hg-stream { fill: none; stroke: var(--accent); stroke-width: 0.9; stroke-dasharray: 1 1.4; animation-name: tg-hg-stream; animation-timing-function: linear; }
+@keyframes tg-hg-turn { 0%, 80% { transform: rotate(0deg); } 100% { transform: rotate(180deg); } }
+@keyframes tg-hg-drain { 0% { transform: scale(1); } 78%, 100% { transform: scale(0); } }
+@keyframes tg-hg-fill { 0% { transform: scale(0); } 78%, 100% { transform: scale(1); } }
+@keyframes tg-hg-stream { 0% { opacity: 1; stroke-dashoffset: 0; } 76% { opacity: 1; stroke-dashoffset: -9.6; } 78%, 100% { opacity: 0; stroke-dashoffset: -9.6; } }
+@media (prefers-reduced-motion: reduce) { .tg-hourglass * { animation: none; } }

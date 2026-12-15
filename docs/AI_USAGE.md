@@ -17,6 +17,7 @@ team's TG models, the models they start from and the free online services the ch
 
 | Date | Tool / model | Used by | Purpose | Components affected | Verification by the team | Verified by |
 |---|---|---|---|---|---|---|
+| 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | An hourglass that empties and turns over beside every waiting text of the site (D-418) | `src/truth_guardian/web/static_html/js/ui.js`, `css/style.css`, `index.html`, `tests/test_hourglass.py`, `tests/test_intro.py` | New tests (every waiting text in all seven languages, tour and lamps left out, no word changed, reduced motion); the site's UI tests; on the running site: the hourglass beside "checking every claim against the sources…" during a real check and gone when it ended, the two Check an agent cards in English and Persian (right-to-left), and about 27 ms for 18,000 lines on a long page | Pending Majid review |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Danial Rafiee | The human evaluation's form asks blind first, with a form for each person and RAGTruth's labels in the score (D-417) | `scripts/annotation_kit.py`, `eval/annotation/`, `docs/ANNOTATION_GUIDE.md`, `tests/test_annotation_kit.py`, `README.md` | New tests first seen to fail, then all seven of the kit's passing; the rebuilt files compared cell for cell with D-414's (only the answer columns differ); both forms opened in a browser: nothing of the Guardian's shown before the first answer, that answer locked after it, the two later questions on a flagged sentence, the saved file's columns, no request outside the computer; the score command run. Not done: the two people's answers | Pending Majid review |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The GitHub Releases cut to the latest installer and the demo film, the four older Releases and their tags removed, and the README's Older route told so (D-416) | `README.md`, `docs/DECISIONS.md`, `docs/AI_USAGE.md`, GitHub Releases and tags | Each removed installer was downloaded and read for its model revision and stall guard before removal; the November package's copy off GitHub was checked against its SHA256SUMS (four parts OK); after removal GitHub's Releases page shows two Releases and `git ls-remote --tags` shows two tags; the README's links go only to the two kept Releases | Majid Rafiee |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The README read through and put in order for the project as it is, and D-413's row put right (D-415) | `README.md`, `docs/DECISIONS.md`, `docs/AI_USAGE.md` | Every figure checked against its D row or result file; the About page's tabs, the installer's size and source, the tour's steps and the test count read from the project; the tests that read the README | Majid Rafiee |
@@ -362,9 +363,9 @@ to the app, the licence and stage R.
 <!-- commits-by-member:start -->
 ### Each commit by member (D-382)
 
-Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `aac275d` (2026-12-15), 282 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
+Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `3c2fb41` (2026-12-15), 283 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
 
-<details><summary><b>Danial Rafiee</b>: 112 commits (101 as author, 11 as co-author)</summary>
+<details><summary><b>Danial Rafiee</b>: 113 commits (102 as author, 11 as co-author)</summary>
 
 | Commit | Date | Author | Co-author | What it did |
 |---|---|---|---|---|
@@ -480,6 +481,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `aac275d` (202
 | [`c1ae0e7`](https://github.com/danialrafiee-2007/iWISE-project/commit/c1ae0e7a292bfc90c8781bfcc3ab3e9d6fa6618a) | 2026-12-15 | Danial Rafiee | Majid Rafiee | TG5 itself read the agent runs whose text D-407 changed, with what it got before and since (D-412) |
 | [`7978c2c`](https://github.com/danialrafiee-2007/iWISE-project/commit/7978c2ca916c905c166864879ae278aba8cfd1b0) | 2026-12-15 | Majid Rafiee | Danial Rafiee | A healed answer with words of a source put in asks the person to look at the change, and is not called grounded (D-413) |
 | [`9e9aef3`](https://github.com/danialrafiee-2007/iWISE-project/commit/9e9aef355ec1a6f080a777dab2528f0041e933c9) | 2026-12-15 | Danial Rafiee | Majid Rafiee | The human evaluation's form is made again with today's Guardian, with flagged and passed sentences beside their sources (D-414) |
+| [`3c2fb41`](https://github.com/danialrafiee-2007/iWISE-project/commit/3c2fb413fe0aa90dc35185fe233a2915b5f84e6b) | 2026-12-15 | Danial Rafiee | Majid Rafiee | The human evaluation's form asks blind first, and each person has a form of their own (D-417) |
 
 </details>
 
@@ -526,7 +528,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `aac275d` (202
 
 </details>
 
-<details><summary><b>Majid Rafiee</b>: 187 commits (155 as author, 32 as co-author)</summary>
+<details><summary><b>Majid Rafiee</b>: 188 commits (155 as author, 33 as co-author)</summary>
 
 | Commit | Date | Author | Co-author | What it did |
 |---|---|---|---|---|
@@ -717,6 +719,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `aac275d` (202
 | [`e8596c0`](https://github.com/danialrafiee-2007/iWISE-project/commit/e8596c0710f578eed387c0a530e8d242e9afe8f7) | 2026-12-15 | Majid Rafiee |  | The GitHub Releases keep only the latest installer and the demo film, and the README says so (D-416) |
 | [`988a844`](https://github.com/danialrafiee-2007/iWISE-project/commit/988a844401ab092e02ffcea8e5f174b86a36063c) | 2026-12-15 | Majid Rafiee |  | The seven AI usage rows of D-410 to D-416 are verified by the owner, and no row is pending now |
 | [`aac275d`](https://github.com/danialrafiee-2007/iWISE-project/commit/aac275daef8ed2987ba43e60706082a7cec788c3) | 2026-12-15 | Majid Rafiee |  | Git ignores the whole .claude folder and the demo film's working folder |
+| [`3c2fb41`](https://github.com/danialrafiee-2007/iWISE-project/commit/3c2fb413fe0aa90dc35185fe233a2915b5f84e6b) | 2026-12-15 | Danial Rafiee | Majid Rafiee | The human evaluation's form asks blind first, and each person has a form of their own (D-417) |
 
 </details>
 
