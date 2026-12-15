@@ -107,7 +107,7 @@ Options: `--port N`, `--no-browser`. In a folder with the source code alone (Git
 set up: nothing installed and no models), a start with no options runs the copy that `Get-Truth-Guardian.bat`
 installed, or, with none yet, hands over to `Get-Truth-Guardian.bat` beside it (D-375).
 
-**Starting.** The app opens full screen in its own browser window, in English (D-238; F11 leaves full screen). Its
+**Starting.** The app opens full screen in its own browser window, in English, at 80 % of the screen's scale (D-238, D-422; F11 leaves full screen). Its
 black window first lists every model the app runs (`TruthGuardian.bat check` prints the same list), then loads each one
 with its version and the seconds it took (D-236). The Guardian is ready in about 86 seconds from a cold disk and 38
 seconds warm on the team's laptop; the home page shows a countdown until then (D-338). The sound and image readers load
@@ -597,7 +597,7 @@ installer's own copy of `Get-Truth-Guardian.bat` in the folder above it and the 
 
 ## Documentation
 
-- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-421)
+- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-422)
 - `docs/AI_USAGE.md`: AI tools used, by whom, for what, and how outputs were verified
 - `docs/CREDITS.md`: datasets, models and libraries with their licences
 - `NOTICE` and `docs/MODEL_LICENSES.md`: each model the team trained or made, by its TG name, with its base model,

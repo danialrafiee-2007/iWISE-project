@@ -17,6 +17,7 @@ team's TG models, the models they start from and the free online services the ch
 
 | Date | Tool / model | Used by | Purpose | Components affected | Verification by the team | Verified by |
 |---|---|---|---|---|---|---|
+| 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The app window opens the page at 80 % (D-422) | `src/truth_guardian/web/browser.py`, `tests/test_browser.py`, `README.md` | Tests first seen to fail; Windows' scale and text size read on the owner's computer (1.25, 1.12) against the scale his Chrome reported (1.4); test windows of his Chrome measured with a page that reports its scale and width: a new profile given 80 % in its settings, a default size there and a copy of his own profile opened at 100 %, the flag at 1.12, and the launcher's own command with a new profile at 1.12 and 1715 page pixels, as his window at 80 %; every test window and server started for it stopped | Pending Majid review |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | Page changes that keep one waiting less (D-421) | `src/truth_guardian/web/static_html/css/style.css`, `js/pages.js`, `tests/test_buttons_pointer_speed.py` | Test first seen to fail; frame times, long tasks, the server's and the processor's load measured before the change; a page change timed in the browser before (about 550 ms) and after (about 233 ms); the site's UI tests | Pending Majid review |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The system's own mouse pointer again, and the light that followed it removed (D-420) | `src/truth_guardian/web/static_html/css/style.css`, `js/ui.js`, `tests/test_buttons_pointer_speed.py` | Test first seen to fail; in the browser the page's cursor is auto, a button's pointer, and no trail canvas is made; the slowest frame with the mouse moved by a script 33 ms before and 17 ms after; the site's UI tests | Pending Majid review |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | Green glass for the white buttons that do something on Model performance (D-419) | `src/truth_guardian/web/static_html/css/style.css`, `index.html`, `tests/test_buttons_pointer_speed.py`, `tests/test_intro.py` | Test first seen to fail; on the running site every visible button of the three tabs listed with its state and colour: each active white button green, each disabled one, each choice not taken and each peach button as before; a real check run to show Download report and Add the next sample too | Pending Majid review |
@@ -366,7 +367,7 @@ to the app, the licence and stage R.
 <!-- commits-by-member:start -->
 ### Each commit by member (D-382)
 
-Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `dbf7c5b` (2026-12-15), 286 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
+Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `b02fdcb` (2026-12-15), 287 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
 
 <details><summary><b>Danial Rafiee</b>: 113 commits (102 as author, 11 as co-author)</summary>
 
@@ -531,7 +532,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `dbf7c5b` (202
 
 </details>
 
-<details><summary><b>Majid Rafiee</b>: 191 commits (158 as author, 33 as co-author)</summary>
+<details><summary><b>Majid Rafiee</b>: 192 commits (159 as author, 33 as co-author)</summary>
 
 | Commit | Date | Author | Co-author | What it did |
 |---|---|---|---|---|
@@ -726,6 +727,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `dbf7c5b` (202
 | [`7986998`](https://github.com/danialrafiee-2007/iWISE-project/commit/7986998059982663bd8a67d3cfc1747b066bce2c) | 2026-12-15 | Majid Rafiee |  | An hourglass empties and turns over beside every text that says the site is waiting on its models (D-418) |
 | [`fcaf457`](https://github.com/danialrafiee-2007/iWISE-project/commit/fcaf45761b84b56ca1888fa65b3a95bcf7cb8c03) | 2026-12-15 | Majid Rafiee |  | White buttons that do something on Model performance are green glass while they can be pressed (D-419) |
 | [`dbf7c5b`](https://github.com/danialrafiee-2007/iWISE-project/commit/dbf7c5b47f499ee9ff14352ae97f002be479d391) | 2026-12-15 | Majid Rafiee |  | The mouse pointer is the system's own again and no light follows it (D-420) |
+| [`b02fdcb`](https://github.com/danialrafiee-2007/iWISE-project/commit/b02fdcb0bf6c64d9fdaec790734638cfff5ba57b) | 2026-12-15 | Majid Rafiee |  | A page change keeps one waiting less (D-421) |
 
 </details>
 
