@@ -17,6 +17,7 @@ team's TG models, the models they start from and the free online services the ch
 
 | Date | Tool / model | Used by | Purpose | Components affected | Verification by the team | Verified by |
 |---|---|---|---|---|---|---|
+| 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The project overview, PowerPoint and PDF, in the demo film's release (D-423) | `README.md`; the release demo-film-20261210 (two files and its notes) | Every figure taken from the README of 2026-12-15; all 31 slides rendered from the PDF and looked at, and the divider titles that ran onto two lines shortened; the slide text read back for leftovers; the two files' SHA-256 compared with GitHub's after the upload | Pending Majid review |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The app window opens the page at 80 % (D-422) | `src/truth_guardian/web/browser.py`, `tests/test_browser.py`, `README.md` | Tests first seen to fail; Windows' scale and text size read on the owner's computer (1.25, 1.12) against the scale his Chrome reported (1.4); test windows of his Chrome measured with a page that reports its scale and width: a new profile given 80 % in its settings, a default size there and a copy of his own profile opened at 100 %, the flag at 1.12, and the launcher's own command with a new profile at 1.12 and 1715 page pixels, as his window at 80 %; every test window and server started for it stopped | Majid Rafiee |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | Page changes that keep one waiting less (D-421) | `src/truth_guardian/web/static_html/css/style.css`, `js/pages.js`, `tests/test_buttons_pointer_speed.py` | Test first seen to fail; frame times, long tasks, the server's and the processor's load measured before the change; a page change timed in the browser before (about 550 ms) and after (about 233 ms); the site's UI tests | Majid Rafiee |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The system's own mouse pointer again, and the light that followed it removed (D-420) | `src/truth_guardian/web/static_html/css/style.css`, `js/ui.js`, `tests/test_buttons_pointer_speed.py` | Test first seen to fail; in the browser the page's cursor is auto, a button's pointer, and no trail canvas is made; the slowest frame with the mouse moved by a script 33 ms before and 17 ms after; the site's UI tests | Majid Rafiee |
@@ -367,7 +368,7 @@ to the app, the licence and stage R.
 <!-- commits-by-member:start -->
 ### Each commit by member (D-382)
 
-Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `6a655e7` (2026-12-15), 289 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
+Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `198a4f4` (2026-12-15), 290 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
 
 <details><summary><b>Danial Rafiee</b>: 113 commits (102 as author, 11 as co-author)</summary>
 
@@ -532,7 +533,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `6a655e7` (202
 
 </details>
 
-<details><summary><b>Majid Rafiee</b>: 194 commits (161 as author, 33 as co-author)</summary>
+<details><summary><b>Majid Rafiee</b>: 195 commits (162 as author, 33 as co-author)</summary>
 
 | Commit | Date | Author | Co-author | What it did |
 |---|---|---|---|---|
@@ -730,6 +731,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `6a655e7` (202
 | [`b02fdcb`](https://github.com/danialrafiee-2007/iWISE-project/commit/b02fdcb0bf6c64d9fdaec790734638cfff5ba57b) | 2026-12-15 | Majid Rafiee |  | A page change keeps one waiting less (D-421) |
 | [`b54e712`](https://github.com/danialrafiee-2007/iWISE-project/commit/b54e71222479548ee72ad3cd12ba598af887a1e6) | 2026-12-15 | Majid Rafiee |  | The app window opens the page at 80 % of the screen's scale (D-422) |
 | [`6a655e7`](https://github.com/danialrafiee-2007/iWISE-project/commit/6a655e7a79d1f9560e7a6488ea19dc71440513a5) | 2026-12-15 | Majid Rafiee |  | The five AI usage rows of D-418 to D-422 are verified by the owner |
+| [`198a4f4`](https://github.com/danialrafiee-2007/iWISE-project/commit/198a4f402861d998aaf80eccc27d9bf1a69d789b) | 2026-12-15 | Majid Rafiee |  | The AI usage row of D-417 is verified by the owner, and no row is pending now |
 
 </details>
 

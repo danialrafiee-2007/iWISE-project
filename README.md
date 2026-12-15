@@ -30,6 +30,18 @@ Entry for iWISE 2026 AI & Web Programming Challenge, AI Challenge 4.
   needed to install or run the project.</sub>
 </p>
 
+<!-- D-423: the project overview, PowerPoint and PDF, in the film's release. -->
+<p align="center">
+  <a href="https://github.com/danialrafiee-2007/iWISE-project/releases/download/demo-film-20261210/Truth-Guardian-project-overview.pdf">
+    <img alt="Read the project overview (PDF)" src="https://img.shields.io/badge/Read-Project%20overview%20%28PDF%29-6f837a?style=for-the-badge&logo=adobeacrobatreader&logoColor=white">
+  </a>
+  <a href="https://github.com/danialrafiee-2007/iWISE-project/releases/download/demo-film-20261210/Truth-Guardian-project-overview.pptx">
+    <img alt="Download the project overview (PowerPoint)" src="https://img.shields.io/badge/Download-PowerPoint-6f837a?style=for-the-badge&logo=microsoftpowerpoint&logoColor=white">
+  </a><br>
+  <sub>The project overview in 31 slides (PDF 2.4 MB, PowerPoint 3.4 MB): the challenge and our answer, the team's own
+  models and what their training added, the results and the app. It is in the film's release, with each file's SHA-256.</sub>
+</p>
+
 <p align="center">
   Took GitHub's green <b>Code</b> button, <b>Download ZIP</b>, instead? That ZIP is the source code alone, without the
   models. Unzip it and double-click <code>TruthGuardian.bat</code> in it: the first time it runs
@@ -597,7 +609,7 @@ installer's own copy of `Get-Truth-Guardian.bat` in the folder above it and the 
 
 ## Documentation
 
-- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-422)
+- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-423)
 - `docs/AI_USAGE.md`: AI tools used, by whom, for what, and how outputs were verified
 - `docs/CREDITS.md`: datasets, models and libraries with their licences
 - `NOTICE` and `docs/MODEL_LICENSES.md`: each model the team trained or made, by its TG name, with its base model,
