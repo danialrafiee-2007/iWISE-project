@@ -15,8 +15,11 @@ wheels/
 # Portable runtime made by TruthGuardian.bat setup: uv, Python, package cache and language models (about 2 GB)
 runtime/
 
-# Machine-specific Claude Code tool paths
-.claude/settings.local.json
+# Claude Code's local settings and skills on this computer (machine-specific paths and permissions)
+.claude/
+
+# The demo film's working folder: sources, renders and tools, about 2.5 GB; the finished film is a GitHub Release
+demo-video/
 
 # The folder the package's starter unpacks into, if a package is ever started from this folder
 /TruthGuardian/

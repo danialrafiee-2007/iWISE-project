@@ -361,7 +361,7 @@ to the app, the licence and stage R.
 <!-- commits-by-member:start -->
 ### Each commit by member (D-382)
 
-Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `e8596c0` (2026-12-15), 280 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
+Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `988a844` (2026-12-15), 281 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
 
 <details><summary><b>Danial Rafiee</b>: 112 commits (101 as author, 11 as co-author)</summary>
 
@@ -525,7 +525,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `e8596c0` (202
 
 </details>
 
-<details><summary><b>Majid Rafiee</b>: 185 commits (153 as author, 32 as co-author)</summary>
+<details><summary><b>Majid Rafiee</b>: 186 commits (154 as author, 32 as co-author)</summary>
 
 | Commit | Date | Author | Co-author | What it did |
 |---|---|---|---|---|
@@ -714,6 +714,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `e8596c0` (202
 | [`9e9aef3`](https://github.com/danialrafiee-2007/iWISE-project/commit/9e9aef355ec1a6f080a777dab2528f0041e933c9) | 2026-12-15 | Danial Rafiee | Majid Rafiee | The human evaluation's form is made again with today's Guardian, with flagged and passed sentences beside their sources (D-414) |
 | [`d6d5b50`](https://github.com/danialrafiee-2007/iWISE-project/commit/d6d5b50628e3c4ffe8fedd08dbcf0190778a6e73) | 2026-12-15 | Majid Rafiee |  | The README is read through against the project as it is and put in order (D-415) |
 | [`e8596c0`](https://github.com/danialrafiee-2007/iWISE-project/commit/e8596c0710f578eed387c0a530e8d242e9afe8f7) | 2026-12-15 | Majid Rafiee |  | The GitHub Releases keep only the latest installer and the demo film, and the README says so (D-416) |
+| [`988a844`](https://github.com/danialrafiee-2007/iWISE-project/commit/988a844401ab092e02ffcea8e5f174b86a36063c) | 2026-12-15 | Majid Rafiee |  | The seven AI usage rows of D-410 to D-416 are verified by the owner, and no row is pending now |
 
 </details>
 
