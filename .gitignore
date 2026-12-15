@@ -42,6 +42,8 @@ node_modules/
 eval/predictions/
 eval/*_run.log
 data/features/
+# The human evaluation's page holds whole sources (D-414); its CSV files are in eval/annotation.
+data/annotation/
 # Every model (the fusion models, the tracer, the profiles, the ONNX export, the trained checks and readers) lives in
 # the public Hugging Face repo Majid1511360/truth-guardian-models, which Get-Truth-Guardian.bat downloads (D-373).
 models/
