@@ -42,6 +42,15 @@ Entry for iWISE 2026 AI & Web Programming Challenge, AI Challenge 4.
   models and what their training added, the results and the app. It is in the film's release, with each file's SHA-256.</sub>
 </p>
 
+<!-- D-424: the AI usage disclosure, one click from the top of the page. -->
+<p align="center">
+  <a href="docs/AI_USAGE.md">
+    <img alt="Read the AI usage disclosure" src="https://img.shields.io/badge/Read-AI%20usage%20disclosure-3c7a9a?style=for-the-badge&logo=readthedocs&logoColor=white">
+  </a><br>
+  <sub>Every AI tool used to build the project, what it did, and who on the team checked it
+  (<a href="docs/AI_USAGE.md"><code>docs/AI_USAGE.md</code></a>).</sub>
+</p>
+
 <p align="center">
   Took GitHub's green <b>Code</b> button, <b>Download ZIP</b>, instead? That ZIP is the source code alone, without the
   models. Unzip it and double-click <code>TruthGuardian.bat</code> in it: the first time it runs
@@ -609,7 +618,7 @@ installer's own copy of `Get-Truth-Guardian.bat` in the folder above it and the 
 
 ## Documentation
 
-- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-423)
+- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-424)
 - `docs/AI_USAGE.md`: AI tools used, by whom, for what, and how outputs were verified
 - `docs/CREDITS.md`: datasets, models and libraries with their licences
 - `NOTICE` and `docs/MODEL_LICENSES.md`: each model the team trained or made, by its TG name, with its base model,

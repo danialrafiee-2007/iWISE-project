@@ -17,6 +17,7 @@ team's TG models, the models they start from and the free online services the ch
 
 | Date | Tool / model | Used by | Purpose | Components affected | Verification by the team | Verified by |
 |---|---|---|---|---|---|---|
+| 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | A button for the AI usage disclosure at the README's top (D-424) | `README.md` | The tests that read the README, DECISIONS and AI_USAGE run; the button's link checked to open docs/AI_USAGE.md | Pending Majid review |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The project overview, PowerPoint and PDF, in the demo film's release (D-423) | `README.md`; the release demo-film-20261210 (two files and its notes) | Every figure taken from the README of 2026-12-15; all 31 slides rendered from the PDF and looked at, and the divider titles that ran onto two lines shortened; the slide text read back for leftovers; the two files' SHA-256 compared with GitHub's after the upload | Majid Rafiee |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The app window opens the page at 80 % (D-422) | `src/truth_guardian/web/browser.py`, `tests/test_browser.py`, `README.md` | Tests first seen to fail; Windows' scale and text size read on the owner's computer (1.25, 1.12) against the scale his Chrome reported (1.4); test windows of his Chrome measured with a page that reports its scale and width: a new profile given 80 % in its settings, a default size there and a copy of his own profile opened at 100 %, the flag at 1.12, and the launcher's own command with a new profile at 1.12 and 1715 page pixels, as his window at 80 %; every test window and server started for it stopped | Majid Rafiee |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | Page changes that keep one waiting less (D-421) | `src/truth_guardian/web/static_html/css/style.css`, `js/pages.js`, `tests/test_buttons_pointer_speed.py` | Test first seen to fail; frame times, long tasks, the server's and the processor's load measured before the change; a page change timed in the browser before (about 550 ms) and after (about 233 ms); the site's UI tests | Majid Rafiee |
@@ -368,7 +369,7 @@ to the app, the licence and stage R.
 <!-- commits-by-member:start -->
 ### Each commit by member (D-382)
 
-Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `f07ac14` (2026-12-15), 291 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
+Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `768b1bd` (2026-12-15), 292 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
 
 <details><summary><b>Danial Rafiee</b>: 113 commits (102 as author, 11 as co-author)</summary>
 
@@ -533,7 +534,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `f07ac14` (202
 
 </details>
 
-<details><summary><b>Majid Rafiee</b>: 196 commits (163 as author, 33 as co-author)</summary>
+<details><summary><b>Majid Rafiee</b>: 197 commits (164 as author, 33 as co-author)</summary>
 
 | Commit | Date | Author | Co-author | What it did |
 |---|---|---|---|---|
@@ -733,6 +734,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `f07ac14` (202
 | [`6a655e7`](https://github.com/danialrafiee-2007/iWISE-project/commit/6a655e7a79d1f9560e7a6488ea19dc71440513a5) | 2026-12-15 | Majid Rafiee |  | The five AI usage rows of D-418 to D-422 are verified by the owner |
 | [`198a4f4`](https://github.com/danialrafiee-2007/iWISE-project/commit/198a4f402861d998aaf80eccc27d9bf1a69d789b) | 2026-12-15 | Majid Rafiee |  | The AI usage row of D-417 is verified by the owner, and no row is pending now |
 | [`f07ac14`](https://github.com/danialrafiee-2007/iWISE-project/commit/f07ac1468291fbc50b62f30c2f80fc4db8009204) | 2026-12-15 | Majid Rafiee |  | The project overview, PowerPoint and PDF in 31 slides, is in the demo film's release, and the README has a button for each (D-423) |
+| [`768b1bd`](https://github.com/danialrafiee-2007/iWISE-project/commit/768b1bd3a394f7255fd797c2709b78909ed6f5a4) | 2026-12-15 | Majid Rafiee |  | The AI usage row of D-423 is verified by the owner, and no row is pending now |
 
 </details>
 
