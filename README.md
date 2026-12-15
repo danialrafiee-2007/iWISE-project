@@ -561,7 +561,9 @@ This was made for an earlier version and is kept for the record; it does not set
 
 - **The ready-made package.** Until D-372 the judges' download fetched a package that `scripts/build_portable.py` makes
   from a finished install (zip parts under 2 GB, started with `Start-Truth-Guardian.bat`). The texts in
-  `deploy/portable/` still describe that download.
+  `deploy/portable/` still describe that download. Its GitHub Release (`package-20261111-1611`) was removed on
+  2026-12-15 with the three older installers' Releases and their tags (D-416); the Releases page keeps only the
+  latest installer and the demo film.
 
 ## Benchmark
 
@@ -592,7 +594,7 @@ installer's own copy of `Get-Truth-Guardian.bat` in the folder above it and the 
 
 ## Documentation
 
-- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-415)
+- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-416)
 - `docs/AI_USAGE.md`: AI tools used, by whom, for what, and how outputs were verified
 - `docs/CREDITS.md`: datasets, models and libraries with their licences
 - `NOTICE` and `docs/MODEL_LICENSES.md`: each model the team trained or made, by its TG name, with its base model,
