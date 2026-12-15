@@ -475,11 +475,14 @@ The risk ranks the wrong answers above their faithful twins (AUROC 0.997, 1.00, 
 weak sources and agents). What is still missed most is a dropped caveat, and an agent that keeps an outdated value after
 a newer tool result (1 of 5 caught).
 
-**Judged by people** (D-414, `scripts/annotation_kit.py`, `docs/ANNOTATION_GUIDE.md`). Sixty sentences of RAGTruth dev
-answers, 40 the Guardian flagged and 20 it passed, are set for two team members to judge apart, each beside its sources:
-whether the Guardian's word is right, whether it names the fault rightly, and whether its explanation helps. The score
-gives their agreement (Cohen's kappa) and how often the Guardian is right on what it flagged and on what it passed. It
-is not filled yet, and as the two are of the team it will not be an independent test.
+**Judged by people** (D-414, D-417, `scripts/annotation_kit.py`, `docs/ANNOTATION_GUIDE.md`). Sixty sentences of
+RAGTruth dev answers, 40 the Guardian flagged and 20 it passed, are set for two team members to judge apart, each beside
+its sources, in a form of their own that needs no server and no internet. Each person first says whether the sources
+back the sentence before anything of the Guardian's is shown, so that its word does not lean on theirs; then come its
+verdict and explanation, with whether it names the fault rightly and whether the explanation helps. The score gives
+their agreement (Cohen's kappa), how often each finds the Guardian right on what it flagged and on what it passed, and
+how the Guardian and each person match RAGTruth's own labels of the same sentences. It is not filled yet, and as the two
+are of the team it will not be an independent test.
 
 **What it still misses.** Each of these is measured above or in its D row:
 - Beside a whole long Persian file the Persian check passes most wrong sentences: of ten wrong ones about the team's
@@ -594,7 +597,7 @@ installer's own copy of `Get-Truth-Guardian.bat` in the folder above it and the 
 
 ## Documentation
 
-- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-416)
+- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-417)
 - `docs/AI_USAGE.md`: AI tools used, by whom, for what, and how outputs were verified
 - `docs/CREDITS.md`: datasets, models and libraries with their licences
 - `NOTICE` and `docs/MODEL_LICENSES.md`: each model the team trained or made, by its TG name, with its base model,

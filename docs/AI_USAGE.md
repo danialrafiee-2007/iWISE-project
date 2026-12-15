@@ -17,6 +17,7 @@ team's TG models, the models they start from and the free online services the ch
 
 | Date | Tool / model | Used by | Purpose | Components affected | Verification by the team | Verified by |
 |---|---|---|---|---|---|---|
+| 2026-12-15 | Claude Code (Claude Opus 5.5) | Danial Rafiee | The human evaluation's form asks blind first, with a form for each person and RAGTruth's labels in the score (D-417) | `scripts/annotation_kit.py`, `eval/annotation/`, `docs/ANNOTATION_GUIDE.md`, `tests/test_annotation_kit.py`, `README.md` | New tests first seen to fail, then all seven of the kit's passing; the rebuilt files compared cell for cell with D-414's (only the answer columns differ); both forms opened in a browser: nothing of the Guardian's shown before the first answer, that answer locked after it, the two later questions on a flagged sentence, the saved file's columns, no request outside the computer; the score command run. Not done: the two people's answers | Pending Majid review |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The GitHub Releases cut to the latest installer and the demo film, the four older Releases and their tags removed, and the README's Older route told so (D-416) | `README.md`, `docs/DECISIONS.md`, `docs/AI_USAGE.md`, GitHub Releases and tags | Each removed installer was downloaded and read for its model revision and stall guard before removal; the November package's copy off GitHub was checked against its SHA256SUMS (four parts OK); after removal GitHub's Releases page shows two Releases and `git ls-remote --tags` shows two tags; the README's links go only to the two kept Releases | Majid Rafiee |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The README read through and put in order for the project as it is, and D-413's row put right (D-415) | `README.md`, `docs/DECISIONS.md`, `docs/AI_USAGE.md` | Every figure checked against its D row or result file; the About page's tabs, the installer's size and source, the tour's steps and the test count read from the project; the tests that read the README | Majid Rafiee |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Danial Rafiee | The human evaluation's form made again with today's Guardian (D-414) | `scripts/annotation_kit.py`, `eval/annotation/`, `docs/ANNOTATION_GUIDE.md`, `tests/test_annotation_kit.py`, `.gitignore` | Tests; the form opened in a browser and answered, the answers kept by the browser. Not done: its saved file, the two people's answers | Majid Rafiee |
@@ -361,7 +362,7 @@ to the app, the licence and stage R.
 <!-- commits-by-member:start -->
 ### Each commit by member (D-382)
 
-Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `988a844` (2026-12-15), 281 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
+Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `aac275d` (2026-12-15), 282 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
 
 <details><summary><b>Danial Rafiee</b>: 112 commits (101 as author, 11 as co-author)</summary>
 
@@ -525,7 +526,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `988a844` (202
 
 </details>
 
-<details><summary><b>Majid Rafiee</b>: 186 commits (154 as author, 32 as co-author)</summary>
+<details><summary><b>Majid Rafiee</b>: 187 commits (155 as author, 32 as co-author)</summary>
 
 | Commit | Date | Author | Co-author | What it did |
 |---|---|---|---|---|
@@ -715,6 +716,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `988a844` (202
 | [`d6d5b50`](https://github.com/danialrafiee-2007/iWISE-project/commit/d6d5b50628e3c4ffe8fedd08dbcf0190778a6e73) | 2026-12-15 | Majid Rafiee |  | The README is read through against the project as it is and put in order (D-415) |
 | [`e8596c0`](https://github.com/danialrafiee-2007/iWISE-project/commit/e8596c0710f578eed387c0a530e8d242e9afe8f7) | 2026-12-15 | Majid Rafiee |  | The GitHub Releases keep only the latest installer and the demo film, and the README says so (D-416) |
 | [`988a844`](https://github.com/danialrafiee-2007/iWISE-project/commit/988a844401ab092e02ffcea8e5f174b86a36063c) | 2026-12-15 | Majid Rafiee |  | The seven AI usage rows of D-410 to D-416 are verified by the owner, and no row is pending now |
+| [`aac275d`](https://github.com/danialrafiee-2007/iWISE-project/commit/aac275daef8ed2987ba43e60706082a7cec788c3) | 2026-12-15 | Majid Rafiee |  | Git ignores the whole .claude folder and the demo film's working folder |
 
 </details>
 

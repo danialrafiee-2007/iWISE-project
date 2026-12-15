@@ -1,4 +1,4 @@
-﻿claim_id,task,claim,verdict,marked_words,type,explanation,evidence,fix,verdict_right,type_right,explanation_helpful,notes
+﻿claim_id,task,claim,verdict,marked_words,type,explanation,evidence,fix,sources_back,type_right,explanation_helpful,notes
 ragtruth-5183#2,summary,Fans are left wondering if Nick will follow through with his plan and if Sally will reunite with Adam.,passed,,,,Do you think Sally will reunite with Adam?,,,,,
 ragtruth-12576#5,qa,"Add marbles, beach glass, or decorative stones in the vase to provide a weighted base.",passed,,,,"1 Because the plastic will be very lightweight, add marbles, beach glass, or decorative stones in the vase to provide a weighted base.",,,,,
 ragtruth-5280#3,summary,"Sally and Adam reconnect, leading to an intimate moment.",passed,,,,"Adam asks Sally if she wants to stop, to which she replies no, she wants to be with him at that moment.",,,,,
