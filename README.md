@@ -5,14 +5,14 @@ Entry for iWISE 2026 AI & Web Programming Challenge, AI Challenge 4.
 
 <!-- D-426: the live site on the team's server, above the installer. -->
 <p align="center">
-  <a href="https://truthguardian.dev">
-    <img alt="Open the live site, truthguardian.dev" src="https://img.shields.io/badge/Open-Live%20site%20%C2%B7%20truthguardian.dev-1f6f8b?style=for-the-badge&logo=googlechrome&logoColor=white">
+  <a href="https://www.truthguardian.dev">
+    <img alt="Open the live site, www.truthguardian.dev" src="https://img.shields.io/badge/Open-Live%20site%20%C2%B7%20www.truthguardian.dev-1f6f8b?style=for-the-badge&logo=googlechrome&logoColor=white">
   </a>
 </p>
 
 <p align="center">
   <b>The quickest way to see it: the live site.</b> The same app runs on the team's own server at
-  <a href="https://truthguardian.dev">truthguardian.dev</a>; click the button and it opens in the browser, with nothing to download or
+  <a href="https://www.truthguardian.dev">www.truthguardian.dev</a>; click the button and it opens in the browser, with nothing to download or
   install. Everyone who opens it shares the one server, so a long check may wait its turn, and what is typed there
   reaches that server. If the page does not open, the server is off: the file below runs the same app on your own
   computer, offline.
@@ -633,7 +633,7 @@ installer's own copy of `Get-Truth-Guardian.bat` in the folder above it and the 
 
 ## Documentation
 
-- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-427)
+- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-428)
 - `docs/AI_USAGE.md`: AI tools used, by whom, for what, and how outputs were verified
 - `docs/CREDITS.md`: datasets, models and libraries with their licences
 - `NOTICE` and `docs/MODEL_LICENSES.md`: each model the team trained or made, by its TG name, with its base model,
