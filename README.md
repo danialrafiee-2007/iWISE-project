@@ -12,16 +12,12 @@ Entry for iWISE 2026 AI & Web Programming Challenge, AI Challenge 4.
 
 <p align="center">
   <b>Judges: this one file is all you need.</b><br>
-  1. Click the button above: <code>Get-Truth-Guardian.bat</code> downloads (23 KB).<br>
+  1. Click the button above: <code>Get-Truth-Guardian.bat</code> downloads (24 KB).<br>
   2. Double-click it. If Windows says it protected your PC, choose <b>More info</b>, then <b>Run anyway</b>.<br>
   3. Press <b>Enter</b> once for the drive it offers (it lists every drive's free space; about 48 GB is needed) and wait:<br>
   it downloads the code and the models, checks every file, sets everything up and opens Truth Guardian in your browser,
   offline from then on.<br>
-  Next time: the <b>Truth Guardian</b> shortcut on the desktop.
-</p>
-
-<p align="center">
-  <b>Dear judges: download only this one file with the button above and double-click it; everything else is automatic.</b>
+  Next time: the <b>Truth Guardian</b> shortcut on the desktop. Everything else is automatic.
 </p>
 
 <!-- D-377: the team's demo film, in its own release, not needed to install. -->
@@ -68,11 +64,12 @@ the kind of error, recomputes the calculations, and gives a risk that reads as a
 
 ## For judges: one download
 
-**One file does everything:** download `Get-Truth-Guardian.bat` ([direct link](https://github.com/danialrafiee-2007/iWISE-project/releases/latest/download/Get-Truth-Guardian.bat)) from the latest
-[Release](https://github.com/danialrafiee-2007/iWISE-project/releases/latest) and double-click it. Its one question
-comes first: which drive to use (it lists every drive with its free space and makes the folder `iWISE_Truth Guardian`
-there; a new install needs about 48 GB). Then it runs on its own (D-372):
-- It downloads the source code from this repository.
+**One file does everything:** download `Get-Truth-Guardian.bat` ([direct
+link](https://github.com/danialrafiee-2007/iWISE-project/releases/latest/download/Get-Truth-Guardian.bat)) from the
+latest [Release](https://github.com/danialrafiee-2007/iWISE-project/releases/latest) and double-click it. Its one
+question comes first: which drive to use (it lists every drive with its free space and makes the folder `iWISE_Truth
+Guardian` there; a new install needs about 48 GB). Then it runs on its own (D-372):
+- It downloads the source code of this repository's main branch, so it always gets the newest code.
 - It downloads everything else from the public Hugging Face repo
   [`Majid1511360/truth-guardian-models`](https://huggingface.co/Majid1511360/truth-guardian-models), at one fixed
   revision: 409 files, 38.6 GB. These are the models, the offline encyclopedia (Wikipedia through Kiwix), llama.cpp's
@@ -81,8 +78,7 @@ there; a new install needs about 48 GB). Then it runs on its own (D-372):
 - It downloads uv (Python's manager, SHA-256 checked) and runs `TruthGuardian.bat setup`, which installs Python and the
   packages into the folder and builds the datasets from their official sources.
 - It opens the online helpers' keys, which come locked with the code in `deploy/api-keys.enc`.
-- It chooses a free port from 8765, puts a **Truth Guardian** shortcut on the desktop and opens the app in the
-  browser.
+- It chooses a free port from 8765, puts a **Truth Guardian** shortcut on the desktop and opens the app in the browser.
 
 A broken download resumes where it stopped. Run again, it fetches only what is new or missing and never replaces the
 record already on the computer. Without internet, it starts the copy already there. It installs nothing in Windows and
@@ -226,10 +222,10 @@ its opinion.
 
 ### The offline encyclopedia
 
-English Wikipedia in two files from Kiwix (`top_nopic`, 2.75 GB, and `all_mini`, 14.39 GB), served on this computer
-only by kiwix-serve, a separate program (D-326, `rag/encyclopedia.py`). The home chat's Guardian reads it, and the agent
-can use it as a tool. A search with five articles takes about 0.67 seconds; for 500 test questions the answer was in
-the five articles found 40.8% of the time. Offline, an English question is searched as it is and one in another language is
+English Wikipedia in two files from Kiwix (`top_nopic`, 2.75 GB, and `all_mini`, 14.39 GB), served on this computer only
+by kiwix-serve, a separate program (D-326, `rag/encyclopedia.py`). The home chat's Guardian reads it, and the agent can
+use it as a tool. A search with five articles takes about 0.67 seconds; for 500 test questions the answer was in the
+five articles found 40.8% of the time. Offline, an English question is searched as it is and one in another language is
 not; online, the online model names the articles to read (D-341).
 
 ## Model performance
@@ -244,6 +240,15 @@ checked with it, and the report says of each file, here and in Check an agent, w
 answer's sentences rest on it, also when the Guardian stopped the agent's run (D-392); one word in common is not enough
 to rest on it (D-393).
 
+**Heal this answer** mends the answer in rounds: a wrong number or name becomes the value in the sources, a contradicted
+sentence becomes the source sentence, an unsupported clause is taken out, and the whole answer is checked again until
+nothing is left to change. A name or a source sentence is put in only where the source speaks of the same thing (D-407).
+A wrong word that does stand in the source passes the second check too, so an answer into which words were put is not
+called grounded, whatever its new check says: the page shows **See the change yourself**, without a grade, and asks the
+person to read each change (D-413). Of 249 healed cases, 38 ended grounded with words put in, 32 with the right word
+back and 6 with a wrong one; an answer healed by taking words out keeps its verdict. The local model's own answers, in
+the chat and in our agent, are healed only by taking words out (D-170).
+
 **Evidence** given with an answer has its own optional box, here and in Check an agent (D-387). Each of its sentences is
 looked up in the sources: word for word, quoted with words left out, in other words, in dispute between the sources,
 different, or in none. A quote's numbers are compared with their sign and unit ("5 degrees" is not a quote of "-5
@@ -254,63 +259,55 @@ given with its question alone is read beside the question, and the report says t
 true. It then shows no grade, no triage lane and no conformal guarantee, which were all measured on answers with sources
 (D-405). In a language no full check reads nothing is checked then, and the page says so.
 
-**Several samples together** (D-400, `web/groups.py`, `js/group.js`). The page turns to a group by itself when there are several
-answers, never for several files alone, which stay one answer's sources. Two ways in: a JSONL file of samples in the same
-file box (each line with any of `question`, `documents`, `answer`, `evidence`, `agent_log`, `label`, `type`; a ready
-[example](src/truth_guardian/web/static_html/samples/truth-guardian-samples.jsonl) is on the page), or **Add the next
-sample too**, under the form and under a report, which makes the sample there the first row. Each sample is checked on its
-own with its own sources. When several files are given, the site finds each answer's file by the words they share, marks it
-as its guess before anything is checked, and the person can change it; an answer it is not sure of waits for a choice. Files
-may come one after another: with each, the answers whose file no person gave or chose are matched anew, and one that moves
-loses its report and waits for a new check (D-402).
-Every report is shown as soon as it is ready and Stop keeps what is done. The table then gives each verdict, risk and
-number of flagged sentences, and, where the right answer is known, the share judged right, precision, recall, F1 and what
-was missed or wrongly flagged; CSV and JSONL take it away. A group holds at most 100 samples. Samples, files and reports
-are kept on this computer only (`data/web/groups/groups.sqlite`), the page says so and deletes them on request; a hosted
-demo keeps nothing.
+**Several samples together** (D-400, `web/groups.py`, `js/group.js`). The page turns to a group by itself when there are
+several answers, never for several files alone, which stay one answer's sources. Two ways in: a JSONL file of samples in
+the same file box (each line with any of `question`, `documents`, `answer`, `evidence`, `agent_log`, `label`, `type`; a
+ready [example](src/truth_guardian/web/static_html/samples/truth-guardian-samples.jsonl) is on the page), or **Add the
+next sample too**, under the form and under a report, which makes the sample there the first row. Each sample is checked
+on its own with its own sources. When several files are given, the site finds each answer's file by the words they
+share, marks it as its guess before anything is checked, and the person can change it; an answer it is not sure of waits
+for a choice. Files may come one after another: with each, the answers whose file no person gave or chose are matched
+anew, and one that moves loses its report and waits for a new check (D-402). Every report is shown as soon as it is
+ready and Stop keeps what is done. The table then gives each verdict, risk and number of flagged sentences, and, where
+the right answer is known, the share judged right, precision, recall, F1 and what was missed or wrongly flagged; CSV and
+JSONL take it away. A group holds at most 100 samples. Samples, files and reports are kept on this computer only
+(`data/web/groups/groups.sqlite`), the page says so and deletes them on request; a hosted demo keeps nothing.
 
 **The page of a PDF** stands beside each sentence the report shows from it, "Source 1 · page 7", here, in Check an
 agent, under a chat answer and in our agent's citations (D-396, `pages.py`), for scanned pages too. Text with no pages
 (typed, Word, HTML, plain text) gets none, and when the person changes a file's text, only the sentences that still
 stand as the file had them keep theirs. The number printed at the head or foot of the pages is left out of the text: a
-page's 25 is no fact of the document.
-The numbers of a Persian or Arabic PDF, which the PDF library turns round (1405 as 5041), are put right by a second reader
-(D-411): of nine Persian files' numbers 23% stood as on the page before, 98% now.
+page's 25 is no fact of the document. The numbers of a Persian or Arabic PDF, which the PDF library turns round (1405 as
+5041), are put right by a second reader (D-411): of nine Persian files' numbers 23% stood as on the page before, 98%
+now.
 
-**A number that stands on another page** is told (D-399, `elsewhere.py`). A long file holds most small numbers somewhere,
-so "a check takes 25 s" used to pass for the 25 of a name, BM25, pages away. Such a number now counts as missing when it
-does not stand where the sources speak of the sentence and TG3 finds no support for the sentence either; the place alone
-does not tell, as most figures of a table stand far from their words. And an answer of one sentence has that sentence's own
-risk: TG_FUSION learned on longer answers and passed 0.12 for a sentence it held at 0.74. On RAGTruth dev answers changed
-in one number and checked beside a long file that holds it elsewhere, those no longer shown as grounded went 24 → 48 of 50
-for one-sentence answers and 43 → 48 of 50 for whole ones, with no more right answers doubted (2 and 10, before and after;
-`eval/results/numbers_20261213.json`). It does not tell every one: of eleven wrong numbers written by hand about our own
-27-page slides three still come out as grounded, alone or among right sentences, and none of the ten right ones is doubted.
+**A number that stands on another page** is told (D-399, `elsewhere.py`). A long file holds most small numbers
+somewhere, so "a check takes 25 s" used to pass for the 25 of a name, BM25, pages away. Such a number now counts as
+missing when it does not stand where the sources speak of the sentence and TG3 finds no support for the sentence either;
+the place alone does not tell, as most figures of a table stand far from their words. And an answer of one sentence has
+that sentence's own risk: TG_FUSION learned on longer answers and passed 0.12 for a sentence it held at 0.74. On
+RAGTruth dev answers changed in one number and checked beside a long file that holds it elsewhere, those no longer shown
+as grounded went 24 → 48 of 50 for one-sentence answers and 43 → 48 of 50 for whole ones, with no more right answers
+doubted (2 and 10, before and after; `eval/results/numbers_20261213.json`). It does not tell every one: of eleven wrong
+numbers written by hand about our own 27-page slides three still come out as grounded, alone or among right sentences,
+and none of the ten right ones is doubted.
 
 **A suggested correction** is made only from a sentence that speaks of the same thing (D-401, `correct.py`): the 8 euros
 of a child's ticket are not proposed for an adult's, nor one of several numbers with nothing to choose by; then the
-closest sentence is shown without a number. Of the numbers it proposes for a changed one, beside the answer's own sources,
-93% are the right one (81% before); about one right proposal in eight is no longer made
+closest sentence is shown without a number. Of the numbers it proposes for a changed one, beside the answer's own
+sources, 93% are the right one (81% before); about one right proposal in eight is no longer made
 (`eval/results/fix_numbers_20261213.json`, RAGTruth dev).
 
 **Equal quantities, signs and whose name it is** (D-407). "0.65 km" beside a source's "650 m" used to be called a
 hallucination; the sources are now read with the answer's unit beside their own (`quantities.py`), and a wrong
 conversion gets no such help. A number with the other sign than in its source sentence ("5 degrees" for "-5 degrees") is
 found. A name is proposed, and a source sentence put in a claim's place, only when the source speaks there of the same
-thing (`subject.py`): the designer of the tunnel is not proposed for the bridge's. TG5 reads how a long final answer
-ends. In cases made for it: right conversions called grounded, 7 → 80 of 80 in English and 1 → 43 of 60 in Persian, and
-wrong ones caught as before (124 of 140); other signs caught, 1 → 31 of 42 and 29 → 32 of 32; source sentences about
-something else put in by Heal, 8 → 3, with as many right words back (65). No verdict changed on the 1,407 development
-answers compared (`eval/results/faults_20261214.json`). Of the names proposed for 1,000 changed ones, 86% are the right
-one (67% before): wrong ones 91 → 26, right ones 188 → 154 (`eval/results/fix_names_20261214.json`, RAGTruth).
-
-**What TG5 makes of a run's ending** (D-412). With a wrong closing sentence added to seven faithful AgentHallu dev runs,
-TG5 now puts all seven over its line, where it had put two; with a right one, four. On three long reports the wrong
-ending is over the right one in all three (`eval/results/run_endings_20261215.json`).
-
-**A healed answer with words put in** (D-413). A wrong word that does stand in the source passes the second check too,
-so such an answer is not called grounded: the page says **See the change yourself** and asks the person to read the
-change.
+thing (`subject.py`): the designer of the tunnel is not proposed for the bridge's. In cases made for it: right
+conversions called grounded, 7 → 80 of 80 in English and 1 → 43 of 60 in Persian, and wrong ones caught as before (124
+of 140); other signs caught, 1 → 31 of 42 and 29 → 32 of 32; source sentences about something else put in by Heal, 8 →
+3, with as many right words back (65). No verdict changed on the 1,407 development answers compared
+(`eval/results/faults_20261214.json`). Of the names proposed for 1,000 changed ones, 86% are the right one (67% before):
+wrong ones 91 → 26, right ones 188 → 154 (`eval/results/fix_names_20261214.json`, RAGTruth).
 
 ### Check an agent
 
@@ -328,24 +325,29 @@ Two ways in (D-320, D-323):
    the run with no answer. A file added goes with the task and is read before the first turn; with no task, the agent
    says what it holds (D-345). One that fits the local model's room, about 1,000 English or 550 Persian words, stays
    whole before it in every turn. Of a longer one it gets the parts nearest the task, then the next ones while the
-   answer is not in them, up to three rooms, and the run tells how many of the file's parts were read (D-395).
-   Of 1,038 questions answered by the added file, in seven languages, the answer now holds the data set's words in 76%
-   (Persian 76%), up from 59% (48%). When no file holds the answer it says so in 64% (55% before), and in the rest it
-   still answers, which the check under the answer is there for (`eval/results/added_file_20261213.json`; before:
+   answer is not in them, up to three rooms, and the run tells how many of the file's parts were read (D-395). Of 1,038
+   questions answered by the added file, in seven languages, the answer now holds the data set's words in 76% (Persian
+   76%), up from 59% (48%). When no file holds the answer it says so in 64% (55% before), and in the rest it still
+   answers, which the check under the answer is there for (`eval/results/added_file_20261213.json`; before:
    `added_file_20261212.json`). A task of several questions is taken apart: each is searched for and answered by itself,
    code puts the answers together, the years between two dates are worked out by the calculator, and a question that no
    document answers is named as such (D-404). Of 283 such tasks, half English and half Persian, it finishes 68% right
-   (English 75%, Persian 61%), up from 16%. Of the other 90, 50 are half right and 30 wrong,
-   most often an answer given to a question that no document answers. The check under the answer marks only 6 of those
-   30, and 9 of 170 right ones
+   (English 75%, Persian 61%), up from 16%. Of the other 90, 50 are half right and 30 wrong, most often an answer given
+   to a question that no document answers. The check under the answer marks only 6 of those 30, and 9 of 170 right ones
    (`eval/agent_steps.json`, `eval/results/agent_steps_20261213.json`).
 
-Both end with TG_TRACER's word on each step and TG5's word on the run (`rag/agentjudge.py`,
-`POST /api/agent/judge`). TG5 reads the run with Qwen3.6-35B-A3B, used as it is, through llama.cpp on this computer
-(D-273); it does not read the documents or the evidence given with the run, and a long run does not reach it whole: the page
-says both beside its word, whatever that word is (D-403). Below its 50% line it clears nothing, and the page says so:
-138 of the 253 locked-test runs it put there held a hallucination (D-392). Tool outputs and documents are data to the
-agent, never instructions: an instruction found in a file is said back, never followed (D-170).
+Both end with TG_TRACER's word on each step and TG5's word on the run (`rag/agentjudge.py`, `POST /api/agent/judge`).
+TG5 reads the run with Qwen3.6-35B-A3B, used as it is, through llama.cpp on this computer (D-273); it does not read the
+documents or the evidence given with the run, and a long run does not reach it whole: the page says both beside its
+word, whatever that word is (D-403). Below its 50% line it clears nothing, and the page says so: 138 of the 253
+locked-test runs it put there held a hallucination (D-392). Tool outputs and documents are data to the agent, never
+instructions: an instruction found in a file is said back, never followed (D-170).
+
+**How a run ends.** TG5 gets the end of a long final answer as well as its beginning (D-407). With a wrong closing
+sentence added to seven faithful AgentHallu dev runs, it now puts all seven over its line, where it had put two; with a
+right one, four, so part of that is only a closing answer being there. On three long reports the wrong ending is over
+the right one in all three, and the two dev runs whose text changed moved to the better side without crossing the line
+(D-412, `eval/results/run_endings_20261215.json`).
 
 ### Fool the Guardian
 
@@ -473,12 +475,30 @@ The risk ranks the wrong answers above their faithful twins (AUROC 0.997, 1.00, 
 weak sources and agents). What is still missed most is a dropped caveat, and an agent that keeps an outdated value after
 a newer tool result (1 of 5 caught).
 
+**Judged by people** (D-414, `scripts/annotation_kit.py`, `docs/ANNOTATION_GUIDE.md`). Sixty sentences of RAGTruth dev
+answers, 40 the Guardian flagged and 20 it passed, are set for two team members to judge apart, each beside its sources:
+whether the Guardian's word is right, whether it names the fault rightly, and whether its explanation helps. The score
+gives their agreement (Cohen's kappa) and how often the Guardian is right on what it flagged and on what it passed. It
+is not filled yet, and as the two are of the team it will not be an independent test.
+
+**What it still misses.** Each of these is measured above or in its D row:
+- Beside a whole long Persian file the Persian check passes most wrong sentences: of ten wrong ones about the team's
+  own 27 slides, nine came out grounded, and beside each one's own page none of the ten did (D-411).
+- Dialogue (AUROC 0.670) and summaries of a domain it never saw (0.691) are read far less well than question
+  answering.
+- A stronger quantifier is caught 50% of the time, a dropped hedge 40%, an opposite word 43% (Fool the Guardian).
+- TG5 cannot tell a retrieval mistake from a faithful run (0.469), and below its line it clears nothing.
+- Of eleven wrong numbers written by hand about the team's slides, three still pass beside the whole file (D-399).
+- A wrong word that stands in the source passes a second check, which is why a healed answer is not called
+  grounded (D-413).
+- Tesseract reads the answer's words in only 4 to 26% of photographs of scenes.
+
 ## The team's models
 
-Every model the team trained or made carries a TG name (D-278; the earlier records call TG1 to TG7 P1 to P7,
-TG_AUDIO M1 and TG_IMAGE M2). The team claims only what its training added; the base model keeps its makers' name and
-licence. Each was measured on development data; TG_TRACER (D-109) and TG5 (D-381) were also run on the locked agent
-test. Training ran on Kaggle. "Learned from" is how much each training read, as the model's own training record holds it.
+Every model the team trained or made carries a TG name (D-278; the earlier records call TG1 to TG7 P1 to P7, TG_AUDIO M1
+and TG_IMAGE M2). The team claims only what its training added; the base model keeps its makers' name and licence. Each
+was measured on development data; TG_TRACER (D-109) and TG5 (D-381) were also run on the locked agent test. Training ran
+on Kaggle. "Learned from" is how much each training read, as the model's own training record holds it.
 
 | Name | What it does | Started from | Learned from | Measured improvement |
 |---|---|---|---|---|
@@ -530,7 +550,7 @@ runs there offline; on the first start in a new folder the launcher rebuilds `.v
 Code run directly keeps the language models in `runtime/hf` too, unless `HF_HOME` says otherwise.
 
 Tests: `TruthGuardian.bat test`, or after the first sync `HF_HUB_OFFLINE=1 uv run --offline pytest` (offline, uv and
-Hugging Face do not check the network). The last full run passed 1,136 tests with 1 skipped (2026-12-07, D-353). To
+Hugging Face do not check the network). The last full run passed 1,904 tests with 2 skipped (2026-12-15). To
 change the site, edit the files in `src/truth_guardian/web/static_html` and reload the page; after changing a Python
 file the Architecture page shows, run `uv run python scripts/build_arch_source.py` so its code map shows the code as it
 is (a test fails until then).
@@ -545,8 +565,8 @@ This was made for an earlier version and is kept for the record; it does not set
 
 ## Benchmark
 
-`benchmark/` holds TG-Bench, the project's mini-benchmark of controlled edits and agent runs, with its own README
-(from 2026-10-25, with the system of that time), and `challenge_cases.json`, the five harder cases above. The live agent's own
+`benchmark/` holds TG-Bench, the project's mini-benchmark of controlled edits and agent runs, with its own README (from
+2026-10-25, with the system of that time), and `challenge_cases.json`, the five harder cases above. The live agent's own
 tasks on the project's documents are in `eval/agent_steps.json`.
 
 ## Data format
@@ -566,21 +586,22 @@ installer's own copy of `Get-Truth-Guardian.bat` in the folder above it and the 
 | `tests/`, `scripts/`, `eval/`, `benchmark/`, `docs/` | tests, tools, measures and their results, TG-Bench, documents | yes |
 | `deploy/` | the locked keys of the online helpers (`api-keys.enc`, D-372), and the older package's texts | yes |
 | `models/` | every trained model, profile and export, from the public Hugging Face repo (D-373) | no |
-| `data/` | the datasets (`raw`, `processed` with the locked sets, which never leave the computer, `features`) and the site's record (`web`: memory, library, Improvement queue, the Liar's rounds, the groups of samples checked together) | only `data/web/learned_seed.json` |
+| `data/` | the datasets (`raw`, `processed` with the locked sets, which never leave the computer, `features`) and the site's record (`web`: memory, library, Improvement queue, the Liar's rounds, the groups of samples checked together), and the human evaluation's page (`annotation`, which holds whole sources) | only `data/web/learned_seed.json` |
 | `runtime/` | uv, Python, the package cache, the language models, the readers, llama.cpp, kiwix-serve, the encyclopedia, logs and temporary files | no |
 | `.venv/` | built by the launcher from `runtime/`, for this folder only | no |
 
 ## Documentation
 
-- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-377)
+- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-415)
 - `docs/AI_USAGE.md`: AI tools used, by whom, for what, and how outputs were verified
 - `docs/CREDITS.md`: datasets, models and libraries with their licences
 - `NOTICE` and `docs/MODEL_LICENSES.md`: each model the team trained or made, by its TG name, with its base model,
   training data, measured improvement and licence (D-275, D-278)
 - `LICENSE`: the project's own licence (D-274)
-- `docs/DEMO.md`: the demo's script
+- `docs/DEMO.md`: the 8-minute demo: what to set up, what to show and say, and what to do when something fails (D-410)
 - `docs/DATA_CARD.md` and `docs/DATA_CARD_MULTILINGUAL.md`: the processed datasets
-- `docs/ANNOTATION_GUIDE.md`: the guide for labelling claims
+- `docs/ANNOTATION_GUIDE.md`: the human evaluation: how two people judge the Guardian's sentences, and what the result
+  may be called (D-414)
 - `benchmark/README.md`: TG-Bench's data card
 - `AGENTS.md`: the owner's rules for any AI agent working on the project
 
@@ -594,6 +615,6 @@ documents, data and trained models; everything made by others keeps its own lice
 full text is in `LICENSE` (D-274).
 
 Three of the team's models follow their training data instead (D-275, D-409): TG6 (short answers, trained on SQuAD) and
-TG3 (meaning flips, trained in part on sentences made from Wikipedia) open under CC BY-SA 4.0, and TG_IMAGE (images, whose data holds outputs of Claude and GPT-4o mini) is for non-commercial research
-and teaching only. `NOTICE` lists each model with its base model and measured improvement, and it stays with any copy,
-changed or not.
+TG3 (meaning flips, trained in part on sentences made from Wikipedia) open under CC BY-SA 4.0, and TG_IMAGE (images,
+whose data holds outputs of Claude and GPT-4o mini) is for non-commercial research and teaching only. `NOTICE` lists
+each model with its base model and measured improvement, and it stays with any copy, changed or not.
