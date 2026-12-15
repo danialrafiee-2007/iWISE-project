@@ -25,6 +25,11 @@ TEXT_TYPES = {".txt", ".md", ".markdown", ".csv", ".json", ".log"}
 HTML_TYPES = {".html", ".htm"}
 SUPPORTED = sorted({".pdf", ".docx", *TEXT_TYPES, *HTML_TYPES})
 _PRINTED_NUMBER = re.compile(r"[^\w]*(\d{1,4})[^\w]*$")
+# A number in Persian or Arabic digits with the marks inside it. A hyphen is inside it between Persian digits only:
+# between Arabic ones it parts two numbers, the first of them on the right.
+_EASTERN = re.compile(r"[۰-۹٠-٩](?:[۰-۹٠-٩]|[.,/:٫٬](?=[۰-۹٠-٩])|(?<=[۰-۹])-(?=[۰-۹]))*")
+_ONE_SET = str.maketrans("٠١٢٣٤٥٦٧٨٩", "۰۱۲۳۴۵۶۷۸۹")  # some fonts mix the two sets of digits in one number
+CELLS = 12  # neighbouring numbers of a table's row looked for in one that ran together
 _WORD = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
 
@@ -136,6 +141,39 @@ def without_printed_numbers(by_page: list[str]) -> list[str]:
     return by_page
 
 
+def straight_numbers(by_page: list[str], again: list[str]) -> list[str]:
+    """The pages with their numbers in Persian and Arabic digits the right way round. pypdf puts each letter of a
+    right-to-left line before the last one, and the digits with them: 1405 comes out as 5041, in most files and not for
+    every number of one. `again` is the same pages as PDFium reads them: its digits are right, its letters not always.
+    So a number is turned when that page holds it only the other way round, and one it does not tell of goes the way
+    most of the file's went. The numbers of neighbouring cells that came out as one are set apart."""
+    pages = [_EASTERN.findall(text.translate(_ONE_SET)) for text in again]
+    ways = Counter()
+    for text, numbers in zip(by_page, pages):
+        held = set(numbers)
+        for number in _EASTERN.findall(text.translate(_ONE_SET)):
+            ways[number in held, number[::-1] in held] += 1
+    turned = ways[False, True] > ways[True, False]
+
+    def straight(text: str, numbers: list[str]) -> str:
+        held, cells = set(numbers), {}
+        for row in (numbers, numbers[::-1]):
+            for i in range(len(row)):
+                for j in range(i + 2, min(i + CELLS, len(row)) + 1):
+                    cells.setdefault("".join(row[i:j]), " ".join(row[i:j]))
+
+        def right(match: re.Match) -> str:
+            as_read, other = match[0], match[0][::-1]
+            if (own := as_read.translate(_ONE_SET) in held) != (other.translate(_ONE_SET) in held):
+                return as_read if own else other
+            likely = (other, as_read) if turned else (as_read, other)
+            return likely[0] if own else next((cells[n] for way in likely if (n := way.translate(_ONE_SET)) in cells), likely[0])
+
+        return _EASTERN.sub(right, text)
+
+    return [straight(text, numbers) for text, numbers in zip(by_page, pages)]
+
+
 def _pdf(data: bytes, read: ReadScans | None = None) -> Extracted:
     from pypdf import PdfReader
     from pypdf.errors import PdfReadError
@@ -147,12 +185,19 @@ def _pdf(data: bytes, read: ReadScans | None = None) -> Extracted:
         by_page = [page.extract_text() or "" for page in reader.pages[:MAX_PAGES]]
     except PdfReadError as e:
         raise ValueError(f"the PDF could not be read ({e})") from None
-    scans = _scans(data, by_page, read)
+    if any(len(number) > 1 for text in by_page for number in _EASTERN.findall(text)):
+        from truth_guardian.media import scans
+
+        try:
+            by_page = straight_numbers(by_page, scans.letters(data, len(by_page)))
+        except (ImportError, RuntimeError):  # no PDFium here, or it cannot open the file: the pages stay as pypdf read them
+            pass
+    found = _scans(data, by_page, read)
     by_page = without_printed_numbers(by_page)
     text = "\n\n".join(by_page)
     if not text.strip():
-        raise ValueError(scans.why if scans and scans.why else "no words could be read on the PDF's pages")
-    return Extracted("pdf", text, len(reader.pages), by_page, scans)
+        raise ValueError(found.why if found and found.why else "no words could be read on the PDF's pages")
+    return Extracted("pdf", text, len(reader.pages), by_page, found)
 
 
 def _docx(data: bytes) -> Extracted:

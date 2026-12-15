@@ -25,6 +25,10 @@ def pdf_with(text: str) -> bytes:
         b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream",
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
     ]
+    return pdf_from(objects)
+
+
+def pdf_from(objects: list[bytes]) -> bytes:
     out, offsets = io.BytesIO(), []
     out.write(b"%PDF-1.4\n")
     for i, body in enumerate(objects, 1):
@@ -36,6 +40,27 @@ def pdf_with(text: str) -> bytes:
         out.write(f"{offset:010d} 00000 n \n".encode())
     out.write(f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode())
     return out.getvalue()
+
+
+def persian_pdf(*runs: tuple[int, int, str]) -> bytes:
+    """A one-page PDF in Persian: each run is its place (x, y) and its letters as they stand on the page, from left to
+    right, the order in which a PDF keeps them. Its font says only which letter each code is."""
+    codes = {c: i for i, c in enumerate(sorted({c for _, _, run in runs for c in run}), 1)}
+    stream = "BT /F1 12 Tf " + " ".join(f"1 0 0 1 {x} {y} Tm <{''.join(f'{codes[c]:02X}' for c in run)}> Tj" for x, y, run in runs) + " ET"
+    cmap = "/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /Own def /CMapType 2 def\n"
+    cmap += "1 begincodespacerange <00> <FF> endcodespacerange\n"
+    cmap += f"{len(codes)} beginbfchar\n" + "\n".join(f"<{i:02X}> <{ord(c):04X}>" for c, i in codes.items()) + "\nendbfchar\n"
+    cmap += "endcmap CMapName currentdict /CMap defineresource pop end end"
+    widths = " ".join(["600"] * 256)
+    objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+        f"<< /Length {len(stream)} >>\nstream\n{stream}\nendstream",
+        f"<< /Type /Font /Subtype /TrueType /BaseFont /Courier /FirstChar 0 /LastChar 255 /Widths [{widths}] /ToUnicode 6 0 R >>",
+        f"<< /Length {len(cmap)} >>\nstream\n{cmap}\nendstream",
+    ]
+    return pdf_from([body.encode() for body in objects])
 
 
 def pdf_of(*pages: str) -> bytes:
@@ -276,3 +301,35 @@ def test_a_scan_waits_for_another_file_being_read_and_stops_when_the_page_goes_a
         client.post("/api/documents/read", json=body)
         monkeypatch.setattr(scans, "read", lambda data, pages, progress=None: reads("The bridge is 412 metres long.")[0](data, pages))
         assert client.post("/api/documents", json=body).status_code == 200
+
+
+def on_the_page(line: str) -> str:
+    """A Persian line as it stands on the page, from left to right: its words and their letters turned, its numbers not."""
+    return " ".join(word if word[0] in "۰۱۲۳۴۵۶۷۸۹" else word[::-1] for word in reversed(line.split()))
+
+
+def test_the_numbers_of_a_persian_pdf_are_read_the_right_way_round():
+    """pypdf turned the digits with the letters: a source's 1405 came out as 5041, and a right answer was flagged."""
+    line = "از ۰٫۴۰۶ در سال ۱۴۰۵ به ۲۰-۳۰ رسید"
+    found = extract("report.pdf", persian_pdf((72, 700, on_the_page(line))))
+    assert found.text.strip() == line and found.by_page == [found.text]
+    # the numbers of neighbouring cells of a table came out as one
+    cells = extract("table.pdf", persian_pdf((72, 700, on_the_page("نتیجه")), (72, 680, "۰٫۷۱۷"), (200, 680, "۰٫۳۲۵"))).text
+    assert set(cells.split()) == {"نتیجه", "۰٫۷۱۷", "۰٫۳۲۵"}
+
+
+def test_each_number_is_turned_only_when_the_page_says_so():
+    turn = documents.straight_numbers
+    # in one file some numbers come out right and others turned; a date, a year in Arabic digits and a palindrome too
+    assert turn(["سال ۱۴۰۵ و ۳۱ روز، ۴۲/۹۰/۵۰۴۱"], ["۱۴۰۵ ۱۳ ۱۴۰۵/۰۹/۲۴"]) == ["سال ۱۴۰۵ و ۱۳ روز، ۱۴۰۵/۰۹/۲۴"]
+    assert turn(["عام ٧٢٠٢ و ١١"], ["٢٠٢٧ ١١"]) == ["عام ٢٠٢٧ و ١١"]
+    # a number the second reading does not hold, or holds both ways, goes as most of the file's numbers went
+    assert turn(["۵۰۴۱ ۶۲۰۲ ۸۷", "۲۱ ۱۲"], ["۱۴۰۵ ۲۰۲۶", "۱۲ ۲۱"]) == ["۱۴۰۵ ۲۰۲۶ ۷۸", "۱۲ ۲۱"]
+    assert turn(["۱۴۰۵ ۲۰۲۶ ۷۸"], ["۱۴۰۵ ۲۰۲۶"]) == ["۱۴۰۵ ۲۰۲۶ ۷۸"]
+    # an English number is never touched, nor the percent sign that stands between two cells
+    assert turn(["1945 and ۵۰۴۱ ٪۷٫۶۱٪۲۱"], ["1945 ۱۴۰۵ ۱۶٫۷ ۱۲"]) == ["1945 and ۱۴۰۵ ٪۱۶٫۷٪۱۲"]
+
+
+def test_a_persian_pdf_is_read_as_before_without_the_second_reader(monkeypatch):
+    monkeypatch.setitem(__import__("sys").modules, "pypdfium2", None)  # the import fails
+    assert "سال" in extract("report.pdf", persian_pdf((72, 700, on_the_page("در سال ۱۴۰۵ بود")))).text

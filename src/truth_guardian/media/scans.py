@@ -41,6 +41,14 @@ def pictures(data: bytes, pages: dict[int, str]) -> list[int]:
     return found
 
 
+def letters(data: bytes, pages: int) -> list[str]:
+    """The text the first pages hold, as PDFium reads it."""
+    import pypdfium2 as pdfium
+
+    with pdfium.PdfDocument(data) as document:
+        return [document[number].get_textpage().get_text_bounded() for number in range(pages)]
+
+
 def drawn(page) -> bool:
     low, high = page.render(scale=0.5, grayscale=True).to_pil().getextrema()
     return high - low > 40

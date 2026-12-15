@@ -274,6 +274,8 @@ agent, under a chat answer and in our agent's citations (D-396, `pages.py`), for
 (typed, Word, HTML, plain text) gets none, and when the person changes a file's text, only the sentences that still
 stand as the file had them keep theirs. The number printed at the head or foot of the pages is left out of the text: a
 page's 25 is no fact of the document.
+The numbers of a Persian or Arabic PDF, which the PDF library turns round (1405 as 5041), are put right by a second reader
+(D-411): of nine Persian files' numbers 23% stood as on the page before, 98% now.
 
 **A number that stands on another page** is told (D-399, `elsewhere.py`). A long file holds most small numbers somewhere,
 so "a check takes 25 s" used to pass for the 25 of a name, BM25, pages away. Such a number now counts as missing when it
