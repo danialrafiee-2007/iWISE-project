@@ -2,6 +2,8 @@
 
 **Truth Guardian was analysed layer by layer by the members of the team. Every layer of the site, the training of the team's own models and the research behind what was built from the ground up were done, followed closely and checked by the team's members: they chose what to build and why, chose and prepared the data, trained and measured the models, and directed and reviewed every piece of work an AI tool helped with, as each row below records with the member who answers for it.**
 
+**The use of AI in this project can be followed layer by layer. The work was committed step by step, in nearly 300 commits, each one step with its own decision row in `docs/DECISIONS.md` (D-1 to D-429) and, where an AI tool helped, its own row below saying how a team member checked it. When a check found a fault in the AI's work, the fix was made in a later step of its own that says what was wrong. This record shows how closely the team checked the AI's work and caught its errors, which is the point of this challenge: no AI output is trusted until it has been checked.**
+
 Required by the iWISE rules: every AI tool, how it was used, which components it influenced, and how the team verified the output.
 Add a row every time an AI tool contributes to code, data, text or design. "Verified by" must be a team member who can explain the result.
 
@@ -19,6 +21,7 @@ team's TG models, the models they start from and the free online services the ch
 
 | Date | Tool / model | Used by | Purpose | Components affected | Verification by the team | Verified by |
 |---|---|---|---|---|---|---|
+| 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The step-by-step record in bold at the top of AI_USAGE (D-429) | `docs/AI_USAGE.md` | Written from the owner's own words; the commit count and the decision rows read from the repository; the tests that read AI_USAGE run | Pending Majid review |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The live-site button opens the address with www (D-428) | `README.md` | The domain's DNS looked up through Google's public DNS and the .dev registry (RDAP); the button's image checked to load; the tests that read the README run | Pending Majid review |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The team's statement in bold at the top of AI_USAGE (D-427) | `docs/AI_USAGE.md` | Written from the owner's own words; read against the rows and "Work done directly by the team" so it claims nothing they contradict; the tests that read AI_USAGE run | Pending Majid review |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | A button for the live site at the README's top (D-426) | `README.md` | The tests that read the README, DECISIONS and AI_USAGE run; the button's image checked to load; the app's host check read, so the owner was told the server needs `TG_ALLOWED_HOSTS` set to the site's host | Pending Majid review |
@@ -375,7 +378,7 @@ to the app, the licence and stage R.
 <!-- commits-by-member:start -->
 ### Each commit by member (D-382)
 
-Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `27e0005` (2026-12-15), 296 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
+Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `eaed061` (2026-12-15), 297 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
 
 <details><summary><b>Danial Rafiee</b>: 113 commits (102 as author, 11 as co-author)</summary>
 
@@ -540,7 +543,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `27e0005` (202
 
 </details>
 
-<details><summary><b>Majid Rafiee</b>: 201 commits (168 as author, 33 as co-author)</summary>
+<details><summary><b>Majid Rafiee</b>: 202 commits (169 as author, 33 as co-author)</summary>
 
 | Commit | Date | Author | Co-author | What it did |
 |---|---|---|---|---|
@@ -745,6 +748,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `27e0005` (202
 | [`224fd60`](https://github.com/danialrafiee-2007/iWISE-project/commit/224fd608d99476d9cba905c5f2709a06907c3379) | 2026-12-15 | Majid Rafiee |  | The overview's two files are in the latest release too, and both releases link the AI usage disclosure under them (D-425) |
 | [`da795aa`](https://github.com/danialrafiee-2007/iWISE-project/commit/da795aa0aa94bf70c13aea47874de027adc70cce) | 2026-12-15 | Majid Rafiee |  | The README's top has a button for the live site, truthguardian.dev, above the installer's (D-426) |
 | [`27e0005`](https://github.com/danialrafiee-2007/iWISE-project/commit/27e00050bee874b70588eb9a4836ec2ce980736a) | 2026-12-15 | Majid Rafiee |  | The AI usage disclosure opens with the team's statement in bold (D-427) |
+| [`eaed061`](https://github.com/danialrafiee-2007/iWISE-project/commit/eaed0611676a8146e07c4221cc608c4669f27caa) | 2026-12-15 | Majid Rafiee |  | The live-site button opens www.truthguardian.dev (D-428) |
 
 </details>
 
