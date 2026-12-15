@@ -18,10 +18,10 @@
   // The change's timings, read from style.css (:root), so the one standard is set in one place.
   const css = getComputedStyle(document.documentElement);
   const ms = (name, fallback) => parseFloat(css.getPropertyValue(name)) || fallback;
-  const OUT = ms("--fade-out", 520);
-  const LAYER = ms("--layer-in", 700);
-  const STAGGER = ms("--stagger", 110);
-  const CONTENT = ms("--content-delay", 240);
+  const OUT = ms("--fade-out", 200);
+  const LAYER = ms("--layer-in", 420);
+  const STAGGER = ms("--stagger", 60);
+  const CONTENT = ms("--content-delay", 120);
   let current = null;
   let busy = Promise.resolve();
 

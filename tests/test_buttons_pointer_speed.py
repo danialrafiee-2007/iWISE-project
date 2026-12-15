@@ -1,5 +1,5 @@
-"""The owner's asks of 2026-12-15: green buttons on Model performance (D-419) and the system's own mouse pointer
-with no light behind it (D-420)."""
+"""The owner's three asks of 2026-12-15: green buttons on Model performance (D-419), the system's own mouse pointer with
+no light behind it (D-420), and page changes that do not keep him waiting (D-421)."""
 
 import re
 from pathlib import Path
@@ -34,3 +34,9 @@ def test_the_mouse_pointer_is_the_systems_own_and_no_light_follows_it():
     assert "--tg-cursor: auto;" in CSS and "--tg-hand: pointer;" in CSS
     assert not re.search(r"--tg-(cursor|hand):\s*url\(", CSS)
     assert "tg-trail" not in CSS and "tg-trail" not in UI and "getCoalescedEvents" not in UI
+
+
+def test_a_page_change_does_not_keep_one_waiting():
+    timing = {name: float(re.search(rf"--{name}: (\d+)ms;", CSS).group(1)) for name in ("fade-out", "layer-in", "stagger", "content-delay")}
+    assert timing["fade-out"] <= 200 and timing["layer-in"] <= 420 and timing["stagger"] <= 60 and timing["content-delay"] <= 120
+    assert "--ease-soft: cubic-bezier(0.22, 0.61, 0.36, 1);" in CSS  # still soft

@@ -1030,10 +1030,10 @@ a.pop-item { text-decoration: none; }
    backdrop-filter) made them flicker. ---- */
 
 :root {
-  --fade-out: 520ms;
-  --layer-in: 700ms;
-  --stagger: 110ms;
-  --content-delay: 240ms;
+  --fade-out: 200ms;
+  --layer-in: 420ms;
+  --stagger: 60ms;
+  --content-delay: 120ms;
   --ease-soft: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
