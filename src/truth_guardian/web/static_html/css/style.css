@@ -3655,6 +3655,20 @@ button.pa-code:hover, button.pa-code:focus-visible { border-color: #39d98a; colo
   color: #0b2a22;
   box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.9), inset 0 -2px 4px rgb(var(--emerald) / 0.12), 0 3px 8px -4px rgb(var(--emerald) / 0.45);
 }
+/* D-419, the owner's word: on this page a white button that does something is green glass while it can be pressed
+   (New questions, the cards' arrows, Add the next sample too, Download report, the kept groups, Next step, Replay,
+   Another answer, New answers, Add from files...), a lighter shade of the chosen chip's mint so that a chosen sample or
+   policy still stands out. One that cannot be pressed stays white glass, as do the choices not taken (a chip with
+   aria-pressed, aria-checked or aria-selected), a group's Delete and a button marked bad. */
+.page[data-page="models"] :is(.btn-ghost:not([aria-pressed], .bad, [data-do="delete"]), .ex-arrow, .chip:not([aria-pressed], [aria-checked], [aria-selected], .off)):not(:disabled),
+.page[data-page="models"] #panel-agent :is(.btn-ghost:not([aria-pressed], .bad, [data-do="delete"]), .chip:not([aria-pressed], [aria-checked], [aria-selected], .off)):not(:disabled) {
+  border-color: rgb(255 255 255 / 0.75);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.6) 0%, rgb(255 255 255 / 0.16) 50%, rgb(255 255 255 / 0) 51%),
+    linear-gradient(180deg, rgb(196 238 221 / 0.85), rgb(150 211 190 / 0.68));
+  color: #0b2a22;
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.9), inset 0 -2px 4px rgb(var(--emerald) / 0.12), 0 3px 8px -4px rgb(var(--emerald) / 0.45);
+}
 .page[data-page="models"] #panel-agent :is(.rp-well, .own) {
   border-color: rgb(var(--emerald) / 0.1);
   background: linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(238 247 242 / 0.8) 100%);
