@@ -17,6 +17,7 @@ team's TG models, the models they start from and the free online services the ch
 
 | Date | Tool / model | Used by | Purpose | Components affected | Verification by the team | Verified by |
 |---|---|---|---|---|---|---|
+| 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | A button for the live site at the README's top (D-426) | `README.md` | The tests that read the README, DECISIONS and AI_USAGE run; the button's image checked to load; the app's host check read, so the owner was told the server needs `TG_ALLOWED_HOSTS` set to the site's host | Pending Majid review |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The overview's two files in the latest release and the AI usage link in both releases' notes (D-425) | The releases judges-20261214-1408 and demo-film-20261210 (files and notes) | The two files' SHA-256 compared with GitHub's and with the files downloaded back from the latest release; the Releases page looked at in the owner's Chrome; the latest release checked to be unchanged | Pending Majid review |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | A button for the AI usage disclosure at the README's top (D-424) | `README.md` | The tests that read the README, DECISIONS and AI_USAGE run; the button's link checked to open docs/AI_USAGE.md | Pending Majid review |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The project overview, PowerPoint and PDF, in the demo film's release (D-423) | `README.md`; the release demo-film-20261210 (two files and its notes) | Every figure taken from the README of 2026-12-15; all 31 slides rendered from the PDF and looked at, and the divider titles that ran onto two lines shortened; the slide text read back for leftovers; the two files' SHA-256 compared with GitHub's after the upload | Majid Rafiee |
@@ -370,7 +371,7 @@ to the app, the licence and stage R.
 <!-- commits-by-member:start -->
 ### Each commit by member (D-382)
 
-Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `4aa747d` (2026-12-15), 293 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
+Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `224fd60` (2026-12-15), 294 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
 
 <details><summary><b>Danial Rafiee</b>: 113 commits (102 as author, 11 as co-author)</summary>
 
@@ -535,7 +536,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `4aa747d` (202
 
 </details>
 
-<details><summary><b>Majid Rafiee</b>: 198 commits (165 as author, 33 as co-author)</summary>
+<details><summary><b>Majid Rafiee</b>: 199 commits (166 as author, 33 as co-author)</summary>
 
 | Commit | Date | Author | Co-author | What it did |
 |---|---|---|---|---|
@@ -737,6 +738,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `4aa747d` (202
 | [`f07ac14`](https://github.com/danialrafiee-2007/iWISE-project/commit/f07ac1468291fbc50b62f30c2f80fc4db8009204) | 2026-12-15 | Majid Rafiee |  | The project overview, PowerPoint and PDF in 31 slides, is in the demo film's release, and the README has a button for each (D-423) |
 | [`768b1bd`](https://github.com/danialrafiee-2007/iWISE-project/commit/768b1bd3a394f7255fd797c2709b78909ed6f5a4) | 2026-12-15 | Majid Rafiee |  | The AI usage row of D-423 is verified by the owner, and no row is pending now |
 | [`4aa747d`](https://github.com/danialrafiee-2007/iWISE-project/commit/4aa747d8b01854fc9713e5ba748714a9f10b66ea) | 2026-12-15 | Majid Rafiee |  | The README's top has a button for the AI usage disclosure, docs/AI_USAGE.md (D-424) |
+| [`224fd60`](https://github.com/danialrafiee-2007/iWISE-project/commit/224fd608d99476d9cba905c5f2709a06907c3379) | 2026-12-15 | Majid Rafiee |  | The overview's two files are in the latest release too, and both releases link the AI usage disclosure under them (D-425) |
 
 </details>
 
