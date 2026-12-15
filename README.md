@@ -35,6 +35,17 @@ Entry for iWISE 2026 AI & Web Programming Challenge, AI Challenge 4.
   Next time: the <b>Truth Guardian</b> shortcut on the desktop. Everything else is automatic.
 </p>
 
+<!-- D-430: GitDiagram's map of this repository, an outside AI tool's drawing. -->
+<p align="center">
+  <a href="https://gitdiagram.com/danialrafiee-2007/iwise-project">
+    <img alt="View the repository diagram on GitDiagram" src="https://img.shields.io/badge/View-Repository%20diagram%20%C2%B7%20GitDiagram-5b5bd6?style=for-the-badge&logo=diagramsdotnet&logoColor=white">
+  </a><br>
+  <sub>A map of the repository's main parts and how they connect: the checking engine, the web app, the document chat and
+  its memory, and the readers for speech, images and scans; click a part to open its file. GitDiagram, an outside AI tool,
+  drew it from this repository on 11 December 2026; every file it names was checked to exist. The app's own Architecture
+  page shows the engine's real code.</sub>
+</p>
+
 <!-- D-377: the team's demo film, in its own release, not needed to install. -->
 <p align="center">
   <a href="https://github.com/danialrafiee-2007/iWISE-project/releases/download/demo-film-20261210/Truth-Guardian-demo-film-1080p.mp4">
@@ -633,7 +644,7 @@ installer's own copy of `Get-Truth-Guardian.bat` in the folder above it and the 
 
 ## Documentation
 
-- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-429)
+- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-430)
 - `docs/AI_USAGE.md`: AI tools used, by whom, for what, and how outputs were verified
 - `docs/CREDITS.md`: datasets, models and libraries with their licences
 - `NOTICE` and `docs/MODEL_LICENSES.md`: each model the team trained or made, by its TG name, with its base model,

@@ -21,6 +21,7 @@ team's TG models, the models they start from and the free online services the ch
 
 | Date | Tool / model | Used by | Purpose | Components affected | Verification by the team | Verified by |
 |---|---|---|---|---|---|---|
+| 2026-12-15 | GitDiagram (gitdiagram.com, an outside AI tool); Claude Code (Claude Opus 5.5) | Majid Rafiee | GitDiagram's AI-drawn map of the repository, linked from the README (D-430) | `README.md` (a link; nothing of GitDiagram's is in the repository) | The map's page opened; the 23 files its text version names checked to exist on main; some of its arrows read against the code's imports; the README says an outside AI tool drew it | Pending Majid review |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The step-by-step record in bold at the top of AI_USAGE (D-429) | `docs/AI_USAGE.md` | Written from the owner's own words; the commit count and the decision rows read from the repository; the tests that read AI_USAGE run | Pending Majid review |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The live-site button opens the address with www (D-428) | `README.md` | The domain's DNS looked up through Google's public DNS and the .dev registry (RDAP); the button's image checked to load; the tests that read the README run | Pending Majid review |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The team's statement in bold at the top of AI_USAGE (D-427) | `docs/AI_USAGE.md` | Written from the owner's own words; read against the rows and "Work done directly by the team" so it claims nothing they contradict; the tests that read AI_USAGE run | Pending Majid review |
@@ -378,7 +379,7 @@ to the app, the licence and stage R.
 <!-- commits-by-member:start -->
 ### Each commit by member (D-382)
 
-Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `eaed061` (2026-12-15), 297 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
+Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `bc91906` (2026-12-15), 298 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
 
 <details><summary><b>Danial Rafiee</b>: 113 commits (102 as author, 11 as co-author)</summary>
 
@@ -543,7 +544,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `eaed061` (202
 
 </details>
 
-<details><summary><b>Majid Rafiee</b>: 202 commits (169 as author, 33 as co-author)</summary>
+<details><summary><b>Majid Rafiee</b>: 203 commits (170 as author, 33 as co-author)</summary>
 
 | Commit | Date | Author | Co-author | What it did |
 |---|---|---|---|---|
@@ -749,6 +750,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `eaed061` (202
 | [`da795aa`](https://github.com/danialrafiee-2007/iWISE-project/commit/da795aa0aa94bf70c13aea47874de027adc70cce) | 2026-12-15 | Majid Rafiee |  | The README's top has a button for the live site, truthguardian.dev, above the installer's (D-426) |
 | [`27e0005`](https://github.com/danialrafiee-2007/iWISE-project/commit/27e00050bee874b70588eb9a4836ec2ce980736a) | 2026-12-15 | Majid Rafiee |  | The AI usage disclosure opens with the team's statement in bold (D-427) |
 | [`eaed061`](https://github.com/danialrafiee-2007/iWISE-project/commit/eaed0611676a8146e07c4221cc608c4669f27caa) | 2026-12-15 | Majid Rafiee |  | The live-site button opens www.truthguardian.dev (D-428) |
+| [`bc91906`](https://github.com/danialrafiee-2007/iWISE-project/commit/bc9190614e9f89817ec8a8a5e270396d2a87bb70) | 2026-12-15 | Majid Rafiee |  | The AI usage disclosure shows in bold that the work was committed and checked step by step (D-429) |
 
 </details>
 
