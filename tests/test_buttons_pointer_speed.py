@@ -1,4 +1,5 @@
-"""The owner's ask of 2026-12-15: green buttons on Model performance (D-419)."""
+"""The owner's asks of 2026-12-15: green buttons on Model performance (D-419) and the system's own mouse pointer
+with no light behind it (D-420)."""
 
 import re
 from pathlib import Path
@@ -27,3 +28,9 @@ def test_a_white_button_that_does_something_on_model_performance_is_green_while_
     # it comes after the white glass it replaces, and the chosen chip's deeper mint is left as it was
     assert CSS.index(head) > CSS.index('.page[data-page="models"] #panel-agent :is(.chip, .btn-ghost) {')
     assert "linear-gradient(180deg, rgb(159 224 201 / 0.8), rgb(118 186 168 / 0.62))" in CSS
+
+
+def test_the_mouse_pointer_is_the_systems_own_and_no_light_follows_it():
+    assert "--tg-cursor: auto;" in CSS and "--tg-hand: pointer;" in CSS
+    assert not re.search(r"--tg-(cursor|hand):\s*url\(", CSS)
+    assert "tg-trail" not in CSS and "tg-trail" not in UI and "getCoalescedEvents" not in UI

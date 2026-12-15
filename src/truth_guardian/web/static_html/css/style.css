@@ -3681,29 +3681,14 @@ button.pa-code:hover, button.pa-code:focus-visible { border-color: #39d98a; colo
   box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.9), 0 3px 8px -4px rgb(var(--emerald) / 0.4);
 }
 
-/* ---- The mouse pointer is the logo's shield (D-348), as the owner asked: turned over so the logo's tip is the
-   pointer's tip, and turned 45 degrees to the left so it points up and to the left as a mouse's arrow does; the shield
-   itself over the page, the same shield in a soft emerald halo over what can be clicked, and the text cursor where one
-   writes. The rail's light trails behind it as it moves (js/ui.js, .tg-trail). ---- */
+/* ---- The mouse pointer is the system's own again (D-420, the owner's word): the arrow over the page, the hand over
+   what can be clicked, the text cursor where one writes. D-348's shield pointer and the light that followed it are
+   gone; the rules that name --tg-cursor and --tg-hand keep their names. ---- */
 :root {
-  --tg-cursor: url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' width='31' height='31' viewBox='3.10 3.60 20.13 20.13'%3E%3Cdefs%3E%3ClinearGradient id='f' x1='0.15' y1='0' x2='0.85' y2='1'%3E%3Cstop offset='0' stop-color='%239dffc4'/%3E%3Cstop offset='0.45' stop-color='%232fb36a'/%3E%3Cstop offset='1' stop-color='%230f5a34'/%3E%3C/linearGradient%3E%3ClinearGradient id='e' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23145c37'/%3E%3Cstop offset='1' stop-color='%2306301b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='translate(0.6 0.8)'%3E%3Cpath d='M12 21L19 18V13C19 8.5 16 4.7 12 3C8 4.7 5 8.5 5 13V18Z' transform='rotate(-45 12.0 12.5)' fill='url(%23e)'/%3E%3C/g%3E%3Cg transform='rotate(-45 12.0 12.5)'%3E%3Cpath d='M12 21L19 18V13C19 8.5 16 4.7 12 3C8 4.7 5 8.5 5 13V18Z' fill='url(%23f)' stroke='%23d9ffe9' stroke-opacity='0.85' stroke-width='0.7' stroke-linejoin='round'/%3E%3Cpath d='M12.9 4.9C15.6 6.2 17.3 8.6 17.6 11.2' fill='none' stroke='%23ffffff' stroke-opacity='0.85' stroke-width='0.9' stroke-linecap='round'/%3E%3C/g%3E%3Cpath d='M8.50 12.60l2.5 2.5 4.5-5' fill='none' stroke='%2306301b' stroke-opacity='0.55' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.35 0.5)'/%3E%3Cpath d='M8.50 12.60l2.5 2.5 4.5-5' fill='none' stroke='%23f3fff8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 3 3, auto;
-  --tg-hand: url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' width='31' height='31' viewBox='3.10 3.60 20.13 20.13'%3E%3Cdefs%3E%3ClinearGradient id='f' x1='0.15' y1='0' x2='0.85' y2='1'%3E%3Cstop offset='0' stop-color='%239dffc4'/%3E%3Cstop offset='0.45' stop-color='%232fb36a'/%3E%3Cstop offset='1' stop-color='%230f5a34'/%3E%3C/linearGradient%3E%3ClinearGradient id='e' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23145c37'/%3E%3Cstop offset='1' stop-color='%2306301b'/%3E%3C/linearGradient%3E%3Cfilter id='h' x='-40%25' y='-40%25' width='180%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='1'/%3E%3C/filter%3E%3C/defs%3E%3Cpath d='M12 21L19 18V13C19 8.5 16 4.7 12 3C8 4.7 5 8.5 5 13V18Z' transform='rotate(-45 12.0 12.5)' fill='%2358ba96' fill-opacity='0.9' filter='url(%23h)'/%3E%3Cg transform='translate(0.6 0.8)'%3E%3Cpath d='M12 21L19 18V13C19 8.5 16 4.7 12 3C8 4.7 5 8.5 5 13V18Z' transform='rotate(-45 12.0 12.5)' fill='url(%23e)'/%3E%3C/g%3E%3Cg transform='rotate(-45 12.0 12.5)'%3E%3Cpath d='M12 21L19 18V13C19 8.5 16 4.7 12 3C8 4.7 5 8.5 5 13V18Z' fill='url(%23f)' stroke='%23f2fff8' stroke-opacity='0.85' stroke-width='0.7' stroke-linejoin='round'/%3E%3Cpath d='M12.9 4.9C15.6 6.2 17.3 8.6 17.6 11.2' fill='none' stroke='%23ffffff' stroke-opacity='0.85' stroke-width='0.9' stroke-linecap='round'/%3E%3C/g%3E%3Cpath d='M8.50 12.60l2.5 2.5 4.5-5' fill='none' stroke='%2306301b' stroke-opacity='0.55' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.35 0.5)'/%3E%3Cpath d='M8.50 12.60l2.5 2.5 4.5-5' fill='none' stroke='%23f3fff8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 3 3, pointer;
+  --tg-cursor: auto;
+  --tg-hand: pointer;
 }
-html { cursor: var(--tg-cursor); }
-:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="color"], [type="file"]), textarea, [contenteditable="true"]) { cursor: text; }
 :where(a[href], button:not(:disabled), summary, label[for], select, [role="button"], [role="tab"], [role="link"]) { cursor: var(--tg-hand); }
-/* The light the mouse leaves: the rail's wet trail (.rail-trail) drawn after the pointer on a canvas over the page. */
-.tg-trail {
-  position: fixed;
-  inset: 0;
-  z-index: 2147483000;
-  width: 100vw;
-  height: 100vh;
-  pointer-events: none;
-}
-@media (prefers-reduced-motion: reduce), (hover: none) {
-  .tg-trail { display: none; }
-}
 
 /* ---- The Improvement page (D-358), in the Team page's colours and glass: each list a card with a Team card's
    green-to-peach cover strip under its pane of glass for its head, the title in white on it and its count the Team
