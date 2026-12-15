@@ -308,6 +308,10 @@ one (67% before): wrong ones 91 → 26, right ones 188 → 154 (`eval/results/fi
 TG5 now puts all seven over its line, where it had put two; with a right one, four. On three long reports the wrong
 ending is over the right one in all three (`eval/results/run_endings_20261215.json`).
 
+**A healed answer with words put in** (D-413). A wrong word that does stand in the source passes the second check too,
+so such an answer is not called grounded: the page says **See the change yourself** and asks the person to read the
+change.
+
 ### Check an agent
 
 Two ways in (D-320, D-323):

@@ -64,3 +64,15 @@ def test_attribution_removes_the_claim_that_carries_the_answer_risk():
     assert change.original == "b" and "0.20" in change.reason
     claims[1] = claims[1].model_copy(update={"contribution": 0.01})
     assert attributed(report(claims)) == []
+
+
+def test_a_healing_tells_the_rounds_by_which_words_were_put_into_the_answer():
+    """D-413: taking words out cannot bring a wrong one in; putting a source's words in can, and the check passes them."""
+    from truth_guardian.heal import Healing
+
+    out, put = Change(0, 1, "a", "", "removed"), Change(0, 1, "a", "b", "replaced")
+    three = [report([claim(0, 1, "a")])] * 3
+    assert Healing("", three, [[out], [out]]).put_in() == [False, False, False]
+    assert Healing("", three, [[put, out], [out]]).put_in() == [False, True, True]
+    assert Healing("", three, [[out], [put]]).put_in() == [False, False, True]
+    assert Healing("", three[:1], []).put_in() == [False]

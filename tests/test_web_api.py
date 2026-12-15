@@ -112,6 +112,7 @@ def test_a_document_the_check_cannot_read_is_left_out_and_named_and_the_check_st
     report = events(client.post("/api/agent", json=run))[-1]["report"]
     assert report["verdict"] == "grounded" and [d["document_id"] for d in report["left_out"]] == ["source1"]
     healed = events(client.post("/api/heal", json=body))[-1]
+    assert [r["put_in"] for r in healed["rounds"]] == [False, True]  # the page asks the person to look at the words put in (D-413)
     assert healed["type"] == "result" and [d.text.strip() for d in client.engine.calls[-1][0].documents] == ["", EN]
     assert events(client.post("/api/analyze", json={**body, "sources": [EN]}))[-1]["report"]["left_out"] == []
 

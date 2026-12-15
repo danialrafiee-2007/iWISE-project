@@ -413,12 +413,17 @@
     return `<div class="gauge"><span class="gauge-fill" style="width:${(risk * 100).toFixed(1)}%"></span></div>`;
   }
 
+  // Words from a source that were put into the answer may be a wrong word the source says of something else, and the check
+  // passes them too: such an answer is not called grounded, it asks for the person's own eyes (D-413).
+  const toLook = (round) => round.put_in && round.report.verdict === "grounded";
+
   function healHTML() {
     const res = heal.result;
     const rounds = res.rounds;
     const i = heal.round;
     const shown = rounds[i];
     const before = i > 0 ? rounds[i - 1].answer : null;
+    const note = toLook(shown) ? "heal.lookWhy" : shown.report.verdict !== "grounded" ? "heal.stopped" : null;
     const measured = card?.healing?.hallucinated;
     return `
       <div class="ck-heal">
@@ -439,14 +444,14 @@
               ${i === 0 || !before ? `<div id="ck-heal-answer"></div>` : `<p class="rp-answer ck-diff" dir="auto">${diffHTML(before, shown.changes)}</p>`}
             </div>
             ${i > 0 ? `<div class="rp-card"><h4>${esc(tr("heal.why"))}</h4><ul class="ck-why">${shown.changes.map((c) => `<li><span class="mono" dir="auto">${esc(c.new ? `“${c.original}” → “${c.new}”` : `− “${c.original.length > 120 ? `${c.original.slice(0, 117)}…` : c.original}”`)}</span><span class="rp-small" dir="auto">${esc(c.reason ? c.reason[0].toUpperCase() + c.reason.slice(1) : "")}.</span></li>`).join("")}</ul></div>` : ""}
-            ${i === rounds.length - 1 && i > 0 ? `<div class="rp-card"><h4>${esc(tr("heal.healed"))}</h4><p class="rp-answer" dir="auto">${esc(res.answer)}</p>${shown.report.verdict !== "grounded" ? `<p class="rp-warn">${esc(tr("heal.stopped"))}</p>` : ""}</div>` : ""}
+            ${i === rounds.length - 1 && i > 0 ? `<div class="rp-card"><h4>${esc(tr("heal.healed"))}</h4><p class="rp-answer" dir="auto">${esc(res.answer)}</p>${note ? `<p class="rp-warn">${esc(tr(note))}</p>` : ""}</div>` : ""}
           </div>
           <aside class="rp-side">
             <div class="rp-card"><h4>${esc(tr("heal.riskRounds"))}</h4>
               <ol class="ck-rounds">${rounds.map((r, k) => `
                 <li><button type="button" class="ck-round${k === i ? " on" : ""}" data-round="${k}">
                   <span class="ck-round-row"><span>${esc(k === 0 ? tr("heal.original") : tr("heal.round", { i: int(k) }))}</span>
-                    <span class="ck-round-verdict">${r.report.card?.grade ? `<span class="grade g${r.report.card.grade}">${r.report.card.grade}</span>` : ""}<span><b class="v-${r.report.verdict}">${esc(label("verdict", r.report.verdict))}</b><span class="mono rp-small">${esc(tr("heal.risk", { r: num(r.report.risk) }))}</span></span></span></span>
+                    <span class="ck-round-verdict">${r.report.card?.grade && !toLook(r) ? `<span class="grade g${r.report.card.grade}">${r.report.card.grade}</span>` : ""}<span>${toLook(r) ? `<b class="v-uncertain">${esc(tr("heal.look"))}</b>` : `<b class="v-${r.report.verdict}">${esc(label("verdict", r.report.verdict))}</b>`}<span class="mono rp-small">${esc(tr("heal.risk", { r: num(r.report.risk) }))}</span></span></span></span>
                   ${riskHTML(r.report)}
                 </button></li>`).join("")}</ol>
             </div>

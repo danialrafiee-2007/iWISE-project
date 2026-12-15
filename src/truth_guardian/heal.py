@@ -39,6 +39,11 @@ class Healing(NamedTuple):
     reports: list[Report]
     changes: list[list[Change]]
 
+    def put_in(self) -> list[bool]:
+        """For each report, whether words had been put into the answer by then, not only taken out. A wrong word that does
+        stand in a source passes the check, so an answer with words put in needs a person's eyes (D-413)."""
+        return [any(change.new for changes in self.changes[:i] for change in changes) for i in range(len(self.reports))]
+
 
 def _clause(c: ClaimReport) -> tuple[int, int] | None:
     """The single wrong clause inside the sentence, if it is not the sentence's main clause."""

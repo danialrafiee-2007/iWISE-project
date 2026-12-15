@@ -261,8 +261,7 @@ def _healed_well(healing: Healing, before: str) -> bool:
     whole from a source can be true and still not answer the question, and a number from a source replaced the right sum "8
     hours" with "9 hours". So here it may only take away. Removing every claim leaves only a citation, and a healing that still
     fails its check only cut the answer short, so then the person sees the model's own words and their verdict."""
-    adds = any(change.new for changes in healing.changes for change in changes)
-    return healing.answer != before and not adds and healing.reports[-1].verdict == "grounded" and bool(_WORDS.search(_MARK.sub("", healing.answer)))
+    return healing.answer != before and not healing.put_in()[-1] and healing.reports[-1].verdict == "grounded" and bool(_WORDS.search(_MARK.sub("", healing.answer)))
 
 
 def light_check(text: str, hits: list[Hit], encode: Callable[[list[str], str], np.ndarray] | None = None) -> list[LightClaim]:

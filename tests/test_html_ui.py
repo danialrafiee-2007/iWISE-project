@@ -1209,3 +1209,15 @@ def test_what_tg7_reads_of_a_long_file_is_told_with_its_measured_figures():
     assert f"from {seconds[0]} to {seconds[1]} seconds" in (ROOT / "README.md").read_text(encoding="utf-8")
     assert '{ id: "t_p7near"' in js["arch-data"] and "errortype.py:nearest" in js["arch-src"] and js["i18n"].count('"html.ag.t_p7near":') == 7
     assert '{ nodes: ["t_p7near", "t_p7kinds", "g_split"], when: "flagged" }' in js["arch-data"]
+
+
+def test_a_healed_answer_with_words_put_in_is_not_called_grounded_but_asks_the_person_to_look():
+    """D-413: of 38 healed answers the check then found grounded, six held a wrong word from the source. The page says
+    whose eyes it needs, in place of "Grounded" and its grade; where words were only taken out the verdict stands."""
+    check = (HTML / "js" / "check.js").read_text(encoding="utf-8")
+    i18n = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
+    assert 'const toLook = (round) => round.put_in && round.report.verdict === "grounded";' in check
+    assert 'toLook(r) ? `<b class="v-uncertain">${esc(tr("heal.look"))}</b>`' in check and 'r.report.card?.grade && !toLook(r)' in check
+    assert 'toLook(shown) ? "heal.lookWhy" : shown.report.verdict !== "grounded" ? "heal.stopped" : null' in check
+    for key in ("heal.look", "heal.lookWhy"):
+        assert i18n.count(f'"{key}":') == 7, key

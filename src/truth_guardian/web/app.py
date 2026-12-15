@@ -579,8 +579,8 @@ def create_app(
             for changes in healing.changes:
                 answers.append(apply_changes(answers[-1], changes))
             rounds = [
-                {"answer": answer, "changes": [c._asdict() for c in changes], "report": report.model_copy(update={"left_out": left}).model_dump(mode="json")}
-                for answer, changes, report in zip(answers, [[], *healing.changes], healing.reports)
+                {"answer": answer, "changes": [c._asdict() for c in changes], "put_in": put_in, "report": report.model_copy(update={"left_out": left}).model_dump(mode="json")}
+                for answer, changes, put_in, report in zip(answers, [[], *healing.changes], healing.put_in(), healing.reports)
             ]
             return {"original": sample.answer, "answer": healing.answer, "rounds": rounds, "seconds": round(time.perf_counter() - started, 2)}
 
