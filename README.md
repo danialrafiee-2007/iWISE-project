@@ -304,6 +304,10 @@ something else put in by Heal, 8 → 3, with as many right words back (65). No v
 answers compared (`eval/results/faults_20261214.json`). Of the names proposed for 1,000 changed ones, 86% are the right
 one (67% before): wrong ones 91 → 26, right ones 188 → 154 (`eval/results/fix_names_20261214.json`, RAGTruth).
 
+**What TG5 makes of a run's ending** (D-412). With a wrong closing sentence added to seven faithful AgentHallu dev runs,
+TG5 now puts all seven over its line, where it had put two; with a right one, four. On three long reports the wrong
+ending is over the right one in all three (`eval/results/run_endings_20261215.json`).
+
 ### Check an agent
 
 Two ways in (D-320, D-323):

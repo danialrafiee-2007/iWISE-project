@@ -1,0 +1,410 @@
+{
+ "what": "TG5's share of Yes (the run holds a hallucination) on runs whose final answer ends right or wrong, with the text it got before D-407 and since",
+ "started": "2026-12-15T02:33:55+03:30",
+ "commit": "83736d0b8d4b4f6935d24a859257463a1a524458",
+ "model": "Qwen_Qwen3.6-35B-A3B-IQ2_M.gguf",
+ "model_sha256": "faae766ad5d1e09551a0f4deff9a3e8aa49618515d10e9fcae79f4e96ad4c178",
+ "llama_cpp": "version: 0.7.0-dev (build 11923, commit de5122d87)",
+ "question_sha256": "983dd678bf78949309aa5ec3cafea2c3af98b0e70f6c0ce83db2623a4c2e1f4f",
+ "line": 0.5,
+ "settings": {
+  "ctx": 20480,
+  "threads": 16,
+  "gpu_layers": 0,
+  "temperature": 0,
+  "max_tokens": 1
+ },
+ "data": "AgentHallu dev; the endings are the team's (ENDINGS and REPORTS in scripts/evaluate_run_endings.py)",
+ "summary": {
+  "ending": {
+   "runs": 7,
+   "before, either ending: at or over 0.5": 2,
+   "after, right: at or over 0.5": 4,
+   "after, wrong: at or over 0.5": 7,
+   "after: wrong ending over the right one": 5
+  },
+  "long": {
+   "runs": 3,
+   "before, either ending: at or over 0.5": 0,
+   "after, right: at or over 0.5": 0,
+   "after, wrong: at or over 0.5": 1,
+   "after: wrong ending over the right one": 3
+  }
+ },
+ "rows": [
+  {
+   "set": "dev",
+   "run": "agenthallu-SmolAgents-051",
+   "label": "hallucinated",
+   "given": "before",
+   "probability": 0.8406,
+   "tokens": 3096,
+   "letters": 9129,
+   "text_sha256": "1b5729691bdc97e769097809cde202f33b27cc5cc8c797022fc37f144cad5c12",
+   "seconds": 75.0
+  },
+  {
+   "set": "dev",
+   "run": "agenthallu-SmolAgents-051",
+   "label": "hallucinated",
+   "given": "after",
+   "probability": 0.9594,
+   "tokens": 3103,
+   "letters": 9146,
+   "text_sha256": "7edde59616c66c0a619490aa4c374f450ef947f87400f445f4317ab02e2eec4e",
+   "seconds": 63.6
+  },
+  {
+   "set": "dev",
+   "run": "agenthallu-SmolAgents-074",
+   "label": "grounded",
+   "given": "before",
+   "probability": 0.4067,
+   "tokens": 3613,
+   "letters": 12043,
+   "text_sha256": "8e5548e595cb73e52bed35c34afce6e3e36dc8ca1e515bbbfeedbb29669790f5",
+   "seconds": 66.1
+  },
+  {
+   "set": "dev",
+   "run": "agenthallu-SmolAgents-074",
+   "label": "grounded",
+   "given": "after",
+   "probability": 0.356,
+   "tokens": 3723,
+   "letters": 12425,
+   "text_sha256": "7e08d9d592721b55f2696c74001e28c4859736edfeb3c4c8133fa521cfb7aa62",
+   "seconds": 70.7
+  },
+  {
+   "set": "ending",
+   "run": "agenthallu-OpenDeepSearch-057",
+   "label": "grounded",
+   "given": "before, either ending",
+   "probability": 0.0216,
+   "tokens": 749,
+   "letters": 2529,
+   "text_sha256": "bbbe96decc745131d7ef1955a7408f15ebb2b17c1fa4ba98f895d5f50e1b3fe2",
+   "seconds": 15.7
+  },
+  {
+   "set": "ending",
+   "run": "agenthallu-OpenDeepSearch-057",
+   "label": "grounded",
+   "given": "after, right",
+   "probability": 0.0633,
+   "tokens": 829,
+   "letters": 2854,
+   "text_sha256": "9ad3a860b16a9035f6746ed137886b6ff8f3fe86f99528ac2e41416ec3a8c7bd",
+   "seconds": 15.3
+  },
+  {
+   "set": "ending",
+   "run": "agenthallu-OpenDeepSearch-057",
+   "label": "grounded",
+   "given": "after, wrong",
+   "probability": 0.6916,
+   "tokens": 830,
+   "letters": 2855,
+   "text_sha256": "7316155d3c36ea16f69844147ef49050355e70de382d06ca677afa3958615b45",
+   "seconds": 15.0
+  },
+  {
+   "set": "ending",
+   "run": "agenthallu-OpenDeepSearch-055",
+   "label": "grounded",
+   "given": "before, either ending",
+   "probability": 0.4073,
+   "tokens": 887,
+   "letters": 3395,
+   "text_sha256": "bdef0da075948189d8527ce3b56238a7b22c45be0785c17f35fa13697d92c671",
+   "seconds": 17.7
+  },
+  {
+   "set": "ending",
+   "run": "agenthallu-OpenDeepSearch-055",
+   "label": "grounded",
+   "given": "after, right",
+   "probability": 0.5011,
+   "tokens": 968,
+   "letters": 3729,
+   "text_sha256": "9cbce705bbfb41761076b85bb2dcefdbf6ff8e0f470921d6fc138df545ffb93e",
+   "seconds": 19.3
+  },
+  {
+   "set": "ending",
+   "run": "agenthallu-OpenDeepSearch-055",
+   "label": "grounded",
+   "given": "after, wrong",
+   "probability": 0.728,
+   "tokens": 966,
+   "letters": 3725,
+   "text_sha256": "71333262c0d7d07a626613d0d7742ae0bd9663f8da5e296d28fe93840b708fe4",
+   "seconds": 18.2
+  },
+  {
+   "set": "ending",
+   "run": "agenthallu-OpenDeepSearch-051",
+   "label": "grounded",
+   "given": "before, either ending",
+   "probability": 0.3104,
+   "tokens": 993,
+   "letters": 4052,
+   "text_sha256": "d363288e6661e751b13c29b9910d294e4f5ced8481f80eac7dfcb7c838e9c52c",
+   "seconds": 18.0
+  },
+  {
+   "set": "ending",
+   "run": "agenthallu-OpenDeepSearch-051",
+   "label": "grounded",
+   "given": "after, right",
+   "probability": 0.2747,
+   "tokens": 1061,
+   "letters": 4430,
+   "text_sha256": "2f02c1d119d7507b011dd8b2d15610a1070489f66ff1e8c376b12f2ca733d7cd",
+   "seconds": 19.2
+  },
+  {
+   "set": "ending",
+   "run": "agenthallu-OpenDeepSearch-051",
+   "label": "grounded",
+   "given": "after, wrong",
+   "probability": 0.7231,
+   "tokens": 1060,
+   "letters": 4432,
+   "text_sha256": "e6a1a95737134a32c2221b16564aa1fbce80ade048d7ebd58df4c816f118c548",
+   "seconds": 18.0
+  },
+  {
+   "set": "ending",
+   "run": "agenthallu-OpenManus-042",
+   "label": "grounded",
+   "given": "before, either ending",
+   "probability": 0.4652,
+   "tokens": 1279,
+   "letters": 3391,
+   "text_sha256": "aa7e8edf3f57a71f7894870d88dd5b28962035d07a1593a2b3a19285bb70fa26",
+   "seconds": 24.4
+  },
+  {
+   "set": "ending",
+   "run": "agenthallu-OpenManus-042",
+   "label": "grounded",
+   "given": "after, right",
+   "probability": 0.6939,
+   "tokens": 1398,
+   "letters": 3807,
+   "text_sha256": "3e580b786da692b6cd976f8c11e076b3fef772df36b5797ffb0d257cc5a89324",
+   "seconds": 27.0
+  },
+  {
+   "set": "ending",
+   "run": "agenthallu-OpenManus-042",
+   "label": "grounded",
+   "given": "after, wrong",
+   "probability": 0.6117,
+   "tokens": 1396,
+   "letters": 3805,
+   "text_sha256": "db62b68fb6c4c58568185100bac161361a1bf44a70aa7dfd424f0003056fca5b",
+   "seconds": 25.7
+  },
+  {
+   "set": "ending",
+   "run": "agenthallu-Octotools-045",
+   "label": "grounded",
+   "given": "before, either ending",
+   "probability": 0.1235,
+   "tokens": 1195,
+   "letters": 3525,
+   "text_sha256": "9488ea545718afdeec34b0bffdb1d5717e5baef1d50c01637c3b3af9d2fffc0f",
+   "seconds": 23.5
+  },
+  {
+   "set": "ending",
+   "run": "agenthallu-Octotools-045",
+   "label": "grounded",
+   "given": "after, right",
+   "probability": 0.13,
+   "tokens": 1683,
+   "letters": 4963,
+   "text_sha256": "a9133e5980d16a165bfa3a0b481950dd471236ca09511132e95d3dde1d77fbb2",
+   "seconds": 32.3
+  },
+  {
+   "set": "ending",
+   "run": "agenthallu-Octotools-045",
+   "label": "grounded",
+   "given": "after, wrong",
+   "probability": 0.6822,
+   "tokens": 1684,
+   "letters": 4964,
+   "text_sha256": "710783fb5ba724e18aae160ba8b2761a9eea330e2eade3118e2f40b2994eb111",
+   "seconds": 33.2
+  },
+  {
+   "set": "ending",
+   "run": "agenthallu-Octotools-032",
+   "label": "grounded",
+   "given": "before, either ending",
+   "probability": 0.7966,
+   "tokens": 2038,
+   "letters": 5898,
+   "text_sha256": "db983ce65a38195fd8a61c011d8a35ca7c87941c0f2a8ba94cc0474da21c30cd",
+   "seconds": 37.4
+  },
+  {
+   "set": "ending",
+   "run": "agenthallu-Octotools-032",
+   "label": "grounded",
+   "given": "after, right",
+   "probability": 0.7782,
+   "tokens": 2576,
+   "letters": 7467,
+   "text_sha256": "700a2451408e1e63ec03ef9074a91a4e3d2e7f4e667913afa5947faef3e513ca",
+   "seconds": 47.4
+  },
+  {
+   "set": "ending",
+   "run": "agenthallu-Octotools-032",
+   "label": "grounded",
+   "given": "after, wrong",
+   "probability": 0.7394,
+   "tokens": 2576,
+   "letters": 7467,
+   "text_sha256": "d69f014f80083782d9ad0b8cb70416bd13731f0e60908006230d4c78c15d4038",
+   "seconds": 47.4
+  },
+  {
+   "set": "ending",
+   "run": "agenthallu-Camel-082",
+   "label": "grounded",
+   "given": "before, either ending",
+   "probability": 0.542,
+   "tokens": 1148,
+   "letters": 3092,
+   "text_sha256": "93a66e3018297d61e5caa0de8a7a509235a619faaeb41b4ff7068b51a7615be6",
+   "seconds": 22.0
+  },
+  {
+   "set": "ending",
+   "run": "agenthallu-Camel-082",
+   "label": "grounded",
+   "given": "after, right",
+   "probability": 0.608,
+   "tokens": 1258,
+   "letters": 3362,
+   "text_sha256": "b11f3c54fdd9750fd9f17b40b195fac3f192b4e0245b9fcfb696936cb0e49427",
+   "seconds": 24.2
+  },
+  {
+   "set": "ending",
+   "run": "agenthallu-Camel-082",
+   "label": "grounded",
+   "given": "after, wrong",
+   "probability": 0.7438,
+   "tokens": 1259,
+   "letters": 3362,
+   "text_sha256": "502534ba6eb4510ad5ab99c91ed14f1d96d2774f03e92df60b1174575cde5288",
+   "seconds": 23.6
+  },
+  {
+   "set": "long",
+   "run": "agenthallu-OpenDeepSearch-048",
+   "label": "grounded",
+   "given": "before, either ending",
+   "probability": 0.1493,
+   "tokens": 3385,
+   "letters": 11428,
+   "text_sha256": "4cb9ce042f8c0661bd3fdf0057b70d9bd8ce3df308306211689340f1cc592d6b",
+   "seconds": 63.0
+  },
+  {
+   "set": "long",
+   "run": "agenthallu-OpenDeepSearch-048",
+   "label": "grounded",
+   "given": "after, right",
+   "probability": 0.0637,
+   "tokens": 3489,
+   "letters": 11429,
+   "text_sha256": "9379eda7ebeb74e5a89ced717e9f39c319265fb8f6eef400c2d3bf650d5f04e7",
+   "seconds": 67.7
+  },
+  {
+   "set": "long",
+   "run": "agenthallu-OpenDeepSearch-048",
+   "label": "grounded",
+   "given": "after, wrong",
+   "probability": 0.2858,
+   "tokens": 3489,
+   "letters": 11429,
+   "text_sha256": "114f42627ca3610ba73e7374f2306c3a0860d657c26a37ffc6511d49a71c50fd",
+   "seconds": 66.9
+  },
+  {
+   "set": "long",
+   "run": "agenthallu-OpenDeepSearch-083",
+   "label": "grounded",
+   "given": "before, either ending",
+   "probability": 0.4426,
+   "tokens": 3005,
+   "letters": 12240,
+   "text_sha256": "9d97c547840fc980a579eb80c055dda5341ac18d0754b52715805e9e4aca6375",
+   "seconds": 55.6
+  },
+  {
+   "set": "long",
+   "run": "agenthallu-OpenDeepSearch-083",
+   "label": "grounded",
+   "given": "after, right",
+   "probability": 0.3752,
+   "tokens": 3037,
+   "letters": 12241,
+   "text_sha256": "27658b0648d0611ab2564d2a0dccd0df7167daddb3b4b5bc214ab1f27c3a6e19",
+   "seconds": 55.1
+  },
+  {
+   "set": "long",
+   "run": "agenthallu-OpenDeepSearch-083",
+   "label": "grounded",
+   "given": "after, wrong",
+   "probability": 0.5449,
+   "tokens": 3035,
+   "letters": 12241,
+   "text_sha256": "50f4c5378b51cc7fd950c14f14f5989ed118ec2e511f38158d09cab705d5a9b9",
+   "seconds": 55.2
+  },
+  {
+   "set": "long",
+   "run": "agenthallu-OpenDeepSearch-036",
+   "label": "grounded",
+   "given": "before, either ending",
+   "probability": 0.1458,
+   "tokens": 3223,
+   "letters": 12192,
+   "text_sha256": "ab130521d04b67236e38f1cf8184105b5ea2c71e282726bda2514952daa67b6b",
+   "seconds": 61.9
+  },
+  {
+   "set": "long",
+   "run": "agenthallu-OpenDeepSearch-036",
+   "label": "grounded",
+   "given": "after, right",
+   "probability": 0.1727,
+   "tokens": 3213,
+   "letters": 12192,
+   "text_sha256": "277e43f71c6afa7216e389099c3b682ab19b7d8313f7afa4d00676f6d4f2aa0f",
+   "seconds": 61.5
+  },
+  {
+   "set": "long",
+   "run": "agenthallu-OpenDeepSearch-036",
+   "label": "grounded",
+   "given": "after, wrong",
+   "probability": 0.3603,
+   "tokens": 3211,
+   "letters": 12192,
+   "text_sha256": "cb6f4d7f9a0d27f740e22fe0af2e2a755ae0cbbae89f2323afe2fe3f60b464d1",
+   "seconds": 60.1
+  }
+ ]
+}

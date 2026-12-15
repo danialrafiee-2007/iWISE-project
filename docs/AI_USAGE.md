@@ -17,6 +17,7 @@ team's TG models, the models they start from and the free online services the ch
 
 | Date | Tool / model | Used by | Purpose | Components affected | Verification by the team | Verified by |
 |---|---|---|---|---|---|---|
+| 2026-12-15 | Claude Code (Claude Opus 5.5) | Danial Rafiee | TG5 run on the final answers whose end now reaches it (D-412) | `scripts/evaluate_run_endings.py`, `eval/results/run_endings_20261215.json`, `README.md` | The text before taken from the old code and found the same on all 231 dev runs; 34 readings by the real model on the team's computer | Pending Majid review |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Danial Rafiee | The numbers of Persian and Arabic PDFs read the right way round (D-411) | `src/truth_guardian/web/documents.py`, `src/truth_guardian/media/scans.py`, `tests/test_documents.py`, `README.md` | Tests that failed first; nine Persian PDFs read by two readers; twenty Persian sentences through the whole check before and after | Pending Majid review |
 | 2026-12-15 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The demo script for the 8-minute talk (D-410) | `docs/DEMO.md`, `docs/DECISIONS.md`, `docs/AI_USAGE.md` | Its times and steps set beside the slides' notes; Check an answer, Heal and the agent run opened in the app with today's models. Not done: the Home question, a rehearsal | Pending Majid review |
 | 2026-12-14 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The new TG3 on the public Hugging Face repo the judges' installer reads and on the private backup, the installer's revision, and TG3 under CC BY-SA 4.0 from 16 February 2027 (D-409) | `Get-Truth-Guardian.bat`, `LICENSE`, `NOTICE`, `README.md`, `docs/` (`CREDITS.md`, `MODEL_LICENSES.md`, `DECISIONS.md`, `AI_USAGE.md`), `tests/test_credits.py`, both Hugging Face repos | Read back by SHA-256, the public repo with no token; TG3's answers to eight sentences the same as on the team's computer; the installer run in a test folder for TG3's five files alone; the whole test suite. Not done: a whole 39 GB install | Majid Rafiee |
@@ -356,9 +357,9 @@ to the app, the licence and stage R.
 <!-- commits-by-member:start -->
 ### Each commit by member (D-382)
 
-Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `0083194` (2026-12-15), 274 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
+Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `492d084` (2026-12-15), 275 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
 
-<details><summary><b>Danial Rafiee</b>: 108 commits (98 as author, 10 as co-author)</summary>
+<details><summary><b>Danial Rafiee</b>: 109 commits (99 as author, 10 as co-author)</summary>
 
 | Commit | Date | Author | Co-author | What it did |
 |---|---|---|---|---|
@@ -470,6 +471,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `0083194` (202
 | [`3339068`](https://github.com/danialrafiee-2007/iWISE-project/commit/333906811446e0fe358cca1a40c33827ccf2629a) | 2026-12-13 | Danial Rafiee | Majid Rafiee | The live agent takes a task of several questions apart, answers each by itself and names what the documents do not say (D-404) |
 | [`f36d070`](https://github.com/danialrafiee-2007/iWISE-project/commit/f36d0709518e87d04848e81e38bcac908215d354) | 2026-12-14 | Danial Rafiee | Majid Rafiee | A quantity in another unit is no error, a number's sign is read, and no name or sentence comes from something else (D-407) |
 | [`35b776e`](https://github.com/danialrafiee-2007/iWISE-project/commit/35b776ebc2217d5fbdf9a5cb1613b746e3952f2a) | 2026-12-14 | Danial Rafiee | Majid Rafiee | TG3 is trained again on names, causes, signs and units said of the wrong thing, and read on the scale TG_FUSION knows (D-408) |
+| [`492d084`](https://github.com/danialrafiee-2007/iWISE-project/commit/492d08428e412f9481716c1c25aa4f1fc51584f4) | 2026-12-15 | Danial Rafiee | Majid Rafiee | Numbers in Persian and Arabic digits are read from a PDF the right way round (D-411) |
 
 </details>
 
@@ -516,7 +518,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `0083194` (202
 
 </details>
 
-<details><summary><b>Majid Rafiee</b>: 179 commits (150 as author, 29 as co-author)</summary>
+<details><summary><b>Majid Rafiee</b>: 180 commits (150 as author, 30 as co-author)</summary>
 
 | Commit | Date | Author | Co-author | What it did |
 |---|---|---|---|---|
@@ -699,6 +701,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `0083194` (202
 | [`211130a`](https://github.com/danialrafiee-2007/iWISE-project/commit/211130a85813f5dff9a33131c9b6b74c03c4107b) | 2026-12-14 | Majid Rafiee |  | The judges' download gives the new TG3, and TG3 is under CC BY-SA 4.0 from 16 February 2027 (D-409) |
 | [`83736d0`](https://github.com/danialrafiee-2007/iWISE-project/commit/83736d0b8d4b4f6935d24a859257463a1a524458) | 2026-12-14 | Majid Rafiee |  | The AI usage rows of D-406 and D-409 are verified by the owner, and no row is pending now |
 | [`0083194`](https://github.com/danialrafiee-2007/iWISE-project/commit/0083194f3f698b35a8599f1c89533a52d30c325b) | 2026-12-15 | Majid Rafiee |  | The demo script fits the 8-minute talk the slides have, with Check an answer at its centre (D-410) |
+| [`492d084`](https://github.com/danialrafiee-2007/iWISE-project/commit/492d08428e412f9481716c1c25aa4f1fc51584f4) | 2026-12-15 | Danial Rafiee | Majid Rafiee | Numbers in Persian and Arabic digits are read from a PDF the right way round (D-411) |
 
 </details>
 
