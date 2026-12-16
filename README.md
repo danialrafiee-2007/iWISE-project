@@ -48,12 +48,12 @@ Entry for iWISE 2026 AI & Web Programming Challenge, AI Challenge 4.
   page shows the engine's real code.</sub>
 </p>
 
-<!-- D-377: the team's demo film, in its own release, not needed to install. -->
+<!-- D-377, D-443: the team's demo film, in its own release, not needed to install. -->
 <p align="center">
   <a href="https://github.com/danialrafiee-2007/iWISE-project/releases/download/demo-film-20261210/Truth-Guardian-demo-film-1080p.mp4">
-    <img alt="Download the demo film" src="https://img.shields.io/badge/Watch-Demo%20film%20%283%3A32%29-1f6f8b?style=for-the-badge&logo=youtube&logoColor=white">
+    <img alt="Download the demo film" src="https://img.shields.io/badge/Watch-Demo%20film%20%283%3A25%29-1f6f8b?style=for-the-badge&logo=youtube&logoColor=white">
   </a><br>
-  <sub>The team's demo film (3 min 32 s, 1080p, 73 MB, MP4), in its own
+  <sub>The team's demo film (3 min 25 s, 1080p, 79 MB, MP4), in its own
   <a href="https://github.com/danialrafiee-2007/iWISE-project/releases/tag/demo-film-20261210">release</a>; it is not
   needed to install or run the project.</sub>
 </p>

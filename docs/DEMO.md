@@ -78,7 +78,7 @@ Each takes about a minute, without the internet.
 ## If something fails
 
 Say so. A page that hangs: reload it once; the models stay loaded. The app does not answer: show the pictures in slides
-8, 11 and 16, or play the demo film (3:32). No internet: leave the Home part out; every check runs without it.
+8, 11 and 16, or play the demo film (3:25). No internet: leave the Home part out; every check runs without it.
 
 ## Letting a judge explore alone
 

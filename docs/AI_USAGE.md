@@ -21,6 +21,7 @@ team's TG models, the models they start from and the free online services the ch
 
 | Date | Tool / model | Used by | Purpose | Components affected | Verification by the team | Verified by |
 |---|---|---|---|---|---|---|
+| 2026-12-16 | Claude Code (Claude Opus 5.5); ElevenLabs (Text to Speech, Sync 3) | Majid Rafiee | The demo film with today's site, in the earlier one's place in its release and the README, with Mojdeh's two swapped lines put right (D-443) | `README.md`, `docs/DEMO.md`, the release demo-film-20261210 (the film and its notes); `demo-video/film-v3/` (not in git) | The owner approved the scenario, the narration, the site's part and the whole film, and each ElevenLabs build before it was made. Claude looked at pictures of every part, measured the sound and read the release file whole; the spoken words were compared with the text by a speech model, and 322 pictures were read for their text. Not done: a whole viewing by eye and ear other than the owner's | Pending Majid review |
 | 2026-12-16 | Claude Code (Claude Opus 5.5) | Danial Rafiee | A number that is another name ("also published as 1984") no longer makes the sources disagree (D-442) | `src/truth_guardian/conflicts.py`, `tests/test_conflicts.py` | Two new tests, seen failing before the repair; the whole suite (1989 passed, 2 skipped); the question asked twice with the real engine (Grounded, risk 0.03 and 0.04, where it had said Uncertain). Not run: the sources-conflict evaluation; the measured data has one such phrase and no pair changes in it | Pending Majid review |
 | 2026-12-16 | Claude Code (Claude Opus 5.5) | Majid Rafiee | How each input goes through, and the ways between the parts, on the Architecture page, drawn as the list above them, the lines and their current by one piece of code (D-441) | `src/truth_guardian/web/static_html/` (`js/arch-graph.js`, `metal.js`, `ui.js`, `css/style.css`, `metal.css`, `index.html`), `tests/` (`test_diagram.py`, `test_html_ui.py`, `test_intro.py`) | Looked at in Edge: the chat's path at 1760 px in English and Persian and at 390 px in Persian, the check's path at 1280 px in English, the light on a row and on a step; a script walked all eight paths in the seven languages (every line drawn, no words cut). Not looked at: the other five languages by eye, Firefox, Safari | Majid Rafiee |
 | 2026-12-16 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The words beside the architecture's map on metal: the card from About, the panel of what the pointer is on, the words at the pointer in the list (D-440) | `src/truth_guardian/web/static_html/` (`js/metal.js`, `css/metal.css`, `index.html`), `tests/` (`test_metal.py`, `test_intro.py`) | Looked at in Edge at 1920 and 1280 px in English and 1920 px in Persian, with the card open and the pointer on a module. Not looked at: the other five languages, a phone, Firefox, Safari | Majid Rafiee |
@@ -391,9 +392,9 @@ to the app, the licence and stage R.
 <!-- commits-by-member:start -->
 ### Each commit by member (D-382)
 
-Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `15fda19` (2026-12-16), 303 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
+Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `045b740` (2026-12-16), 304 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
 
-<details><summary><b>Danial Rafiee</b>: 113 commits (102 as author, 11 as co-author)</summary>
+<details><summary><b>Danial Rafiee</b>: 114 commits (103 as author, 11 as co-author)</summary>
 
 | Commit | Date | Author | Co-author | What it did |
 |---|---|---|---|---|
@@ -510,6 +511,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `15fda19` (202
 | [`7978c2c`](https://github.com/danialrafiee-2007/iWISE-project/commit/7978c2ca916c905c166864879ae278aba8cfd1b0) | 2026-12-15 | Majid Rafiee | Danial Rafiee | A healed answer with words of a source put in asks the person to look at the change, and is not called grounded (D-413) |
 | [`9e9aef3`](https://github.com/danialrafiee-2007/iWISE-project/commit/9e9aef355ec1a6f080a777dab2528f0041e933c9) | 2026-12-15 | Danial Rafiee | Majid Rafiee | The human evaluation's form is made again with today's Guardian, with flagged and passed sentences beside their sources (D-414) |
 | [`3c2fb41`](https://github.com/danialrafiee-2007/iWISE-project/commit/3c2fb413fe0aa90dc35185fe233a2915b5f84e6b) | 2026-12-15 | Danial Rafiee | Majid Rafiee | The human evaluation's form asks blind first, and each person has a form of their own (D-417) |
+| [`045b740`](https://github.com/danialrafiee-2007/iWISE-project/commit/045b7401f789d6f718ccc20a251b1407d9c3e590) | 2026-12-16 | Danial Rafiee |  | A number that is another name of a thing is no longer taken for a fact the sources disagree on (D-442) |
 
 </details>
 
@@ -783,4 +785,4 @@ Fill in as they are found.
 - Sending from the Contact page has been tested only with a stand-in mailer: no real mail server was used, because the account is the team's to set up.
 - The judges' booklet (2026-12-07) shows the site as committed at 8606812 (D-353): the Improvement page (D-358 to D-361) and the voiced tour (D-354, D-365) came later and are not in it.
 - The competition deck's text and layout were written by Claude Code from the project's own documents and its numbers checked against them, but the talk has still to be rehearsed by the team; Codex made a second, 23-slide deck (D-378) and the team presents one of the two.
-- In the team film the members' faces, voices and lip movements are generated (Seedream, HeyGen, Seedance, Sync and ElevenLabs) from the team's photos and chosen voices; they are not camera recordings of the members (D-370, D-371). The website footage in the films is a real recording of the app (D-368).
+- In the team film the members' faces, voices and lip movements are generated (Seedream, HeyGen, Seedance, Sync and ElevenLabs) from the team's photos and chosen voices; they are not camera recordings of the members (D-370, D-371, D-443). The website footage in the films is a real recording of the app (D-368); in the film of D-443 the engine's real answers were kept and played back while the site was recorded, with the long waits shortened.
