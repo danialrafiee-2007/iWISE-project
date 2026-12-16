@@ -21,6 +21,11 @@ MAX_CANDIDATES = 400
 CONFIRM_CONTRADICTION = 0.5
 CLAIM_OVERLAP = 0.5
 _ENUMERATOR = re.compile(r"^\s*\d{1,3}[.)]?\s+(?=[A-Z])")
+# What stands just before a number that is another name of the thing: "(also published as 1984)", "a.k.a. 1984".
+_OTHER_NAME = re.compile(
+    r"\b(?:also\s+(?:(?:known|published|released|issued|written|styled|styli[sz]ed|marketed|referred\s+to)\s+as|(?:en)?titled)|a\.?k\.?a\.?)\s+[\"'“‘*_]*$",
+    re.IGNORECASE,
+)
 
 
 class Conflict(NamedTuple):
@@ -43,9 +48,10 @@ class _Fact(NamedTuple):
 
 
 def _fact(text: str, document: str, origin: str | None = None) -> _Fact:
-    """A source sentence's words, numbers and names; a leading list number ("4  Let cool") is not a fact."""
+    """A source sentence's words, numbers and names. A leading list number ("4  Let cool") is not a fact, nor is a
+    number that is another name ("also published as 1984"): it says what the thing is called, not when it happened."""
     text = _ENUMERATOR.sub("", text)
-    numbers = {min(number_forms(text, m)): m.group() for m in _numbers_in(text)}
+    numbers = {min(number_forms(text, m)): m.group() for m in _numbers_in(text) if not _OTHER_NAME.search(text[: m.start()])}
     names = {fold(e.text).lower(): (e.label_, e.text) for e in _ner()(text).ents if e.label_ in ENTITY_LABELS - {"DATE"}}
     words = {w for w in content_words(fold(text)) if not w.isdigit()}
     return _Fact(text, document, origin or document, words, numbers, names)

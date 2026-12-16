@@ -21,6 +21,7 @@ team's TG models, the models they start from and the free online services the ch
 
 | Date | Tool / model | Used by | Purpose | Components affected | Verification by the team | Verified by |
 |---|---|---|---|---|---|---|
+| 2026-12-16 | Claude Code (Claude Opus 5.5) | Danial Rafiee | A number that is another name ("also published as 1984") no longer makes the sources disagree (D-442) | `src/truth_guardian/conflicts.py`, `tests/test_conflicts.py` | Two new tests, seen failing before the repair; the whole suite (1989 passed, 2 skipped); the question asked twice with the real engine (Grounded, risk 0.03 and 0.04, where it had said Uncertain). Not run: the sources-conflict evaluation; the measured data has one such phrase and no pair changes in it | Pending Majid review |
 | 2026-12-16 | Claude Code (Claude Opus 5.5) | Majid Rafiee | How each input goes through, and the ways between the parts, on the Architecture page, drawn as the list above them, the lines and their current by one piece of code (D-441) | `src/truth_guardian/web/static_html/` (`js/arch-graph.js`, `metal.js`, `ui.js`, `css/style.css`, `metal.css`, `index.html`), `tests/` (`test_diagram.py`, `test_html_ui.py`, `test_intro.py`) | Looked at in Edge: the chat's path at 1760 px in English and Persian and at 390 px in Persian, the check's path at 1280 px in English, the light on a row and on a step; a script walked all eight paths in the seven languages (every line drawn, no words cut). Not looked at: the other five languages by eye, Firefox, Safari | Majid Rafiee |
 | 2026-12-16 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The words beside the architecture's map on metal: the card from About, the panel of what the pointer is on, the words at the pointer in the list (D-440) | `src/truth_guardian/web/static_html/` (`js/metal.js`, `css/metal.css`, `index.html`), `tests/` (`test_metal.py`, `test_intro.py`) | Looked at in Edge at 1920 and 1280 px in English and 1920 px in Persian, with the card open and the pointer on a module. Not looked at: the other five languages, a phone, Firefox, Safari | Majid Rafiee |
 | 2026-12-16 | Claude Code (Claude Opus 5.5) | Majid Rafiee | What runs in each part, on the Architecture page, drawn as the diagrams of Model performance: fields, metal plates, round-cornered lines with arrows, each row across the whole width (D-439) | `src/truth_guardian/web/static_html/` (`js/arch-graph.js`, `diagram.js`, `metal.js`, `ui.js`, `css/style.css`, `metal.css`, `index.html`), `tests/` (`test_diagram.py`, `test_intro.py`) | Looked at in Edge at 1760 and 1280 px in English, 1760 and 390 px in Persian: the rows, the light on a row and on a whole part, the words at the pointer; a step of the tour on them (it enlarged the boxes without their lines, so it keeps their size now). Not looked at: the other five languages, Firefox, Safari | Majid Rafiee |
@@ -390,7 +391,7 @@ to the app, the licence and stage R.
 <!-- commits-by-member:start -->
 ### Each commit by member (D-382)
 
-Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `55f194e` (2026-12-16), 302 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
+Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `15fda19` (2026-12-16), 303 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
 
 <details><summary><b>Danial Rafiee</b>: 113 commits (102 as author, 11 as co-author)</summary>
 
@@ -555,7 +556,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `55f194e` (202
 
 </details>
 
-<details><summary><b>Majid Rafiee</b>: 207 commits (174 as author, 33 as co-author)</summary>
+<details><summary><b>Majid Rafiee</b>: 208 commits (175 as author, 33 as co-author)</summary>
 
 | Commit | Date | Author | Co-author | What it did |
 |---|---|---|---|---|
@@ -766,6 +767,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `55f194e` (202
 | [`7b2e7fc`](https://github.com/danialrafiee-2007/iWISE-project/commit/7b2e7fcba03d313780282685bcd724b27c486be6) | 2026-12-15 | Majid Rafiee |  | The README says how to open the live site in a new tab, as GitHub keeps links in the same tab (D-431) |
 | [`18a6e60`](https://github.com/danialrafiee-2007/iWISE-project/commit/18a6e600ca7dd87f97feb14e30c675332d3abd21) | 2026-12-16 | Majid Rafiee |  | The site is in liquid metal and a check is drawn as a map of its own steps, each box opening on what that step gave (D-432 to D-441) |
 | [`55f194e`](https://github.com/danialrafiee-2007/iWISE-project/commit/55f194e562ee61185363d5c8d06c2f0b9d299ecc) | 2026-12-16 | Majid Rafiee |  | The ten AI usage rows of D-432 to D-441 are verified by the owner |
+| [`15fda19`](https://github.com/danialrafiee-2007/iWISE-project/commit/15fda198c652137ecc114bdd989e766f69c68631) | 2026-12-16 | Majid Rafiee |  | The eight AI usage rows of D-424 to D-431 are verified by the owner, and no row is pending now |
 
 </details>
 

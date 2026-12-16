@@ -36,6 +36,21 @@ def test_different_contexts_and_one_document_are_not_conflicts():
     assert find_conflicts(sample("The tower is 324 metres tall, including its antennas. The tower is 300 metres tall, including its antennas."), contradiction) == []
 
 
+def test_a_number_that_is_another_name_is_not_a_fact():
+    other_name = "Nineteen Eighty-Four (also published as 1984) is a dystopian and speculative fiction novel by the English writer George Orwell."
+    year = "Nineteen Eighty-Four is a dystopian novel by George Orwell published in 1949."
+    assert find_conflicts(sample(other_name, year), contradiction) == []
+    assert find_conflicts(sample(other_name.replace("published as 1984", "known as “1984”"), year), contradiction) == []
+
+
+def test_a_real_disagreement_beside_another_name_is_still_found():
+    first = "Nineteen Eighty-Four (also published as 1984) is a dystopian novel by George Orwell published in 1950."
+    (conflict,) = find_conflicts(sample(first, "Nineteen Eighty-Four is a dystopian novel by George Orwell published in 1949."), contradiction)
+    assert {conflict.first_value, conflict.second_value} == {"1950", "1949"}
+    counted = sample("The height of the old tower was also reported as 324 metres by the city.", "The height of the old tower was also reported as 300 metres by the city.")
+    assert len(find_conflicts(counted, contradiction)) == 1
+
+
 def test_nli_must_confirm():
     s = sample("The Eiffel Tower is 324 metres tall, including its antennas.", "The Eiffel Tower is 300 metres tall, including its antennas.")
     assert find_conflicts(s, lambda pairs: np.tile([0.1, 0.1, 0.8], (len(pairs), 1))) == []
