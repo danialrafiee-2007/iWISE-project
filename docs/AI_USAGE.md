@@ -21,6 +21,7 @@ team's TG models, the models they start from and the free online services the ch
 
 | Date | Tool / model | Used by | Purpose | Components affected | Verification by the team | Verified by |
 |---|---|---|---|---|---|---|
+| 2026-12-17 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The project overview made again, 41 slides with today's facts and the site's metal look, in both releases and the README (D-444) | `README.md`, the releases demo-film-20261210 and judges-20261214-1408 (the overview's PDF and PowerPoint, and the notes); the builder is in `runtime/` (not in git) | Claude compared every number on the slides with the README, the docs and the earlier overview, opened the file in PowerPoint (41 slides, no text larger than its box), ran the file validator (passed) and looked at every page. Both files in both releases have the SHA-256 the notes give. Not done: the owner's reading of the slides | Pending Majid review |
 | 2026-12-16 | Claude Code (Claude Opus 5.5); ElevenLabs (Text to Speech, Sync 3) | Majid Rafiee | The demo film with today's site, in the earlier one's place in its release and the README, with Mojdeh's two swapped lines put right (D-443) | `README.md`, `docs/DEMO.md`, the release demo-film-20261210 (the film and its notes); `demo-video/film-v3/` (not in git) | The owner approved the scenario, the narration, the site's part and the whole film, and each ElevenLabs build before it was made. Claude looked at pictures of every part, measured the sound and read the release file whole; the spoken words were compared with the text by a speech model, and 322 pictures were read for their text. Not done: a whole viewing by eye and ear other than the owner's | Pending Majid review |
 | 2026-12-16 | Claude Code (Claude Opus 5.5) | Danial Rafiee | A number that is another name ("also published as 1984") no longer makes the sources disagree (D-442) | `src/truth_guardian/conflicts.py`, `tests/test_conflicts.py` | Two new tests, seen failing before the repair; the whole suite (1989 passed, 2 skipped); the question asked twice with the real engine (Grounded, risk 0.03 and 0.04, where it had said Uncertain). Not run: the sources-conflict evaluation; the measured data has one such phrase and no pair changes in it | Pending Majid review |
 | 2026-12-16 | Claude Code (Claude Opus 5.5) | Majid Rafiee | How each input goes through, and the ways between the parts, on the Architecture page, drawn as the list above them, the lines and their current by one piece of code (D-441) | `src/truth_guardian/web/static_html/` (`js/arch-graph.js`, `metal.js`, `ui.js`, `css/style.css`, `metal.css`, `index.html`), `tests/` (`test_diagram.py`, `test_html_ui.py`, `test_intro.py`) | Looked at in Edge: the chat's path at 1760 px in English and Persian and at 390 px in Persian, the check's path at 1280 px in English, the light on a row and on a step; a script walked all eight paths in the seven languages (every line drawn, no words cut). Not looked at: the other five languages by eye, Firefox, Safari | Majid Rafiee |
@@ -392,7 +393,7 @@ to the app, the licence and stage R.
 <!-- commits-by-member:start -->
 ### Each commit by member (D-382)
 
-Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `045b740` (2026-12-16), 304 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
+Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `6525566` (2026-12-16), 305 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
 
 <details><summary><b>Danial Rafiee</b>: 114 commits (103 as author, 11 as co-author)</summary>
 
@@ -558,7 +559,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `045b740` (202
 
 </details>
 
-<details><summary><b>Majid Rafiee</b>: 208 commits (175 as author, 33 as co-author)</summary>
+<details><summary><b>Majid Rafiee</b>: 209 commits (176 as author, 33 as co-author)</summary>
 
 | Commit | Date | Author | Co-author | What it did |
 |---|---|---|---|---|
@@ -770,6 +771,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `045b740` (202
 | [`18a6e60`](https://github.com/danialrafiee-2007/iWISE-project/commit/18a6e600ca7dd87f97feb14e30c675332d3abd21) | 2026-12-16 | Majid Rafiee |  | The site is in liquid metal and a check is drawn as a map of its own steps, each box opening on what that step gave (D-432 to D-441) |
 | [`55f194e`](https://github.com/danialrafiee-2007/iWISE-project/commit/55f194e562ee61185363d5c8d06c2f0b9d299ecc) | 2026-12-16 | Majid Rafiee |  | The ten AI usage rows of D-432 to D-441 are verified by the owner |
 | [`15fda19`](https://github.com/danialrafiee-2007/iWISE-project/commit/15fda198c652137ecc114bdd989e766f69c68631) | 2026-12-16 | Majid Rafiee |  | The eight AI usage rows of D-424 to D-431 are verified by the owner, and no row is pending now |
+| [`6525566`](https://github.com/danialrafiee-2007/iWISE-project/commit/652556628a00421acb3832db948bbe591bf21db0) | 2026-12-16 | Majid Rafiee |  | The demo film is a new version with today's site, under the same link in its release, and the README gives its length and size (D-443) |
 
 </details>
 

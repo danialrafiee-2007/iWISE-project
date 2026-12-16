@@ -58,7 +58,7 @@ Entry for iWISE 2026 AI & Web Programming Challenge, AI Challenge 4.
   needed to install or run the project.</sub>
 </p>
 
-<!-- D-423: the project overview, PowerPoint and PDF, in the film's release. -->
+<!-- D-423, D-444: the project overview, PowerPoint and PDF, in the film's release. -->
 <p align="center">
   <a href="https://github.com/danialrafiee-2007/iWISE-project/releases/download/demo-film-20261210/Truth-Guardian-project-overview.pdf">
     <img alt="Read the project overview (PDF)" src="https://img.shields.io/badge/Read-Project%20overview%20%28PDF%29-6f837a?style=for-the-badge&logo=adobeacrobatreader&logoColor=white">
@@ -66,8 +66,9 @@ Entry for iWISE 2026 AI & Web Programming Challenge, AI Challenge 4.
   <a href="https://github.com/danialrafiee-2007/iWISE-project/releases/download/demo-film-20261210/Truth-Guardian-project-overview.pptx">
     <img alt="Download the project overview (PowerPoint)" src="https://img.shields.io/badge/Download-PowerPoint-6f837a?style=for-the-badge&logo=microsoftpowerpoint&logoColor=white">
   </a><br>
-  <sub>The project overview in 31 slides (PDF 2.4 MB, PowerPoint 3.4 MB): the challenge and our answer, the team's own
-  models and what their training added, the results and the app. It is in the film's release, with each file's SHA-256.</sub>
+  <sub>The project overview in 41 slides (PDF 7.7 MB, PowerPoint 10.5 MB): the challenge and our answer, one real check from
+  verdict to repair, the app page by page, the team's own models, the results and what it still misses. It is in the film's
+  release and the latest one, with each file's SHA-256.</sub>
 </p>
 
 <!-- D-424: the AI usage disclosure, one click from the top of the page. -->
@@ -616,7 +617,7 @@ runs there offline; on the first start in a new folder the launcher rebuilds `.v
 Code run directly keeps the language models in `runtime/hf` too, unless `HF_HOME` says otherwise.
 
 Tests: `TruthGuardian.bat test`, or after the first sync `HF_HUB_OFFLINE=1 uv run --offline pytest` (offline, uv and
-Hugging Face do not check the network). The last full run passed 1,904 tests with 2 skipped (2026-12-15). To
+Hugging Face do not check the network). The last full run passed 1,989 tests with 2 skipped (2026-12-16). To
 change the site, edit the files in `src/truth_guardian/web/static_html` and reload the page; after changing a Python
 file the Architecture page shows, run `uv run python scripts/build_arch_source.py` so its code map shows the code as it
 is (a test fails until then).
@@ -660,7 +661,7 @@ installer's own copy of `Get-Truth-Guardian.bat` in the folder above it and the 
 
 ## Documentation
 
-- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-431)
+- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-444)
 - `docs/AI_USAGE.md`: AI tools used, by whom, for what, and how outputs were verified
 - `docs/CREDITS.md`: datasets, models and libraries with their licences
 - `NOTICE` and `docs/MODEL_LICENSES.md`: each model the team trained or made, by its TG name, with its base model,
