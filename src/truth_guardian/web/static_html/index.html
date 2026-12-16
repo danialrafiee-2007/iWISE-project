@@ -6,11 +6,13 @@
   <meta name="theme-color" content="#051813">
   <title>Truth Guardian (HTML)</title>
   <!-- The site's icon (D-271): the rail's shield, in the window's title bar and the tab. -->
-  <link rel="icon" href="/favicon.svg?v=214" type="image/svg+xml">
-  <link rel="icon" href="/favicon-32.png?v=214" sizes="32x32" type="image/png">
+  <link rel="icon" href="/favicon.svg?v=224" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png?v=224" sizes="32x32" type="image/png">
   <link rel="preload" href="/fonts/fraunces-500.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/style.css?v=214">
-  <link rel="stylesheet" href="/css/intro.css?v=214">
+  <link rel="stylesheet" href="/css/style.css?v=224">
+  <link rel="stylesheet" href="/css/diagram.css?v=224">
+  <link rel="stylesheet" href="/css/metal.css?v=224">
+  <link rel="stylesheet" href="/css/intro.css?v=224">
 </head>
 <body class="intro-on">
   <!-- The site, in plain HTML5, CSS3 and JavaScript; it talks to the app's API (/api/...). Started by
@@ -169,7 +171,7 @@
             <path class="piece" style="--i:15" pathLength="100" d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/>
           </svg>
           <!-- The solid shield, the same drawing as the React site's ShieldMark. -->
-          <svg class="intro-shield" viewBox="3 1.5 19 21.5">
+          <div class="intro-shield"><svg viewBox="3 1.5 19 21.5">
             <defs>
               <linearGradient id="tg-face" x1="0.15" y1="0" x2="0.85" y2="1">
                 <stop offset="0" stop-color="#9dffc4"/>
@@ -186,7 +188,7 @@
             <path class="gloss" d="M12 4.6l5.6 2.4" stroke="#ffffff" stroke-opacity="0.85" stroke-width="0.9" stroke-linecap="round"/>
             <path d="M8.5 12l2.5 2.5 4.5-5" fill="none" stroke="#06301b" stroke-opacity="0.55" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.35 0.5)"/>
             <path class="check" pathLength="12" d="M8.5 12l2.5 2.5 4.5-5" fill="none" stroke="#f3fff8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
+          </svg></div>
         </div>
         <canvas class="intro-forge"></canvas>
       </div>
@@ -473,7 +475,7 @@
           <button type="button" class="card person-feature" data-person="hamed">
             <span class="person-cover" aria-hidden="true"></span>
             <span class="person-feature-body">
-              <span class="avatar avatar-lg"><img src="/people/hamed-khalilavi.jpg?v=214" alt="" width="800" height="1000" decoding="async"></span>
+              <span class="avatar avatar-lg"><img src="/people/hamed-khalilavi.jpg?v=224" alt="" width="800" height="1000" decoding="async"></span>
               <span class="person-text">
                 <span class="person-name" data-i18n="team.name.hamed">Hamed Khalilavi</span>
                 <span class="person-role" data-i18n="team.role.hamed">The team's teacher and guide</span>
@@ -488,7 +490,7 @@
           <ul class="people">
             <li><button type="button" class="card person-card" data-person="danial">
               <span class="person-cover" aria-hidden="true"></span>
-              <span class="avatar"><img src="/people/danial-rafiee.jpg?v=214" alt="" width="800" height="1000" decoding="async"></span>
+              <span class="avatar"><img src="/people/danial-rafiee.jpg?v=224" alt="" width="800" height="1000" decoding="async"></span>
               <span class="person-name" data-i18n="team.name.danial">Danial Rafiee</span>
               <span class="chip-rank" data-i18n="team.member">Team member</span>
               <span class="person-role" data-i18n="team.role.models">Design and training of the project's trained models</span>
@@ -496,7 +498,7 @@
             </button></li>
             <li><button type="button" class="card person-card" data-person="mojdeh">
               <span class="person-cover" aria-hidden="true"></span>
-              <span class="avatar"><img src="/people/mojdeh-ghazvinian.jpg?v=214" alt="" width="733" height="916" decoding="async"></span>
+              <span class="avatar"><img src="/people/mojdeh-ghazvinian.jpg?v=224" alt="" width="733" height="916" decoding="async"></span>
               <span class="person-name" data-i18n="team.name.mojdeh">Mojdeh Ghazvinian</span>
               <span class="chip-rank" data-i18n="team.member">Team member</span>
               <span class="person-role" data-i18n="team.role.mojdeh">Gathering the models; training the sound and image models</span>
@@ -504,7 +506,7 @@
             </button></li>
             <li><button type="button" class="card person-card" data-person="sepehr">
               <span class="person-cover" aria-hidden="true"></span>
-              <span class="avatar"><img src="/people/sepehr-kakoli.jpg?v=214" alt="" width="800" height="1000" decoding="async"></span>
+              <span class="avatar"><img src="/people/sepehr-kakoli.jpg?v=224" alt="" width="800" height="1000" decoding="async"></span>
               <span class="person-name" data-i18n="team.name.sepehr">Sepehr Kakoli</span>
               <span class="chip-rank" data-i18n="team.member">Team member</span>
               <span class="person-role" data-i18n="team.role.sepehr">Web design, model training and coordination</span>
@@ -512,7 +514,7 @@
             </button></li>
             <li><button type="button" class="card person-card" data-person="majid">
               <span class="person-cover" aria-hidden="true"></span>
-              <span class="avatar"><img src="/people/majid-rafiee.jpg?v=214" alt="" width="800" height="1000" decoding="async"></span>
+              <span class="avatar"><img src="/people/majid-rafiee.jpg?v=224" alt="" width="800" height="1000" decoding="async"></span>
               <span class="person-name" data-i18n="team.name.majid">Majid Rafiee</span>
               <span class="chip-rank" data-i18n="team.member">Team member</span>
               <span class="person-role" data-i18n="team.role.majid">Model synchronisation and UI/UX design</span>
@@ -757,28 +759,55 @@
       </main>
     </div>
   </div>
-  <script src="/js/i18n.js?v=214"></script>
-  <script src="/js/ui.js?v=214"></script>
-  <script src="/js/sound.js?v=214"></script>
-  <script src="/js/activity.js?v=214"></script>
-  <script src="/js/intro.js?v=214"></script>
-  <script src="/js/pages.js?v=214"></script>
-  <script src="/js/arch-data.js?v=214"></script>
-  <script src="/js/arch-src.js?v=214"></script>
-  <script src="/js/arch-graph.js?v=214"></script>
-  <script src="/js/contact.js?v=214"></script>
-  <script src="/js/claimmap.js?v=214"></script>
-  <script src="/js/report.js?v=214"></script>
-  <script src="/js/progress.js?v=214"></script>
-  <script src="/js/credits.js?v=214"></script>
-  <script src="/js/about.js?v=214"></script>
-  <script src="/js/deck.js?v=214"></script>
-  <script src="/js/check.js?v=214"></script>
-  <script src="/js/group.js?v=214"></script>
-  <script src="/js/agent.js?v=214"></script>
-  <script src="/js/fool.js?v=214"></script>
-  <script src="/js/chat.js?v=214"></script>
-  <script src="/js/improve.js?v=214"></script>
-  <script src="/js/app.js?v=214"></script>
+  <!-- What one step of a check gave (js/output.js, D-434), opened from its box in the diagram over a report. -->
+  <dialog class="person-dialog code-dialog out-dialog" id="out-dialog" aria-labelledby="out-dialog-title">
+    <button type="button" class="dialog-x" data-i18n-aria="team.close" aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="code-dialog-body">
+      <h2 class="code-dialog-title" id="out-dialog-title" dir="auto"></h2>
+      <p class="code-dialog-role" dir="auto"></p>
+      <p class="code-dialog-desc" dir="auto"></p>
+      <div class="code-dialog-io">
+        <div><span class="code-io-h in"></span><div class="out-chips" data-from></div></div>
+        <div><span class="code-io-h out"></span><div class="out-chips" data-to></div></div>
+      </div>
+      <span class="code-dialog-h"></span>
+      <div class="out-gave"></div>
+      <details class="out-raw"><summary data-i18n="html.out.raw"></summary><pre class="ag-code" dir="ltr"><code></code></pre></details>
+      <div class="out-go">
+        <button type="button" class="btn-ghost" data-go="back"><span></span></button>
+        <button type="button" class="btn-ghost" data-go="next"><span></span></button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="/js/i18n.js?v=224"></script>
+  <script src="/js/ui.js?v=224"></script>
+  <script src="/js/sound.js?v=224"></script>
+  <script src="/js/activity.js?v=224"></script>
+  <script src="/js/intro.js?v=224"></script>
+  <script src="/js/pages.js?v=224"></script>
+  <script src="/js/metal.js?v=224"></script>
+  <script src="/js/arch-data.js?v=224"></script>
+  <script src="/js/arch-src.js?v=224"></script>
+  <script src="/js/diagram.js?v=224"></script>
+  <script src="/js/arch-graph.js?v=224"></script>
+  <script src="/js/contact.js?v=224"></script>
+  <script src="/js/output.js?v=224"></script>
+  <script src="/js/claimmap.js?v=224"></script>
+  <script src="/js/report.js?v=224"></script>
+  <script src="/js/progress.js?v=224"></script>
+  <script src="/js/credits.js?v=224"></script>
+  <script src="/js/about.js?v=224"></script>
+  <script src="/js/pictures.js?v=224"></script>
+  <script src="/js/deck.js?v=224"></script>
+  <script src="/js/check.js?v=224"></script>
+  <script src="/js/group.js?v=224"></script>
+  <script src="/js/agent.js?v=224"></script>
+  <script src="/js/fool.js?v=224"></script>
+  <script src="/js/chat.js?v=224"></script>
+  <script src="/js/improve.js?v=224"></script>
+  <script src="/js/app.js?v=224"></script>
 </body>
 </html>

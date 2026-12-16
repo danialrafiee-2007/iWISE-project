@@ -13,11 +13,12 @@ so any question, sources and answer can be checked.
 """
 
 import os
+import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from functools import wraps
 
-from truth_guardian import calc, citations, completeness, conflicts, diagnosis, errortype, mismatch, models, multicheck, persian, shortanswer, values
+from truth_guardian import calc, citations, completeness, conflicts, diagnosis, errortype, mismatch, models, multicheck, persian, shortanswer, steps, values
 from truth_guardian.card import build_card
 from truth_guardian.claims import localize
 from truth_guardian.correct import suggest
@@ -38,6 +39,7 @@ from truth_guardian.triage import Policy as TriagePolicy
 from truth_guardian.quantities import beside
 from truth_guardian.schema import AgentStep, Document, Meta, Pages, Sample
 from truth_guardian.signals import SIGNALS, p4_words, premises, sentences_read
+from truth_guardian.steps import Steps
 from truth_guardian.text import Sentence, split_sentences
 from truth_guardian.tracer import LearnedTracer
 
@@ -135,14 +137,27 @@ def contributions(sample: Sample, model, per_signal: dict[str, list[dict]], risk
     return [risk - _risk(sample, model, per_signal, [j for j in range(n) if j != i], use_polarity, use_shifts, whole) for i in range(n)]
 
 
+def _timed(signal: SignalFn, sample: Sample, sentences: list[Sentence]) -> tuple[list[dict], float]:
+    started = time.perf_counter()
+    return signal(sample, sentences), time.perf_counter() - started
+
+
+def _given_out(report: Report, progress: Steps) -> Report:
+    """The report with its reliability card, the last thing a check does."""
+    report = report.model_copy(update={"card": build_card(report)})
+    progress.gave("verdict", lambda: steps.verdict(report))
+    return report
+
+
 def _in_its_units(check):
     """A check that reads the sources' quantities in the answer's units ("0.65 km (650 m)", quantities.py, D-407) and shows
-    them as the sources have them."""
+    them as the sources have them, in the report and in what its steps tell."""
 
     @wraps(check)
     def read(sample: Sample, *args, **kwargs) -> Report:
         reading = beside(sample)
-        return reading.shown(check(reading.sample, *args, **kwargs))
+        told = lambda x: x.through(reading.back, sample) if isinstance(x, Steps) else x
+        return reading.shown(check(reading.sample, *map(told, args), **{k: told(v) for k, v in kwargs.items()}))
 
     return read
 
@@ -178,14 +193,15 @@ def analyze(
     omission, blame and conflict checks (tests); calibration adds the conformal guarantee at error rate alpha and
     triage_policy the triage lane, both from RAGTruth; a domain profile replaces them with its own calibration. Both were
     measured on answers with sources, so an answer read beside its question alone gets neither (D-405).
-    progress is told the name of each stage as it starts (each signal, then "score", "claims", "checks", "verdict")."""
+    progress is told the name of each stage as it starts (each signal, then "score", "claims", "checks", "verdict"); a
+    steps.Steps is told the stages to come and what each one gave as well."""
     sentences = split_sentences(sample.answer)
     if not sentences:
         raise ValueError(NO_WORDS)
     consistency = consistency or models.hhem_consistency
     encode = encode or models.encode
     classify = classify or models.nli_probabilities
-    progress = progress or (lambda stage: None)
+    progress = Steps.of(progress)
     overrides = [*(["polarity"] if use_polarity else []), *(["shifts"] if use_shifts else []), *(["flips"] if use_flips else [])]
     overrides += ["values"] if use_values else []
     overrides += ["calc"] if use_calc else []
@@ -199,23 +215,28 @@ def analyze(
     later = "detector" if "detector" in signal_fns and "p4" in signal_fns else None
     names = [name for name in signal_fns if name != later]
     heavy = [name for name in names if name in SIDE_BY_SIDE] if _side_by_side() else []
-    per_signal = {}
+    per_signal, seconds = {}, {}
+    progress.plan([*names, "score", *([later] if later else []), "claims", "checks", "verdict"])
+    progress.given(sample, sentences)
     with ThreadPoolExecutor(max_workers=max(1, len(heavy))) as pool:
         if len(heavy) > 1:
             if any(signal_fns[name] is SIGNALS[name][1] for name in heavy if name in ("p3", "hhem", "detector")):
                 premises(sample, sentences)  # the evidence found once, before the models that read it start side by side
-            running = {name: pool.submit(signal_fns[name], sample, sentences) for name in heavy}
+            running = {name: pool.submit(_timed, signal_fns[name], sample, sentences) for name in heavy}
         else:
             running = {}
         for name in names:
             progress(name)
-            rows = running[name].result() if name in running else signal_fns[name](sample, sentences)
+            rows, seconds[name] = running[name].result() if name in running else _timed(signal_fns[name], sample, sentences)
             per_signal[name] = [{"start": s.start, "end": s.end, **row} for s, row in zip(sentences, rows)]
+            progress.gave(name, lambda: steps.rows(name, sample.answer, sentences, rows), seconds[name])
     progress("score")
     if "symbolic" in per_signal and "p3" in per_signal:  # a number that stands only elsewhere in the sources (D-399)
         per_signal["symbolic"] = misplaced(sample, sentences, per_signal["symbolic"], per_signal["p3"])
+        if any(row.get("sym_elsewhere") for row in per_signal["symbolic"]):  # what the score reads is told anew
+            progress.gave("symbolic", lambda: steps.rows("symbolic", sample.answer, sentences, per_signal["symbolic"]), seconds["symbolic"])
     table = build_table([sample], {name: {sample.id: per_signal[name]} for name in model.signals}, model.signals, model.structure)
-    prediction = model.predictions([sample], table)[0]
+    prediction = fused = model.predictions([sample], table)[0]
     if profile is None:  # a domain profile was fitted on the answer level's own risk
         prediction = whole_answer(prediction, model.thresholds)
     if use_polarity and "polarity" in per_signal:
@@ -234,11 +255,15 @@ def analyze(
     if short is not None:  # an answer of a few words with a question: the short-answer check decides (D-232)
         found = [{k: v for name in per_signal for k, v in per_signal[name][i].items()} for i in range(len(sentences))]
         prediction = shortanswer.apply(prediction, short.risk, model.thresholds, found)
+    scored = prediction
+    progress.gave("score", lambda: steps.score(fused, scored, model.thresholds, short.risk if short else None))
     if later is not None:
         needed = any(s.score >= model.thresholds["sentence"] for s in prediction.sentences) or any(r.get("pol_confirmed") for r in per_signal.get("polarity", []))
         if needed:
             progress(later)
             per_signal[later] = [{"start": s.start, "end": s.end, **row} for s, row in zip(sentences, signal_fns[later](sample, sentences))]
+            marked = lambda: [{**row, "flagged": s.score >= model.thresholds["sentence"]} for s, row in zip(scored.sentences, per_signal[later])]
+            progress.gave(later, lambda: steps.rows("exact", sample.answer, sentences, marked()))
     if "detector" in per_signal:
         prediction = with_words(prediction, per_signal["detector"])
 
@@ -262,12 +287,14 @@ def analyze(
     agent = None
     if tracer is not None and sample.agent_log:
         agent = agent_report(sample, *tracer.analyse(sample, consistency), alerts=replay(sample, guardian_policy))
+    progress.gave("claims", lambda: steps.claims(sample.answer, sentences, flagged, merged, fixes, focus))
     progress("checks")
     omissions = None if diagnosis.without_source(sample) else completeness_report(completeness.check(sample, encode))
     found = conflicts.find_conflicts(sample, classify)
     sides = [conflicts.contested(s, found) for s in sentences]
     citation_checks = citations.check_sample(sample, sentences, consistency)
     shares = contributions(sample, model, per_signal, prediction.score, use_polarity, use_shifts, profile is None)
+    progress.gave("checks", lambda: steps.checks(omissions, found, citation_checks, shares))
     progress("verdict")
     report = build_report(sample, sentences, prediction, merged, fixes, model.thresholds, model_version, agent, focus, omissions, found, sides, citation_checks, shares)
     if short is not None:
@@ -292,7 +319,7 @@ def analyze(
                 report = with_guarantee(report, calibration, alpha, sample.meta.task)
             if triage_policy is not None:
                 report = _lane(report, triage_policy)
-    return report.model_copy(update={"card": build_card(report)})
+    return _given_out(report, progress)
 
 
 @_in_its_units
@@ -308,29 +335,35 @@ def analyze_multilingual(
     the closest source passage as evidence, and Fix-it for numbers. Left out, because they read English only: the
     negation, role and quantifier rules, the word-level detector, atomic claims, the citation, omission, conflict and
     blame checks, and the RAGTruth guarantee and triage, which were calibrated on English."""
-    progress = progress or (lambda stage: None)
+    progress = Steps.of(progress)
     sentences = split_sentences(sample.answer)
     if not sentences:
         raise ValueError(NO_WORDS)
+    progress.plan(["multilingual", "score", "claims", "verdict"])
+    progress.given(sample, sentences)
     progress("multilingual")
     rows = [{"start": s.start, "end": s.end, **row} for s, row in zip(sentences, multicheck.signal(sample, sentences))]
+    progress.gave("multilingual", lambda: steps.rows("multilingual", sample.answer, sentences, rows))
     per_signal = {"multilingual": rows}
     progress("score")
     prediction = model.predictions([sample], build_table([sample], {"multilingual": {sample.id: rows}}, model.signals, model.structure))[0]
+    fused = prediction
     short = shortanswer.risk(sample) if shortanswer.applies(sample) else None
     if short is not None:  # an answer of a few words with a question: the short-answer check decides (D-232)
         prediction = shortanswer.apply(prediction, short, model.thresholds)
+    progress.gave("score", lambda: steps.score(fused, prediction, model.thresholds, short))
     progress("claims")
     merged = [{**row, **extra} for row, extra in zip(rows, multicheck.explain(sample, sentences))]
     flagged = {(s.start, s.end) for s in prediction.sentences if s.score >= model.thresholds["sentence"]}
     fixes = [multicheck.fixes(s, row) if (s.start, s.end) in flagged else [] for s, row in zip(sentences, merged)]
     shares = contributions(sample, model, per_signal, prediction.score, False, False)
+    progress.gave("claims", lambda: steps.claims(sample.answer, sentences, flagged, merged, fixes))
     progress("verdict")
     report = build_report(sample, sentences, prediction, merged, fixes, model.thresholds, model_version, contributions=shares)
     report = report.model_copy(update={"language": language})
     if short is not None:
         report = report.model_copy(update={"short_answer": ShortAnswerReport(probability=round(short, 4), model_version=shortanswer.version())})
-    return report.model_copy(update={"card": build_card(report)})
+    return _given_out(report, progress)
 
 
 def suspect_words(answer: str, found: list[tuple[int, int, float]]) -> list[SuspectWord]:
@@ -354,10 +387,12 @@ def analyze_persian(sample: Sample, language: LanguageReport, progress: Callable
     sentence. A number with the other sign than in its source sentence is found by a rule (mismatch.other_sign, D-407).
     Left out, because they read English only or were calibrated on it: the other English rules, HHEM, Fix-it, atomic
     claims, the citation, omission, conflict and blame checks, and the RAGTruth guarantee and triage."""
-    progress = progress or (lambda stage: None)
+    progress = Steps.of(progress)
     sentences = split_sentences(sample.answer)
     if not sentences:
         raise ValueError(NO_WORDS)
+    progress.plan(["persian", "verdict"])
+    progress.given(sample, sentences)
     progress("persian")
     rows = [{"start": s.start, "end": s.end, **row} for s, row in zip(sentences, persian.rows(sample, sentences))]
     line = persian.thresholds()
@@ -371,6 +406,7 @@ def analyze_persian(sample: Sample, language: LanguageReport, progress: Callable
             row |= {"mis_confirmed": 1, "mis_kind": found.kind, "mis_spans": [[s.start + a, s.start + b] for a, b in found.spans], "mis_original": found.original,
                     "mis_replacement": found.replacement, "mis_evidence": found.evidence, "mis_detail": found.detail}
     prediction = apply_mismatch(prediction, rows)
+    progress.gave("persian", lambda: steps.rows("persian", sample.answer, sentences, [{**row, "risk": s.score} for s, row in zip(prediction.sentences, rows)]))
     progress("verdict")
     thresholds = {"response": line["answer"], "sentence": line["answer"]}
     report = build_report(sample, sentences, prediction, rows, [mismatch.fixes(row) for row in rows], thresholds, persian.version())
@@ -379,7 +415,7 @@ def analyze_persian(sample: Sample, language: LanguageReport, progress: Callable
         tokens = [tuple(t) for t in r["det_tokens"]]
         found += [(a, b, round(max(p for x, y, p in tokens if a <= x and y <= b), 4)) for a, b in merged_tokens(tokens, line["word"])]
     report = report.model_copy(update={"language": language, "suspect_words": suspect_words(sample.answer, found)})
-    return report.model_copy(update={"card": build_card(report)})
+    return _given_out(report, progress)
 
 
 def _lane(report: Report, policy: TriagePolicy) -> Report:

@@ -5,7 +5,7 @@
 // the risk, the reliability dimensions and the warnings. The words are the previous site's
 // (panels.*, verdict.*, status.*, action.*, lane.*, blame.*, dimension.*, stage.* in js/i18n.js).
 // TGReport.render(element, answer, { compact }) fills an element; compact keeps the chat's bubble short. The full view
-// adds the claim map (js/claimmap.js, C1) under the answer (or under both columns when the main one is narrow), and a
+// puts the verdict and the small cards in one row over the answer (D-437), adds the claim map (js/claimmap.js, C1) and a
 // claim's recomputed calculations (calc.py, D-225). The exact-word detector's suspect words (D-228) are underlined in
 // the answer, apart from the claims' colours, which they do not change.
 
@@ -19,7 +19,6 @@
   const pct = (x) => (x == null ? "–" : new Intl.NumberFormat(loc(), { style: "percent", maximumFractionDigits: 1 }).format(x));
   const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : "");
   const label = (family, key) => (has(`${family}.${key}`) ? tr(`${family}.${key}`) : key.replace(/_/g, " "));
-  const STAGES = ["lexical", "symbolic", "dense", "hhem", "polarity", "shifts", "score", "claims", "checks", "verdict", "multilingual", "persian"];
 
   // The engine writes some of the report in English sentences: a claim's explanation and cautions, the warnings, who is
   // to blame, the reliability card's notes, the triage lane's reason (explain.py, report.py, diagnosis.py, card.py,
@@ -125,7 +124,6 @@
     const text = `${upper ? cap(s.text) : s.text}${stop ? (lang() === "zh" ? "。" : ".") : ""}`;
     return s.own ? esc(text) : `<span lang="en" dir="ltr">${esc(text)}</span>`;
   };
-  const MAP_MIN = 560; // the main column's width below which the claim map goes across both columns, under them
 
   // The text from..to with the suspect words in it underlined (D-228: the exact-word detector's words on their own).
   function withSuspects(text, from, to, words) {
@@ -357,23 +355,29 @@
     if (shares.length) {
       parts.push(`<div class="rp-card"><h4>${esc(tr("panels.shares"))}</h4>${shares.map((s) => `<div class="share"><div class="share-row"><span dir="auto">${esc(s.text)}</span><span class="mono">+${num(s.v)}</span></div><div class="bar"><span style="width:${((s.v / shares[0].v) * 100).toFixed(0)}%"></span></div></div>`).join("")}<span class="rp-small">${esc(tr("panels.sharesNote"))}</span></div>`);
     }
-    if (r.card?.dimensions?.length) {
-      parts.push(`<div class="rp-card"><h4>${esc(tr("panels.reliability"))}</h4>${r.card.dimensions.map((d) => {
-        const tone = d.score == null ? "none" : d.score < 0.4 ? "bad" : d.score < 0.8 ? "warn" : "ok";
-        return `<div class="share"><div class="share-row"><span>${esc(dimension(d.name))}</span><span class="mono">${num(d.score)}</span></div><div class="bar ${tone}"><span style="width:${((d.score ?? 0) * 100).toFixed(0)}%"></span></div><span class="rp-small">${d.note ? sentenceHTML(d.note) : ""}</span></div>`;
-      }).join("")}</div>`);
-    }
     return parts.join("");
   }
 
   // Which of the engine's stages read the answer: the text engine's checks, the multilingual check, or the Persian
   // check (D-230), which reads with its own detector and gives the verdict alone.
-  function stagesHTML(r) {
-    const check = r.language && r.language.check;
-    const used = check === "persian" ? new Set(["persian", "verdict"]) : new Set(STAGES.filter((s) => s !== "multilingual" && s !== "persian"));
-    if (check === "multilingual") used.add("multilingual");
-    if (r.given?.pieces?.length) used.add("given");
-    return `<div class="stage-row">${[...STAGES, ...(used.has("given") ? ["given"] : [])].map((s) => `<span class="stage-chip${used.has(s) ? " on" : ""}">${esc(label("stage", s))}</span>`).join("")}</div>`;
+  // Under the claim, the cited answer and the checks, in the report's main column (D-434, the owner's word).
+  function reliabilityHTML(r) {
+    if (!r.card?.dimensions?.length) return "";
+    return `<div class="rp-card"><h4>${esc(tr("panels.reliability"))}</h4>${r.card.dimensions.map((d) => {
+        const tone = d.score == null ? "none" : d.score < 0.4 ? "bad" : d.score < 0.8 ? "warn" : "ok";
+        return `<div class="share"><div class="share-row"><span>${esc(dimension(d.name))}</span><span class="mono">${num(d.score)}</span></div><div class="bar ${tone}"><span style="width:${((d.score ?? 0) * 100).toFixed(0)}%"></span></div><span class="rp-small">${d.note ? sentenceHTML(d.note) : ""}</span></div>`;
+      }).join("")}</div>`;
+  }
+
+  // steps: the steps this check really took; a report opened from elsewhere does not tell them, so TG4 and TG1, which some
+  // answers do not need, are left out there.
+  function stagesHTML(r, { steps } = {}) {
+    const own = r.language?.check === "persian" ? "persian" : r.language?.check === "multilingual" ? "multilingual" : null;
+    const { way, others } = window.TGDiagram;
+    const given = r.given?.pieces?.length ? ["given"] : [];
+    const used = new Set(steps || [...(own ? others[own] : way.filter((s) => s !== "p4" && s !== "detector")), ...given]);
+    const all = [...way, ...Object.keys(others), ...(used.has("given") ? ["given"] : [])].filter((s) => steps || own || used.has(s) || others[s]);
+    return `<div class="stage-row">${all.map((s) => `<span class="stage-chip${used.has(s) ? " on" : ""}">${esc(label("stage", s))}</span>`).join("")}</div>`;
   }
 
   // lang: the report's language when it is not the page's (the question's, D-249); every redraw (a claim chosen, the
@@ -396,10 +400,7 @@
     }
     const first = r.claims.findIndex((c) => c.status !== "supported");
     let selected = first >= 0 ? first : 0;
-    // The claim map is drawn at the width it gets (mapWidth, measured): under the answer when the report's main column
-    // is wide enough (MAP_MIN), else across both columns under them (mapBelow).
-    let mapWidth = 0;
-    let mapBelow = false;
+    let mapWidth = 0; // the claim map is drawn at the width it gets, measured
     const map = () => (window.TGClaimMap ? window.TGClaimMap.html(r, selected, mapWidth) : "");
     const draw = () => (code && window.TG?.within ? window.TG.within(code, drawIn) : drawIn());
     const drawIn = () => {
@@ -411,20 +412,20 @@
            ${leftOutHTML(r)}${scansHTML(a.names)}
            ${withMap ? (r.warnings || []).map((w) => `<p class="rp-warn">${sentenceHTML(w)}</p>`).join("") : ""}
            ${givenHTML(r)}`
-        : `<div class="rp-grid">
+        : `<div class="rp-full">
+             <div class="rp-row">${verdictHTML(r)}${sideHTML(r)}</div>
              <div class="rp-main">
                <div class="rp-card"><h4>${esc(tr("analyze.answerTitle"))}</h4>${legend(r.suspect_words)}<p class="rp-answer" dir="auto">${answerHTML(a.text, r.claims, selected, r.suspect_words)}</p>${suspectNote(r.suspect_words)}</div>
-               ${mapBelow ? "" : map()}
+               ${map()}
                ${claimHTML(r.claims[selected], r)}
                ${givenHTML(r)}
                ${a.files?.length ? `<div class="rp-card">${filesHTML(r, a.files)}</div>` : ""}
                ${leftOutHTML(r)}${scansHTML(a.names)}
                ${(r.warnings || []).map((w) => `<p class="rp-warn">${sentenceHTML(w)}</p>`).join("")}
                ${r.cited_answer ? `<div class="rp-card"><p class="rp-text" dir="auto">${esc(r.cited_answer)}</p></div>` : ""}
-               <div class="rp-card"><h4>${esc(tr("html.r.stages"))}</h4>${stagesHTML(r)}</div>
+               <div class="rp-card"><h4>${esc(tr("html.r.stages"))}</h4>${stagesHTML(r, a)}</div>
+               ${reliabilityHTML(r)}
              </div>
-             <aside class="rp-side">${verdictHTML(r)}${sideHTML(r)}</aside>
-             ${mapBelow ? `<div class="rp-wide">${map()}</div>` : ""}
            </div>`;
       el.querySelectorAll(".rp-answer [data-claim]").forEach((b) => b.addEventListener("click", () => {
         selected = Number(b.dataset.claim);
@@ -433,21 +434,9 @@
       if (window.TGClaimMap) window.TGClaimMap.wire(el, (i) => {
         selected = i;
         draw();
-        el.querySelector(`.claim-map [data-claim="${i}"].cm-claim`)?.focus({ preventScroll: mapBelow });
-        if (mapBelow) el.querySelector(".rp-claim")?.scrollIntoView({ behavior: "smooth", block: "center" }); // the claim opens above
-      });
+      }, { report: r, texts: a.texts, files: a.files || [] });
     };
     const fit = () => {
-      if (!compact) {
-        const main = el.querySelector(".rp-main");
-        const side = el.querySelector(".rp-side");
-        if (!main || !side || !main.clientWidth) return; // not shown yet
-        const below = side.offsetTop === main.offsetTop && main.clientWidth < MAP_MIN;
-        if (below !== mapBelow) {
-          mapBelow = below;
-          draw();
-        }
-      }
       const w = window.TGClaimMap.width(el);
       if (w && Math.abs(w - mapWidth) > 16) {
         mapWidth = w;
@@ -468,24 +457,5 @@
     }
   }
 
-  // The engine's stages while a check streams, as the previous site's StageProgress: done ones ticked with the time
-  // they took, the current one blinking, the rest faint. stages: [{ stage, t }] in the order they arrived.
-  function progress(stages, queued) {
-    const seen = new Set(stages.map((s) => s.stage));
-    const current = stages[stages.length - 1]?.stage;
-    const took = (stage) => {
-      const i = stages.findIndex((s) => s.stage === stage);
-      return i >= 0 && i + 1 < stages.length ? stages[i + 1].t - stages[i].t : null;
-    };
-    return `<ol class="ck-stages" aria-live="polite">
-      ${queued ? `<li class="rp-warn">${esc(tr("panels.waiting"))}</li>` : ""}
-      ${[...STAGES, ...(seen.has("given") ? ["given"] : [])].map((s) => {
-        const done = seen.has(s) && s !== current;
-        const active = s === current;
-        return `<li class="${done ? "done" : active ? "active" : ""}"><span class="ck-dot" aria-hidden="true">${done ? "✓" : ""}</span>${esc(label("stage", s))}${done ? `<span class="mono rp-small">${esc(tr("common.seconds", { s: num(took(s), 1) }))}</span>` : ""}</li>`;
-      }).join("")}
-    </ol>`;
-  }
-
-  window.TGReport = { render, progress, evidenceField, passages, scanNote, filesHTML, languageName, lightTitle, lightList };
+  window.TGReport = { render, claimHTML, evidenceField, passages, scanNote, filesHTML, languageName, lightTitle, lightList };
 })();

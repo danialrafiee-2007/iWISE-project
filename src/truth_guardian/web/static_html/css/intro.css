@@ -205,7 +205,8 @@
   scale: 0.9;
   animation: logo-grow 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.15) 3.75s forwards;
 }
-.intro-logo-box svg {
+.intro-logo-box svg,
+.intro-shield {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -279,7 +280,7 @@
   margin: 0;
   font-family: "Fraunces TG", Georgia, "Times New Roman", serif;
   font-weight: 500;
-  font-size: clamp(1.9rem, 6vmin, 3rem);
+  font-size: clamp(2rem, 6.8vmin, 3.5rem);
   letter-spacing: -0.025em;
   line-height: 1.15;
   white-space: nowrap;
@@ -357,10 +358,16 @@
 }
 
 body.entering .intro { pointer-events: none; z-index: 70; }
+body.entering .intro-guard::before { animation: intro-fade-out 0.45s ease-in forwards; } /* its shadow goes with it (D-438) */
+/* One logo at a time: the rail's is not there before the one that flies has landed on its place. */
+body.intro-on .rail-logo { opacity: 0; }
+body.entering .rail-logo { animation: logo-landed 0s linear 0.82s forwards; }
+@keyframes logo-landed { to { opacity: 1; } }
 body.entering .intro-brand,
 body.entering .intro-hint {
   animation: intro-fade-out 0.3s ease-in forwards;
 }
+body.entering .intro-guard > .intro-metal,
 body.entering .intro-circuits,
 body.entering .intro-circuits-lit,
 body.entering .intro-hole,
@@ -385,6 +392,7 @@ body.entering .intro-dot {
 }
 body.entering .intro { animation: intro-fade-out 0.4s ease-in 1.5s forwards; }
 body.entered .intro { display: none; }
+.intro-metal { display: none; } /* the same parts in the site's metal, where it can be drawn (metal.js, metal.css) */
 
 /* ---- Motion ---- */
 

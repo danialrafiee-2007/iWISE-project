@@ -12,7 +12,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from truth_guardian import adapt, conformal, fusion, language, persian, triage
+from truth_guardian import adapt, conformal, fusion, language, persian, steps, triage
 from truth_guardian.heal import Healing
 from truth_guardian.heal import heal as heal_answer
 from truth_guardian.media import models_dir, multilingual
@@ -23,6 +23,7 @@ from truth_guardian.pipeline import analyze, analyze_multilingual, analyze_persi
 from truth_guardian.report import LanguageReport, LeftOut, Report, given_report, with_given
 from truth_guardian.schema import Sample, read_jsonl
 from truth_guardian.signals import P4_MIN_WORDS, p4_suits
+from truth_guardian.steps import Steps
 from truth_guardian.web import lineup
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -298,17 +299,20 @@ class Engine:
         """Raises NotChecked when no check reads the texts' languages. A domain profile was fitted on English answers,
         so it applies to the English engine only. Each check starts with nothing kept from earlier ones (D-353). Evidence
         given with the answer is checked against the sources after it, as the stage "given" (D-387). A sentence shown from a
-        PDF names its page (pages.py, D-396)."""
+        PDF names its page (pages.py, D-396). progress as a steps.Steps is told what each step gave as well (D-434)."""
+        progress = Steps.of(progress)
         with self._lock:
             _proceed(cancelled)
             forget()
+            progress.then = ("given",) if sample.evidence else ()
             report = self._read(sample, profile, policy, progress, hint)
             if not sample.evidence:
                 return with_pages(report, sample)
             _proceed(cancelled)
-            if progress:
-                progress("given")
-            return with_pages(with_given(report, given_report(sample, self._read_given)), sample)
+            progress("given")
+            report = with_pages(with_given(report, given_report(sample, self._read_given)), sample)
+            progress.gave("given", lambda: steps.given(report))
+            return report
 
     def _read_given(self, sample: Sample) -> Report | None:
         try:

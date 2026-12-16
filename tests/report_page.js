@@ -16,6 +16,8 @@ const drawers = {};
 window.drawers = drawers;
 const report = read("report");
 vm.runInThisContext(report.replace("  window.TGReport = {", "  Object.assign(window.drawers, { givenHTML, claimHTML, verdictHTML, sideHTML, lightReportHTML });\n  window.TGReport = {"));
+globalThis.document = { documentElement: { dir: ["fa", "ar"].includes(lang) ? "rtl" : "ltr" } };
+vm.runInThisContext(read("diagram")); // the claim map is drawn with it (D-433)
 vm.runInThisContext(read("claimmap"));
 drawers.claimMap = (...args) => window.TGClaimMap.html(...args);
 const agent = read("agent");

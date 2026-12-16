@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "src" / "truth_guardian" / "web" / "static_html"
 UI = (STATIC / "js" / "ui.js").read_text(encoding="utf-8")
 CSS = (STATIC / "css" / "style.css").read_text(encoding="utf-8")
+DIAGRAM = (STATIC / "css" / "diagram.css").read_text(encoding="utf-8")
 I18N = (STATIC / "js" / "i18n.js").read_text(encoding="utf-8")
 LANGUAGES = ("en", "ar", "zh", "fr", "ru", "es", "fa")
 
@@ -53,11 +54,13 @@ def test_the_hourglass_is_only_a_picture_and_changes_no_words():
     assert "el.prepend(glass)" in UI and "textContent =" not in UI[UI.index("const WAITING") : UI.index("window.TG.waiting")]
 
 
-def test_its_sand_runs_down_then_it_turns_over_and_it_stands_still_for_reduced_motion():
-    for name in ("tg-hg-turn", "tg-hg-drain", "tg-hg-fill", "tg-hg-stream"):
-        assert f"@keyframes {name}" in CSS
-    assert "rotate(180deg)" in CSS[CSS.index("@keyframes tg-hg-turn") :].split("\n")[0]
-    assert "@media (prefers-reduced-motion: reduce) { .tg-hourglass * { animation: none; } }" in CSS
-    # the length of one turn is the same in the script and the style sheet, so a redrawn hourglass does not jump
-    ms = re.search(r"const HOURGLASS_MS = (\d+);", UI).group(1)
-    assert f"animation-duration: {ms}ms" in CSS
+def test_it_is_the_checks_own_hourglass_a_little_larger_than_its_line():
+    """D-438, the owner's word: like the large one of a check, not as large, a little larger than it was."""
+    assert "glass.innerHTML = window.TGDiagram.hourglass();" in UI
+    assert "if (!window.TGDiagram || glassOf(el)) return;" in UI and 'document.addEventListener("DOMContentLoaded", () => look(document.body))' in UI
+    rule = CSS[CSS.index(".tg-hourglass {") :].split("}")[0]
+    width, height = (int(re.search(rf"{side}: (\d+)px", rule).group(1)) for side in ("width", "height"))
+    assert 20 < width <= 30 and 26 < height <= 36  # it was 1.3em, some 18 px; the large one is 118 x 148
+    assert "tg-hg-" not in CSS and "tg-hg-" not in UI  # the old drawing and its motion are gone
+    still = DIAGRAM[DIAGRAM.index("@media (prefers-reduced-motion: reduce)") :]
+    assert ".hg *" in still.split("animation: none;")[0]

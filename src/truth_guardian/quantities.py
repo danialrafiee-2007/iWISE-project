@@ -199,8 +199,12 @@ class Reading(NamedTuple):
     written: dict[str, str]  # "0.65 km (650 m)": "650 m"
 
     def shown(self, report):
+        return type(report).model_validate(self.back(report.model_dump())) if self.written else report
+
+    def back(self, value):
+        """The same value with each quantity as its source has it."""
         if not self.written:
-            return report
+            return value
         ours = {as_read[: -len(source) - 2].rstrip(): source for as_read, source in self.written.items()}
 
         def back(value, of_source: bool = False):
@@ -219,7 +223,7 @@ class Reading(NamedTuple):
                 return type(value)(back(v, of_source) for v in value)
             return value
 
-        return type(report).model_validate(back(report.model_dump()))
+        return back(value)
 
 
 def beside(sample: Sample) -> Reading:

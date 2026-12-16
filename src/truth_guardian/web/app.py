@@ -43,6 +43,7 @@ from truth_guardian.pipeline import NO_WORDS, make_sample
 from truth_guardian.report import LeftOut, given_report
 from truth_guardian.rag.media import MEDIA_KINDS, Kept, concerns, kind_of, shown
 from truth_guardian.schema import Pages, Sample
+from truth_guardian.steps import Steps
 from truth_guardian.tasks import guess_task
 from truth_guardian.text import split_sentences
 from truth_guardian.web import activity, contact, groups
@@ -461,14 +462,21 @@ def create_app(
         }
         return {"report": None, "light": found, "seconds": round(time.perf_counter() - started, 2), "task": sample.meta.task}
 
+    def telling(emit, started: float) -> Steps:
+        """Each step as it starts, the steps to come and what each one gave, for the page's diagram (steps.py, D-434)."""
+        return Steps(
+            lambda name: emit({"type": "stage", "stage": name, "t": round(time.perf_counter() - started, 2)}),
+            lambda name, out, took: emit({"type": "output", "stage": name, "out": out, "took": None if took is None else round(took, 3)}),
+            lambda names: emit({"type": "plan", "steps": names}),
+        )
+
     def full(sample: Sample, left: list[LeftOut], profile: str | None, policy: str, hint: str | None, emit, cancelled) -> dict:
         """The Guardian's whole check of one sample, its stages told as they pass."""
         started = time.perf_counter()
         how = {"task": sample.meta.task, "profile": profile}  # what the check was told or found (D-339)
         if engine.busy():
             emit({"type": "queued"})
-        stage = lambda name: emit({"type": "stage", "stage": name, "t": round(time.perf_counter() - started, 2)})
-        report = engine.analyze(sample, profile, policy, stage, cancelled, hint).model_copy(update={"left_out": left})
+        report = engine.analyze(sample, profile, policy, telling(emit, started), cancelled, hint).model_copy(update={"left_out": left})
         return {"report": report.model_dump(mode="json"), "seconds": round(time.perf_counter() - started, 2), **how}
 
     def look(sample: Sample, profile: str | None, emit, cancelled) -> dict:
@@ -479,7 +487,8 @@ def create_app(
             if e.reason == "not_installed":
                 raise ValueError("the check of this language is not installed") from None
             return light(sample, e.route)
-        return full(sample, left, profile if profile in getattr(engine, "profiles", {}) else None, "strict", None, emit, cancelled)
+        told = lambda event: None if event["type"] in ("plan", "output") else emit(event)  # a group's table has no diagram
+        return full(sample, left, profile if profile in getattr(engine, "profiles", {}) else None, "strict", None, told, cancelled)
 
     def check(sample: Sample, profile: str | None = None, policy: str = "strict", hint: str | None = None) -> StreamingResponse:
         """Every check runs the models, a ready-made example's or a queue card's too (D-351): a report kept from an
@@ -713,7 +722,7 @@ def create_app(
             started = time.perf_counter()
             if engine.busy():
                 emit({"type": "queued"})
-            report = engine.analyze(edited, progress=lambda stage: emit({"type": "stage", "stage": stage, "t": round(time.perf_counter() - started, 2)}), cancelled=cancelled)
+            report = engine.analyze(edited, progress=telling(emit, started), cancelled=cancelled)
             hit = lambda c: changed is not None and c.start < changed[1] and changed[0] < c.end
             # D-328: the game's word follows the report's verdict, so the two never disagree: caught when it says
             # hallucinated, unsure when it says uncertain (the risk at the line, or only weak evidence flagged).

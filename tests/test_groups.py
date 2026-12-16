@@ -368,10 +368,10 @@ def test_one_answer_with_several_files_is_still_one_answer():
     assert r"/\.jsonl$/i" in take and "read.samples.length > 1 && !read.faults.length" in take and "if (!lists.length) return false;" in take
 
 
-def test_the_next_sample_button_is_under_the_form_and_under_a_report_and_the_report_becomes_the_first_row():
+def test_the_next_sample_button_is_under_the_form_and_a_report_already_made_becomes_the_first_row():
     check = JS["check"]
-    assert 'data-act="next"' in check and 'data-act="next-of"' in check and 'if (act === "next-of") toGroup(view);' in check
-    assert "!view.chat && !view.group && !inGroup()" in check  # not under the chat's answer, nor under a group's own report
+    assert 'data-act="next"' in check and "next-of" not in check and 'if (act === "next") toGroup(checked());' in check  # one button (D-435)
+    assert "view && !view.chat && !view.group && JSON.stringify(body(view.input)) === JSON.stringify(body(input)) ? view : null" in check  # the report of this very sample
     to = check[check.index("function toGroup("):check.index("// The report of one sample of a group")]
     assert "window.TGGroup.add(value, found, gold?.gold ?? null)" in to and "input = blank();" in to
 
@@ -582,8 +582,9 @@ def test_every_kept_group_can_be_opened_and_deleted(page):
     told = page("""await TGGroup.take([file("answers.jsonl", TWO)]); await add(file("anne.txt", ANNE)); await press("do=check click"); const one = await (await fetch("/api/groups/1")).json();
         const body = { group: null, files: one.files, samples: one.samples.map(({ result, version, checked, ...s }) => s), run: [] };
         for (let i = 0; i < 13; i++) await (await fetch("/api/groups/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).text();
-        await press("do=close click"); return [...html().matchAll(/data-open=/g)].length;""", TWO=TWO, ANNE=ANNE)
-    assert told == 14
+        await press("do=close click"); const ids = () => [...html().matchAll(/data-open="(\\d+)"/g)].map((m) => Number(m[1])); const all = ids(), told = html().includes("html.group.kept");
+        await press("open=1 click"); const oldest = rows().length; await press("do=delete click"); await press("do=delete click"); return [all.length, told, oldest, ids().length, ids().includes(1)];""", TWO=TWO, ANNE=ANNE)
+    assert told == [14, True, 2, 13, False]  # the oldest too, from the row that stands open under the form (D-402, D-436)
 
 
 def test_what_was_wrong_with_the_lines_of_a_list_also_stays_when_a_sample_is_added(page):

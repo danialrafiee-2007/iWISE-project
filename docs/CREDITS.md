@@ -103,6 +103,7 @@ the package.
 | Resource | Version | License |
 |---|---|---|
 | Fraunces by Undercase Type (headings; `static_html/fonts/fraunces-500.woff2`, served from the site itself) | 500 weight | OFL-1.1 |
+| 240 pictures on the question cards and the trick cards, from Wikimedia Commons (`static_html/cards/`, cropped and made smaller; each one's author, licence and page in `static_html/cards/CREDITS.md`) | - | Each its own: public domain, CC0, CC BY or CC BY-SA |
 | Microsoft Visual C++ Runtime (ready-made package only, `scripts/build_portable.py`, beside Python) | 14.51 | Microsoft Visual Studio redistributable; check its terms before publishing the package |
 | AI-Archaeologist (INNOVERSE), its AI Engine graph (D-206): the owner's earlier project, rewritten for the Architecture page's code map | - | The owner's own work |
 

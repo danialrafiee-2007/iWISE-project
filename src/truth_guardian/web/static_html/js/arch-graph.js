@@ -1163,7 +1163,7 @@
       if (!map) map = makeGraph(stack);
       map.start();
       if (!chainBox?.firstChild) drawChain(); // what runs in each part, once the map's emblems are on the page (D-265)
-      else chainLines();
+      else { chain.lines(); paths?.lines(); }
     });
   };
   if (page) new MutationObserver(begin).observe(page, { attributes: true, attributeFilter: ["hidden"] });
@@ -1333,7 +1333,9 @@
   // (gold when the team trained its model on Kaggle, blue a free online service, grey a model used as it is, light the
   // team's own code); the module's functions as the map draws them (peach circles with their signs, their words at the
   // pointer); and what the module takes and gives, with what a model was built from and its score. Electricity runs
-  // along each row, from its part through the module and its functions to what it gives, in the part's colour; under
+  // along each row, from its part through the module and its functions to what it gives, in the part's colour. Drawn as
+  // the diagrams of Model performance (js/diagram.js, D-439): framed fields with their name, plates with the file under the
+  // name, lines with round corners that end in an arrow, each row across the whole width. Under
   // the pointer, or while a box's code is open, the row (or the whole part) is excited: its current runs faster and
   // denser, and light in the part's colour rises from the box, as on the map. A click opens the code; a part's map sign
   // opens it on the map. ----
@@ -1344,12 +1346,13 @@
     .map((p) => ({ part: p, rows: CHAIN[p.key].filter((row) => NODES[row.node]) }));
   const rowName = (row) => row.name || NODES[row.node].title;
   const ioOf = (n) => `<span class="ch-in">${esc((n.in || ["—"]).join(", "))}</span><span class="ch-to" aria-hidden="true">→</span><span class="ch-gives">${esc((n.out || ["—"]).join(", "))}</span>`;
+  const listOf = (words) => esc((words || ["—"]).join(", "));
   // D-307: a row shows only what its module takes and gives; what a model was built from and its scores (the About
   // page's figures, D-305) open beside it at the pointer or the keyboard (tellRow), and stay in the code window and
   // the map's panel. A small sign on the row says they are there; a screen reader reads them where they stand.
   let rowLines = {};
   function chainRow(row, i) {
-    const n = NODES[row.node], kind = row.kind || "code", at = `grid-row: ${i + 1}`;
+    const n = NODES[row.node], kind = row.kind || "code", at = `grid-row: ${i + 2}`; // the first line is the fields' names
     // A model a function of the module runs, and no module holds (D-295), is named on the row beside the module's own,
     // with its words under the module's: the list then holds every model the map does.
     const own = leavesOf(n.id).filter((l) => l.model && l.made);
@@ -1362,134 +1365,159 @@
     return `<button type="button" class="ch-item kind-${kind}" data-id="${row.node}" style="${at}">`
       + `<span class="ch-name" dir="ltr">${tag}<b>${esc(rowName(row))}</b></span><small class="ch-file" dir="ltr">${esc((n.src || "").split(":")[0])}</small></button>`
       + `<div class="ch-fns" data-id="${row.node}" style="${at}">${fns}</div>`
-      + `<div class="ch-out kind-${kind}" data-id="${row.node}" dir="ltr" style="${at}"><span class="ch-io">${ioOf(n)}`
-      + (lines.length ? `<span class="ch-info" aria-hidden="true">i</span></span><span class="sr-only">${esc(lines.map((l) => l.line).join("; "))}</span>` : "</span>")
+      + `<div class="ch-take" data-id="${row.node}" dir="ltr" style="${at}"><span>${listOf(n.in)}</span></div>`
+      + `<div class="ch-out kind-${kind}" data-id="${row.node}" dir="ltr" style="${at}"><span class="ch-gives">${listOf(n.out)}</span>`
+      + (lines.length ? `<span class="ch-info" aria-hidden="true">i</span><span class="sr-only">${esc(lines.map((l) => l.line).join("; "))}</span>` : "")
       + "</div>";
   }
+  // What the boxes' metals say, and the fields' names: the list's and the paths'.
+  const KINDS = () => [["trained", tr("html.ag.trained")], ["online", tr("html.arch.online")], ["used", tr("html.ag.ch.used")], ["code", tr("html.ag.ch.code")]]
+    .map(([kind, words]) => `<span><i class="ch-key kind-${kind}"></i>${esc(words)}</span>`).join("");
+  function fieldNames() {
+    const [both, note] = tr("html.ag.ch.gives").split(" · "), [takes, gives] = both.split(/ [→←] /); // "Takes → gives · built from and score"
+    return { takes, gives, note };
+  }
+  const named = (words, side = "") => `<span class="ch-field-name" dir="auto" aria-hidden="true">${esc(words)}</span>${side}`;
   function drawChain() {
     if (!chainBox) return;
     rowLines = {};
-    const legend = [["trained", tr("html.ag.trained")], ["online", tr("html.arch.online")], ["used", tr("html.ag.ch.used")], ["code", tr("html.ag.ch.code")]]
-      .map(([kind, words]) => `<span><i class="ch-key kind-${kind}"></i>${esc(words)}</span>`).join("")
-      + `<span><i class="ch-key fn"></i>${esc(tr("html.ag.function"))}</span>`;
+    const legend = KINDS() + `<span><i class="ch-key fn"></i>${esc(tr("html.ag.function"))}</span>`;
+    const { takes, gives, note } = fieldNames();
+    const field = (cls, n, name) => `<div class="ch-field ${cls}" style="grid-row: 1 / span ${n + 1}">${name}</div>`;
     chainBox.innerHTML = `<p class="ch-hint" dir="auto">${esc(tr("html.ag.ch.hint"))}</p><div class="ch-legend">${legend}</div>`
-      + `<div class="ch-head" aria-hidden="true"><span>${esc(tr("html.ag.ch.part"))}</span><span>${esc(tr("html.ag.ch.runs"))}</span><span>${esc(tr("html.ag.ch.fns"))}</span><span>${esc(tr("html.ag.ch.gives"))}</span></div>`
       + chainParts().map(({ part: p, rows }) => `<div class="ch-group tone-${toneOf(p)}" data-part="${p.key}" data-tone="${toneOf(p)}">`
-        + `<div class="ch-part" style="grid-row: 1 / span ${rows.length}">`
+        + field("of-runs", rows.length, named(tr("html.ag.ch.runs"))) + `<span class="ch-mark" dir="auto" aria-hidden="true">${esc(tr("html.ag.ch.fns"))}</span>`
+        + field("of-takes", rows.length, named(takes)) + field("of-gives", rows.length, named(gives, `<span class="ch-field-note" dir="auto" aria-hidden="true">${esc(note)}</span>`))
+        + `<div class="ch-field of-part" style="grid-row: 1 / span ${rows.length + 1}">${named(tr("html.ag.ch.part"))}<div class="ch-part">`
         + `<button type="button" class="ch-part-open"><svg class="ch-emblem" viewBox="-17 -17 34 34" aria-hidden="true">${emblem(p.key, 30)}</svg>`
         + `<b dir="auto">${esc(tr(`html.ag.part.${p.key}.t`))}</b></button>`
-        + `<button type="button" class="ch-map" title="${esc(tr("html.ag.ch.map"))}" aria-label="${esc(tr("html.ag.ch.map"))}">${MAP_SIGN}</button></div>`
+        + `<button type="button" class="ch-map" title="${esc(tr("html.ag.ch.map"))}" aria-label="${esc(tr("html.ag.ch.map"))}">${MAP_SIGN}</button></div></div>`
         + rows.map((row, i) => chainRow(row, i)).join("") + "</div>").join("")
       + '<svg class="ch-lines" aria-hidden="true"></svg><canvas class="ch-lit" aria-hidden="true"></canvas><div class="ch-tip" hidden></div>';
     wireChain();
-    requestAnimationFrame(chainLines);
+    requestAnimationFrame(chain.lines);
   }
-  // The links, drawn under the boxes from where they stand on the page (either way, left to right or right to left): a
-  // part to each of its modules, softly curved, and from a module to its first function, from function to function and
-  // from the last to what it gives, each a short straight stretch between two boxes. Each stretch is a line of current.
-  let chainWires = [];
-  // D-310: the lines and their current are measured from the box the svg itself fills (the list's padding box, inside
-  // its 6 px border), and drawn one to one in it; the canvas stands at the same corner. Measured before from the list's
-  // outer edge into a svg 12 px smaller, the lines shrank to 99% while the sparks did not, so down the list the sparks
-  // ran beside their lines, over the green (16 px at its end at 1600 by 900, more on a longer list).
-  const chainArea = () => chainBox.querySelector(".ch-lines")?.getBoundingClientRect() || chainBox.getBoundingClientRect();
-  // D-312: the size the lines were measured at; a frame that finds the list another size measures them again first.
-  // The list could change size (22 px wider and 39 px taller at 1600 by 900) without its resize being seen, and the
-  // sparks then ran on the old lines, 20 to 40 px off at the list's end, while the svg stretched the old lines to fit.
-  let chainSize = null;
-  function chainLines() {
-    const svg = chainBox?.querySelector(".ch-lines");
-    chainWires = [];
-    chainSize = null;
-    if (!svg || !chainBox.offsetWidth || getComputedStyle(svg).display === "none") return runChain(); // a narrow screen stacks the boxes
-    const base = chainArea();
-    chainSize = { w: base.width, h: base.height };
-    const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left - base.left, r: r.right - base.left, y: r.top - base.top + r.height / 2 }; };
-    const ends = (a, b) => (a.l < b.l ? [a.r, b.l] : [a.l, b.r]);
-    const line = (key, id, tone, small, d) => `<path class="ch-link tone-${tone}" data-part="${key}" data-id="${id}" data-tone="${tone}" data-small="${small}" d="${d}"/>`;
-    svg.setAttribute("viewBox", `0 0 ${base.width} ${base.height}`); // the svg's own size: one to one
-    let paths = "";
+  // A panel of boxes joined by lines: the list, and the paths under it (D-441). The links are drawn under the boxes from
+  // where they stand on the page, either way, left to right or right to left: lay() says them, each a line of current
+  // with round corners, some ending in an arrow. D-310: the lines and their current are measured from the box the svg
+  // itself fills (the panel's padding box, inside its 6 px border), and drawn one to one in it; the canvas stands at the
+  // same corner. Measured before from the panel's outer edge into a svg 12 px smaller, the lines shrank to 99% while the
+  // sparks did not, so down the list the sparks ran beside their lines, over the green (16 px at its end at 1600 by 900,
+  // more on a longer list). D-312: a frame that finds the panel another size than its lines were measured at measures
+  // them again first. The list could change size (22 px wider and 39 px taller at 1600 by 900) without its resize being
+  // seen, and the sparks then ran on the old lines, 20 to 40 px off at the list's end, while the svg stretched the old
+  // lines to fit.
+  function wired(panel, lay) {
+    let wires = [], size = null, frame = 0, embers = [], excited = null, picked = null, inSight = false;
+    const area = () => panel.querySelector(".ch-lines")?.getBoundingClientRect() || panel.getBoundingClientRect();
+    function lines() {
+      const svg = panel.querySelector(".ch-lines");
+      wires = [];
+      size = null;
+      if (!svg || !panel.offsetWidth || getComputedStyle(svg).display === "none") return run(); // a narrow screen stacks the boxes
+      const base = area();
+      size = { w: base.width, h: base.height };
+      const at = (e) => { const r = e.getBoundingClientRect(), l = r.left - base.left, t = r.top - base.top; return { l, r: l + r.width, t, b: t + r.height, x: l + r.width / 2, y: t + r.height / 2 }; };
+      let drawn = "";
+      const line = (key, id, tone, small, points, ends) => {
+        drawn += `<path class="ch-link tone-${tone}" data-part="${key}" data-id="${id}" data-tone="${tone}" data-small="${small}" d="${window.TGDiagram.bend(points)}"/>`
+          + (ends ? `<path class="ch-arrow tone-${tone}" data-part="${key}" data-id="${id}" d="${window.TGDiagram.arrow(points)}"/>` : "");
+      };
+      svg.setAttribute("viewBox", `0 0 ${base.width} ${base.height}`); // the svg's own size: one to one
+      lay(at, line);
+      svg.innerHTML = drawn;
+      wires = [...svg.querySelectorAll(".ch-link")].filter((path) => path.getTotalLength() >= 14)
+        .map((path) => wireOf(path, { small: path.dataset.small === "1", tone: path.dataset.tone, key: path.dataset.part, id: path.dataset.id }));
+      run();
+    }
+    // ---- The current is the map's (D-270, above), in the part's colour; the canvas covers only the part of the panel
+    // on the screen and draws nothing while the panel is out of sight. At the pointer, or while a box's code is open,
+    // only its row's lines (or all its part's) carry current, a little sooner and half again as fast. ----
+    const matches = (sel, w) => !!sel && sel.key === w.key && (!sel.id || sel.id === w.id);
+    const hot = (w) => (!excited && !picked ? false : matches(excited, w) || matches(picked, w) ? true : null);
+    function run() {
+      cancelAnimationFrame(frame);
+      embers = [];
+      const canvas = panel.querySelector(".ch-lit");
+      const ctx = canvas?.getContext("2d");
+      if (!ctx) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (reduced || !wires.length) return;
+      let last = performance.now();
+      const step = (now) => {
+        if (!canvas.isConnected || page?.hidden) return;
+        frame = requestAnimationFrame(step);
+        if (scrolling || !inSight) { last = now; return; } // the page scrolls, or the panel is out of sight: the last frame holds
+        const dt = Math.min(50, now - last);
+        last = now;
+        const base = area();
+        if (size && (Math.abs(base.width - size.w) > 0.5 || Math.abs(base.height - size.h) > 0.5)) return lines();
+        const top = Math.max(0, -base.top), bottom = Math.min(base.height, window.innerHeight - base.top);
+        if (bottom <= top) return;
+        const ratio = Math.min(2, window.devicePixelRatio || 1), w = Math.ceil(base.width), h = Math.ceil(bottom - top);
+        if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
+          canvas.width = Math.round(w * ratio);
+          canvas.height = Math.round(h * ratio);
+        }
+        canvas.style.top = `${top.toFixed(0)}px`;
+        canvas.style.width = `${w}px`;
+        canvas.style.height = `${h}px`;
+        ctx.setTransform(ratio, 0, 0, ratio, 0, -Math.round(top) * ratio);
+        ctx.clearRect(0, Math.round(top), w, h);
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        currentFrame(ctx, wires, embers, now, dt, hot, (wire) => wire.bottom >= top - 20 && wire.top <= bottom + 20);
+      };
+      frame = requestAnimationFrame(step);
+    }
+    // The pointer on a part (or on a path's step) excites all its rows; on a module, a function or a result, that row.
+    // Its boxes light up in the part's colour and their current comes soon, a little quicker.
+    function light(on) {
+      excited = on;
+      panel.querySelectorAll(".ch-group .on").forEach((e) => e.classList.remove("on"));
+      const svg = panel.querySelector(".ch-lines");
+      svg.querySelectorAll(".on").forEach((e) => e.classList.remove("on"));
+      for (const sel of [excited, picked]) {
+        if (!sel) continue;
+        const group = panel.querySelector(`.ch-group[data-part="${sel.key}"]`);
+        group?.querySelectorAll(sel.id ? ".pa-no, .pa-when" : ".ch-part, .pa-no, .pa-when, .pa-go").forEach((e) => e.classList.add("on"));
+        group?.querySelectorAll(sel.id ? `[data-id="${sel.id}"]` : ".ch-item, .ch-fns, .ch-take, .ch-out").forEach((e) => e.classList.add("on"));
+        svg.querySelectorAll(`[data-part="${sel.key}"]${sel.id ? `[data-id="${sel.id}"]` : ""}`).forEach((e) => e.classList.add("on"));
+        hurry(wires, (w) => matches(sel, w));
+      }
+      svg.append(...svg.querySelectorAll(".on")); // a lit line lies over the others of its trunk
+    }
+    const pick = (sel) => { picked = sel; light(excited); };
+    const over = (e, sel) => { for (const come of ["mouseenter", "focus"]) e.addEventListener(come, () => light(sel)); for (const leave of ["mouseleave", "blur"]) e.addEventListener(leave, () => light(null)); };
+    watchSight(panel, (seen) => { inSight = seen; });
+    new ResizeObserver(() => requestAnimationFrame(lines)).observe(panel);
+    document.fonts?.ready.then(() => requestAnimationFrame(lines)); // the boxes' words in their own fonts (D-310)
+    return { lines, light, pick, over };
+  }
+  const ends = (a, b) => (a.l < b.l ? [a.r, b.l] : [a.l, b.r]);
+  // The list's: a part to each of its modules, by one trunk between the two fields, and from a module to its first
+  // function, from function to function, from the last to what it takes and from there to what it gives, each a short
+  // straight stretch between two boxes; an arrow ends at a module and at what it gives.
+  const chain = chainBox && wired(chainBox, (at, line) => {
     for (const group of chainBox.querySelectorAll(".ch-group")) {
-      const pb = box(group.querySelector(".ch-part")), tone = group.dataset.tone, key = group.dataset.part;
+      const pb = at(group.querySelector(".ch-part")), tone = group.dataset.tone, key = group.dataset.part;
+      const [a, b] = ends(at(group.querySelector(".of-part")), at(group.querySelector(".of-runs"))), trunk = (a + b) / 2;
       for (const item of group.querySelectorAll(".ch-item")) {
-        const id = item.dataset.id, ib = box(item);
-        const [x1, x2] = ends(pb, ib), bend = (x2 - x1) * 0.55;
-        paths += line(key, id, tone, 0, `M${x1.toFixed(1)},${pb.y.toFixed(1)} C${(x1 + bend).toFixed(1)},${pb.y.toFixed(1)} ${(x2 - bend).toFixed(1)},${ib.y.toFixed(1)} ${x2.toFixed(1)},${ib.y.toFixed(1)}`);
-        const stops = [item, ...group.querySelectorAll(`.ch-fns[data-id="${id}"] .ch-fn`), group.querySelector(`.ch-out[data-id="${id}"]`)].map(box);
+        const id = item.dataset.id, ib = at(item);
+        const [x1, x2] = ends(pb, ib);
+        line(key, id, tone, 0, [[x1, pb.y], [trunk, pb.y], [trunk, ib.y], [x2, ib.y]], true);
+        const stops = [item, ...group.querySelectorAll(`.ch-fns[data-id="${id}"] .ch-fn`), ...["take", "out"].map((k) => group.querySelector(`.ch-${k}[data-id="${id}"]`))].map(at);
         for (let k = 0; k + 1 < stops.length; k++) {
           const [a, b] = ends(stops[k], stops[k + 1]);
-          if (Math.abs(b - a) >= 2) paths += line(key, id, tone, 1, `M${a.toFixed(1)},${ib.y.toFixed(1)} L${b.toFixed(1)},${ib.y.toFixed(1)}`);
+          if (Math.abs(b - a) >= 2) line(key, id, tone, 1, [[a, ib.y], [b, ib.y]], k + 2 === stops.length);
         }
       }
     }
-    svg.innerHTML = paths;
-    const now = performance.now();
-    chainWires = [...svg.querySelectorAll("path")].filter((path) => path.getTotalLength() >= 14)
-      .map((path) => wireOf(path, { small: path.dataset.small === "1", tone: path.dataset.tone, key: path.dataset.part, id: path.dataset.id }));
-    runChain();
-  }
-  // ---- The list's current is the map's (D-270, above), in the part's colour; the canvas covers only the part of the
-  // list on the screen and draws nothing while the list is out of sight. At the pointer, or while a box's code is
-  // open, only its row's lines (or all its part's) carry current, a little sooner and half again as fast. ----
-  let chainFrame = 0, chainEmbers = [], excited = null, picked = null, chainInSight = false;
-  watchSight(chainBox, (seen) => { chainInSight = seen; });
-  const matches = (sel, w) => !!sel && sel.key === w.key && (!sel.id || sel.id === w.id);
-  const chainOn = (w) => (!excited && !picked ? false : matches(excited, w) || matches(picked, w) ? true : null);
-  function runChain() {
-    cancelAnimationFrame(chainFrame);
-    chainEmbers = [];
-    const canvas = chainBox?.querySelector(".ch-lit");
-    const ctx = canvas?.getContext("2d");
-    if (!ctx) return;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (reduced || !chainWires.length) return;
-    let last = performance.now();
-    const step = (now) => {
-      if (!chainBox.isConnected || page?.hidden) return;
-      chainFrame = requestAnimationFrame(step);
-      if (scrolling || !chainInSight) { last = now; return; } // the page scrolls, or the list is out of sight: the last frame holds
-      const dt = Math.min(50, now - last);
-      last = now;
-      const base = chainArea();
-      if (chainSize && (Math.abs(base.width - chainSize.w) > 0.5 || Math.abs(base.height - chainSize.h) > 0.5)) return chainLines();
-      const top = Math.max(0, -base.top), bottom = Math.min(base.height, window.innerHeight - base.top);
-      if (bottom <= top) return;
-      const ratio = Math.min(2, window.devicePixelRatio || 1), w = Math.ceil(base.width), h = Math.ceil(bottom - top);
-      if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
-        canvas.width = Math.round(w * ratio);
-        canvas.height = Math.round(h * ratio);
-      }
-      canvas.style.top = `${top.toFixed(0)}px`;
-      canvas.style.width = `${w}px`;
-      canvas.style.height = `${h}px`;
-      ctx.setTransform(ratio, 0, 0, ratio, 0, -Math.round(top) * ratio);
-      ctx.clearRect(0, Math.round(top), w, h);
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      currentFrame(ctx, chainWires, chainEmbers, now, dt, chainOn, (wire) => wire.bottom >= top - 20 && wire.top <= bottom + 20);
-    };
-    chainFrame = requestAnimationFrame(step);
-  }
-  // The pointer on a part excites all its rows; on a module, a function or a result, that row. Its boxes light up in
-  // the part's colour and their current comes soon, a little quicker.
-  function lightChain(on) {
-    excited = on;
-    chainBox.querySelectorAll(".ch-group .on").forEach((e) => e.classList.remove("on"));
-    chainBox.querySelectorAll(".ch-link.on").forEach((e) => e.classList.remove("on"));
-    const now = performance.now();
-    for (const sel of [excited, picked]) {
-      if (!sel) continue;
-      const group = chainBox.querySelector(`.ch-group[data-part="${sel.key}"]`);
-      if (!sel.id) group?.querySelector(".ch-part")?.classList.add("on");
-      group?.querySelectorAll(sel.id ? `[data-id="${sel.id}"]` : ".ch-item, .ch-fns, .ch-out").forEach((e) => e.classList.add("on"));
-      chainBox.querySelectorAll(`.ch-link[data-part="${sel.key}"]${sel.id ? `[data-id="${sel.id}"]` : ""}`).forEach((e) => e.classList.add("on"));
-      hurry(chainWires, (w) => matches(sel, w));
-    }
-  }
-  // Where a box of words at the pointer may stand: inside the list's border, from which it is placed (D-307).
-  const tipArea = () => {
-    const r = chainBox.getBoundingClientRect();
-    return { left: r.left + chainBox.clientLeft, top: r.top + chainBox.clientTop, width: chainBox.clientWidth, height: chainBox.clientHeight };
+  });
+  // Where a box of words at the pointer may stand: inside its panel's border, from which it is placed (D-307).
+  const tipArea = (panel = chainBox) => {
+    const r = panel.getBoundingClientRect();
+    return { left: r.left + panel.clientLeft, top: r.top + panel.clientTop, width: panel.clientWidth, height: panel.clientHeight };
   };
   // A function's words at the pointer, under its circle: its name, its file, what it does and what it takes and gives.
   function tellFn(button, l) {
@@ -1528,10 +1556,8 @@
     tip.style.top = `${(below + h <= base.height - 8 ? below : Math.max(8, r.top - base.top - h - 8)).toFixed(0)}px`;
   }
   function wireChain() {
-    const pick = (sel) => { picked = sel; lightChain(excited); };
+    const { pick, over, light } = chain;
     const opened = () => pick(null);
-    const over = (e, sel) => { e.addEventListener("mouseenter", () => lightChain(sel)); e.addEventListener("focus", () => lightChain(sel));
-      e.addEventListener("mouseleave", () => lightChain(null)); e.addEventListener("blur", () => lightChain(null)); };
     for (const group of chainBox.querySelectorAll(".ch-group")) {
       const key = group.dataset.part, p = PARTS.find((q) => q.key === key);
       const open = group.querySelector(".ch-part-open");
@@ -1546,9 +1572,8 @@
       });
       for (const item of group.querySelectorAll(".ch-item")) {
         const row = CHAIN[key].find((r) => r.node === item.dataset.id), n = NODES[row.node], sel = { key, id: row.node };
-        over(item, sel);
-        over(group.querySelector(`.ch-out[data-id="${row.node}"]`), sel);
-        for (const box of [item, group.querySelector(`.ch-out[data-id="${row.node}"]`)]) {
+        for (const box of [item, ...["take", "out"].map((k) => group.querySelector(`.ch-${k}[data-id="${row.node}"]`))]) {
+          over(box, sel);
           for (const come of ["mouseenter", "focus"]) box.addEventListener(come, () => tellRow(row.node));
           for (const leave of ["mouseleave", "blur"]) box.addEventListener(leave, () => tellRow(null));
         }
@@ -1561,19 +1586,15 @@
         });
         for (const fn of group.querySelectorAll(`.ch-fns[data-id="${row.node}"] .ch-fn`)) {
           const l = NODES[fn.dataset.fn];
-          fn.addEventListener("mouseenter", () => { lightChain(sel); fn.classList.add("lit"); tellFn(fn, l); });
-          fn.addEventListener("focus", () => { lightChain(sel); fn.classList.add("lit"); tellFn(fn, l); });
-          for (const leave of ["mouseleave", "blur"]) fn.addEventListener(leave, () => { lightChain(null); fn.classList.remove("lit"); tellFn(fn, null); });
+          fn.addEventListener("mouseenter", () => { light(sel); fn.classList.add("lit"); tellFn(fn, l); });
+          fn.addEventListener("focus", () => { light(sel); fn.classList.add("lit"); tellFn(fn, l); });
+          for (const leave of ["mouseleave", "blur"]) fn.addEventListener(leave, () => { light(null); fn.classList.remove("lit"); tellFn(fn, null); });
           fn.addEventListener("click", () => { tellFn(fn, null); pick(sel); showNode(l, opened); });
         }
       }
     }
   }
-  if (chainBox) {
-    new ResizeObserver(() => requestAnimationFrame(chainLines)).observe(chainBox);
-    document.fonts?.ready.then(() => requestAnimationFrame(chainLines)); // the boxes' words in their own fonts (D-310)
-    if (window.TG) window.TG.onLang(drawChain);
-  }
+  if (chainBox && window.TG) window.TG.onLang(drawChain);
 
   // ---- How each input goes through the project (D-306): under the list, the steps an input takes, in the order the
   // code runs them (js/arch-data.js, TG_ARCH_PATHS), each step the map's own nodes with their part, file, words, what
@@ -1586,19 +1607,26 @@
   const partOf = (id) => PARTS.find((q) => q.modules.includes(id) || q.modules.includes(NODES[id]?.group));
   const kindOf = (n) => (n.model ? "trained" : KIND[n.id] && KIND[n.id] !== "code" ? KIND[n.id] : partOf(n.id)?.key === "online" ? "online" : "code");
   let pathShown = PATHS[0]?.key;
-  // D-308: a node is one line, in its part's colour and emblem: its model's TG tag, its name, its file and what it
-  // takes and gives. Its part and what it does open beside it at the pointer or the keyboard (tellPath); a screen reader
-  // reads them on the box; a click opens its code. A part's short name is its title before the colon.
+  // D-441: drawn as the list above and the diagrams of Model performance. What comes in is a plate at the top; from it one
+  // line goes down through the steps' numbers to what the person is shown, at the foot. From a step's number a line goes
+  // on, through its "when" where it has one, to each of its nodes by a trunk with round corners, and from a node to what
+  // it takes and what it gives, in three fields over the whole path. A step that hands the input to another path is a
+  // button across the three. A node's plate says its model's TG tag, its name and its file, with its part's emblem; what
+  // it does opens at the pointer or the keyboard (tellPath), a screen reader reads it on the box, a click opens its code.
+  // The pointer lights a node's row, or a whole step from its number, in the node's part's colour. A part's short name is
+  // its title before the colon.
   const partShort = (key) => tr(`html.ag.part.${key}.t`).split(/[:：]/)[0].trim();
   const EMBLEM = (key) => `<svg class="pa-emblem" viewBox="-17 -17 34 34" aria-hidden="true">${emblem(key, 30)}</svg>`;
-  function pathNode(id) {
-    const n = NODES[id], part = partOf(id);
+  function pathNode(id, i) {
+    const n = NODES[id], part = partOf(id), kind = n && kindOf(n);
     if (!n || !part) return "";
-    return `<button type="button" class="pa-node ch-item kind-${kindOf(n)} tone-${toneOf(part)}" data-id="${id}">${EMBLEM(part.key)}`
+    const of = `tone-${toneOf(part)}" data-id="${id}"`, at = `style="grid-row: ${i + 1}"`;
+    return `<button type="button" class="pa-node ch-item kind-${kind} ${of} data-tone="${toneOf(part)}" ${at}>${EMBLEM(part.key)}`
       + `<span class="ch-name" dir="ltr">${n.model ? `<span class="ch-tag">${esc(n.model)}</span>` : ""}<b>${esc(NAME[id] || n.title)}</b></span>`
       + `<small class="ch-file" dir="ltr">${esc((n.src || "").split(":")[0])}</small>`
-      + `<span class="ch-io" dir="ltr">${ioOf(n)}</span>`
-      + `<span class="sr-only">${esc(`${tr(`html.ag.part.${part.key}.t`)}. ${tr(`html.ag.${id}`)}`)}</span></button>`;
+      + `<span class="sr-only">${esc(`${tr(`html.ag.part.${part.key}.t`)}. ${tr(`html.ag.${id}`)}`)}</span></button>`
+      + `<div class="ch-take ${of} dir="ltr" ${at}><span>${listOf(n.in)}</span></div>`
+      + `<div class="ch-out ${of} dir="ltr" ${at}><span class="ch-gives">${listOf(n.out)}</span></div>`;
   }
   // The words of a node at the pointer: its part, in its colour, and what it does; under the box, or over it when the
   // section ends below, from the box's start on the reading side, inside the section's border (it keeps its paint).
@@ -1609,7 +1637,7 @@
     tip.innerHTML = `<b class="pa-tip-part tone-${toneOf(part)}" dir="auto">${EMBLEM(part.key)}${esc(tr(`html.ag.part.${part.key}.t`))}</b>`
       + `<p dir="auto">${esc(tr(`html.ag.${n.id}`))}</p>`;
     tip.hidden = false;
-    const box = pathsBox.getBoundingClientRect(), base = { left: box.left + pathsBox.clientLeft, top: box.top + pathsBox.clientTop, width: pathsBox.clientWidth, height: pathsBox.clientHeight };
+    const base = tipArea(pathsBox);
     const r = button.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
     const rtl = getComputedStyle(pathsBox).direction === "rtl";
     const x = Math.max(8, Math.min(base.width - w - 8, (rtl ? r.right - w : r.left) - base.left));
@@ -1617,42 +1645,95 @@
     tip.style.left = `${x.toFixed(0)}px`;
     tip.style.top = `${(below + h <= base.height - 8 ? below : Math.max(8, r.top - base.top - h - 6)).toFixed(0)}px`;
   }
+  const paths = pathsBox && wired(pathsBox, (at, line) => {
+    const runs = at(pathsBox.querySelector(".of-runs"));
+    let above = at(pathsBox.querySelector(".pa-in"));
+    for (const step of pathsBox.querySelectorAll(".pa-step")) {
+      const key = step.dataset.part, no = at(step.querySelector(".pa-no")), side = no.l < runs.l ? -1 : 1;
+      line(key, "", "green", 0, [[no.x, above.b], [no.x, no.t]], true);
+      above = no;
+      const trunk = side < 0 ? runs.l - 20 : runs.r + 20; // beside the field of what runs
+      for (const item of step.querySelectorAll(".ch-item, .pa-go")) {
+        const id = item.dataset.id || "", tone = item.dataset.tone || "green", ib = at(item), [x1, x2] = ends(no, ib);
+        line(key, id, tone, 0, [[x1, no.y], [trunk, no.y], [trunk, ib.y], [x2, ib.y]], true);
+        const stops = id ? [item, ...["take", "out"].map((k) => step.querySelector(`.ch-${k}[data-id="${id}"]`))].map(at) : [];
+        for (let k = 0; k + 1 < stops.length; k++) {
+          const [a, b] = ends(stops[k], stops[k + 1]);
+          line(key, id, tone, 1, [[a, ib.y], [b, ib.y]], k === 1);
+        }
+      }
+    }
+    line("shown", "", "green", 0, [[above.x, above.b], [above.x, at(pathsBox.querySelector(".pa-shown").parentElement).t]], true);
+    for (const flow of pathsBox.querySelectorAll(".pa-flow")) {
+      const [from, code, to] = [".pa-from", ".pa-code", ".pa-to"].map((s) => at(flow.querySelector(s)));
+      for (const [a, b, last] of [[from, code, false], [code, to, true]]) {
+        const [x1, x2] = ends(a, b);
+        line(flow.dataset.part, "", flow.dataset.tone, 1, [[x1, from.y], [x2, from.y]], last);
+      }
+    }
+  });
   function drawPaths() {
     if (!pathsBox || !PATHS.length) return;
     const path = PATHS.find((x) => x.key === pathShown) || PATHS[0];
-    const steps = path.steps.map((s, i) => s.path
-      // D-350: the step's two columns are its number and one box: its when beside the button, as a step of nodes.
-      ? `<li class="pa-step pa-handoff"><span class="pa-no">${i + 1}</span><div class="pa-nodes">${s.when ? `<span class="pa-when" dir="auto">${esc(tr(`html.ag.paths.when.${s.when}`))}</span>` : ""}<button type="button" class="pa-go" data-path="${s.path}">${esc(tr("html.ag.paths.then", { t: tr(`html.ag.paths.${s.path}.t`) }))}</button></div></li>`
-      : `<li class="pa-step"><span class="pa-no">${i + 1}</span><div class="pa-nodes">${s.when ? `<span class="pa-when" dir="auto">${esc(tr(`html.ag.paths.when.${s.when}`))}</span>` : ""}`
-        + `${s.nodes.map(pathNode).join("")}</div></li>`).join("");
-    const end = (key) => `<span class="pa-end tone-${toneOf(PARTS.find((q) => q.key === key))}">${EMBLEM(key)}${esc(partShort(key))}</span>`;
+    const { takes, gives } = fieldNames();
+    const steps = path.steps.map((s, i) => {
+      const nodes = (s.nodes || []).filter((id) => NODES[id] && partOf(id)), rows = `style="grid-row: 1 / span ${nodes.length || 1}"`;
+      return `<li class="ch-group pa-step${s.path ? " pa-handoff" : ""}" data-part="${i + 1}"><span class="pa-no" ${rows}>${i + 1}</span>`
+        + (s.when ? `<span class="pa-when" dir="auto" ${rows}>${esc(tr(`html.ag.paths.when.${s.when}`))}</span>` : "")
+        + (s.path ? `<button type="button" class="pa-go" data-path="${s.path}">${esc(tr("html.ag.paths.then", { t: tr(`html.ag.paths.${s.path}.t`) }))}</button>` : nodes.map(pathNode).join(""))
+        + "</li>";
+    }).join("");
     const flows = (window.TG_ARCH_FLOW || []).map(([from, to]) => {
-      const code = FLOWS[`${from}_${to}`] || {}, n = code.by && NODES[code.by];
-      return `<li class="pa-flow">${end(from)}<span class="ch-to" aria-hidden="true">→</span>${end(to)}`
-        + (n ? `<button type="button" class="pa-code" data-id="${code.by}" dir="ltr">${esc(n.src)}</button>` : `<span class="pa-code" dir="ltr">${esc(code.file || "")}</span>`)
-        + `<span class="pa-flow-text" dir="auto">${esc(tr(`html.ag.flows.${from}_${to}`))}</span></li>`;
+      const code = FLOWS[`${from}_${to}`] || {}, n = code.by && NODES[code.by], tone = toneOf(PARTS.find((q) => q.key === to));
+      const end = (key, cls) => `<span class="pa-end ${cls}">${EMBLEM(key)}<b>${esc(partShort(key))}</b></span>`;
+      return `<li class="ch-group pa-flow tone-${tone}" data-part="${from}_${to}" data-tone="${tone}">${end(from, "ch-take pa-from")}`
+        + (n ? `<button type="button" class="pa-code ch-item kind-${kindOf(n)}" data-flow="${code.by}" dir="ltr">${esc(n.src)}</button>` : `<span class="pa-code ch-take" dir="ltr">${esc(code.file || "")}</span>`)
+        + end(to, "ch-out pa-to") + `<span class="pa-flow-text" dir="auto">${esc(tr(`html.ag.flows.${from}_${to}`))}</span></li>`;
     }).join("");
     const legend = PARTS.map((p) => `<span class="pa-end tone-${toneOf(p)}">${EMBLEM(p.key)}${esc(partShort(p.key))}</span>`).join("");
-    pathsBox.innerHTML = `<p class="ch-hint" dir="auto">${esc(tr("html.ag.paths.hint"))}</p><div class="pa-legend">${legend}</div>`
+    const label = (key) => `<b class="ch-field-name" dir="auto">${esc(tr(key).replace(/\s*[:：]\s*$/, ""))}</b>`;
+    pathsBox.innerHTML = `<p class="ch-hint" dir="auto">${esc(tr("html.ag.paths.hint"))}</p><div class="pa-legend">${legend}</div><div class="ch-legend">${KINDS()}</div>`
       + `<div class="pa-tabs" role="tablist">${PATHS.map((x) => `<button type="button" class="pa-tab" role="tab" data-path="${x.key}" aria-selected="${x.key === path.key}">${esc(tr(`html.ag.paths.${x.key}.t`))}</button>`).join("")}</div>`
-      + `<div class="pa-path" role="tabpanel"><p class="pa-in"><b>${esc(tr("html.ag.paths.inLabel"))}</b> <span dir="auto">${esc(tr(`html.ag.paths.${path.key}.in`))}</span> <code dir="ltr">${esc(path.api)}</code></p>`
-      + `<ol class="pa-steps">${steps}</ol>`
-      + `<p class="pa-shown"><b>${esc(tr("html.ag.paths.shownLabel"))}</b> <span dir="auto">${esc(tr(`html.ag.paths.${path.key}.shown`))}</span></p></div>`
+      + `<div class="pa-path" role="tabpanel"><div class="ch-field pa-edge">${label("html.ag.paths.inLabel")}<p class="pa-in"><span dir="auto">${esc(tr(`html.ag.paths.${path.key}.in`))}</span><code dir="ltr">${esc(path.api)}</code></p></div>`
+      + `<div class="pa-board"><div class="pa-fields" aria-hidden="true">${[["of-runs", tr("html.ag.ch.runs")], ["of-takes", takes], ["of-gives", gives]].map(([cls, words]) => `<div class="ch-field ${cls}">${named(words)}</div>`).join("")}</div>`
+      + `<ol class="pa-steps">${steps}</ol></div>`
+      + `<div class="ch-field pa-edge">${label("html.ag.paths.shownLabel")}<p class="pa-shown"><span dir="auto">${esc(tr(`html.ag.paths.${path.key}.shown`))}</span></p></div></div>`
       + `<h3 class="pa-h" dir="auto">${esc(tr("html.ag.flows.title"))}</h3><p class="ch-hint" dir="auto">${esc(tr("html.ag.flows.hint"))}</p>`
-      + `<ul class="pa-flows">${flows}</ul><div class="ch-tip pa-tip" hidden></div>`;
-    pathsBox.querySelectorAll(".pa-node[data-id]").forEach((b) => {
-      for (const come of ["mouseenter", "focus"]) b.addEventListener(come, () => tellPath(b));
-      for (const leave of ["mouseleave", "blur", "click"]) b.addEventListener(leave, () => tellPath(null));
-    });
+      + `<ul class="pa-flows">${flows}</ul><svg class="ch-lines" aria-hidden="true"></svg><canvas class="ch-lit" aria-hidden="true"></canvas><div class="ch-tip pa-tip" hidden></div>`;
+    wirePaths();
+    requestAnimationFrame(paths.lines);
+  }
+  function wirePaths() {
+    const { pick, over, light } = paths;
+    light(null);
+    pick(null); // what was lit has gone with the path that was shown
+    const open = (n, sel) => { pick(sel); showNode({ ...n, title: NAME[n.id] || n.title }, () => pick(null)); };
+    for (const step of pathsBox.querySelectorAll(".pa-step")) {
+      const key = step.dataset.part;
+      step.querySelectorAll(".pa-no, .pa-when, .pa-go").forEach((e) => over(e, { key }));
+      for (const item of step.querySelectorAll(".pa-node")) {
+        const id = item.dataset.id, sel = { key, id };
+        for (const box of step.querySelectorAll(`[data-id="${id}"]`)) {
+          over(box, sel);
+          for (const come of ["mouseenter", "focus"]) box.addEventListener(come, () => tellPath(box));
+          for (const leave of ["mouseleave", "blur"]) box.addEventListener(leave, () => tellPath(null));
+        }
+        item.addEventListener("click", () => { tellPath(null); open(NODES[id], sel); });
+      }
+    }
+    for (const flow of pathsBox.querySelectorAll(".pa-flow")) {
+      const sel = { key: flow.dataset.part }, code = flow.querySelector(".pa-code[data-flow]");
+      over(flow, sel);
+      if (!code) continue;
+      over(code, sel);
+      code.addEventListener("mouseleave", () => light(sel)); // still over its flow
+      code.addEventListener("click", () => open(NODES[code.dataset.flow], sel));
+    }
     pathsBox.querySelectorAll(".pa-tab, .pa-go").forEach((b) => b.addEventListener("click", () => {
       pathShown = b.dataset.path;
       drawPaths();
       window.TGLog?.log("architecture", "input path shown", pathShown);
       pathsBox.querySelector(".pa-tab[aria-selected=\"true\"]")?.focus({ preventScroll: true });
-    }));
-    pathsBox.querySelectorAll(".pa-node[data-id], .pa-code[data-id]").forEach((b) => b.addEventListener("click", () => {
-      const n = NODES[b.dataset.id];
-      if (n) showNode({ ...n, title: NAME[n.id] && n.title === NODES[n.id]?.title ? NAME[n.id] : n.title }, () => {});
     }));
   }
   if (pathsBox) {

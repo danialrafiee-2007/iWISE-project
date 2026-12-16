@@ -330,7 +330,7 @@
     if (j.state === "offer") {
       body = `<button type="button" class="btn-primary" data-act="judge">${esc(tr("agent.judgeAsk"))}</button>${deviceHTML()}`; // peach, to be seen (the owner, D-386)
     } else if (j.state === "asking") {
-      body = `<p class="rp-small">${esc(tr("agent.judgeAsking", { model: m }))}</p>`;
+      body = `<p class="rp-small own-way">${esc(tr("agent.judgeAsking", { model: m }))}</p>`;
     } else if (j.state === "answered") {
       const k = j.measured || {}, L = j.locked || {};
       body = `<div class="tracer-row judge-row"><span class="pill ${j.went_wrong ? "contradicted" : "neutral"}">${esc(tr(j.went_wrong ? "agent.judgeWrong" : "agent.judgeSawNone"))}</span>
@@ -367,7 +367,7 @@
   };
   const tracerHTML = (a) => `<div class="rp-card"><h4>${esc(tr("agent.tracerTitle"))}</h4>
     ${a.steps.map((s) => `<div class="tracer-row"><span class="mono">${esc(tr("agent.step", { i: int(s.step) }))}</span><div class="bar ${s.step === a.suspected_step ? "warn" : "none"}"><span style="width:${Math.max(2, s.suspicion * 100).toFixed(0)}%"></span></div><span class="mono">${num(s.suspicion)}</span></div>`).join("")}
-    <span class="rp-small">${esc(tr("agent.tracerNote"))}</span>
+    <p class="rp-small own-way">${esc(tr("agent.tracerNote"))}</p>
     <p class="rp-small">${esc(tracerMeasured())}</p></div>`;
 
   const agent = () => run?.report?.agent;
@@ -826,10 +826,10 @@
       ${busy ? `<div class="rp-card"><h4>${esc(tr("agent.preparing"))}</h4><p class="rp-small">${esc(tr("agent.preparingText"))}</p></div>` : ""}
       ${error ? `<p class="rp-warn">${esc(tr("agent.failed", { error }))}</p>` : ""}
       ${run ? `
-        ${run.question ? `<p class="rp-text"><span class="rp-small">${esc(tr("agent.task"))}</span> ${esc(run.question)}</p>` : ""}
+        ${run.question ? `<p class="rp-text own-way"><span class="rp-small">${esc(tr("agent.task"))}</span> <span dir="auto">${esc(run.question)}</span></p>` : ""}
         ${run.plain ? `<p class="rp-text agent-plain">${esc(tr("agent.own.asAnswer"))} ${esc(tr("agent.own.toAnswer", { tab: tr("nav.analyze") }))}</p>` : ""}
         ${run.sample ? `<p class="rp-text agent-label"><span class="rp-small">${esc(tr("agent.sample.label"))}</span> ${esc(sampleKind(run.sample))}</p>` : ""}
-        ${run.given?.length ? `<p class="rp-text"><span class="rp-small">${esc(tr("agent.givenShown"))}</span> <span dir="auto">${esc(run.given.map((g, i) => `[${int(i + 1)}] ${g.name || short(g.text, 60)}`).join(" · "))}</span></p>` : ""}
+        ${run.given?.length ? `<p class="rp-text own-way"><span class="rp-small">${esc(tr("agent.givenShown"))}</span> <span dir="auto">${esc(run.given.map((g, i) => `[${int(i + 1)}] ${g.name || short(g.text, 60)}`).join(" · "))}</span></p>` : ""}
         ${!a ? (run.plain ? "" : `<p class="rp-text">${esc(tr("agent.notTraced"))}</p>`) : `<div class="agent-head rp-card ${halted ? "halted" : ""}" aria-live="polite">
           <span class="agent-state">${esc(halted ? tr("agent.stopped") : finished ? tr("agent.finished") : tr("agent.watching"))}</span>
           <span class="rp-small">${esc(halted ? tr(stop === run.steps.length - 1 ? "agent.stoppedLast" : "agent.stoppedText", { i: int(agent().guardian_stop ?? 0) }) : finished ? (agent().guardian_stop == null ? tr("agent.letFinish") : tr("agent.pastStop")) : tr("agent.progress", { i: int(Math.max(1, shown)), n: int(run.steps.length) }))}</span>
@@ -846,14 +846,10 @@
         ${halted && !finished && givenReadHTML() ? `<div class="rp-card">${givenReadHTML()}</div>` : ""}
         ${finished || halted ? judgeHTML(judged, { stop: stop >= 0 ? a.guardian_stop : null }) : ""}`}
         ${finished ? `
-          <div class="${a ? "rp-grid" : ""}">
-            <div class="rp-main">
+          <div class="rp-main">
+              ${tg && a ? `<div class="rp-card"><h4>${esc(tr("agent.measuredTitle"))}</h4><p class="rp-small">${esc(tr("agent.measured", { a: pct(tg.strict?.stop_tpr), b: pct(tg.strict?.stop_fpr), c: pct(tg.strict?.stop_on_responsible_step), d: pct(tg.lenient?.stop_tpr), e: pct(tg.lenient?.stop_fpr) }))}</p></div>` : ""}
               ${run.plain || !a ? "" : tracerHTML(a) /* one step alone has no place where an error began */}
               <div class="rp-card"><h4>${esc(tr(finalTitle(run)))}</h4><div id="agent-final"></div>${givenReadHTML()}</div>
-            </div>
-            <aside class="rp-side">
-              ${tg && a ? `<div class="rp-card"><h4>${esc(tr("agent.measuredTitle"))}</h4><p class="rp-small">${esc(tr("agent.measured", { a: pct(tg.strict?.stop_tpr), b: pct(tg.strict?.stop_fpr), c: pct(tg.strict?.stop_on_responsible_step), d: pct(tg.lenient?.stop_tpr), e: pct(tg.lenient?.stop_fpr) }))}</p></div>` : ""}
-            </aside>
           </div>` : ""}
       ` : ""}`;
   }
@@ -910,10 +906,11 @@
         </div>
       </div>
       ${live ? `
-        <p class="rp-text"><span class="rp-small">${esc(tr("agent.task"))}</span> <span dir="auto">${esc(live.task)}</span></p>
-        <div class="agent-head rp-card" aria-live="polite">
+        <p class="rp-text own-way"><span class="rp-small">${esc(tr("agent.task"))}</span> <span dir="auto">${esc(live.task)}</span></p>
+        <div class="agent-head rp-card${running ? " ck-wait-head" : ""}" aria-live="polite">
+          ${running ? window.TGDiagram.hourglass() : "" /* the local model takes its time: the page must not look stuck (D-437) */}
           <span class="agent-state">${esc(running ? tr("agent.watching") : live.cancelled ? tr("agent.end.cancelled") : live.error ? tr("agent.failed", { error: live.error }) : tr("agent.finished"))}</span>
-          <span class="rp-small agent-clock"></span>
+          <span class="rp-small agent-clock ck-wait-words"></span>
         </div>
         ${steps.length ? `<div class="rp-card gp-trail"><h4>${esc(tr("agent.trajectory"))}</h4>${pathHTML({
           steps, alertFor: (s) => (s.alert ? { level: s.alert, reason: s.reason || "" } : null), shown: steps.length, stop: -1, finished: !running,

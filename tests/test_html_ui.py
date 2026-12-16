@@ -23,6 +23,8 @@ def test_the_html_front_end_loads_nothing_from_the_internet():
     for path in files:
         if path.name == "arch-src.js":
             continue  # the project's source code shown as text on the Architecture page (D-206); nothing in it is loaded
+        if path.name == "pictures.js":
+            continue  # the pages of the pictures' authors, opened only by a click; the pictures lie in the site (tests/test_pictures.py)
         assert not re.search(r"https?://", path.read_text(encoding="utf-8")), path
 
 
@@ -102,7 +104,7 @@ def test_fool_the_guardian_chooses_its_trick_from_the_sites_own_cards_and_waits_
     page = (HTML / "index.html").read_text(encoding="utf-8")
     assert page.index("/js/deck.js") < page.index("/js/fool.js") and 'id="fool-score"' in page
     fool = (HTML / "js" / "fool.js").read_text(encoding="utf-8")
-    assert "TGDeck?.tricks" in fool and "TGReport.progress" in fool and "getReader" in fool
+    assert "TGDeck?.tricks" in fool and "TGDiagram.stand(" in fool and "TGDiagram.hear(" in fool and "getReader" in fool
     assert "/api/health" in fool and 'dir="auto"' in fool
     deck = (HTML / "js" / "deck.js").read_text(encoding="utf-8")
     assert 'role="tablist"' in deck and "ArrowRight" in deck and "ArrowDown" in deck
@@ -127,11 +129,30 @@ def test_fool_marks_tricks_that_do_not_fit_and_its_score_starts_at_zero():
     assert '.querySelectorAll(".tk-card").forEach((el, i) => el.classList.toggle("unfit"' in fool
 
 
+def test_a_click_on_a_tricks_card_does_what_its_button_does_and_a_drag_does_not():
+    """D-437, the owner's word."""
+    fool, deck = ((HTML / "js" / f"{name}.js").read_text(encoding="utf-8") for name in ("fool", "deck"))
+    assert "onPick: act," in fool and '"#fool-apply")' in fool and '.addEventListener("click", act)' in fool
+    click = deck[deck.index("els.forEach((el, i) => el.addEventListener("):deck.index("opts.onPick?.(i)")]
+    assert "if (stage.dataset.dragged) return;" in click and "set(i, { person: true });" in click
+    assert "turn !== asked" in fool  # of two tricks asked for quickly, the last one is written
+
+
+def test_the_agents_page_is_one_column_and_shows_the_hourglass_while_it_thinks():
+    """D-437, the owner's word: no narrow column with nothing under its one card, and no page that looks stuck."""
+    agent = (HTML / "js" / "agent.js").read_text(encoding="utf-8")
+    assert "rp-side" not in agent and "rp-grid" not in agent
+    assert agent.index('tr("agent.measuredTitle")') < agent.index("tracerHTML(a) /*") < agent.index('<div id="agent-final"></div>${givenReadHTML()}')
+    assert '${running ? window.TGDiagram.hourglass() : ""' in agent
+    css = (HTML / "css" / "diagram.css").read_text(encoding="utf-8")
+    assert "linear var(--hg-at, 0ms) infinite" in css and "--hg-at:" in (HTML / "js" / "diagram.js").read_text(encoding="utf-8")
+
+
 def test_fool_answer_comes_first_and_the_apply_row_sits_under_the_tricks():
     """D-189, D-214: the answer panel before the tricks, the Apply row under them."""
     fool = (HTML / "js" / "fool.js").read_text(encoding="utf-8")
     assert fool.index('id="fool-answer-card"') < fool.index('id="fool-deck"')
-    assert '.querySelector(".tk-foot")?.appendChild(applyEl)' in fool
+    assert '.querySelector(".tk-foot")?.prepend(applyEl)' in fool  # over the line that names the picture's author
 
 
 def test_check_an_answer_shows_its_examples_as_the_sites_own_cards_and_nothing_of_the_bought_layers_is_left():
@@ -576,9 +597,9 @@ def test_the_full_report_draws_the_claim_map_and_its_claims_open_the_claim():
         assert part in script, part
     report = (HTML / "js" / "report.js").read_text(encoding="utf-8")
     assert "TGClaimMap.html(r, selected, mapWidth)" in report and "TGClaimMap.wire(" in report and '"html.r.calc"' in report
-    assert "ResizeObserver" in report and 'class="rp-wide"' in report  # drawn at its width; across both columns when narrow
+    assert "ResizeObserver" in report and report.index('<div class="rp-row">${verdictHTML(r)}${sideHTML(r)}</div>') < report.index('<div class="rp-main">')  # drawn at its width; the small cards are one row over it (D-437)
     css = (HTML / "css" / "style.css").read_text(encoding="utf-8")
-    assert ".claim-map .cm-scroll { overflow-x: auto;" in css and ".rp-grid > .rp-wide { grid-column: 1 / -1;" in css
+    assert ".tgd-view { " in (HTML / "css" / "diagram.css").read_text(encoding="utf-8") and ".rp-row > .rp-card { flex: 1 1 250px;" in css
     strings = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
     for key in ("title", "claims", "evidence", "sources", "source", "unknown", "none", "hint"):
         assert strings.count(f'"html.map.{key}"') == 7, key
@@ -868,15 +889,16 @@ def test_the_architecture_map_shows_the_chat_asking_both_the_encyclopedia_and_th
 
 
 def test_a_step_that_hands_over_keeps_its_when_beside_its_button():
-    """D-350: a step that hands the input to another path is, like a step of nodes, its number and one box: its when
-    beside the button. Three children of the step's two-column grid had put the button in the number's column, a word
-    on each line."""
+    """D-350: a step that hands the input to another path has its when beside its button, as a step of nodes has beside its
+    nodes. Three children of a two-column grid had put the button in the number's column, a word on each line; each has
+    its own column now (D-441), on a phone too."""
     script = (HTML / "js" / "arch-graph.js").read_text(encoding="utf-8")
-    handoff = script[script.index('<li class="pa-step pa-handoff">'):]
-    handoff = handoff[:handoff.index("</li>")]
-    assert handoff.index('<div class="pa-nodes">') < handoff.index('class="pa-when"') < handoff.index('class="pa-go"') < handoff.index("</div>")
+    step = script[script.index('pa-handoff" : ""}'):]
+    step = step[:step.index('"</li>"')]
+    assert step.index('class="pa-no"') < step.index('class="pa-when"') < step.index('class="pa-go"')
     css = (HTML / "css" / "style.css").read_text(encoding="utf-8")
-    assert ".pa-step { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr);" in css
+    assert ".pa-no { grid-column: 1;" in css and ".pa-when { grid-column: 3;" in css and ".pa-go { grid-column: 5 / -1;" in css
+    assert ".pa-step > :is(.pa-when, .pa-go, .ch-item) { grid-column: 2 / -1 !important; }" in css
 
 
 def test_a_new_check_clears_the_last_report_and_a_card_is_never_shown_from_a_kept_report():
@@ -884,7 +906,7 @@ def test_a_new_check_clears_the_last_report_and_a_card_is_never_shown_from_a_kep
     a picked card is checked by the models, never shown from a report kept from an earlier check."""
     js = (HTML / "js" / "check.js").read_text(encoding="utf-8")
     run = js[js.index("async function run("):js.index("async function startHeal(")]
-    assert run.index("view = null;") < run.index("check = { running: true") < run.index("await stream(")
+    assert run.index("view = null;") < run.index("check = { ...none(), running: true") < run.index("await stream(")
     pick = js[js.index("async function pick("):js.index("// ---- Files into sources")]
     assert "report" not in pick.split(") {", 1)[1] and "await run(input, input.exampleId ? e : null);" in pick
     assert 'class="ck-view${' not in js and "cached" not in js
@@ -1002,7 +1024,7 @@ def test_evidence_has_its_own_box_and_card_and_a_source_its_name():
     map with each source by its name ("Step 1 output", where it read "Source 1" or "step1")."""
     report, check, agent, claimmap, i18n = ((HTML / "js" / f"{n}.js").read_text(encoding="utf-8") for n in ("report", "check", "agent", "claimmap", "i18n"))
     assert check.count('evidenceField("ck-evidence"') == 1 and agent.count('evidenceField("agent-evidence"') == 1
-    form = check[check.index("function formHTML("):check.index("function progressHTML(")]
+    form = check[check.index("function formHTML("):check.index("function goldHTML(")]
     assert form.index('id="ck-answer"') < form.index("evidenceField(") < form.index("ck-submit")
     ready = agent[agent.index("function readyHTML("):agent.index("// Under the lenient policy")]
     assert ready.index("${givenHTML()}") < ready.index("evidenceField(") < ready.index('id="agent-run"')

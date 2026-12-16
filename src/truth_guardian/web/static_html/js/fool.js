@@ -58,7 +58,8 @@
   let notice = null;
   let card = null;
   let ready = false;
-  let check = { running: false, queued: false, stages: [], result: null, error: null, abort: null };
+  const none = () => ({ ...window.TGDiagram.fresh(), result: null });
+  let check = none();
   let score = { tries: 0, fooled: 0 }; // this visit's: back to zero each time the site is opened
   let fits = null; // the tricks that can change the current answer (/api/fool/tricks), null until known
   let finding = false;
@@ -112,7 +113,7 @@
 
   function resetCheck() {
     check.abort?.abort();
-    check = { running: false, queued: false, stages: [], result: null, error: null, abort: null };
+    check = none();
   }
 
   // Which tricks can change the current answer; the cards and the button follow.
@@ -197,19 +198,30 @@
     drawApply();
   }
 
+  // What the button under the cards does, and a click on a card with it (D-437).
+  function act() {
+    if (!ready || !current() || check.running || finding) return;
+    if (fitsTrick(KINDS[trick])) applyTrick();
+    else findAnswer();
+  }
+
+  let asked = 0; // of two tricks asked for one after the other, the last one is written
   async function applyTrick() {
     const c = current();
     if (!c || !ready || check.running) return;
+    const turn = ++asked;
     notice = null;
     try {
       const res = await fetch("/api/fool/edit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ answer_id: c.id, kind: KINDS[trick], seed: Math.floor(Math.random() * 1000) }) });
       const body = await res.json();
+      if (turn !== asked || c !== current() || check.running) return;
       if (!res.ok) throw new Error(typeof body.detail === "string" ? body.detail : tr("fool.trickFailed"));
       text = body.answer;
       edit = body.edit;
       liar.lie = null;
       resetCheck();
     } catch (e) {
+      if (turn !== asked || c !== current()) return;
       notice = e.message || tr("fool.trickFailed");
     }
     drawApply();
@@ -267,11 +279,11 @@
     const lieId = liar.lie && liar.lie.answer === text ? liar.lie.id : undefined; // the Liar's round only as it wrote it
     try {
       const result = await stream("/api/fool/check", { answer_id: c.id, answer: text, lie_id: lieId }, (e) => {
-        if (e.type === "queued") check.queued = true;
-        if (e.type === "stage") { check.queued = false; check.stages.push({ stage: e.stage, t: e.t ?? (performance.now() - started) / 1000 }); }
-        const list = resultsEl.querySelector("#fool-progress");
-        if (list && window.TGReport) list.innerHTML = window.TGReport.progress(check.stages, check.queued);
+        window.TGDiagram.hear(check, e, started);
+        drawSteps();
       }, controller.signal);
+      check.seconds = result.seconds;
+      check.done = check.stages.length > 0;
       check.result = { ...result, text };
       if (result.edit) {
         score = { tries: score.tries + 1, fooled: score.fooled + (outcome(result).signal === "red" ? 1 : 0) };
@@ -347,10 +359,13 @@
       count: (i) => int(i + 1, 2),
       total: n,
       onActive: (i) => { trick = i; drawApply(); },
+      onPick: act,
+      credit: (p) => tr("html.deck.credit", { by: p.by, licence: p.licence }),
       cards: KINDS.map((k, i) => ({
         key: k,
         label: tr("fool.trickOf", { i: int(i + 1), n: int(KINDS.length), label: kindName(k) }),
         fill: FILL[k],
+        picture: window.TGPictures?.of(`trick-${k}`), // a free picture of what the trick does (js/pictures.js)
         html: `
           <span class="tk-top"><span class="tk-chip" dir="ltr">${esc(tr("fool.cardCount", { i: int(i + 1, 2), n }))}</span><span class="tk-rate"${rates?.[k] ? ` title="${esc(tr("fool.suite", { n: int(rates[k].n), c: pct(rates[k].detected), l: pct(rates[k].located) }))}"` : ""}>${rates?.[k] ? esc(tr("fool.caughtRate", { p: pct(rates[k].detected) })) : ""}</span></span>
           <span class="tk-unfit">${esc(tr("html.f.unfit"))}</span>
@@ -361,7 +376,7 @@
           </span>`,
       })),
     });
-    deckEl.querySelector(".tk-foot")?.appendChild(applyEl); // the Apply row sits on the field, under the cards
+    deckEl.querySelector(".tk-foot")?.prepend(applyEl); // the Apply row sits on the field, under the cards
     markCards();
   }
 
@@ -375,7 +390,7 @@
       </div>
       ${unfit && !finding ? `<p class="rp-small fool-unfit-note">${esc(tr("html.f.unfitNote"))}</p>` : ""}
       ${notice ? `<p class="rp-warn" role="alert">${esc(notice[0].toUpperCase() + notice.slice(1))}.</p>` : ""}`;
-    applyEl.querySelector("#fool-apply").addEventListener("click", () => (ready && !fitsTrick(KINDS[trick]) ? findAnswer() : applyTrick()));
+    applyEl.querySelector("#fool-apply").addEventListener("click", act);
   }
 
   function editHTML() {
@@ -447,11 +462,12 @@
     }));
   }
 
+  // The engine's steps as on Check an answer (js/diagram.js): they stay when the check ends, under its outcome.
+  const drawSteps = () => window.TGDiagram.stand(resultsEl.querySelector("#fool-progress"), check, tr("fool.checkingEdit"));
   function drawResults() {
     const r = check.result;
     const o = r ? outcome(r) : null;
     resultsEl.innerHTML = `
-      ${check.running ? `<div class="rp-card"><h4>${esc(tr("fool.checkingEdit"))}</h4><div id="fool-progress">${window.TGReport ? window.TGReport.progress(check.stages, check.queued) : ""}</div></div>` : ""}
       ${check.error ? `<p class="rp-warn" role="alert">${esc(tr("common.checkFailed", { error: check.error }))}</p>` : ""}
       ${r && o ? `
         <div class="rp-card outcome ${o.signal}" aria-live="polite">
@@ -461,10 +477,12 @@
           <p class="rp-text">${esc(o.text)}</p>
           <p class="mono rp-small">${esc(tr("fool.meta", { r: num(r.report.risk), d: num(r.report.response_threshold), s: num(r.seconds, 1) }))}${card?.fool_the_guardian ? esc(tr("fool.controls", { p: pct(card.fool_the_guardian.controls_flagged) })) : ""}</p>
           ${r.duel ? `<p class="rp-small duel-line">${esc(duelLine(r.duel))}</p>` : ""}
-        </div>
-        <div id="fool-report"></div>` : ""}`;
+        </div>` : ""}
+      <div id="fool-progress" hidden></div>
+      ${r ? `<div id="fool-report"></div>` : ""}`;
+    drawSteps();
     const report = resultsEl.querySelector("#fool-report");
-    if (report && window.TGReport && r) window.TGReport.render(report, { text: r.text, report: r.report });
+    if (report && window.TGReport && r) window.TGReport.render(report, { text: r.text, report: r.report, steps: check.stages.map((s) => s.stage) });
   }
 
   function drawAll() {

@@ -184,6 +184,19 @@ lightning weaves a round metal guard, its eight tabs turning clockwise, and the 
 and a spoken "Truth Guardian" (D-244, D-355). A click, a scroll, a touch or a key sends the logo to the top, and the
 emerald turns to glass so the site shows through (D-349).
 
+Its surfaces are liquid metal in the project's own emerald, mint and peach (D-432): one WebGL2 shader of the site's own
+(`js/metal.js`) draws them behind the page, while every word, button and field stays real HTML. Where a browser has no
+WebGL2 or the computer no working graphics card, and in a high-contrast theme, the site keeps its glass; for people who
+asked for less motion the metal stands still.
+
+A running check is drawn as a map of its own code (`js/diagram.js`, D-433): every step the engine takes is a box with the
+file it lives in, lit while it works and marked with its seconds when done, under an hourglass. The map stays above the
+report, and a click on a box shows what that step gave for each sentence and where it went (`js/output.js`, D-434). The
+claim map of a report is drawn the same way, and a click on a claim, its evidence or a source opens it in full, the
+sentences the answer rests on marked in the source (D-435). Each question card, and each trick of Fool the
+Guardian (D-437), wears a free picture from Wikimedia Commons of what it is about, kept in the site with its
+[author and licence](src/truth_guardian/web/static_html/cards/CREDITS.md).
+
 It is one page whose parts change softly, with a rail on the left (on the right in Persian and Arabic):
 
 | Page | What it holds |
@@ -312,7 +325,7 @@ true. It then shows no grade, no triage lane and no conformal guarantee, which w
 several answers, never for several files alone, which stay one answer's sources. Two ways in: a JSONL file of samples in
 the same file box (each line with any of `question`, `documents`, `answer`, `evidence`, `agent_log`, `label`, `type`; a
 ready [example](src/truth_guardian/web/static_html/samples/truth-guardian-samples.jsonl) is on the page), or **Add the
-next sample too**, under the form and under a report, which makes the sample there the first row. Each sample is checked
+next sample too** under the form, which makes the sample there the first row, with its report when it has one. Each sample is checked
 on its own with its own sources. When several files are given, the site finds each answer's file by the words they
 share, marks it as its guess before anything is checked, and the person can change it; an answer it is not sure of waits
 for a choice. Files may come one after another: with each, the answers whose file no person gave or chose are matched
@@ -320,7 +333,8 @@ anew, and one that moves loses its report and waits for a new check (D-402). Eve
 ready and Stop keeps what is done. The table then gives each verdict, risk and number of flagged sentences, and, where
 the right answer is known, the share judged right, precision, recall, F1 and what was missed or wrongly flagged; CSV and
 JSONL take it away. A group holds at most 100 samples. Samples, files and reports are kept on this computer only
-(`data/web/groups/groups.sqlite`), the page says so and deletes them on request; a hosted demo keeps nothing.
+(`data/web/groups/groups.sqlite`), the page says so and deletes them on request. Every earlier group stands in a row
+under the form, where a click opens it again with its reports (D-402, D-436); a hosted demo keeps nothing.
 
 **The page of a PDF** stands beside each sentence the report shows from it, "Source 1 · page 7", here, in Check an
 agent, under a chat answer and in our agent's citations (D-396, `pages.py`), for scanned pages too. Text with no pages

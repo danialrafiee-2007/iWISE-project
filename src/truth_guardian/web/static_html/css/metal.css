@@ -1,0 +1,244 @@
+/* The site in metal: js/metal.js draws it on canvases behind the HTML and names each piece's metal in data-metal. All of this
+   holds only under :root.metal, that is while the metal is really drawn; without it the site keeps its glass (style.css).
+   These rules take the surfaces' own paint away, so the metal shows through, and keep every size, word and outer shadow.
+   What scrolls or turns by itself wears pictures of the same metals (data-metal-picture), once they are made. */
+
+.metal-canvas, .metal-under { display: none; }
+.metal .metal-host { isolation: isolate; }
+.metal .main.metal-host { position: relative; }
+.metal .metal-host > .metal-canvas {
+  display: block;
+  position: absolute;
+  z-index: -1;
+  top: -14px;
+  left: -14px;
+  max-width: none;
+  pointer-events: none;
+}
+
+.metal .metal-host > .metal-under { display: block; position: absolute; z-index: -2; pointer-events: none; } /* beneath the canvas */
+
+/* ---- The pieces on a canvas. !important: the paint they lose is set in style.css by many rules, some of them very exact. ---- */
+.metal [data-metal] { background: none !important; border-color: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; text-shadow: none; }
+.metal [data-metal]::after { background-image: none !important; }
+.metal .banner::after, .metal .card::after, .metal .person-cover::after { display: none; } /* the metal has its own light: no painted bands over it */
+.metal .stage.opens[data-metal]::before,
+.metal :is(.ck-form-card, .fool-answer, .ex-deck, .tk-stage, .rp-card)[data-metal]::before { background: none !important; box-shadow: none !important; }
+
+/* The shadow each metal throws. */
+.metal :is([data-metal="steel"], [data-metal="slab"]) { box-shadow: var(--lift-high); }
+.metal :is([data-metal="sheet"], [data-metal="pearl"], [data-metal="still"]) { box-shadow: var(--lift); }
+.metal .composer[data-metal="still"] { box-shadow: 0 2px 4px rgb(var(--emerald) / 0.1), 0 12px 22px -16px rgb(var(--emerald) / 0.55) !important; }
+.metal [data-metal="plate"] { box-shadow: 0 2px 4px rgb(var(--emerald) / 0.1), 0 12px 22px -16px rgb(var(--emerald) / 0.55) !important; }
+.metal [data-metal="cover"] { box-shadow: 0 5px 10px -6px rgb(var(--emerald) / 0.5) !important; }
+.metal :is([data-metal="mint"], [data-metal="white"], [data-metal="gold"], [data-metal="sky"], [data-metal="rose"]) { box-shadow: 0 3px 7px -3px rgb(var(--emerald) / 0.55), 0 1px 2px rgb(var(--emerald) / 0.22) !important; }
+.metal [data-metal="copper"] { box-shadow: 0 7px 14px -7px rgb(130 62 26 / 0.75), 0 1px 3px rgb(130 62 26 / 0.3) !important; }
+.metal :is([data-metal="emerald"], [data-metal="smoke"]) { box-shadow: 0 6px 12px -6px rgb(var(--emerald) / 0.8), 0 1px 3px rgb(var(--emerald) / 0.35) !important; }
+.metal [data-metal="wine"] { box-shadow: 0 7px 14px -7px rgb(122 36 52 / 0.85), 0 1px 3px rgb(122 36 52 / 0.35) !important; }
+.metal [data-metal="lens"] { box-shadow: 0 5px 9px -3px rgb(var(--emerald) / 0.55), 0 0 12px rgb(88 186 150 / 0.4) !important; }
+.metal .banner .status-chip { box-shadow: 0 4px 9px -4px rgb(0 0 0 / 0.6), 0 1px 2px rgb(0 0 0 / 0.35) !important; }
+.metal .pa-tab:is(:hover, :focus-visible) { box-shadow: 0 0 0 2px #7ddcb0, 0 0 12px rgb(125 220 176 / 0.45) !important; } /* the keyboard's place: pale emerald on the dark slab */
+.metal .ck-group.drop .gs-card { box-shadow: 0 0 0 3px rgb(118 186 168 / 0.85), 0 12px 22px -14px rgb(var(--emerald) / 0.7) !important; } /* a file is over it */
+.metal :is(.check-offline, .pg-live).flash { animation: metal-flash 1.6s var(--ease-soft) 2; }
+.metal .pg-live.flash { animation-iteration-count: 1; }
+@keyframes metal-flash { 0%, 100% { outline: 0 solid rgb(47 179 106 / 0); } 40% { outline: 7px solid rgb(47 179 106 / 0.3); } }
+.metal .composer:focus-within { box-shadow: 0 12px 22px -16px rgb(var(--emerald) / 0.55), 0 0 0 4px rgb(118 186 168 / 0.35) !important; }
+.metal :is(.ex-deck, .tk-stage):focus-visible { box-shadow: 0 0 0 3px rgb(118 186 168 / 0.7) !important; }
+.metal :is(.person-card, .person-feature, .stage.opens):is(:hover, :focus-visible) { box-shadow: var(--lift-high), 0 0 0 2px rgb(118 186 168 / 0.45) !important; }
+
+/* The words on each metal. */
+.metal .main, .metal dialog { --ink-soft: #436052; } /* the soft ink a shade deeper: the metal is not as white as the glass was */
+.metal .status-chip { color: #edf8f2; }
+.metal .main .section-note a, .metal .main .link { color: #17593f; }
+.metal .imp-rail-btn[aria-selected="true"] .imp-rail-count { color: #0c3527; }
+.metal .main .btn-primary:disabled { color: #5d7269 !important; }
+.metal :is([data-metal="copper"], [data-metal-picture="copper"]) { color: #2f1507 !important; text-shadow: 0 1px 0 rgb(255 255 255 / 0.35); }
+.metal :is([data-metal="mint"], [data-metal-picture="mint"]) { color: #0c3527 !important; }
+.metal :is([data-metal="gold"], [data-metal-picture="gold"]) { color: #553704 !important; }
+.metal :is([data-metal="sky"], [data-metal-picture="sky"]) { color: #173a68 !important; }
+.metal :is([data-metal="rose"], [data-metal-picture="rose"]) { color: #6f1414 !important; }
+.metal :is([data-metal="wine"], [data-metal-picture="wine"]) { color: #fff2f3 !important; }
+.metal :is(button, a)[data-metal]:hover { filter: none !important; }
+.metal .person-role { color: #3d5a4c; }
+
+/* A frame or a ring of metal round something that keeps its own paint. */
+.metal [data-metal-rim="frame"] { border-color: transparent; background-clip: padding-box; }
+.metal .status-chip .lamp { box-shadow: 0 0 5px rgb(0 0 0 / 0.25); }
+
+/* A photo in a turned silver ring: the photo keeps its size, the ring takes the old white border's place and a little more. */
+.metal .page .avatar { width: 92px; height: 92px; border: 7px solid transparent; background: none; box-shadow: 0 8px 16px -7px rgb(var(--emerald) / 0.75), 0 1px 3px rgb(var(--emerald) / 0.35); }
+.metal .page .avatar-lg { width: 122px; height: 122px; border-width: 9px; }
+.metal .avatar img { border-radius: 50%; }
+.metal .person-card .avatar { margin-top: -48px; }
+
+/* Fields are cut into the plate: a dark upper lip, a lit lower one. */
+.metal .main :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea, select):not(.composer *) {
+  border-color: rgb(var(--emerald) / 0.22);
+  box-shadow: inset 0 2px 4px rgb(var(--emerald) / 0.16), 0 1px 0 rgb(255 255 255 / 0.95);
+}
+.metal .main :is(input, textarea, select):not(.composer *):focus { box-shadow: inset 0 2px 4px rgb(var(--emerald) / 0.12), 0 0 0 3px rgb(118 186 168 / 0.4); }
+
+/* ---- The same metals as pictures: a pill keeps its round ends at any size, a plate its bevelled corners ---- */
+.metal.metal-pictures [data-metal-picture] {
+  border-style: solid;
+  border-color: transparent !important;
+  background: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+.metal.metal-pictures [data-metal-shape="pill"] { border-image: var(--metal-art) 39 40 fill / 49% var(--metal-end, 16px) !important; box-shadow: 0 3px 7px -3px rgb(var(--emerald) / 0.5), 0 1px 2px rgb(var(--emerald) / 0.2) !important; }
+.metal.metal-pictures [data-metal-shape="plate"] { border-image: var(--metal-art) 44 fill / var(--metal-round, 16px) !important; box-shadow: 0 2px 4px rgb(var(--emerald) / 0.1), 0 12px 22px -16px rgb(var(--emerald) / 0.55) !important; }
+.metal :is(.tour-count, .stage-no, .imp-chip, .imp-count, .ch-dialog-tag, .chip-rank, .pg-live)[data-metal-picture] { --metal-end: 13px; } /* half their height */
+.metal .log-fab { --metal-end: 24px; }
+.metal [data-metal-picture="copper"] { --metal-art: var(--metal-pill-copper); }
+.metal [data-metal-picture="emerald"] { --metal-art: var(--metal-pill-emerald); }
+.metal [data-metal-picture="mint"] { --metal-art: var(--metal-pill-mint); }
+.metal [data-metal-picture="lens"] { --metal-art: var(--metal-pill-lens); }
+.metal [data-metal-picture="white"] { --metal-art: var(--metal-pill-white); }
+.metal [data-metal-picture="wine"] { --metal-art: var(--metal-pill-wine); }
+.metal [data-metal-picture="gold"] { --metal-art: var(--metal-pill-gold); }
+.metal [data-metal-picture="sky"] { --metal-art: var(--metal-pill-sky); }
+.metal [data-metal-picture="rose"] { --metal-art: var(--metal-pill-rose); }
+.metal [data-metal-picture="smoke"] { --metal-art: var(--metal-pill-smoke); }
+.metal [data-metal-picture="plate"] { --metal-art: var(--metal-plate-plate); }
+.metal [data-metal-picture="slab"] { --metal-art: var(--metal-plate-slab); }
+.metal [data-metal-picture="leaf"] { --metal-art: var(--metal-plate-leaf); }
+.metal [data-metal-picture="steel"] { --metal-art: var(--metal-plate-steel); }
+.metal [data-metal-picture="sheet"] { --metal-art: var(--metal-plate-sheet); }
+.metal [data-metal-picture="still"] { --metal-art: var(--metal-plate-still); }
+/* The claim map on the full screen stands before the canvas, so it and its buttons wear the metals' pictures. */
+.metal .tgd-card:fullscreen[data-metal] { background: #eef6f2 !important; }
+.metal .tgd-card:fullscreen .tgd-btn[data-metal] { background: linear-gradient(180deg, #f7fffb, #b4e0d2) !important; }
+.metal.metal-pictures .tgd-card:fullscreen[data-metal] { border-image: var(--metal-plate-still) 44 fill / 22px !important; }
+.metal.metal-pictures .tgd-card:fullscreen .tgd-btn[data-metal] { border-image: var(--metal-pill-mint) 39 40 fill / 49% 15px !important; background: none !important; }
+
+/* A question card's narrow frame, a metal of the card's own colour. */
+.metal .ex-card.has-pic::after {
+  content: ""; position: absolute; inset: 0; padding: 4px; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(145deg, #ffffff, color-mix(in oklab, var(--glow) 85%, #ffffff) 14%, color-mix(in oklab, var(--glow) 55%, #10251d) 34%, color-mix(in oklab, var(--glow) 70%, #ffffff) 52%, color-mix(in oklab, var(--glow) 45%, #10251d) 74%, color-mix(in oklab, var(--glow) 80%, #ffffff));
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* A diagram's boxes (js/diagram.js): small plates in the metal of what they say; a box not yet reached is faint as before. */
+.metal.metal-pictures .tgd-node[data-metal-shape="plate"] { --metal-round: 11px; border-image: var(--metal-art) 44 fill / var(--metal-round) !important; padding: 5px 12px; border-width: 0; }
+.metal.metal-pictures .tgd-node:is(.is-active, .is-done, .tone-good, .tone-bad, .tone-warn, .tone-odd, .cm-src)[data-metal-shape="plate"] { border-image: var(--metal-art) 28 fill / var(--metal-round) !important; }
+/* What runs in each part (js/arch-graph.js, D-439): the same boxes, and each function a small ball of copper. */
+.metal.metal-pictures :is(.ch-group, .pa-edge) [data-metal-shape="plate"] { --metal-round: 11px; border-image: var(--metal-art) 44 fill / var(--metal-round) !important; border-width: 0; box-shadow: 0 2px 5px rgb(0 0 0 / 0.4), 0 10px 18px -12px rgb(0 0 0 / 0.75) !important; }
+.metal.metal-pictures .ch-group .ch-item:not(.kind-used)[data-metal-shape="plate"] { border-image: var(--metal-art) 28 fill / var(--metal-round) !important; }
+.metal.metal-pictures .ch-group .ch-part[data-metal-shape="plate"] { --metal-round: 16px; }
+.metal .ch-item[data-metal-picture="mint"] { --metal-art: var(--metal-plate-mint); }
+.metal .ch-item[data-metal-picture="gold"] { --metal-art: var(--metal-plate-gold); }
+.metal .ch-item[data-metal-picture="sky"] { --metal-art: var(--metal-plate-sky); }
+.metal.metal-pictures .ch-group :is(.ch-item, .ch-take, .ch-out, .ch-part).on, .metal.metal-pictures .ch-group :is(.ch-item, .ch-part):is(:hover, :focus-visible) { box-shadow: 0 0 0 2.5px var(--ch-tone), 0 0 24px 6px var(--ch-glow) !important; }
+/* How each input goes through (D-441): the whens plates of copper, the numbers balls of it, the ways on dark buttons. */
+.metal .pa-when[data-metal-picture="copper"] { --metal-art: var(--metal-plate-copper); }
+.metal.metal-pictures .ch-group .pa-when[data-metal-shape="plate"] { border-image: var(--metal-art) 28 fill / var(--metal-round) !important; }
+.metal .pa-go { --metal-end: 21px; }
+.metal.metal-pictures :is(.pa-when, .pa-go).on, .metal.metal-pictures .pa-go:is(:hover, :focus-visible) { box-shadow: 0 0 0 2.5px var(--ch-tone), 0 0 24px 6px var(--ch-glow) !important; }
+.metal :is(.ch-fn, .pa-no) { background: radial-gradient(circle at 34% 24%, #fff6ef 0 9%, rgb(255 246 239 / 0) 34%), conic-gradient(from 210deg, #a4562d, #f3bd9c, #fff0e4, #eba47c, #b96a3d, #f6cdb2, #fff0e4, #d98e64, #a4562d); box-shadow: inset 0 0 0 3px rgb(255 236 222 / 0.5), inset 0 0 0 20px rgb(240 188 154 / 0.72), 0 2px 5px rgb(0 0 0 / 0.5); }
+.metal .pa-no.on { box-shadow: inset 0 0 0 3px rgb(255 236 222 / 0.5), inset 0 0 0 20px rgb(240 188 154 / 0.72), 0 0 0 2.5px var(--ch-tone), 0 0 24px 6px var(--ch-glow); }
+.metal .ch-fn .ag-node.leaf { fill: none; stroke: none; }
+.metal .ch-fn .ag-node.leaf.trained { stroke: #ffd27a; }
+.metal .tgd-node[data-metal-picture="mint"] { --metal-art: var(--metal-plate-mint); }
+.metal .tgd-node[data-metal-picture="rose"] { --metal-art: var(--metal-plate-rose); }
+.metal .tgd-node[data-metal-picture="gold"] { --metal-art: var(--metal-plate-gold); }
+.metal .tgd-node[data-metal-picture="sky"] { --metal-art: var(--metal-plate-sky); }
+.metal .tgd-node[data-metal-picture="copper"] { --metal-art: var(--metal-plate-copper); }
+.metal.metal-pictures .tgd-node.tgd-round { padding: 4px; border-radius: 50%; border-image: none !important; background: radial-gradient(circle at 34% 24%, #fff6ef 0 9%, rgb(255 246 239 / 0) 34%), conic-gradient(from 210deg, #a4562d, #f3bd9c, #fff0e4, #eba47c, #b96a3d, #f6cdb2, #fff0e4, #d98e64, #a4562d) !important; box-shadow: inset 0 0 0 5px rgb(255 236 222 / 0.55), inset 0 0 0 40px rgb(246 208 182 / 0.72), 0 8px 14px -7px rgb(130 62 26 / 0.75) !important; }
+
+/* ---- The opening and the logo (D-438): the guard, the logo and the name are drawn by metal.js over their own places; the page's
+   drawing keeps the times, the lamps, the lit line and the letters' depth. The rail's logo is on the rail's own canvas. ---- */
+.metal.metal-opening .intro-metal { display: block; position: absolute; max-width: none; pointer-events: none; }
+.metal.metal-opening .intro-guard > .intro-metal { z-index: 1; }
+.metal.metal-opening .intro-ring { z-index: 2; }
+.metal.metal-opening .intro-logo-box { z-index: 3; }
+.metal.metal-opening .intro-ring :is(.g-ring-part, .g-tab, .g-tab-glass, .g-tab-top, .g-plate-rim, .g-plate-edge, .g-plate-glass, .g-plate-face),
+.metal.metal-opening .intro-shield svg { visibility: hidden; }
+.metal.metal-opening .intro-shield { filter: none; }
+.metal.metal-opening .intro-name { background: none; animation: none; }
+.metal.metal-opening.metal .intro-guard::before { opacity: 0.6; }
+.metal .rail-logo svg { visibility: hidden; }
+.metal .intro-dot { background: radial-gradient(closest-side, rgb(176 226 209 / 0.55), rgb(88 186 150 / 0.25) 55%, rgb(88 186 150 / 0)); box-shadow: none; } /* the logo lands on the metal, in a light and not on a disc */
+
+/* ---- The side rail: an emerald steel column, the open page's lens as a drop of mint metal that glides as before (.rail-bead
+   keeps its motion and its tab on the rail's edge), and the three lamps set in silver ---- */
+.metal .rail {
+  position: sticky;
+  background: none;
+  box-shadow:
+    var(--lift-high),
+    0 26px 30px -16px rgb(var(--emerald) / 0.55),
+    12px 10px 26px -10px rgb(var(--emerald) / 0.40),
+    4px 0 8px -4px rgb(0 0 0 / 0.25);
+}
+.metal .rail .rail-btn { color: rgb(226 243 235 / 0.86); }
+.metal .rail .rail-btn:hover, .metal .rail .rail-btn:focus-visible { color: #ffffff; }
+.metal .rail .rail-bead { background: none; border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 5px 9px -2px rgb(0 0 0 / 0.55), 0 0 14px rgb(88 186 150 / 0.5), 0 0 30px 3px rgb(88 186 150 / 0.28); }
+.metal .rail .rail-bead::after { background: linear-gradient(180deg, #f4fffb, #9fe0c9 45%, #4f9a84); }
+/* The icon the drop lies under is dark on its mint: the open page's, or the tour's or the languages' while they are open. */
+.metal .rail .rail-group .rail-btn[aria-current="page"],
+.metal .rail .rail-group .rail-btn[aria-current="page"]:hover,
+.metal .rail .rail-menu.open > .rail-btn,
+.metal .rail [data-tour][aria-pressed="true"] { color: #07261d; transition: color 260ms ease 220ms, transform 200ms; }
+.metal .rail .rail-group .rail-btn[aria-current="page"] svg,
+.metal .rail .rail-menu.open > .rail-btn svg,
+.metal .rail [data-tour][aria-pressed="true"] svg { filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.6)); }
+.metal .rail.has-bead:has(.rail-menu.open, [data-tour][aria-pressed="true"]) .rail-btn[aria-current="page"] { color: rgb(226 243 235 / 0.86); }
+.metal .rail.has-bead:has(.rail-menu.open, [data-tour][aria-pressed="true"]) .rail-btn[aria-current="page"] svg { filter: none; }
+/* The lamps' light stays inside their silver rings, so the rings can be seen. */
+.metal .rail .lamp { box-shadow: 0 0 5px rgb(0 0 0 / 0.25), inset 0 -1px 2px rgb(0 0 0 / 0.25); }
+.metal .rail .lamp.ready { box-shadow: 0 0 10px 1px rgb(57 255 136 / 0.45), inset 0 -1px 2px rgb(0 0 0 / 0.2); }
+.metal .rail .lamp.bad { box-shadow: 0 0 8px rgb(255 90 90 / 0.4), inset 0 -1px 2px rgb(0 0 0 / 0.25); }
+/* The lines between the rail's groups: grooves cut in the metal, dark above and lit below. */
+.metal .rail .rail-line { background: linear-gradient(180deg, rgb(0 0 0 / 0.6) 0 50%, rgb(190 232 216 / 0.42) 50% 100%); }
+
+/* ---- The Improvement page's own rail ---- */
+.metal .imp-rail-btn { color: rgb(226 243 235 / 0.86); }
+.metal .imp-rail-btn[aria-selected="true"], .metal .imp-rail-btn[aria-selected="true"]:hover { color: #07261d; transition: color 260ms ease 160ms; }
+.metal .imp-rail-btn[aria-selected="true"] svg { filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.6)); }
+.metal .tabs.has-glass .tab[aria-selected="true"] { color: #07261d; }
+.metal .tab-glass::after { display: none; }
+
+/* ---- The windows ---- */
+.metal dialog.metal-host { background: none !important; border: 0; }
+.metal dialog.metal-host::backdrop { background: rgb(10 40 30 / 0.5); }
+/* A person's: an emerald steel frame round the photo and the paper; here the metal lies over them, for the pill and the button. */
+.metal .person-dialog.metal-host:has(> .person-dialog-inner) > .metal-canvas { z-index: 1; }
+.metal .person-dialog.metal-host .person-dialog-inner :is(.chip-rank, .dialog-x), .metal .person-dialog.metal-host > .dialog-x { z-index: 2; }
+.metal .person-dialog.metal-host .chip-rank { position: relative; }
+.metal .person-dialog.metal-host .person-dialog-inner { padding: 12px; }
+.metal .person-dialog.metal-host .person-dialog-photo { border-radius: 16px 0 0 16px; overflow: hidden; }
+.metal .person-dialog.metal-host .person-dialog-text { border-radius: 0 16px 16px 0; }
+:root.metal[dir="rtl"] .person-dialog.metal-host .person-dialog-photo { border-radius: 0 16px 16px 0; }
+:root.metal[dir="rtl"] .person-dialog.metal-host .person-dialog-text { border-radius: 16px 0 0 16px; }
+.metal dialog.metal-host .dialog-x { background: none; border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; color: #0b2a20; box-shadow: 0 5px 12px -5px rgb(var(--emerald) / 0.7), 0 1px 3px rgb(var(--emerald) / 0.35); }
+.metal dialog.metal-host .dialog-x svg { stroke-width: 2.6; }
+.metal .person-dialog.metal-host .dialog-x { top: 22px; inset-inline-end: 22px; }
+
+/* The words beside the architecture's map (the card that comes from About, the panel of what the pointer is on) and at the
+   pointer in its lists (D-440): dark slabs, the card's buttons of metal too. */
+.metal.metal-pictures :is(.ag-side, .ag-guide) { --metal-art: var(--metal-tall); --metal-round: 22px; padding: 19px 20px 17px; box-shadow: 0 24px 44px -18px rgb(5 25 20 / 0.8), 0 4px 10px -2px rgb(5 25 20 / 0.45) !important; }
+.metal.metal-pictures .ag-guide.flow { --metal-art: var(--metal-plate-leaf); }
+.metal.metal-pictures .ch-tip { --metal-round: 16px; box-shadow: 0 18px 34px -14px rgb(0 0 0 / 0.85), 0 3px 8px rgb(0 0 0 / 0.5) !important; }
+.metal.metal-pictures .ag-guide-mod[data-metal-shape="plate"] { --metal-art: var(--metal-plate-gold); --metal-round: 11px; border-image: var(--metal-art) 28 fill / var(--metal-round) !important; padding: 7px 13px; }
+.metal .ag-guide-mod[data-metal-picture] { color: #33240a !important; }
+.metal .ag-guide-mod small { color: #5f4308; }
+.metal .ag-guide-x { --metal-end: 15px; }
+.metal.metal-pictures .ag-guide :is(.ag-guide-mod, .ag-guide-back, .ag-guide-x) { box-shadow: 0 2px 5px rgb(0 0 0 / 0.45) !important; }
+.metal.metal-pictures .ag-guide :is(.ag-guide-mod, .ag-guide-back, .ag-guide-x):is(:hover, :focus-visible) { box-shadow: 0 0 0 2.5px rgb(255 210 122 / 0.85), 0 0 18px 3px rgb(255 196 110 / 0.5) !important; }
+
+/* ---- What lies over the pages: the tour's card, the languages, the log's button ---- */
+.metal.metal-pictures .tour-card { --metal-round: 22px; box-shadow: var(--lift-high) !important; }
+.metal.metal-pictures .tour-head { background: var(--metal-strip) center / 100% 100% no-repeat; }
+.metal.metal-pictures .pop-lang { --metal-round: 18px; box-shadow: var(--lift-high) !important; }
+.metal.metal-pictures .tour-card [data-metal-picture="copper"] { box-shadow: 0 7px 14px -7px rgb(130 62 26 / 0.75) !important; }
+.metal.metal-pictures .log-fab { box-shadow: 0 10px 22px -10px rgb(10 40 30 / 0.8), 0 2px 5px rgb(10 40 30 / 0.35) !important; }
+.metal.metal-pictures .log-fab:is(:hover, :focus-visible) { box-shadow: 0 14px 26px -10px rgb(10 40 30 / 0.85), 0 0 0 3px rgb(157 224 201 / 0.4) !important; }
+.metal.metal-pictures .msg-body { --metal-round: 18px; border-width: 0; }
+
+@media (prefers-reduced-motion: reduce) { .metal :is(.check-offline, .pg-live).flash { animation: none; } }
+
+@media (max-width: 720px) {
+  .metal .page .avatar { width: 72px; height: 72px; border-width: 6px; }
+  .metal .page .avatar-lg { width: 94px; height: 94px; border-width: 8px; }
+  .metal .person-dialog.metal-host .person-dialog-photo, :root.metal[dir="rtl"] .person-dialog.metal-host .person-dialog-photo { border-radius: 16px 16px 0 0; }
+  .metal .person-dialog.metal-host .person-dialog-text, :root.metal[dir="rtl"] .person-dialog.metal-host .person-dialog-text { border-radius: 0 0 16px 16px; }
+}

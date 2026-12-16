@@ -3,13 +3,13 @@
 // wheel, the keys, a click) and the motion between cards are the same.
 //
 // 1. TGDeck.examples(element, { cards: [{ key, label, title, glow, html }], label, browse, cta, prev, next, paused(),
-//    onOpen(i) }): Check an answer's ready-made examples as a ring of cards turning around the one in front, a glow in
+//    onOpen(i), picture }): Check an answer's ready-made examples as a ring of cards turning around the one in front, a glow in
 //    its colour behind it, its title and the button that checks it below. It turns by itself every few seconds, except
 //    while the pointer or the focus is on it, while paused() says a check runs or a report is shown, and for people who
 //    asked for less motion. A drag, the wheel over it (D-314), the arrow keys, a click on a side card or the two arrows turn it;
 //    a click on the front card, Enter or the button checks it. Returns { set(i), destroy() }.
 // 2. TGDeck.tricks(element, { cards: [{ key, label, fill, html }], active, label, tabsLabel, count(i), total,
-//    onActive(i) }): Fool the Guardian's tricks as a pile, the chosen card in front and tilted back, the next ones
+//    onActive(i), onPick(i), credit(picture) }): Fool the Guardian's tricks as a pile, the chosen card in front and tilted back, the next ones
 //    stacked behind it, the ones passed falling forward out of sight; a counter and a dot per trick beside it; under the
 //    cards a foot (.tk-foot) for the page's own row. The wheel over the pile (until its first or last card, then the page
 //    scrolls on), a drag, the arrow keys, the dots or a click on a card behind choose. Returns { set(i), destroy() }.
@@ -103,27 +103,30 @@
     const n = cards.length;
     const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     root.innerHTML = `
-      <section class="ex-deck" tabindex="0" aria-roledescription="carousel" aria-label="${esc(opts.label)}" title="${esc(opts.browse)}">
+      <section class="ex-deck" tabindex="0" aria-roledescription="carousel" aria-label="${esc(opts.label)}">
         <div class="ex-glow" aria-hidden="true"></div>
-        <div class="ex-stage">
+        ${opts.head ? `<h4 class="ck-label ex-head">${esc(opts.head)}</h4>` : ""}
+        <div class="ex-stage" title="${esc(opts.browse)}">
           <div class="ex-ring">
             ${cards.map((c, i) => `
-              <button type="button" class="ex-card" tabindex="-1" data-i="${i}" style="--glow:${esc(c.glow)}" aria-label="${esc(c.label)}">
-                <span class="ex-veil" aria-hidden="true"></span><span class="ex-body">${c.html}</span>
+              <button type="button" class="ex-card${c.picture ? " has-pic" : ""}" tabindex="-1" data-i="${i}" style="--glow:${esc(c.glow)}" aria-label="${esc(c.label)}">
+                ${c.picture ? `<img class="ex-pic" src="${esc(c.picture.src)}" alt="" width="400" height="351" loading="lazy" decoding="async" draggable="false">` : ""}<span class="ex-veil" aria-hidden="true"></span><span class="ex-body">${c.html}</span>
               </button>`).join("")}
           </div>
         </div>
         <div class="ex-foot">
           <p class="ex-caption" dir="auto"></p>
-          <div class="ex-nav">
+          <div class="ex-row"><div class="ex-beside">${opts.before || ""}</div><div class="ex-nav">
             <button type="button" class="ex-arrow" data-step="-1" aria-label="${esc(opts.prev)}">${arrow}</button>
             <button type="button" class="btn-primary ex-go">${esc(opts.cta)}</button>
             <button type="button" class="ex-arrow ex-arrow-next" data-step="1" aria-label="${esc(opts.next)}">${arrow}</button>
-          </div>
+          </div><div class="ex-beside">${opts.after || ""}</div></div>
+          <p class="ex-credit" dir="auto"></p>
           <p class="ex-live" aria-live="polite"></p>
         </div>
       </section>`;
     const deck = root.querySelector(".ex-deck");
+    const credit = root.querySelector(".ex-credit");
     const stage = root.querySelector(".ex-stage");
     const els = [...root.querySelectorAll(".ex-card")];
     const caption = root.querySelector(".ex-caption");
@@ -156,6 +159,8 @@
       els.forEach((el, k) => el.setAttribute("aria-current", String(k === i)));
       deck.style.setProperty("--halo", cards[i].glow);
       caption.textContent = cards[i].title || cards[i].label;
+      const shown = cards[i].picture; // whose picture the front card wears, linked to its page
+      credit.innerHTML = shown ? `<a href="${esc(shown.page)}" target="_blank" rel="noopener noreferrer">${esc(opts.credit(shown))}</a>` : "";
       if (told) live.textContent = cards[i].label;
     }
     const motion = glide(draw);
@@ -251,10 +256,10 @@
           <div class="tk-pile">
             ${cards.map((c, i) => `
               <article class="tk-card" data-i="${i}" aria-label="${esc(c.label)}">
-                <div class="tk-face" style="background:${esc(c.fill)}"><span class="tk-veil" aria-hidden="true"></span><div class="tk-body">${c.html}</div></div>
+                <div class="tk-face${c.picture ? " has-pic" : ""}" style="background:${esc(c.fill)}">${c.picture ? `<img class="tk-pic" src="${esc(c.picture.src)}" alt="" width="400" height="336" loading="lazy" decoding="async" draggable="false">` : ""}<span class="tk-veil" aria-hidden="true"></span><div class="tk-body">${c.html}</div></div>
               </article>`).join("")}
           </div>
-          <div class="tk-foot"></div>
+          <div class="tk-foot">${cards.some((c) => c.picture) ? `<p class="ex-credit"></p>` : ""}</div>
         </div>
         <div class="tk-side">
           <p class="tk-count"><span data-count dir="ltr"></span><small dir="ltr">/${esc(opts.total ?? n)}</small></p>
@@ -270,6 +275,7 @@
     const dots = [...root.querySelectorAll(".tk-dot")];
     const counter = root.querySelector("[data-count]");
     const live = root.querySelector(".tk-live");
+    const credit = root.querySelector(".ex-credit");
     let active = clamp(opts.active || 0, 0, n - 1);
     let lift = 280;
 
@@ -311,6 +317,8 @@
       });
       els.forEach((el, k) => el.setAttribute("aria-current", String(k === active)));
       counter.textContent = count(active);
+      const shown = cards[active].picture; // whose picture the front card wears, linked to its page
+      if (credit) credit.innerHTML = shown ? `<a href="${esc(shown.page)}" target="_blank" rel="noopener noreferrer">${esc(opts.credit(shown))}</a>` : "";
       if (changed && !calm()) { counter.classList.remove("tick"); void counter.offsetWidth; counter.classList.add("tick"); }
       if (person) live.textContent = cards[active].label;
       if (instant) motion.hold(active);
@@ -331,7 +339,11 @@
     const resize = new ResizeObserver(size);
     resize.observe(pile);
 
-    els.forEach((el, i) => el.addEventListener("click", () => { if (!stage.dataset.dragged && i !== active) set(i, { person: true }); }));
+    els.forEach((el, i) => el.addEventListener("click", () => {
+      if (stage.dataset.dragged) return;
+      set(i, { person: true });
+      opts.onPick?.(i);
+    }));
     dots.forEach((b, i) => {
       b.addEventListener("click", () => set(i, { person: true }));
       b.addEventListener("keydown", (e) => {
@@ -347,9 +359,10 @@
       const ahead = rtl() ? "ArrowLeft" : "ArrowRight";
       const back = rtl() ? "ArrowRight" : "ArrowLeft";
       const k = { ArrowDown: 1, [ahead]: 1, ArrowUp: -1, [back]: -1, Home: -n, End: n }[e.key];
-      if (!k) return;
+      if (!k && e.key !== "Enter") return;
       e.preventDefault();
-      set(active + k, { person: true });
+      if (k) set(active + k, { person: true });
+      else opts.onPick?.(active);
     });
     let swept = 0;
     let rest = 0;

@@ -52,7 +52,8 @@
   const working = () => check.running || heal.running || !!window.TGGroup?.running();
   // A sample of a group may come without a source: the group then finds one among its files.
   const canAdd = () => canCheck() || !!(inGroup() && input.answer.trim() && window.TGGroup.finds());
-  let check = { running: false, queued: false, stages: [], error: null, abort: null };
+  const none = () => window.TGDiagram.fresh();
+  let check = none();
   let heal = { running: false, queued: false, checks: 0, result: null, error: null, abort: null, round: 0 };
   let note = null; // { text, bad } after files are read
   let reading = false;
@@ -108,6 +109,13 @@
   const filesOf = (value) => value.sources.map((text, i) => ({ text, name: value.names[i] })).filter((s) => s.text.trim())
     .map((s, i) => ({ name: s.name?.split(" · ")[0], at: i + 1 })).filter((s) => s.name);
 
+  // What each source of a report says, by the name the report gives it, for the claim map's windows (D-435): the sources
+  // sent, or the evidence given when it stood in for them, and the question.
+  function textsOf({ input: value, report }) {
+    const said = report?.given?.as_source ? window.TGReport?.passages(value.evidence) || [] : value.sources.map((s) => s.trim()).filter(Boolean);
+    return { ...Object.fromEntries(said.map((text, i) => [`source${i + 1}`, text])), task: value.question };
+  }
+
   function stopHeal() {
     heal.abort?.abort();
     heal = { running: false, queued: false, checks: 0, result: null, error: null, abort: null, round: 0 };
@@ -119,20 +127,21 @@
     check.abort?.abort();
     const controller = new AbortController();
     view = null;
-    check = { running: true, queued: false, stages: [], error: null, abort: controller };
+    check = { ...none(), running: true, abort: controller };
     draw();
     root.querySelector(".ck-results")?.scrollIntoView({ behavior: "smooth", block: "start" });
     try {
       const started = performance.now();
       const result = await stream("/api/analyze", body(value), (e) => {
-        if (e.type === "queued") check.queued = true;
-        if (e.type === "stage") { check.queued = false; check.stages.push({ stage: e.stage, t: e.t ?? (performance.now() - started) / 1000 }); }
+        window.TGDiagram.hear(check, e, started);
         drawProgress();
       }, controller.signal);
-      view = { report: result.report, light: result.light, seconds: result.seconds ?? (performance.now() - started) / 1000, input: { ...value, sources: [...value.sources], names: [...value.names], pages: [...value.pages] }, gold, chat: null, how: { task: result.task, profile: result.profile } };
+      check.seconds = result.seconds ?? (performance.now() - started) / 1000;
+      check.done = check.stages.length > 0;
+      view = { report: result.report, light: result.light, seconds: check.seconds, input: { ...value, sources: [...value.sources], names: [...value.names], pages: [...value.pages] }, gold, chat: null, how: { task: result.task, profile: result.profile } };
     } catch (e) {
       if (controller.signal.aborted) return;
-      check.error = e.message;
+      check = { ...none(), running: true, error: e.message, abort: controller };
     } finally {
       if (check.abort === controller) { check.running = false; check.abort = null; draw(); window.TGGroup?.refresh(); }
     }
@@ -264,6 +273,7 @@
   function drawDeck() {
     const el = root.querySelector("#ck-deck");
     if (!el || !window.TGDeck) return;
+    const asked = document.activeElement?.id === "ck-q-more";
     const n = deck.length;
     // A ready-made example: its name, its question and what it tries; a question of the queue: the question itself
     // (a dialogue's last turn, a business's name, an article's opening), its set and that the label comes after.
@@ -274,10 +284,13 @@
         + `<span class="ex-about${e.question ? " short" : ""}" dir="auto">${esc(exampleAbout(e))}</span>`;
     window.TGDeck.examples(el, {
       label: tr("examples.button"),
+      head: tr("analyze.try"),
+      ...queueHTML(),
       browse: tr("deck.browse"),
       cta: tr("examples.cta"),
       prev: tr("html.deck.prev"),
       next: tr("html.deck.next"),
+      credit: (p) => tr("html.deck.credit", { by: p.by, licence: p.licence }),
       paused: () => check.running || heal.running || !!view,
       onOpen: (i) => pick(deck[i].id),
       cards: deck.map((e, i) => ({
@@ -285,6 +298,7 @@
         label: tr("deck.item", { label: e.queue ? e.title : exampleTitle(e), i: int(i + 1), n: int(n) }),
         title: e.queue ? e.title : exampleTitle(e),
         glow: GLOW[i % GLOW.length],
+        picture: window.TGPictures?.of(e.id), // a free picture of what the question is about (js/pictures.js, D-433)
         html: `
           <span class="ex-chip" dir="ltr">${esc(new Intl.NumberFormat(loc(), { minimumIntegerDigits: 2 }).format(i + 1))}</span>
           <span class="ex-text">
@@ -293,20 +307,21 @@
           </span>`,
       })),
     });
+    const more = root.querySelector("#ck-q-more");
+    more?.addEventListener("click", moreQuestions);
+    if (asked) more?.focus({ preventScroll: true });
   }
 
-  // The row above the cards: which questions of the queue are on them, and the button that brings the next twenty.
-  function drawQueueHead() {
-    const count = root.querySelector("#ck-q-count");
-    const more = root.querySelector("#ck-q-more");
-    if (!count || !more) return;
-    more.hidden = !queue.total;
-    count.hidden = !queue.total;
-    if (!queue.total) return;
+  // Beside the cards' arrows, inside their frame (D-435): which questions of the queue are on them, and the button that
+  // brings the next twenty.
+  function queueHTML() {
+    if (!queue.total) return {};
     const last = queue.from + queue.shown;
-    count.textContent = tr("html.q.count", { a: int(queue.from + 1), b: int(last > queue.total ? last - queue.total : last), n: int(queue.total) });
-    more.textContent = tr("html.q.more");
-    more.title = tr("html.q.moreHint", { k: int(QUEUE_PAGE) });
+    const count = tr("html.q.count", { a: int(queue.from + 1), b: int(last > queue.total ? last - queue.total : last), n: int(queue.total) });
+    return {
+      before: `<span class="rp-small ck-q-count" id="ck-q-count">${esc(count)}</span>`,
+      after: `<button type="button" class="btn-ghost ck-q-more" id="ck-q-more" title="${esc(tr("html.q.moreHint", { k: int(QUEUE_PAGE) }))}">${esc(tr("html.q.more"))}</button>`,
+    };
   }
 
   async function questions(start, count) {
@@ -322,7 +337,6 @@
     try {
       deck = await questions(next >= queue.total ? 0 : next, QUEUE_PAGE);
       drawDeck();
-      drawQueueHead();
       window.TGLog?.log("check", "new questions on the cards", `${queue.from + 1}-${queue.from + queue.shown} of ${queue.total}`);
     } catch (err) {
       console.error(err);
@@ -334,6 +348,8 @@
   function room() {
     if (input.sources.length < MAX_SOURCES && input.sources[input.sources.length - 1].trim()) { input.sources.push(""); input.names.push(null); input.pages.push(null); }
   }
+
+  const resetHTML = () => `<button type="button" class="btn-ghost ck-reset" data-act="reset" title="${esc(tr("agent.resetTitle"))}">${esc(tr("agent.reset"))}</button>`;
 
   function formHTML() {
     room();
@@ -368,22 +384,18 @@
         </label>
         ${window.TGReport ? window.TGReport.evidenceField("ck-evidence", input.evidence) : ""}
         <div class="ck-foot">
-          ${inGroup() ? `<button type="submit" class="btn-primary ck-submit" ${!canAdd() || busy || window.TGGroup.full() ? "disabled" : ""}>${esc(tr("html.group.add"))}</button>` : `
+          ${inGroup() ? `${resetHTML()}<button type="submit" class="btn-primary ck-submit" ${!canAdd() || busy || window.TGGroup.full() ? "disabled" : ""}>${esc(tr("html.group.add"))}</button>` : `
           <button type="button" class="btn-ghost ck-next" data-act="next" title="${esc(tr("html.group.nextHint"))}" ${!canCheck() || busy ? "disabled" : ""}>${esc(tr("html.group.next"))}</button>
+          ${resetHTML()}
           <button type="submit" class="btn-primary ck-submit" ${!canCheck() || busy || !ready ? "disabled" : ""}>${esc(ready ? tr("analyze.submit") : tr("common.loadingModels"))}</button>`}
         </div>
         <span class="rp-small">${esc(inGroup() ? tr(window.TGGroup.finds() ? "html.group.formHint" : "html.group.formAlone") : tr("form.hint"))}</span>
       </form>`;
   }
 
-  function progressHTML() {
-    return `
-      <div class="rp-grid">
-        <div class="rp-card ck-checking"><span class="ck-pulse" aria-hidden="true"></span><span class="mono rp-small">${esc(tr("analyze.checking"))}</span></div>
-        <div class="rp-card"><h4>${esc(tr("analyze.progress"))}</h4>${window.TGReport ? window.TGReport.progress(check.stages, check.queued) : ""}</div>
-      </div>`;
-  }
-
+  // While a check runs: the large hourglass, and under it the check itself as a diagram whose boxes light up one after
+  // another (js/diagram.js, D-433). When it is over the hourglass goes and the diagram stays where it is, the report under
+  // it: each box opens what its step gave and where that went (js/output.js, D-434).
   function goldHTML() {
     const g = view.gold;
     if (!g?.gold) return "";
@@ -423,6 +435,7 @@
     const i = heal.round;
     const shown = rounds[i];
     const before = i > 0 ? rounds[i - 1].answer : null;
+    const turns = rounds.length > 1; // the sources gave no fix: no round to turn to, and no healed answer to copy (D-436)
     const note = toLook(shown) ? "heal.lookWhy" : shown.report.verdict !== "grounded" ? "heal.stopped" : null;
     const measured = card?.healing?.hallucinated;
     return `
@@ -432,16 +445,16 @@
           <p class="section-text">${esc(tr("heal.lead"))}</p>
         </div>
         <div class="ck-bar">
-          <div class="chips" role="tablist" aria-label="${esc(tr("heal.rounds"))}">${rounds.map((_, k) => `<button type="button" class="chip" role="tab" data-round="${k}" aria-selected="${k === i}" aria-pressed="${k === i}">${esc(k === 0 ? tr("heal.original") : tr("heal.round", { i: int(k) }))}</button>`).join("")}</div>
+          ${turns ? `<div class="chips" role="tablist" aria-label="${esc(tr("heal.rounds"))}">${rounds.map((_, k) => `<button type="button" class="chip" role="tab" data-round="${k}" aria-selected="${k === i}" aria-pressed="${k === i}">${esc(k === 0 ? tr("heal.original") : tr("heal.round", { i: int(k) }))}</button>`).join("")}</div>` : ""}
           <div class="chips">
-            <button type="button" class="btn-ghost" data-act="copy">${esc(tr("heal.copy"))}</button>
+            ${turns ? `<button type="button" class="btn-ghost" data-act="copy">${esc(tr("heal.copy"))}</button>` : ""}
             <button type="button" class="btn-ghost" data-act="heal-json">${esc(tr("common.download"))}</button>
           </div>
         </div>
         <div class="rp-grid">
           <div class="rp-main">
             <div class="rp-card"><h4>${esc(i === 0 ? tr("heal.originalAnswer") : tp("heal.roundTitle", shown.changes.length, { i: int(i) }))}</h4>
-              ${i === 0 || !before ? `<div id="ck-heal-answer"></div>` : `<p class="rp-answer ck-diff" dir="auto">${diffHTML(before, shown.changes)}</p>`}
+              ${i === 0 || !before ? `<div id="ck-heal-answer"></div>${!turns && note ? `<p class="rp-warn">${esc(tr(note))}</p>` : ""}` : `<p class="rp-answer ck-diff" dir="auto">${diffHTML(before, shown.changes)}</p>`}
             </div>
             ${i > 0 ? `<div class="rp-card"><h4>${esc(tr("heal.why"))}</h4><ul class="ck-why">${shown.changes.map((c) => `<li><span class="mono" dir="auto">${esc(c.new ? `“${c.original}” → “${c.new}”` : `− “${c.original.length > 120 ? `${c.original.slice(0, 117)}…` : c.original}”`)}</span><span class="rp-small" dir="auto">${esc(c.reason ? c.reason[0].toUpperCase() + c.reason.slice(1) : "")}.</span></li>`).join("")}</ul></div>` : ""}
             ${i === rounds.length - 1 && i > 0 ? `<div class="rp-card"><h4>${esc(tr("heal.healed"))}</h4><p class="rp-answer" dir="auto">${esc(res.answer)}</p>${note ? `<p class="rp-warn">${esc(tr(note))}</p>` : ""}</div>` : ""}
@@ -449,11 +462,11 @@
           <aside class="rp-side">
             <div class="rp-card"><h4>${esc(tr("heal.riskRounds"))}</h4>
               <ol class="ck-rounds">${rounds.map((r, k) => `
-                <li><button type="button" class="ck-round${k === i ? " on" : ""}" data-round="${k}">
+                <li><${turns ? `button type="button" data-round="${k}"` : "div"} class="ck-round${k === i ? " on" : ""}">
                   <span class="ck-round-row"><span>${esc(k === 0 ? tr("heal.original") : tr("heal.round", { i: int(k) }))}</span>
                     <span class="ck-round-verdict">${r.report.card?.grade && !toLook(r) ? `<span class="grade g${r.report.card.grade}">${r.report.card.grade}</span>` : ""}<span>${toLook(r) ? `<b class="v-uncertain">${esc(tr("heal.look"))}</b>` : `<b class="v-${r.report.verdict}">${esc(label("verdict", r.report.verdict))}</b>`}<span class="mono rp-small">${esc(tr("heal.risk", { r: num(r.report.risk) }))}</span></span></span></span>
                   ${riskHTML(r.report)}
-                </button></li>`).join("")}</ol>
+                </${turns ? "button" : "div"}></li>`).join("")}</ol>
             </div>
             ${measured ? `<div class="rp-card"><h4>${esc(tr("heal.measuredTitle"))}</h4><p class="rp-small">${esc(tr("heal.measured", { n: int(measured.n), a: pct(measured.grounded_after_among_flagged), b: pct(measured.edit_recall), c: pct(measured.edit_precision) }))}</p></div>` : ""}
           </aside>
@@ -467,40 +480,43 @@
       <div class="ck-slide"><span></span></div></div>`;
   }
 
-  function resultsHTML() {
+  // Over the diagram (D-435): whose report it is, when and by what it was checked, and its download.
+  function headHTML() {
     if (!view) return "";
     const state = tr("analyze.checkedIn", { s: num(view.seconds, 1) });
-    const healable = !view.chat && !view.group?.run && view.report && view.report.verdict !== "grounded"; // the light check has no fixes, nor has an agent's run here
     return `
-      <div class="ck-view">
         ${view.group ? `<h4 class="gs-of">${esc(view.group.title)}</h4>` : ""}
         ${view.chat ? `<p class="section-note">${esc(tr("html.c.fromChat", { q: view.chat }))}</p>` : ""}
         <div class="ck-bar">
           <span class="mono rp-small">${esc(!view.report ? state : view.chat ? (view.report.model_version ? `model ${view.report.model_version}` : "") : tr("analyze.model", { state, v: view.report.model_version ?? "" }))}${!view.chat && view.how?.task ? `<br>${esc(view.how.profile ? tr("analyze.checkedAsProfile", { task: label("task", view.how.task), profile: view.how.profile }) : tr("analyze.checkedAs", { task: label("task", view.how.task) }))}` : ""}</span>
-          <div class="chips">
-            ${heal.result ? `<button type="button" class="btn-ghost" data-act="back">${esc(tr("heal.showReport"))}</button>` : `
-              ${!view.chat && !view.group && !inGroup() ? `<button type="button" class="btn-ghost" data-act="next-of" title="${esc(tr("html.group.nextHint"))}" ${working() ? "disabled" : ""}>${esc(tr("html.group.next"))}</button>` : ""}
-              <button type="button" class="btn-ghost" data-act="json">${esc(tr("analyze.download"))}</button>
-              ${healable ? `<button type="button" class="btn-primary" data-act="heal" ${working() ? "disabled" : ""}>${esc(tr("analyze.heal"))}</button>` : ""}`}
-          </div>
-        </div>
+          ${heal.result ? "" : `<button type="button" class="btn-ghost" data-act="json">${esc(tr("analyze.download"))}</button>`}
+        </div>`;
+  }
+
+  function resultsHTML() {
+    if (!view) return "";
+    const healable = !view.chat && !view.group?.run && view.report && view.report.verdict !== "grounded"; // the light check has no fixes, nor has an agent's run here
+    return `
+      <div class="ck-view">
+        ${heal.result || healable ? `<div class="ck-bar">${heal.result ? `<button type="button" class="btn-ghost" data-act="back">${esc(tr("heal.showReport"))}</button>`
+          : `${goldHTML()}<button type="button" class="btn-primary" data-act="heal" ${working() ? "disabled" : ""}>${esc(tr("analyze.heal"))}</button>`}</div>` : ""}
         ${heal.running ? healingHTML() : ""}
         ${heal.error ? `<p class="rp-warn" role="alert">${esc(tr("heal.failed", { error: heal.error }))}</p>` : ""}
-        ${heal.result ? healHTML() : `${goldHTML()}<div id="ck-report"></div>`}
+        ${heal.result ? healHTML() : `${healable ? "" : goldHTML()}<div id="ck-report"></div>`}
       </div>`;
   }
 
   function draw() {
     const focus = document.activeElement && root.contains(document.activeElement) ? document.activeElement.id || document.activeElement.dataset?.source : null;
-    root.querySelector("#ck-try-label").textContent = tr("analyze.try");
     root.querySelector("#ck-form-card").innerHTML = `<h4>${esc(inGroup() ? tr("html.group.form", { n: int(window.TGGroup.next()) }) : tr("common.orOwn"))}</h4>${formHTML()}`;
-    root.querySelector(".ck-results").innerHTML = `
-        ${check.running ? `<div id="ck-progress">${progressHTML()}</div>` : ""}
+    root.querySelector("#ck-head").innerHTML = headHTML();
+    root.querySelector("#ck-after").innerHTML = `
         ${check.error ? `<p class="rp-warn" role="alert">${esc(tr("common.checkFailed", { error: check.error }))}</p>` : ""}
         ${resultsHTML()}`;
     wire();
+    drawProgress();
     const reportEl = root.querySelector("#ck-report");
-    if (reportEl && view && window.TGReport) window.TGReport.render(reportEl, { text: view.input.answer, report: view.report, light: view.light, names: view.input.names, files: filesOf(view.input) });
+    if (reportEl && view && window.TGReport) window.TGReport.render(reportEl, { text: view.input.answer, report: view.report, light: view.light, names: view.input.names, files: filesOf(view.input), texts: textsOf(view), steps: check.done ? check.stages.map((s) => s.stage) : null });
     const healAnswer = root.querySelector("#ck-heal-answer");
     if (healAnswer && heal.result && window.TGReport) {
       window.TGReport.render(healAnswer, { text: heal.result.rounds[0].answer, report: heal.result.rounds[0].report }, { compact: true });
@@ -513,10 +529,7 @@
   }
 
   // Only the parts that change while a check or a heal streams, so the form keeps its focus.
-  function drawProgress() {
-    const el = root.querySelector("#ck-progress");
-    if (el) el.innerHTML = progressHTML();
-  }
+  const drawProgress = () => window.TGDiagram.stand(root.querySelector("#ck-progress"), check, tr("analyze.checking"));
   function drawHealing() {
     const el = root.querySelector("#ck-healing");
     if (el) el.outerHTML = healingHTML();
@@ -532,6 +545,8 @@
 
   // The sample in the form, or the one whose report is shown, goes to the group, and the form is empty for the next one
   // (D-400). A ready-made example takes its annotators' label with it.
+  // The report under the form goes with its sample when the form still holds the very answer it is about (D-435).
+  const checked = () => (view && !view.chat && !view.group && JSON.stringify(body(view.input)) === JSON.stringify(body(input)) ? view : null);
   function toGroup(of = null) {
     if (!window.TGGroup || working()) return;
     const value = of ? of.input : input;
@@ -550,7 +565,8 @@
   // The report of one sample of a group, under the group; and none, when its sample goes.
   function show(value, found, of) {
     stopHeal();
-    check.error = null;
+    check.abort?.abort(); // a check still at work would put its own report here at its end
+    check = none();
     view = { report: found.report, light: found.light, seconds: found.seconds, input: value, gold: null, chat: null, how: { task: found.task, profile: found.profile }, group: of };
     draw();
     root.querySelector(".ck-results")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -558,7 +574,7 @@
   function clear() {
     stopHeal();
     view = null;
-    check.error = null;
+    if (!check.running) check = none();
     draw();
   }
 
@@ -567,6 +583,24 @@
     const a = Object.assign(document.createElement("a"), { href: url, download: name });
     a.click();
     URL.revokeObjectURL(url);
+  }
+
+  // The form and all that stands under it as they were at first, ready for the next answer (D-435), as in Check an agent: a
+  // check still going is cancelled. An open group keeps its samples.
+  function reset() {
+    picking++;
+    stopHeal();
+    check.abort?.abort();
+    check = none();
+    view = null;
+    input = blank();
+    example = null;
+    note = null;
+    window.TGLog?.log("check", "reset");
+    draw();
+    window.TGGroup?.refresh();
+    root.querySelector("#ck-form-card").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    root.querySelector("#ck-question")?.focus({ preventScroll: true });
   }
 
   function wire() {
@@ -608,8 +642,8 @@
     root.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", () => {
       const act = b.dataset.act;
       if (act === "json") download(`truth-guardian-report-${view.report?.id ?? "answer"}.json`, { input: body(view.input), report: view.report, ...(view.light ? { light: view.light } : {}) });
-      if (act === "next") toGroup();
-      if (act === "next-of") toGroup(view);
+      if (act === "next") toGroup(checked());
+      if (act === "reset") reset();
       if (act === "heal") startHeal();
       if (act === "back") { stopHeal(); draw(); }
       if (act === "copy") navigator.clipboard?.writeText(heal.result.answer);
@@ -621,7 +655,7 @@
   function showChat(question, answer) {
     if (!answer?.report) return;
     check.abort?.abort();
-    check = { running: false, queued: false, stages: [], error: null, abort: null };
+    check = none();
     stopHeal();
     const sources = (answer.citations || []).map((c) => c.text);
     view = { report: answer.report, seconds: 0, input: { ...blank(), question, answer: answer.text, sources: sources.length ? sources : [""] }, gold: null, chat: question };
@@ -651,15 +685,10 @@
   // typing and reports never restart it; the form and the results are drawn by draw().
   root.innerHTML = `
     <div class="ck-top">
-      <div class="ck-try">
-        <div class="ck-try-head"><h4 class="ck-label" id="ck-try-label"></h4>
-          <span class="rp-small ck-q-count" id="ck-q-count" hidden></span>
-          <button type="button" class="btn-ghost ck-q-more" id="ck-q-more" hidden></button></div>
-        <div id="ck-deck"></div></div>
+      <div id="ck-deck"></div>
       <div class="rp-card ck-form-card" id="ck-form-card"></div>
     </div>
-    <div class="ck-results"></div>`;
-  root.querySelector("#ck-q-more").addEventListener("click", moreQuestions);
+    <div class="ck-results"><div id="ck-head"></div><div id="ck-progress" hidden></div><div id="ck-after"></div></div>`;
 
   fetch("/api/examples").then((r) => r.json()).then(async (e) => {
     examples = e.answers || [];
@@ -669,13 +698,12 @@
     try {
       deck = [...examples, ...(await questions(0, QUEUE_FIRST))];
       drawDeck();
-      drawQueueHead();
     } catch (err) {
       console.error(err);
     }
   }).catch(() => {});
   fetch("/api/model-card").then((r) => r.json()).then((c) => { card = c; }).catch(() => {});
-  if (window.TG) window.TG.onLang(() => { drawDeck(); drawQueueHead(); draw(); });
+  if (window.TG) window.TG.onLang(() => { drawDeck(); draw(); });
   draw();
   poll();
 })();

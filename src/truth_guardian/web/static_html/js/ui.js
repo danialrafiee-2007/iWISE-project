@@ -628,6 +628,7 @@
   }
   const roomIn = (b, c) => Math.min((b.cx - c.left) / (b.w / 2), (c.right - b.cx) / (b.w / 2), (b.cy - c.top) / (b.h / 2), (c.bottom - b.cy) / (b.h / 2));
   function zoomCap(el, b) {
+    if (el.matches(".ch-group, .arch-paths")) return 1; // their lines are drawn once and would not grow with them (D-439, D-441)
     if (getComputedStyle(el).display === "inline" || !b.w || !b.h) return 1;
     const share = (b.w * b.h) / (window.innerWidth * window.innerHeight);
     let s = share < 0.06 ? 1.14 : share < 0.3 ? 1.07 : 1.04;
@@ -986,12 +987,8 @@
     "html.both.o.waiting", "html.both.o.sources", "html.both.o.check", "html.both.g.search", "html.both.g.encyclopedia",
     "html.both.g.write", "html.both.g.check", "html.both.compare", "html.improve.loading", "contact.sending",
   ];
-  const HOURGLASS_MS = 2600; // one emptying and turn, as style.css's tg-hg-* animations last
-  const HOURGLASS = '<svg viewBox="0 0 24 24" focusable="false"><g class="tg-hg-turn">'
-    + '<path class="tg-hg-glass" d="M8 4C8 8.5 11.2 10 11.2 12S8 15.5 8 20H16C16 15.5 12.8 14 12.8 12S16 8.5 16 4Z"/>'
-    + '<path class="tg-hg-top" d="M9.3 6.2H14.7L12 11.2Z"/><path class="tg-hg-bottom" d="M12 14.6L15 19.2H9Z"/>'
-    + '<path class="tg-hg-stream" d="M12 11.4V19"/><path class="tg-hg-caps" d="M6.5 4H17.5M6.5 20H17.5"/></g></svg>';
-  const SKIP = "script, style, textarea, select, option, title, svg, .tour-card, .tg-hourglass";
+  // The drawing is the checks' own large one (js/diagram.js), beside the words and a little larger than a line (D-438).
+  const SKIP = "script, style, textarea, select, option, title, svg, .tour-card, .tg-hourglass, .ck-wait-words, .tgd-queued"; // the check has its own, a large one
   const INLINE = new Set(["SPAN", "B", "I", "EM", "STRONG", "SMALL", "BDI", "CODE", "Q"]);
   const squeeze = (s) => s.replace(/\s+/g, " ").trim();
   let waitTexts = null;
@@ -1020,15 +1017,14 @@
     return null;
   }
   function mark(el) {
-    if (glassOf(el)) return;
+    if (!window.TGDiagram || glassOf(el)) return;
     const around = el.parentElement?.closest("[data-tg-wait]");
     if (around && glassOf(around)) return;
     const glass = document.createElement("span");
     glass.className = "tg-hourglass";
     glass.setAttribute("aria-hidden", "true");
-    glass.innerHTML = HOURGLASS;
     // Every hourglass at the same point of its turn, also one drawn again when its text is written again each second.
-    glass.style.setProperty("--tg-hg-at", `${-Math.round(performance.now() % HOURGLASS_MS)}ms`);
+    glass.innerHTML = window.TGDiagram.hourglass();
     el.dataset.tgWait = "";
     el.prepend(glass);
   }
@@ -1059,7 +1055,7 @@
       r.addedNodes.forEach(look);
     }
   }).observe(document.body, { childList: true, subtree: true, characterData: true });
-  look(document.body);
+  document.addEventListener("DOMContentLoaded", () => look(document.body)); // once js/diagram.js, which draws it, is there
   window.TG.waiting = isWaiting;
 
   apply();
