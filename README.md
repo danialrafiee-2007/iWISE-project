@@ -3,6 +3,9 @@
 Hallucination detection and reliability assessment for RAG and agentic AI answers.
 Entry for iWISE 2026 AI & Web Programming Challenge, AI Challenge 4.
 
+By Danial Rafiee, Mojdeh Ghazvinian, Sepehr Kakoli and Majid Rafiee: [the team](#the-team) and its
+[originality declaration](#originality-declaration).
+
 <!-- D-426: the live site on the team's server, above the installer. -->
 <p align="center">
   <a href="https://www.truthguardian.dev">
@@ -111,6 +114,18 @@ the kind of error, recomputes the calculations, and gives a risk that reads as a
   the Guardian's own verdict always comes from the models on the computer.
 - **Nothing is trained on what it sees.** The models stay as they were measured. "Learning" means keeping answers the
   Guardian has checked, so they can be given offline next time (D-222).
+
+## Who it is for
+
+- **Teams that build RAG and agent systems**, to check an answer before a user sees it: on the page, or from their own
+  program through `POST /api/analyze`.
+- **AI evaluation and safety teams**, to see a calibrated risk, the exact words in doubt and the evidence behind each
+  decision, for one answer, a group of samples or an agent's whole run.
+- **Students and teachers**, to see which part of an AI answer is backed, and by what.
+- **Journalists and analysts**, to check names, dates and numbers against the sources.
+
+It suits private documents too: the checking models never go online. It helps a person judge an answer and does not
+replace that judgement; [what it still misses](#results) is listed with the results.
 
 ## For judges: one download
 
@@ -661,9 +676,9 @@ installer's own copy of `Get-Truth-Guardian.bat` in the folder above it and the 
 
 ## Documentation
 
-- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-444)
+- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-445)
 - `docs/AI_USAGE.md`: AI tools used, by whom, for what, and how outputs were verified
-- `docs/CREDITS.md`: datasets, models and libraries with their licences
+- `docs/CREDITS.md`: datasets, models and libraries with their licences, and the papers the project builds on
 - `NOTICE` and `docs/MODEL_LICENSES.md`: each model the team trained or made, by its TG name, with its base model,
   training data, measured improvement and licence (D-275, D-278)
 - `LICENSE`: the project's own licence (D-274)
@@ -673,6 +688,37 @@ installer's own copy of `Get-Truth-Guardian.bat` in the folder above it and the 
   may be called (D-414)
 - `benchmark/README.md`: TG-Bench's data card
 - `AGENTS.md`: the owner's rules for any AI agent working on the project
+
+## The team
+
+| Member | Part in the project |
+|---|---|
+| **Danial Rafiee** | Design and training of the models: the project's start, its data and its measures; the checking engine (retrieval, signals, symbolic checks, TG_FUSION, healing, TG_TRACER); the text models TG1 to TG7 (TG5's base model is used as it is); the first web app, the document library and the agent |
+| **Mojdeh Ghazvinian** | Chose and gathered the models the project builds on; trained and measured TG_AUDIO (speech) and TG_IMAGE (images) |
+| **Sepehr Kakoli** | Web design, model training and coordination: coordinated the team's work, worked on training the models and designed the first website |
+| **Majid Rafiee** | Model synchronisation and UI/UX design: joined the text, sound and image models in one engine and one launcher; designed today's site in seven languages; the judges' download and the Releases, the licence, the demo films and the presentations |
+
+**Hamed Khalilavi** is the team's teacher and guide, and took no part in writing the code or in the design. Each
+member's part is told in full, with the commits, in [`docs/AI_USAGE.md`](docs/AI_USAGE.md).
+
+## Originality declaration
+
+We, the four members named above, declare that Truth Guardian is our own project, made for the iWISE 2026 AI & Web
+Programming Challenge, AI Challenge 4, from 21 October 2026.
+
+- **Our work.** We chose the approach, designed the checking engine and the site, prepared the data, trained and
+  measured the models that carry a TG name, and directed and checked everything that was built. Each of us can explain
+  the part named above.
+- **AI assistance.** Much of the code, the site and most scripts among it, was written with Claude Code, an AI coding
+  assistant, under our direction. `docs/AI_USAGE.md` lists every AI tool, what it did, how we checked it and the member
+  who answers for it. Commit messages do not name the tool (D-152), so that file is the place to read it.
+- **The work of others.** Every dataset, base model, library, picture and online service we used is named in
+  `docs/CREDITS.md` with its licence or terms, and so are the papers we built on. Of a model we trained we claim only
+  what our training added (`NOTICE`).
+- **Earlier work.** The Architecture page's code map was rewritten here from AI-Archaeologist, an earlier project of
+  Majid Rafiee (D-206).
+- **Results.** The measures above come from our own runs, recorded in `eval/` and `docs/DECISIONS.md`, with what the
+  system still misses.
 
 ## Licence
 

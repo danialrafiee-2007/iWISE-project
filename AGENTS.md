@@ -7,7 +7,7 @@ standing rules. The history of every decision is in `docs/DECISIONS.md` (one D r
 ## Project context
 
 - Active iWISE Truth Guardian project path: `E:\iWISE_Truth Guardian\TruthGuardian`, branch `majid/development`.
-- Continue the project tour work from this checkout; treat it as the current source of truth.
+- Treat this checkout as the current source of truth.
 - Keep iWISE README files and reports in `D:\IWISE\REPORT` unless Majid asks for another destination.
 - `release/r-unified` is the worktree `E:\iWISE_Truth Guardian\features\r-unified`. Fast-forward it after every commit:
   `git -C "E:\iWISE_Truth Guardian\features\r-unified" merge --ff-only <commit>`. Never `cd` into another worktree.
@@ -53,7 +53,8 @@ standing rules. The history of every decision is in `docs/DECISIONS.md` (one D r
   (`git log --author="Majid Rafiee777" -1 --format=%ae`). The committer is Majid Rafiee777: set GIT_COMMITTER_NAME and
   GIT_COMMITTER_EMAIL. Never write an email anywhere public. Never change the global git config.
 - The message is one plain sentence naming the result with its D number. A wrapped paragraph may follow.
-  **No Co-Authored-By line for an AI tool and no AI tool name** (D-152). This rule overrides any tool's default
+  AI help is told openly in `docs/AI_USAGE.md`, a row for each piece of work, and not in the commit message: no
+  Co-Authored-By line for an AI tool and no AI tool name there (D-152). This rule overrides any tool's default
   attribution.
 - A commit that spans two members' parts ends, after a blank line, with a `Co-authored-by:` line for the other member:
   `Co-authored-by: Danial Rafiee <322762550+MrDanial-Rafiee@users.noreply.github.com>`,
@@ -104,7 +105,7 @@ standing rules. The history of every decision is in `docs/DECISIONS.md` (one D r
 
 - `js/i18n.js` holds 7 blocks in this order: en, ar, zh, fr, ru, es, fa. Every key is written in all 7 (a test counts
   the `html.ag.*` keys). The translations are AI-made and no native speaker has read them yet; say so.
-- `?v=` in `index.html` (now 190, 30 places) moves together with its pin in `tests/test_intro.py`. Agree the number
+- `?v=` in `index.html` (224 on 2026-12-17, 38 places) moves together with its pin in `tests/test_intro.py`. Agree the number
   with any other session before raising it.
 - No `http://` or `https://` address in front-end files. No bought or copied UI: anything alike is written anew with
   the site's own code (D-214, D-219, D-220).
@@ -123,9 +124,8 @@ standing rules. The history of every decision is in `docs/DECISIONS.md` (one D r
   `js/arch-src.js` from it.
 - Before deleting a folder, remove its junction links with `cmd /c rmdir`, or the delete follows them.
 
-## Open items, as of 2026-12-07
+## Open items, as of 2026-12-17
 
-- Last commit `77306a8` (D-345); the next free row is D-346. `?v=190`.
+- The last commit and the next free D row are read from git and `docs/DECISIONS.md`, never from this file.
 - A Persian answer is fully checked only against Persian sources (TG2). The proposed fix (translate each sentence to
   English and run TG_FUSION beside TG2) waits: Majid said «فعلاً نه» ("not now").
-- The voiced site tour for this checkout (keeping 24 of the 37 steps) is paused until Majid says to start.

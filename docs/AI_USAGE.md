@@ -2,10 +2,11 @@
 
 **Truth Guardian was analysed layer by layer by the members of the team. Every layer of the site, the training of the team's own models and the research behind what was built from the ground up were done, followed closely and checked by the team's members: they chose what to build and why, chose and prepared the data, trained and measured the models, and directed and reviewed every piece of work an AI tool helped with, as each row below records with the member who answers for it.**
 
-**The use of AI in this project can be followed layer by layer. The work was committed step by step, in nearly 300 commits, each one step with its own decision row in `docs/DECISIONS.md` (D-1 to D-429) and, where an AI tool helped, its own row below saying how a team member checked it. When a check found a fault in the AI's work, the fix was made in a later step of its own that says what was wrong. This record shows how closely the team checked the AI's work and caught its errors, which is the point of this challenge: no AI output is trusted until it has been checked.**
+**The use of AI in this project can be followed layer by layer. The work was committed step by step, in more than 300 commits, each one step with its own decision row in `docs/DECISIONS.md` (D-1 to D-445) and, where an AI tool helped, its own row below saying how a team member checked it. When a check found a fault in the AI's work, the fix was made in a later step of its own that says what was wrong. This record shows how closely the team checked the AI's work and caught its errors, which is the point of this challenge: no AI output is trusted until it has been checked.**
 
 Required by the iWISE rules: every AI tool, how it was used, which components it influenced, and how the team verified the output.
 Add a row every time an AI tool contributes to code, data, text or design. "Verified by" must be a team member who can explain the result.
+Commit messages do not name the AI tool (D-152): its use is told here.
 
 "Used by" names the member whose part of the project the row belongs to, by the team's split of the work (D-288,
 "Work done directly by the team" below): Danial Rafiee the brain and the text models; Mojdeh Ghazvinian the gathered
@@ -21,6 +22,7 @@ team's TG models, the models they start from and the free online services the ch
 
 | Date | Tool / model | Used by | Purpose | Components affected | Verification by the team | Verified by |
 |---|---|---|---|---|---|---|
+| 2026-12-17 | Claude Code (Claude Opus 5.5) | Majid Rafiee | What the competition's rules ask for and the repository did not say yet: the target users, the team, the originality declaration and the papers, with stale lines put right (D-445) | `README.md`, `AGENTS.md`, `docs/CREDITS.md`, `docs/AI_USAGE.md`, `docs/DECISIONS.md` | Claude read the rules on iwise.org and compared them with every document of the repository; the members' parts are taken from the team's own words (D-288); each paper's title and authors were read on arXiv or Crossref and the links tried (the 28 arXiv ones open; the publishers of the four DOI ones refuse automatic requests); the licences were read again on Hugging Face and GitHub; the tests that read these files were run. The declaration is the team's statement: the members have still to read it | Pending Majid review |
 | 2026-12-17 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The project overview made again, 41 slides with today's facts and the site's metal look, in both releases and the README (D-444) | `README.md`, the releases demo-film-20261210 and judges-20261214-1408 (the overview's PDF and PowerPoint, and the notes); the builder is in `runtime/` (not in git) | Claude compared every number on the slides with the README, the docs and the earlier overview, opened the file in PowerPoint (41 slides, no text larger than its box), ran the file validator (passed) and looked at every page. Both files in both releases have the SHA-256 the notes give. Not done: the owner's reading of the slides | Pending Majid review |
 | 2026-12-16 | Claude Code (Claude Opus 5.5); ElevenLabs (Text to Speech, Sync 3) | Majid Rafiee | The demo film with today's site, in the earlier one's place in its release and the README, with Mojdeh's two swapped lines put right (D-443) | `README.md`, `docs/DEMO.md`, the release demo-film-20261210 (the film and its notes); `demo-video/film-v3/` (not in git) | The owner approved the scenario, the narration, the site's part and the whole film, and each ElevenLabs build before it was made. Claude looked at pictures of every part, measured the sound and read the release file whole; the spoken words were compared with the text by a speech model, and 322 pictures were read for their text. Not done: a whole viewing by eye and ear other than the owner's | Pending Majid review |
 | 2026-12-16 | Claude Code (Claude Opus 5.5) | Danial Rafiee | A number that is another name ("also published as 1984") no longer makes the sources disagree (D-442) | `src/truth_guardian/conflicts.py`, `tests/test_conflicts.py` | Two new tests, seen failing before the repair; the whole suite (1989 passed, 2 skipped); the question asked twice with the real engine (Grounded, risk 0.03 and 0.04, where it had said Uncertain). Not run: the sources-conflict evaluation; the measured data has one such phrase and no pair changes in it | Pending Majid review |
@@ -361,6 +363,8 @@ team's TG models, the models they start from and the free online services the ch
 
 ## Work done directly by the team
 
+The team's originality declaration is in the [README](../README.md#originality-declaration).
+
 Each member's part in the project, as the team set it on 2026-12-05 (D-288). The code of the site and most scripts were
 written with Claude Code, as the rows above record; the members chose, directed and checked that work, and each can
 explain the part below. The "Verified by" column names the member who answers for each row's area: Danial Rafiee the
@@ -393,7 +397,7 @@ to the app, the licence and stage R.
 <!-- commits-by-member:start -->
 ### Each commit by member (D-382)
 
-Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `6525566` (2026-12-16), 305 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
+Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `78ca2bb` (2026-12-17), 306 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
 
 <details><summary><b>Danial Rafiee</b>: 114 commits (103 as author, 11 as co-author)</summary>
 
@@ -559,7 +563,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `6525566` (202
 
 </details>
 
-<details><summary><b>Majid Rafiee</b>: 209 commits (176 as author, 33 as co-author)</summary>
+<details><summary><b>Majid Rafiee</b>: 210 commits (177 as author, 33 as co-author)</summary>
 
 | Commit | Date | Author | Co-author | What it did |
 |---|---|---|---|---|
@@ -772,6 +776,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `6525566` (202
 | [`55f194e`](https://github.com/danialrafiee-2007/iWISE-project/commit/55f194e562ee61185363d5c8d06c2f0b9d299ecc) | 2026-12-16 | Majid Rafiee |  | The ten AI usage rows of D-432 to D-441 are verified by the owner |
 | [`15fda19`](https://github.com/danialrafiee-2007/iWISE-project/commit/15fda198c652137ecc114bdd989e766f69c68631) | 2026-12-16 | Majid Rafiee |  | The eight AI usage rows of D-424 to D-431 are verified by the owner, and no row is pending now |
 | [`6525566`](https://github.com/danialrafiee-2007/iWISE-project/commit/652556628a00421acb3832db948bbe591bf21db0) | 2026-12-16 | Majid Rafiee |  | The demo film is a new version with today's site, under the same link in its release, and the README gives its length and size (D-443) |
+| [`78ca2bb`](https://github.com/danialrafiee-2007/iWISE-project/commit/78ca2bb9c8554a6c24807442ef09a406ac6f142c) | 2026-12-17 | Majid Rafiee |  | The project overview is made again with today's facts and the site's metal look, 41 slides in both releases (D-444) |
 
 </details>
 
@@ -779,12 +784,12 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `6525566` (202
 
 ## Known limitations and risks of AI-generated parts
 
-Fill in as they are found.
+What is known so far; a new one is added when it is found.
 
 - The interface translations (Arabic, Chinese, French, Russian, Spanish, Persian) were written by the AI assistant and have not been read by native speakers; the Persian text is to be reviewed by the team.
 - The media pilot's samples and checks were made by the AI assistant (images drawn from text it wrote, speech from Windows' English voices): they show the readers run and read what they should, not their accuracy on real media.
 - The record button has been tested only with recorded speech played into the browser's recorder, not with a real microphone, and only in Chromium.
 - Sending from the Contact page has been tested only with a stand-in mailer: no real mail server was used, because the account is the team's to set up.
 - The judges' booklet (2026-12-07) shows the site as committed at 8606812 (D-353): the Improvement page (D-358 to D-361) and the voiced tour (D-354, D-365) came later and are not in it.
-- The competition deck's text and layout were written by Claude Code from the project's own documents and its numbers checked against them, but the talk has still to be rehearsed by the team; Codex made a second, 23-slide deck (D-378) and the team presents one of the two.
+- The competition deck's text and layout were written by Claude Code from the project's own documents and its numbers checked against them, but the talk has still to be rehearsed by the team; the team presents this 27-slide deck, and a second one of 23 slides that Codex made (D-378) is not used.
 - In the team film the members' faces, voices and lip movements are generated (Seedream, HeyGen, Seedance, Sync and ElevenLabs) from the team's photos and chosen voices; they are not camera recordings of the members (D-370, D-371, D-443). The website footage in the films is a real recording of the app (D-368); in the film of D-443 the engine's real answers were kept and played back while the site was recorded, with the long waits shortened.

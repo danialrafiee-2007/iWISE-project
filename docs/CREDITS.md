@@ -1,6 +1,7 @@
 # Third-party Resources and Licenses
 
-Licenses marked "verified" were read on the official page on the given date. Re-check before submission.
+Licenses marked "verified" were read on the official page on the given date. Those of the datasets and models with a
+Hugging Face or GitHub page were read again there on 2026-12-17 and none had changed.
 
 The project's own work (its code, documents and data, and the models the team trained) is under `LICENSE` (D-274):
 closed until 16 February 2027 except for the iWISE 2026 organisers and judges, and Apache-2.0 from then, except TG3
@@ -128,3 +129,79 @@ computer on 2026-11-10 (see `docs/DECISIONS.md` D-191). No Claude and nothing pa
 | OpenAlex API (D-197) | https://openalex.org | Data CC0; free without a key | Scholarly works for questions about research |
 | Groq vision and Whisper large (D-200) | https://console.groq.com | Free tier with the owner's key; its own terms | A second model's look at an image and a second transcript of a recording; the picture or recording is sent to Groq |
 | Jina Reader | https://jina.ai/reader | Free without a key at a low rate; its own terms | Reads the pages the model names as plain text |
+
+## Papers
+
+<!-- A list and not a table on purpose: the site's About page shows every table of this file (web/credits.py). -->
+
+The published work the project builds on and what each is used for here. Titles and authors were read on arXiv and
+Crossref on 2026-12-17.
+
+**The task: finding hallucinations**
+
+- Cheng Niu et al., *RAGTruth: A Hallucination Corpus for Developing Trustworthy Retrieval-Augmented Language Models*,
+  [arXiv:2401.00396](https://arxiv.org/abs/2401.00396). Our main training and test data.
+- Junyi Li et al., *HaluEval: A Large-Scale Hallucination Evaluation Benchmark for Large Language Models*,
+  [arXiv:2305.11747](https://arxiv.org/abs/2305.11747). Our test outside RAGTruth.
+- Xuannan Liu et al., *AgentHallu: Benchmarking Automated Hallucination Attribution of LLM-based Agents*,
+  [arXiv:2601.06818](https://arxiv.org/abs/2601.06818). Our development and test data for agent runs.
+- Elisei Rykov et al., *When Models Lie, We Learn: Multilingual Span-Level Hallucination Detection with PsiloQA*,
+  [arXiv:2510.04849](https://arxiv.org/abs/2510.04849). Trained TG2 and measures the other languages.
+- Ádám Kovács and Gábor Recski, *LettuceDetect: A Hallucination Detection Framework for RAG Applications*,
+  [arXiv:2502.17125](https://arxiv.org/abs/2502.17125). The published detector we compare with.
+
+**The models ours started from or use**
+
+- Benjamin Warner et al., *Smarter, Better, Faster, Longer: A Modern Bidirectional Encoder for Fast, Memory Efficient,
+  and Long Context Finetuning and Inference*, [arXiv:2412.13663](https://arxiv.org/abs/2412.13663). ModernBERT: TG1, TG4 and TG7.
+- Pengcheng He et al., *DeBERTaV3: Improving DeBERTa using ELECTRA-Style Pre-Training with Gradient-Disentangled
+  Embedding Sharing*, [arXiv:2111.09543](https://arxiv.org/abs/2111.09543). TG2, TG3 and TG6.
+- Alec Radford et al., *Robust Speech Recognition via Large-Scale Weak Supervision*, [arXiv:2212.04356](https://arxiv.org/abs/2212.04356). Whisper:
+  TG_AUDIO.
+- Shuai Bai et al., *Qwen3-VL Technical Report*, [arXiv:2511.21631](https://arxiv.org/abs/2511.21631). TG_IMAGE.
+- Edward J. Hu et al., *LoRA: Low-Rank Adaptation of Large Language Models*, [arXiv:2106.09685](https://arxiv.org/abs/2106.09685). How TG_IMAGE was
+  trained.
+- Nils Reimers and Iryna Gurevych, *Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks*,
+  [arXiv:1908.10084](https://arxiv.org/abs/1908.10084), and Wenhui Wang et al., *MiniLM: Deep Self-Attention Distillation for Task-Agnostic Compression
+  of Pre-Trained Transformers*, [arXiv:2002.10957](https://arxiv.org/abs/2002.10957). The sentence encoder that finds the evidence, and
+  TG_WORDS_LITE.
+- Liang Wang et al., *Multilingual E5 Text Embeddings: A Technical Report*, [arXiv:2402.05672](https://arxiv.org/abs/2402.05672). Retrieval in the
+  other languages.
+
+**Methods**
+
+- Stephen Robertson and Hugo Zaragoza, *The Probabilistic Relevance Framework: BM25 and Beyond*,
+  [doi:10.1561/1500000019](https://doi.org/10.1561/1500000019). The word search, `retrieval.py`.
+- Gordon V. Cormack et al., *Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods*,
+  [doi:10.1145/1571941.1572114](https://doi.org/10.1145/1571941.1572114). Joins the word search with the meaning search.
+- Chuan Guo et al., *On Calibration of Modern Neural Networks*, [arXiv:1706.04599](https://arxiv.org/abs/1706.04599). The calibration error we report.
+- Anastasios N. Angelopoulos and Stephen Bates, *A Gentle Introduction to Conformal Prediction and Distribution-Free
+  Uncertainty Quantification*, [arXiv:2107.07511](https://arxiv.org/abs/2107.07511). The guarantees on the alarm line, `conformal.py`.
+- Anastasios N. Angelopoulos et al., *Learn then Test: Calibrating Predictive Algorithms to Achieve Risk Control*,
+  [arXiv:2110.01052](https://arxiv.org/abs/2110.01052). The pass, review and block lanes, `triage.py`.
+- George A. Miller, *WordNet*, [doi:10.1145/219717.219748](https://doi.org/10.1145/219717.219748). Opposite words.
+- Jacob Cohen, *A Coefficient of Agreement for Nominal Scales*, [doi:10.1177/001316446002000104](https://doi.org/10.1177/001316446002000104). The agreement of
+  the two people in the human evaluation.
+
+**Other data**
+
+- Pranav Rajpurkar et al., *SQuAD: 100,000+ Questions for Machine Comprehension of Text*, [arXiv:1606.05250](https://arxiv.org/abs/1606.05250). Trained
+  TG6.
+- Mikel Artetxe et al., *On the Cross-lingual Transferability of Monolingual Representations*, [arXiv:1910.11856](https://arxiv.org/abs/1910.11856).
+  XQuAD: measures the other languages and TG6.
+- Alexis Conneau et al., *FLEURS: Few-shot Learning Evaluation of Universal Representations of Speech*,
+  [arXiv:2205.12446](https://arxiv.org/abs/2205.12446). Trained and measures TG_AUDIO.
+- Matt Deitke et al., *Molmo and PixMo: Open Weights and Open Data for State-of-the-Art Vision-Language Models*,
+  [arXiv:2409.17146](https://arxiv.org/abs/2409.17146); Amanpreet Singh et al., *Towards VQA Models That Can Read*, [arXiv:1904.08920](https://arxiv.org/abs/1904.08920) (TextVQA);
+  Tsung-Yi Lin et al., *Microsoft COCO: Common Objects in Context*, [arXiv:1405.0312](https://arxiv.org/abs/1405.0312); Sneha Kudugunta et al.,
+  *MADLAD-400: A Multilingual And Document-Level Large Audited Dataset*, [arXiv:2309.04662](https://arxiv.org/abs/2309.04662) (the translation model).
+  TG_IMAGE's training data.
+- Anna Rohrbach et al., *Object Hallucination in Image Captioning*, [arXiv:1809.02156](https://arxiv.org/abs/1809.02156). CHAIR, the measure of objects
+  named that are not in the picture.
+- Jingqun Tang et al., *MTVQA: Benchmarking Multilingual Text-Centric Visual Question Answering*,
+  [arXiv:2405.11985](https://arxiv.org/abs/2405.11985). Measured the reading of text in images.
+- Kenton Lee et al., *Latent Retrieval for Weakly Supervised Open Domain Question Answering*, [arXiv:1906.00300](https://arxiv.org/abs/1906.00300)
+  (NQ-open); Mandar Joshi et al., *TriviaQA: A Large Scale Distantly Supervised Challenge Dataset for Reading
+  Comprehension*, [arXiv:1705.03551](https://arxiv.org/abs/1705.03551); Alex Mallen et al., *When Not to Trust Language Models: Investigating
+  Effectiveness of Parametric and Non-Parametric Memories*, [arXiv:2212.10511](https://arxiv.org/abs/2212.10511) (PopQA). The questions that measured
+  the offline encyclopedia.
