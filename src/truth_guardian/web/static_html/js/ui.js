@@ -489,6 +489,37 @@
     const step = STEPS[index];
     return same(t(step.body), v.words) && (!v.title || same(t(step.title), v.title)) ? v : null;
   };
+  // D-450: on the live site a step's voice came from the server only once its step showed, so it began about a second
+  // after the card, not the 0.3 s meant. Once a step's voice has come whole, the tour fetches the next step's voice
+  // and plays it from the page's memory when that step shows; one still coming is waited for a moment (1.5 s at most),
+  // as it is ahead of a new request; else the voice plays from its address, as before. The four last used are kept.
+  const heard = new Map();
+  function fetchVoice(url) {
+    let got = heard.get(url);
+    if (got) {
+      heard.delete(url);
+      heard.set(url, got);
+      return got;
+    }
+    got = { url: null };
+    got.done = fetch(url)
+      .then((response) => (response.ok ? response.blob() : Promise.reject(new Error(String(response.status)))))
+      .then((blob) => { got.url = URL.createObjectURL(blob); })
+      .catch(() => { if (heard.get(url) === got) heard.delete(url); });
+    heard.set(url, got);
+    for (const [old, kept] of heard) {
+      if (heard.size <= 4) break;
+      heard.delete(old);
+      kept.done.then(() => { if (kept.url) URL.revokeObjectURL(kept.url); });
+    }
+    return got;
+  }
+  function fetchNext(index) {
+    for (let i = index + 1; i < STEPS.length; i += 1) {
+      const v = voiceOf(i);
+      if (v) return void fetchVoice(v.audio);
+    }
+  }
   // A text of the card (the step's title or words): with a voice, each word in its own span, for the frame to find;
   // else plain text.
   function sayText(el, text, voiced) {
@@ -634,7 +665,21 @@
     const card = tour.layer.querySelector(".tour-card");
     const v = sayCard(card, tour.index);
     if (!v) return;
-    const audio = new Audio(v.audio);
+    const index = tour.index, got = heard.get(v.audio);
+    if (got && !got.url) {
+      await Promise.race([got.done, new Promise((done) => setTimeout(done, 1500))]);
+      if (!tour || !current()) return;
+    }
+    const audio = new Audio(got?.url || v.audio);
+    const whole = () => {
+      const b = audio.buffered;
+      if (audio.src.startsWith("blob:") || (b.length && audio.duration && b.end(b.length - 1) >= audio.duration - 0.25)) {
+        audio.removeEventListener("progress", whole);
+        fetchNext(index);
+      }
+    };
+    audio.addEventListener("progress", whole);
+    audio.addEventListener("ended", () => fetchNext(index));
     const times = [...(v.title || []), ...v.words];
     const lenses = [...card.querySelectorAll(".tour-mark")].map(newLens);
     const voice = (tour.voice = { audio, v, card, times, lenses, at: 0, raf: 0, ended: false, after: 0 });
@@ -643,6 +688,7 @@
     audio.addEventListener("seeked", () => { if (tour?.voice === voice) sayWords(); });
     try {
       await audio.play();
+      whole();
     } catch {
       if (tour?.voice === voice) stopVoice();
       return;
