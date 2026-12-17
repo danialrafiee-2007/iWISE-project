@@ -12,15 +12,17 @@ The queue (data/web/improve/requery.sqlite), filled from rag/memory.py's turns (
 - each turn is read once (the seen table), the old ones the first time and the new ones as they come;
 - a question answered later on this computer, before the bot asked it, leaves the waiting ones as answered here.
 
-The bot (Bot), a thread of the app, asks one question at a time, and only while the site is idle: the models ready and no
-check, answer or file being read, nobody's request for IDLE seconds, and the free services online (rag/free.py's
-online_status). A request from a person while it asks stops its try, which is not counted. Each try asks the free online
-model the question alone, with no conversation, and the local Guardian checks the answer against the pages it named and
-those it finds (free.answer_free). It is right when it is what rag/learned.py keeps: the full check found it grounded,
-with a source that supports it and none that contradicts it, in the question's language. A right answer is kept in the
-library to be given offline next time (learned.keep, when keeping is on), and the question leaves the queue; a wrong one
-is asked again after AGAIN, and after TRIES wrong tries it stays unresolved, until a person asks it again. GAP seconds go
-between two tries, whatever their end.
+The bot (Bot), a thread of the app, asks one question at a time, at once. The owner's order (2026-12-17, D-449): it
+asks whoever is using the site, so it no longer waits for the site to be idle, keeps no time between tries and does not
+rest after one, and a person's request no longer stops its try. It looks every LOOK seconds and asks when the models
+are loaded (the Guardian checks its answer) and the free services are online (rag/free.py's online_status); its check
+takes its turn at the engine as a person's does. Each try asks the free online model the question alone, with no
+conversation, and the local Guardian checks the answer against the pages it named and those it finds
+(free.answer_free). It is right when it is what rag/learned.py keeps: the full check found it grounded, with a source
+that supports it and none that contradicts it, in the question's language. A right answer is kept in the library to be
+given offline next time (learned.keep, when keeping is on), and the question leaves the queue; a wrong one goes to the
+back of the line and is asked again at a next look, and after TRIES wrong tries it stays unresolved, until a person asks
+it again.
 
 Nothing is trained: what is kept is a document of the library, read by the next question as any other.
 """
@@ -43,12 +45,8 @@ FOLDER = Path("data") / "web" / "improve"
 FILE = "requery.sqlite"
 QUEUED = ("unanswered", "flagged")  # rag/improve.py's lists the bot asks again
 TRIES = 3  # wrong tries before a question stays unresolved
-AGAIN = (3600, 6 * 3600)  # seconds before the second and the third try
-FIRST = 120  # seconds after the app starts before the bot first looks
-LOOK = 30  # seconds between two looks of the bot
-IDLE = 90  # seconds with no request from a person before the bot asks
-GAP = 180  # seconds between two tries of the bot, whatever their end
-OFFLINE = 600  # seconds the bot rests when the free services do not answer
+FIRST = 10  # seconds after the app starts before the bot first looks (then it waits for the models)
+LOOK = 10  # seconds between two looks of the bot: one question at a time, no other wait (D-449)
 ANSWER_CHARS = 600  # of each answer kept with its try
 SHOWN = 50  # questions sent to the page, newest first
 STATES = ("waiting", "right", "unresolved", "answered")
@@ -186,11 +184,11 @@ class Queue:
                     self._db.execute("UPDATE questions SET state = 'answered' WHERE id = ?", (qid,))
         return added
 
-    def due(self, clock: float) -> dict | None:
-        """The waiting question to ask next: the one whose time came first, the oldest of those."""
+    def due(self) -> dict | None:
+        """The waiting question to ask next, at once (D-449: none waits for a time): the one tried longest ago or never
+        (next_at is its place in the line), the oldest of those."""
         with self._lock:
-            row = self._db.execute("SELECT id, question, language, tries FROM questions WHERE state = 'waiting' AND next_at <= ? ORDER BY next_at, id LIMIT 1",
-                                   (clock,)).fetchone()
+            row = self._db.execute("SELECT id, question, language, tries FROM questions WHERE state = 'waiting' ORDER BY next_at, id LIMIT 1").fetchone()
         return {"id": row[0], "question": row[1], "language": row[2], "tries": row[3]} if row else None
 
     def record(self, question_id: int, answer, right: bool, why: str, kept: bool | None, clock: float) -> dict:
@@ -209,12 +207,13 @@ class Queue:
             elif tries >= TRIES:
                 state, next_at = "unresolved", 0.0
             else:
-                state, next_at = "waiting", clock + AGAIN[min(tries, len(AGAIN)) - 1]
+                state, next_at = "waiting", clock  # to the back of the line: the others waiting are asked first
             self._db.execute("UPDATE questions SET tries = ?, state = ?, next_at = ? WHERE id = ?", (tries, state, next_at, question_id))
         return {"state": state, "tries": tries}
 
     def report(self, owner: bool) -> dict:
-        """The page's list: how many questions in each state, and on the owner's computer the latest SHOWN with each try."""
+        """The page's list: how many questions in each state and the latest SHOWN with each try; owner False gives the counts
+        alone (the app asks for everything since D-449)."""
         with self._lock:
             states = dict(self._db.execute("SELECT state, COUNT(*) FROM questions GROUP BY state").fetchall())
             count = sum(states.values())
@@ -233,55 +232,50 @@ class Queue:
         items = [{
             "id": r[0], "question": r[1], "language": r[2], "kind": r[3], "status": r[4], "verdict": r[5], "risk": r[6], "generator": r[7],
             "first_answer": r[8], "asked": len(json.loads(r[9])), "asked_at": r[10], "last_at": r[11], "state": r[12], "tries": r[13],
-            "next": _now(r[14]) if r[12] == "waiting" and r[14] else None, "attempts": tries.get(r[0], []),
+            "next": None, "attempts": tries.get(r[0], []),  # D-449: a waiting question is asked at the bot's next looks, at no set time
         } for r in rows]
         return {"count": count, "states": {name: states.get(name, 0) for name in STATES}, "items": items, "max_tries": TRIES}
 
 
 class Bot:
-    """Asks the queue's questions again, one at a time while the site is idle (see the module's notes). Each part is
-    given, so the tests run it with no network, no models and no clock:
+    """Asks the queue's questions again, one at a time, at once, whoever uses the site (see the module's notes). Each
+    part is given, so the tests run it with no network, no models and no clock:
     - sync(): reads the conversation's new turns into the queue;
-    - idle(): whether no one uses the site now;
+    - ready(): whether the models are loaded, so the Guardian can check an answer;
     - online(): whether the free services answer;
     - ask(question, cancelled): the online answer, checked (free.answer_free);
     - keep(record): keeps a right answer to be given offline (learned.keep); True when kept, False when keeping is off;
     - files(): tries once more a file that could not be added; True when it tried one;
     - note(what, text): a line of the activity log."""
 
-    def __init__(self, queue: Queue, ask: Callable, keep: Callable[[dict], bool], idle: Callable[[], bool], online: Callable[[], bool],
+    def __init__(self, queue: Queue, ask: Callable, keep: Callable[[dict], bool], ready: Callable[[], bool], online: Callable[[], bool],
                  sync: Callable[[], object] | None = None, files: Callable[[], bool] | None = None, note: Callable[[str, str], None] | None = None,
                  clock: Callable[[], float] = time.time):
-        self.queue, self.ask, self.keep, self.idle, self.online = queue, ask, keep, idle, online
+        self.queue, self.ask, self.keep, self.ready, self.online = queue, ask, keep, ready, online
         self.sync, self.files, self.note, self.clock = sync, files, note or (lambda what, text: None), clock
-        self.rest_until = 0.0
         self.asking: threading.Event | None = None
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
 
     def interrupt(self) -> None:
-        """A person's request came: the try under way stops, and is not counted."""
+        """The app closes: the try under way stops, and is not counted (a person's request no longer stops it, D-449)."""
         asking = self.asking
         if asking is not None:
             asking.set()
 
     def step(self) -> str:
-        """One look: what the bot did ("resting", "busy", "file", "nothing", "offline", "stopped", "right", "wrong")."""
-        now = self.clock()
-        if now < self.rest_until:
-            return "resting"
-        if not self.idle():
-            return "busy"
+        """One look: what the bot did ("loading", "file", "nothing", "offline", "stopped", "right", "wrong"). It asks at
+        once: no wait for the site to be idle, no rest after a try (D-449)."""
+        if not self.ready():
+            return "loading"
         if self.sync is not None:
             self.sync()
         if self.files is not None and self.files():
-            self.rest_until = self.clock() + GAP
             return "file"
-        item = self.queue.due(now)
+        item = self.queue.due()
         if item is None:
             return "nothing"
         if not self.online():
-            self.rest_until = now + OFFLINE
             return "offline"
         from truth_guardian.web.engine import Cancelled
 
@@ -289,18 +283,14 @@ class Bot:
         try:
             found = self.ask(item["question"], asking)
         except NotAvailable as e:
-            self.rest_until = self.clock() + OFFLINE
             self.note("offline", str(e)[:200])
             return "offline"
         except Cancelled:
-            self.rest_until = self.clock() + GAP
             return "stopped"
         except Exception as e:  # a try that failed is a wrong try, so a question that always fails ends unresolved
             if asking.is_set():
-                self.rest_until = self.clock() + GAP
                 return "stopped"
             self.queue.record(item["id"], None, False, "error", None, self.clock())
-            self.rest_until = self.clock() + GAP
             self.note("error", f"{type(e).__name__}: {e}"[:200])
             return "wrong"
         finally:
@@ -314,7 +304,6 @@ class Bot:
             except (OSError, ValueError, RuntimeError):
                 kept = None  # keeping is a help; the try is right all the same
         moved = self.queue.record(item["id"], found, right, why, kept, self.clock())
-        self.rest_until = self.clock() + GAP
         self.note("right" if right else "wrong", f"{item['question'][:80]} · {moved['state']} · try {moved['tries']}")
         return "right" if right else "wrong"
 
@@ -326,7 +315,6 @@ class Bot:
                 self.step()
             except Exception as e:  # the bot never stops the app
                 self.note("error", f"{type(e).__name__}: {e}"[:200])
-                self.rest_until = self.clock() + GAP
             self._stop.wait(look)
 
     def start(self, first: float = FIRST, look: float = LOOK) -> None:

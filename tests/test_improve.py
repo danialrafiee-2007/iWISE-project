@@ -1,6 +1,7 @@
 """The Improvement page (D-358): the improvement loop (the questions the library could not answer well, grouped, with
 what to add or fix) and the knowledge's life (each document's state, its versions, and the files kept to be tried
-again), shown in full on the computer the site runs on and as counts elsewhere; its rail button under the languages, its
+again), shown in full to every visitor (D-449; until then in full on the computer the site runs on and as counts
+elsewhere); its rail button under the languages, its
 page in the Team page's colours, and its step at the end of the tour. Since D-361 it only shows, with no button: the
 failed questions are asked again online by the bot of rag/requery.py (tests/test_requery.py), and a file that could not
 be added is tried once more by itself."""
@@ -8,6 +9,7 @@ be added is tried once more by itself."""
 import base64
 import json
 import re
+import threading
 from types import SimpleNamespace as NS
 
 import pytest
@@ -137,44 +139,41 @@ def test_the_report_shows_everything_to_the_owner_and_counts_to_anyone_else(kept
     assert empty["turns"] == 0 and empty["files"]["count"] == 0
 
 
-def owner_client(app):
-    return TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 50000))
-
-
-def test_the_api_keeps_a_failed_file_for_the_owner_only_and_the_bot_tries_it_once_more(shelf, tmp_path, monkeypatch):
+def test_the_api_shows_everything_to_every_visitor_keeps_a_failed_file_and_the_bot_tries_it_once_more(shelf, tmp_path, monkeypatch):
+    # D-449: the page is how the judges see the loop, so a visitor (not this computer's own page) sees every list.
     app = create_app(FakeEngine(), ExampleStore(ROOT), root=tmp_path, load=False, library=shelf)
     empty = {"name": "empty.txt", "data": base64.b64encode(b"   ").decode()}
-    with TestClient(app) as anyone:
-        assert events(anyone.post("/api/library/documents", json=empty))[-1]["type"] == "error"
-        report = anyone.get("/api/improve").json()
-        assert report["owner"] is False and report["waiting"]["count"] == 0
-        assert report["requery"] == {"count": 0, "states": {"waiting": 0, "right": 0, "unresolved": 0, "answered": 0}, "items": [], "max_tries": 3}
-    with owner_client(app) as mine:
+    with TestClient(app) as mine:
         failed = events(mine.post("/api/library/documents", json=empty))[-1]
         assert failed["type"] == "error"
         report = mine.get("/api/improve").json()
         assert report["owner"] is True and [w["name"] for w in report["waiting"]["retry"]] == ["empty.txt"]
         assert report["waiting"]["retry"][0]["reason"] == failed["message"]
+        assert report["requery"] == {"count": 0, "states": {"waiting": 0, "right": 0, "unresolved": 0, "answered": 0}, "items": [], "max_tries": 3}
+        # Through a proxy too, as the live site is reached (Caddy on the server).
+        behind = mine.get("/api/improve", headers={"X-Forwarded-For": "203.0.113.9"}).json()
+        assert behind["owner"] is True and behind["waiting"]["retry"][0]["name"] == "empty.txt"
         item = report["waiting"]["retry"][0]["id"]
-        # D-361: no button tries it again or drops it; the bot does, once, while the site is idle.
+        # D-361: no button tries it again or drops it; the bot does, once.
         assert mine.post(f"/api/improve/retry/{item}").status_code in (404, 405)
         assert mine.delete(f"/api/improve/retry/{item}").status_code in (404, 405)
         bot = app.state.requery()
-        bot.idle, bot.online = (lambda: True), (lambda: False)
+        bot.ready, bot.online = (lambda: True), (lambda: False)
+        # A person's request no longer stops the bot's try (D-449): it asks whoever uses the site.
+        bot.asking = asking = threading.Event()
+        mine.get("/api/library")
+        assert not asking.is_set()
+        bot.asking = None
         assert bot.step() == "file"  # the same file fails again: it stays, tried twice
         assert mine.get("/api/improve").json()["waiting"]["retry"][0]["tries"] == 2
-        bot.rest_until = 0
         assert bot.step() == "nothing"  # tried once more already: never again by itself
         # A file that fails, then can be read: the bot's try adds it, and it leaves the queue.
         events(mine.post("/api/library/documents", json={"name": "later.txt", "data": base64.b64encode(b"  ").decode()}))
         later = next(w["id"] for w in mine.get("/api/improve").json()["waiting"]["retry"] if w["name"] == "later.txt")
         (tmp_path / improve.FOLDER / f"{later}.bin").write_bytes(b"The tower was finished in 1889.")
-        bot.rest_until = 0
         assert bot.step() == "file"
         assert [w["name"] for w in mine.get("/api/improve").json()["waiting"]["retry"]] == ["empty.txt"]
         assert "later.txt" in [d["name"] for d in mine.get("/api/library").json()["documents"]]
-        # A proxy in front means a visitor, not the owner.
-        assert mine.get("/api/improve", headers={"X-Forwarded-For": "203.0.113.9"}).json()["owner"] is False
 
 
 def test_the_rail_button_sits_under_the_languages_and_opens_its_page():

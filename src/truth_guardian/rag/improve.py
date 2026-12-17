@@ -21,12 +21,13 @@ person reviewed what was read, and its versions (documents of the same name, new
 until it is removed); the readings waiting for review; and the files that could not be added, kept to be tried again
 (RetryQueue).
 
-The page shows all of it only on the owner's computer (web/app.py's owner()); anywhere else (a hosted demo) it shows the
-counts alone, so no one reads another person's questions or the names of their files.
+Until D-449 the page showed all of it only on the owner's computer and the counts alone elsewhere. Since D-449 (the
+owner's order, 2026-12-17) it shows everything to every visitor: the page is how the judges see the questions the team
+asked, how the loop answered them and what it kept; nothing of it is hidden.
 
 Since D-361 the page only shows, with no button: the unanswered and flagged questions wait in a queue that a bot asks
-again online while the site is idle, each try kept, right or wrong (rag/requery.py), and a file that could not be added
-is tried once more by itself.
+again online, each try kept, right or wrong (rag/requery.py; since D-449 at once, whoever uses the site), and a file
+that could not be added is tried once more by itself.
 """
 
 import hashlib
@@ -256,8 +257,8 @@ class RetryQueue:
 
 def report(memory, library, queue: RetryQueue, owner: bool, learned: list[dict], requery: dict | None = None) -> dict:
     """The page's whole report. memory or library is None when it cannot open (no multilingual E5): its lists are empty.
-    requery: the questions asked again online (rag/requery.py's Queue.report, D-361). Not the owner: every list is
-    emptied and the counts stay."""
+    requery: the questions asked again online (rag/requery.py's Queue.report, D-361). owner False: every list is emptied
+    and the counts stay (the app asks for everything since D-449)."""
     turns = memory.turns() if memory is not None else []
     ids, vectors = memory.asked() if memory is not None else ([], np.zeros((0, 1), dtype=np.float32))
     entries = library.documents() if library is not None else []

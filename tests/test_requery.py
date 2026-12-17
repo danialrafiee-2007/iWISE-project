@@ -1,6 +1,6 @@
 """The question queue and its bot (D-361): every question the conversation got no answer for, or whose answer the
-Guardian flagged, waits once in a queue; a bot asks it again online, one at a time while the site is idle, has the
-Guardian check the answer, keeps a right one to be given offline, and keeps every try, right or wrong."""
+Guardian flagged, waits once in a queue; a bot asks it again online, one at a time, at once and whoever uses the site
+(D-449), has the Guardian check the answer, keeps a right one to be given offline, and keeps every try, right or wrong."""
 
 import re
 from types import SimpleNamespace as NS
@@ -69,10 +69,10 @@ def test_each_failed_question_waits_once_and_the_others_never(kept, queue):
     kept.add("How tall is the Eiffel Tower", said("It is 330 metres.", verdict="grounded", risk=0.1, citations=[mine("tower.txt")]))
     queue.sync(kept)
     assert {q["question"]: q["state"] for q in queue.report(True)["items"]} == {"Who built the Eiffel Tower": "waiting", "How tall is the Eiffel Tower": "answered"}
-    assert queue.due(10**10)["question"] == "Who built the Eiffel Tower"
+    assert queue.due()["question"] == "Who built the Eiffel Tower"
 
 
-def bot_for(queue, answers, kept_records, clock, idle=lambda: True, up=lambda: True, files=None, sync=None):
+def bot_for(queue, answers, kept_records, clock, ready=lambda: True, up=lambda: True, files=None, sync=None):
     asked = []
 
     def ask(question, cancelled):
@@ -86,7 +86,7 @@ def bot_for(queue, answers, kept_records, clock, idle=lambda: True, up=lambda: T
         kept_records.append(record)
         return True
 
-    made = requery.Bot(queue, ask, keep, idle, up, sync=sync, files=files, clock=lambda: clock[0])
+    made = requery.Bot(queue, ask, keep, ready, up, sync=sync, files=files, clock=lambda: clock[0])
     made.asked = asked
     return made
 
@@ -102,13 +102,11 @@ def test_a_right_answer_is_kept_to_be_given_offline_and_the_question_leaves_the_
     assert item["state"] == "right" and item["tries"] == 1 and item["next"] is None
     assert [(a["right"], a["why"], a["kept"], a["generator"], a["verdict"]) for a in item["attempts"]] == [(True, None, True, "free-online:groq/llama", "grounded")]
     assert item["attempts"][0]["sources"][0]["stance"] == "supports"
-    # One try, then GAP seconds of rest, whatever came of it; then nothing is left to ask.
-    assert bot.step() == "resting"
-    clock[0] += requery.GAP
+    # D-449: no rest after a try; the very next look finds nothing left to ask.
     assert bot.step() == "nothing"
 
 
-def test_a_wrong_answer_is_asked_again_later_and_after_three_stays_unresolved_until_asked_again(kept, queue):
+def test_a_wrong_answer_is_asked_again_at_once_and_after_three_stays_unresolved_until_asked_again(kept, queue):
     kept.add("What is the colour of my car", said("", status="no_data", generator=None))
     queue.sync(kept)
     clock = [1000.0]
@@ -117,12 +115,9 @@ def test_a_wrong_answer_is_asked_again_later_and_after_three_stays_unresolved_un
                           online(question, stance="contradicts")], [], clock)
     assert bot.step() == "wrong"
     item = queue.report(True)["items"][0]
-    assert item["state"] == "waiting" and item["tries"] == 1 and item["next"] is not None
-    clock[0] += requery.GAP
-    assert bot.step() == "nothing"  # its next try is an hour away
-    clock[0] = 1000.0 + requery.AGAIN[0]
+    assert item["state"] == "waiting" and item["tries"] == 1 and item["next"] is None
+    # D-449: asked again at the bot's next look, with no hour or rest between the tries.
     assert bot.step() == "wrong"
-    clock[0] += requery.AGAIN[1]
     assert bot.step() == "wrong"
     item = queue.report(True)["items"][0]
     assert item["state"] == "unresolved" and item["tries"] == requery.TRIES == 3
@@ -136,19 +131,20 @@ def test_a_wrong_answer_is_asked_again_later_and_after_three_stays_unresolved_un
     assert item["state"] == "waiting" and item["tries"] == 0 and len(item["attempts"]) == 3
 
 
-def test_the_bot_asks_only_when_the_site_is_idle_and_online_and_a_person_stops_its_try(kept, queue):
+def test_the_bot_asks_once_the_models_are_loaded_and_online_and_only_its_own_stop_ends_a_try(kept, queue):
     kept.add("Who built the Eiffel Tower", said("", status="no_data", generator=None))
     queue.sync(kept)
     clock = [1000.0]
-    busy = bot_for(queue, [], [], clock, idle=lambda: False)
-    assert busy.step() == "busy" and busy.asked == []
+    loading = bot_for(queue, [], [], clock, ready=lambda: False)
+    assert loading.step() == "loading" and loading.asked == []  # the Guardian could not check an answer yet
     offline = bot_for(queue, [], [], clock, up=lambda: False)
-    assert offline.step() == "offline" and offline.asked == [] and offline.rest_until == 1000.0 + requery.OFFLINE
+    assert offline.step() == "offline" and offline.asked == []
+    assert offline.step() == "offline"  # D-449: no rest, it looks again at its next look
     down = bot_for(queue, [NotAvailable("no free service answered")], [], clock)
     assert down.step() == "offline" and queue.report(True)["items"][0]["tries"] == 0
 
     def stopped(question, cancelled):
-        bot.interrupt()  # a person's request comes while the bot asks
+        bot.stop()  # the app closes while the bot asks (a person's request no longer stops it, D-449)
         assert cancelled.is_set()
         raise Cancelled()
 
@@ -170,7 +166,6 @@ def test_the_bot_reads_new_turns_and_tries_a_failed_file_first(kept, queue):
     bot = bot_for(queue, [online("Who built the Eiffel Tower")], [], clock, files=files, sync=lambda: queue.sync(kept))
     kept.add("Who built the Eiffel Tower", said("", status="no_data", generator=None))
     assert bot.step() == "file" and queue.report(True)["count"] == 1 and bot.asked == []
-    clock[0] += requery.GAP
     assert bot.step() == "right" and bot.asked == ["Who built the Eiffel Tower"] and len(tried) == 2
 
 

@@ -250,15 +250,6 @@ class AgentRunIn(_Strict):
         return self
 
 
-_running = [0]  # the streams whose work is under way: the question queue's bot asks only when none is (D-361)
-_running_lock = threading.Lock()
-
-
-def streams_running() -> int:
-    with _running_lock:
-        return _running[0]
-
-
 def _stream(work: Callable[[Callable[[dict], None], threading.Event], dict], log: activity.ActivityLog | None = None, kind: str = "", head: str = "") -> StreamingResponse:
     """Run work in a thread; it reports events through its first argument and returns the final result. The second
     argument is set when the client disconnects, so the checks it queued are dropped. With a log, its start, each stage,
@@ -276,8 +267,6 @@ def _stream(work: Callable[[Callable[[dict], None], threading.Event], dict], log
     def run() -> None:
         if log is not None:
             log.record(kind, "start", head)
-        with _running_lock:
-            _running[0] += 1
         try:
             result = work(emit, cancelled)
             events.put({"type": "result", **result})
@@ -295,8 +284,6 @@ def _stream(work: Callable[[Callable[[dict], None], threading.Event], dict], log
             if log is not None:
                 log.record(kind, "error", f"{type(e).__name__}: {e}", "error", since())
         finally:
-            with _running_lock:
-                _running[0] -= 1
             events.put(None)
 
     threading.Thread(target=run, daemon=True).start()
@@ -382,10 +369,9 @@ def create_app(
     # The duel's board counts from this start (D-338): it is shown live to the judges, so each start of the app opens it
     # at 0 for 0; the rounds played before stay in the file.
     board_from = liar.now()
-    # The question queue's bot (rag/requery.py, D-361): it asks again online, while the site is idle, the questions the
-    # conversation got no answer for or a flagged one; a person's request stops its try. TG_REQUERY=0 keeps it off.
+    # The question queue's bot (rag/requery.py, D-361): it asks again online the questions the conversation got no answer
+    # for or a flagged one, at once and whoever is using the site (D-449). TG_REQUERY=0 keeps it off.
     bot = None
-    last_request = [time.monotonic()]
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -413,9 +399,6 @@ def create_app(
         path = request.url.path
         if not path.startswith("/api/") or path.startswith(QUIET):
             return await call_next(request)
-        last_request[0] = time.monotonic()
-        if bot is not None:
-            bot.interrupt()  # a person is using the site: the bot's try stops, not counted (D-361)
         started = activity.timer()
         try:
             response = await call_next(request)
@@ -958,8 +941,8 @@ def create_app(
 
     def owner(request: Request) -> bool:
         """Whether the page was opened on this computer itself (D-358): asked for by a localhost name, from this computer,
-        through no proxy. A hosted demo (TG_ALLOWED_HOSTS) is not: there the Improvement page shows counts alone and
-        keeps no file that failed."""
+        through no proxy. A hosted demo (TG_ALLOWED_HOSTS) is not. Since D-449 the Improvement page no longer asks: it
+        shows everything to every visitor, so the judges see the whole loop."""
         host = (request.url.hostname or "").strip("[]").lower()
         client = request.client.host if request.client else ""
         proxied = any(name in request.headers for name in ("x-forwarded-for", "forwarded", "x-real-ip"))
@@ -993,25 +976,24 @@ def create_app(
         return str(e).strip("'\"") if isinstance(e, ValueError) else f"the file could not be read: {type(e).__name__}"
 
     @app.post("/api/library/documents")
-    def library_add(body: ShelfFileIn, request: Request) -> StreamingResponse:
+    def library_add(body: ShelfFileIn) -> StreamingResponse:
         """Adds a document, a recording or an image to the person's documents. Reading and embedding take a while, so the
-        progress is streamed; like /api/media/read, one media job runs at a time. On the owner's computer a file that
-        could not be added is kept to be tried again from the Improvement page (D-358)."""
+        progress is streamed; like /api/media/read, one media job runs at a time. A file that could not be added is kept
+        to be tried again, and listed on the Improvement page (D-358; on every computer since D-449)."""
         try:
             raw = base64.b64decode(body.data, validate=True)
         except (binascii.Error, ValueError):
             raise HTTPException(422, "the file could not be read") from None
-        books, keep = shelf(), owner(request)
+        books = shelf()
 
         def work(emit, cancelled) -> dict:
             try:
                 return add_file(emit, books, body.name, raw, body.languages, body.describe, cancelled)
             except (ValueError, OSError, RuntimeError) as e:
-                if keep:
-                    try:
-                        retry_queue().keep(body.name, raw, why(e), body.languages, body.describe)
-                    except OSError:
-                        pass  # keeping it is a help; the person is told why the file was not added all the same
+                try:
+                    retry_queue().keep(body.name, raw, why(e), body.languages, body.describe)
+                except OSError:
+                    pass  # keeping it is a help; the person is told why the file was not added all the same
                 raise
 
         return _stream(work, log, "library")
@@ -1320,13 +1302,10 @@ def create_app(
             asked_again = open_queue(root)
         return asked_again
 
-    def site_idle() -> bool:
-        """No one uses the site now: the models ready and free, no stream at work, no media file read, and no request
-        from a person for the bot's IDLE seconds."""
-        from truth_guardian.rag.requery import IDLE
-
-        return (engine.state == "ready" and not engine.busy() and streams_running() == 0 and not media_lock.locked()
-                and time.monotonic() - last_request[0] >= IDLE)
+    def models_ready() -> bool:
+        """The models are loaded, so the Guardian can check the bot's answer (D-449: the bot no longer waits for the site to
+        be idle; its check takes its turn at the engine as a person's does)."""
+        return engine.state == "ready"
 
     def requery_sync() -> None:
         kept = memory()
@@ -1380,7 +1359,7 @@ def create_app(
             from truth_guardian.rag.requery import Bot
 
             note = lambda what, text: log.record("requery", what, text, "error" if what in ("error", "offline") else "ok")
-            bot = Bot(requery_queue(), requery_ask, requery_keep, site_idle, requery_online, requery_sync, requery_files, note)
+            bot = Bot(requery_queue(), requery_ask, requery_keep, models_ready, requery_online, requery_sync, requery_files, note)
         return bot
 
     app.state.requery = requery_bot  # the bot as this app makes it, for the tests to run one step of it
@@ -1389,11 +1368,11 @@ def create_app(
     groups.add_routes(app, root, groups.Checks(look, owner, ready, _stream, lambda: engine.version, Cancelled), log)
 
     @app.get("/api/improve")
-    def improve_report(request: Request) -> dict:
+    def improve_report() -> dict:
         """The Improvement page (rag/improve.py, D-358), which only shows (D-361): the questions the library could not
         answer well, grouped, those asked again online by the bot with each try, the documents that may be out of date,
-        and each document's state, versions and the files waiting. All of it on the owner's computer; elsewhere the
-        counts alone."""
+        and each document's state, versions and the files waiting. All of it to every visitor (D-449): the page is how the
+        judges see the questions the team asked and how the loop answered them; nothing of it is hidden."""
         from truth_guardian.rag import improve, learned
 
         try:
@@ -1404,8 +1383,7 @@ def create_app(
         asked = requery_queue()
         if kept is not None:
             asked.sync(kept)  # the questions failed since the bot last looked are listed at once
-        mine = owner(request)
-        return improve.report(kept, books, retry_queue(), mine, learned.items(books, root) if books is not None else [], asked.report(mine))
+        return improve.report(kept, books, retry_queue(), True, learned.items(books, root) if books is not None else [], asked.report(True))
 
     @app.get("/api/contact")
     def contact_status() -> dict:

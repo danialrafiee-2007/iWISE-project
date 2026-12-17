@@ -4,12 +4,12 @@
 //    model answered (each group of questions alike once, with how often it was asked and what to do), what was kept
 //    from online, and the documents that contradicted an answer the check found grounded.
 // 2. The knowledge's life: each document's state, the files waiting to be tried again or reviewed, and the versions.
-// On the computer the site runs on every list is shown; anywhere else the server sends the counts alone and the page
-// says so.
+// Every list is shown to every visitor (D-449: the judges see the questions the team asked and how the loop answered
+// them); a report with the counts alone (owner false, no longer sent by the app) would still be said so.
 // D-359: each part is a tab (index.html), and in each tab its lists stand in a side rail of their own, the main rail's
 // dark glass made wide enough for each list's name and count; one list shows at a time, opened from the rail's side.
 // D-361: the page only shows, with no button. The unanswered and flagged questions wait in a queue that a bot asks again
-// online while the site is idle (rag/requery.py): the list "Asked again online" shows each with every try, right or
+// online at once, whoever uses the site (rag/requery.py, D-449): the list "Asked again online" shows each with every try, right or
 // wrong, the model, why it was wrong, and whether the right answer was kept to be given offline.
 
 (() => {

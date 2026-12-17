@@ -438,17 +438,19 @@ words 43%, with 16.7% of unedited answers flagged (D-321).
 
 ## Improvement
 
-The Improvement page only shows; nothing on it changes anything (D-358, D-361). Its first tab, **What the questions
-show**, lists from the conversation kept on this computer the questions that got no answer, the answers the Guardian
-flagged and those only an online model could answer. Its second, **Knowledge lifecycle**, shows the documents, their
-versions and the queue.
+The Improvement page only shows; nothing on it changes anything (D-358, D-361). It shows everything to every visitor,
+on this computer and on the live site alike (D-449): it is where the judges see the questions the team asked and how
+the loop answered them. Its first tab, **What the questions show**, lists from the conversation the site keeps the
+questions that got no answer, the answers the Guardian flagged and those only an online model could answer. Its second,
+**Knowledge lifecycle**, shows the documents, their versions and the queue.
 
 Behind it, a bot (`rag/requery.py`, `data/web/improve/requery.sqlite`) asks each unanswered or flagged question again,
-one at a time and only while the site is idle: the models ready and free, no request from a person for 90 seconds, and
-the free services online. A person's request stops its try. It asks the free online model the question alone, and the
-Guardian checks the answer against the pages it named and those it finds. A right answer is kept in the library, to be
-given offline next time. A question gets three tries, then again after an hour and after six hours; every try is kept
-with why it was wrong. `TG_REQUERY=0` turns the bot off.
+one at a time and at once, whoever is using the site (D-449): it looks every 10 seconds and asks when the models are
+loaded and the free services online, and its check takes its turn at the engine as a person's does. It asks the free
+online model the question alone, and the Guardian checks the answer against the pages it named and those it finds. A
+right answer is kept in the library, to be given offline next time. A question gets three tries, one after another;
+then it stays unresolved until someone asks it again. Every try is kept with why it was wrong. `TG_REQUERY=0` turns the
+bot off.
 
 ## Sound and images
 
@@ -676,7 +678,7 @@ installer's own copy of `Get-Truth-Guardian.bat` in the folder above it and the 
 
 ## Documentation
 
-- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-448)
+- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-449)
 - `docs/AI_USAGE.md`: AI tools used, by whom, for what, and how outputs were verified
 - `docs/CREDITS.md`: datasets, models and libraries with their licences, and the papers the project builds on
 - `NOTICE` and `docs/MODEL_LICENSES.md`: each model the team trained or made, by its TG name, with its base model,
