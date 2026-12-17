@@ -187,6 +187,21 @@
   const EMBLEM_DEFS = Object.entries(EMBLEMS).map(([key, [light, mid, dark, edge, deep]]) =>
     `<linearGradient id="ag-em-${key}-face" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="${light}"/><stop offset="0.45" stop-color="${mid}"/><stop offset="1" stop-color="${dark}"/></linearGradient>`
     + `<linearGradient id="ag-em-${key}-edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${edge}"/><stop offset="1" stop-color="${deep}"/></linearGradient>`).join("");
+  // D-447: the map in the site's metal (css/metal.css, only while the metal is drawn): each circle a disc of dark emerald
+  // steel lit from the top left, in a rim of its part's metal with a groove inside it; a module of emerald, a function of
+  // copper. Gradients drawn once: nothing here moves, so the map costs no more in a frame than before.
+  const RIMS = {
+    green: ["#effff8", "#7fdcae", "#1f6b52", "#c4f3df", "#2a7d5e", "#0b3a2b"],
+    gold: ["#fffaf0", "#f0cd86", "#9a6a12", "#ffe7b0", "#b07a1c", "#5e3d06"],
+    blue: ["#ffffff", "#c3daf7", "#4b6f9e", "#e3efff", "#5b80b4", "#29446a"],
+    silver: ["#ffffff", "#d3e3dc", "#4a6b60", "#f1f8f5", "#7a988d", "#2c4239"],
+  };
+  const stops = (colors, at) => colors.map((c, i) => `<stop offset="${at[i]}" stop-color="${c}"/>`).join("");
+  const METAL_DEFS = Object.entries(RIMS).map(([key, c]) => `<linearGradient id="ag-rim-${key}" x1="0.15" y1="0" x2="0.85" y2="1">${stops(c, [0, 0.2, 0.46, 0.62, 0.8, 1])}</linearGradient>`).join("")
+    + `<radialGradient id="ag-metal-face" cx="0.36" cy="0.24" r="0.85">${stops(["#3d8a70", "#18493c", "#0b2a23", "#051915"], [0, 0.34, 0.72, 1])}</radialGradient>`
+    + `<linearGradient id="ag-metal-groove" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000000" stop-opacity="0.55"/><stop offset="0.5" stop-color="#000000" stop-opacity="0.08"/><stop offset="1" stop-color="#c9ffe0" stop-opacity="0.45"/></linearGradient>`
+    + `<radialGradient id="ag-metal-module" cx="0.34" cy="0.26" r="0.8">${stops(["#e6fff4", "#8af5be", "#2fb36a", "#156b43", "#0a3d26"], [0, 0.16, 0.45, 0.78, 1])}</radialGradient>`
+    + `<radialGradient id="ag-metal-leaf" cx="0.34" cy="0.26" r="0.8">${stops(["#fff6ee", "#ffe0bf", "#e8a060", "#a95a26", "#6e3412"], [0, 0.16, 0.45, 0.78, 1])}</radialGradient>`;
   const GEM = "M12 1.6L21 6.8V17.2L12 22.4L3 17.2V6.8Z";
   function emblem(key, size) {
     const sign = ICONS[key] || "";
@@ -589,6 +604,7 @@
       <radialGradient id="ag-core-glow"><stop offset="0" stop-color="#39d98a" stop-opacity="0.42"/><stop offset="0.6" stop-color="#39d98a" stop-opacity="0.08"/><stop offset="1" stop-color="#39d98a" stop-opacity="0"/></radialGradient>
       <marker id="ag-arrow-map" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ag-arrow flow"/></marker>
       ${EMBLEM_DEFS}
+      ${METAL_DEFS}
       <radialGradient id="ag-node-module" cx="0.35" cy="0.3" r="0.75"><stop offset="0" stop-color="#8af5be"/><stop offset="0.55" stop-color="#2fb36a"/><stop offset="1" stop-color="#156b43"/></radialGradient>
       <radialGradient id="ag-node-leaf" cx="0.35" cy="0.3" r="0.75"><stop offset="0" stop-color="#ffe0bf"/><stop offset="0.55" stop-color="#e8a060"/><stop offset="1" stop-color="#a95a26"/></radialGradient>
       ${[["green", "#39d98a"], ["gold", "#ffc46e"], ["blue", "#78b2ff"]].map(([tone, c]) => `<radialGradient id="ag-halo-${tone}"><stop offset="0.4" stop-color="${c}" stop-opacity="0.62"/><stop offset="0.68" stop-color="${c}" stop-opacity="0.2"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join("")}
@@ -728,12 +744,12 @@
       g.dataset.id = s.id;
       if (s.kind === "core") {
         g.setAttribute("class", "ag-spot ag-core");
-        g.innerHTML = `<circle class="ag-core-halo" r="${r * 2.2}"/><circle class="ag-core-dash" r="${r + 14}"/><circle class="ag-core-ring" r="${r + 4}"/><circle class="ag-node core" r="${r}"/><g class="ag-emblem">${shield(r * 1.12)}</g>`;
+        g.innerHTML = `<circle class="ag-core-halo" r="${r * 2.2}"/><circle class="ag-core-dash" r="${r + 14}"/><circle class="ag-core-ring" r="${r + 4}"/><circle class="ag-node core" r="${r}"/><circle class="ag-groove" fill="none" r="${(r - 4.5).toFixed(1)}"/><g class="ag-emblem">${shield(r * 1.12)}</g>`;
         g.append(label("ag-core-name", ["Truth Guardian"], 0, r + 36), label("ag-core-sub", ["Engine.check()"], 0, r + 52));
       } else if (s.kind === "part" || s.kind === "center") {
         const models = modelsOf(s.part);
         g.setAttribute("class", `ag-spot ag-part tone-${toneOf(s.part)}${models.length ? " trained" : ""}${s.kind === "center" ? " centre" : ""}`);
-        g.innerHTML = `${glowOf(r)}<circle class="ag-node part${s.kind === "center" ? " center" : ""}" r="${r}"/><g class="ag-emblem">${emblem(s.part.key, r * 1.2)}</g>`;
+        g.innerHTML = `${glowOf(r)}<circle class="ag-node part${s.kind === "center" ? " center" : ""}" r="${r}"/><circle class="ag-groove" fill="none" r="${(r - 4.5).toFixed(1)}"/><g class="ag-emblem">${emblem(s.part.key, r * 1.2)}</g>`;
         const [name, more] = lines(tr(`html.ag.part.${s.part.key}.t`), 18);
         const below = r + 18;
         const small = W < 420; // a narrow map: the name and the count only

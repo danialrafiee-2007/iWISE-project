@@ -242,3 +242,28 @@
   .metal .person-dialog.metal-host .person-dialog-photo, :root.metal[dir="rtl"] .person-dialog.metal-host .person-dialog-photo { border-radius: 16px 16px 0 0; }
   .metal .person-dialog.metal-host .person-dialog-text, :root.metal[dir="rtl"] .person-dialog.metal-host .person-dialog-text { border-radius: 0 0 16px 16px; }
 }
+
+/* ---- D-447: the architecture's map in the metal, lightly (js/arch-graph.js METAL_DEFS). The emerald panel is a plate of
+   emerald steel with a broad soft reflection and a faint ribbon of peach, as the site's metal mirrors its room; each part
+   and the shield's circle is a disc of dark steel lit from the top left in a rim of its part's metal (green, gold, blue),
+   with a groove inside the rim; a module is of emerald with a rim of its kind, a function of copper. Only gradients, which
+   are painted once: no new filter at rest, nothing that moves. ---- */
+.metal .ag-graph {
+  background:
+    radial-gradient(55% 60% at 50% 52%, rgb(57 217 138 / 0.13), rgb(57 217 138 / 0) 70%),
+    linear-gradient(116deg, rgb(255 255 255 / 0) 14%, rgb(189 240 219 / 0.06) 26%, rgb(240 255 248 / 0.11) 31%, rgb(189 240 219 / 0.05) 37%, rgb(255 255 255 / 0) 50%),
+    linear-gradient(116deg, rgb(255 255 255 / 0) 60%, rgb(235 164 124 / 0.05) 68%, rgb(255 255 255 / 0) 77%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.05), rgb(255 255 255 / 0) 22%, rgb(0 0 0 / 0) 78%, rgb(0 0 0 / 0.22)),
+    linear-gradient(150deg, #154437 0%, #0d2f28 34%, #113d33 58%, #07201b 100%);
+}
+.metal .ag-map .ag-spot .ag-node:is(.part, .core) { fill: url(#ag-metal-face); stroke: url(#ag-rim-green); stroke-width: 3.4; filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.5)); }
+.metal .ag-map .tone-gold .ag-node.part { stroke: url(#ag-rim-gold); }
+.metal .ag-map .tone-blue .ag-node.part { stroke: url(#ag-rim-blue); }
+.metal .ag-map .ag-spot:is(.hot, :focus-visible) .ag-node:is(.part, .core) { filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.5)) drop-shadow(0 0 14px var(--tone-glow)); }
+.metal .ag-groove { stroke: url(#ag-metal-groove); stroke-width: 1.6; pointer-events: none; }
+.metal .ag-core-ring { stroke: url(#ag-rim-green); stroke-width: 2.6; }
+.metal .ag-map .ag-node.hub { fill: url(#ag-metal-module); stroke: url(#ag-rim-green); }
+.metal .ag-map .ag-spot:not(.hot) .ag-node.hub.kind-online { stroke: url(#ag-rim-blue); }
+.metal .ag-map .ag-spot:not(.hot) .ag-node.hub.kind-used { stroke: url(#ag-rim-silver); }
+.metal .ag-map .ag-node.leaf { fill: url(#ag-metal-leaf); stroke: url(#ag-rim-silver); }
+.metal .ag-map .ag-node.trained { stroke: url(#ag-rim-gold); }
