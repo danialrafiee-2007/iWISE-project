@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#051813">
+  <title>Truth Guardian</title>
+  <!-- D-446: the live site's frame (js/frame.js sends the page here, js/hosted.js opens it inside): the page is drawn at
+       80 % of a window 1024 px wide or more, as the app window draws it on this computer (D-422). -->
+  <link rel="icon" href="/favicon.svg?v=225" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png?v=225" sizes="32x32" type="image/png">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #051813; }
+    #tg-frame {
+      position: fixed; left: 0; top: 0; border: 0; display: block;
+      width: calc(100vw / var(--tg-scale, 1)); height: calc(100vh / var(--tg-scale, 1));
+      transform-origin: 0 0; transform: scale(var(--tg-scale, 1));
+    }
+  </style>
+</head>
+<body>
+  <iframe id="tg-frame" title="Truth Guardian" allow="fullscreen; clipboard-read; clipboard-write; autoplay; microphone"></iframe>
+  <script src="/js/hosted.js?v=225"></script>
+</body>
+</html>
