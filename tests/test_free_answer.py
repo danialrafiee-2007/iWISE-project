@@ -263,6 +263,28 @@ def test_markup_is_cleaned_to_prose():
     assert free.clean(page) == "World Population Review says  Thimphu has  114,551 people."
 
 
+def test_a_long_lead_paragraph_does_not_hide_the_paragraph_that_holds_the_answer():
+    """D-451: the Eiffel Tower's article read in page order kept only its long lead (the height) and stopped at the next
+    paragraph that did not fit, so the paragraph with the completion date, the one sharing most words, was never read
+    and a right answer was judged made up. The best paragraph comes first, one that does not fit gives its closest
+    sentences to the room left, and the passage keeps the page's order."""
+    plain = "Visitors from many countries walk along the river at night and the lights shine on the water below. "
+    lead = ("The Eiffel Tower is a wrought-iron lattice tower on the Champ de Mars in Paris. " + plain * 10
+            + "The tower is 330 metres (1,083 ft) tall, about the same height as an 81-storey building. " + plain * 10)
+    design = "Gustave Eiffel's company designed and built the tower for the World's Fair. " + plain * 33
+    date = ("The main structural work was completed at the end of March 1889 and, on 31 March, Eiffel celebrated by "
+            "leading a group up the tower, which stands 330 metres tall with its antenna. " + plain * 14)
+    page = "\n\n".join([lead, design, date])
+    words = set(free.terms("When was the Eiffel Tower completed and how tall is it? The Eiffel Tower was completed "
+                           "on March 31 1889. The Eiffel Tower stands 330 meters (1,083 feet) tall, including its antenna."))
+    assert len(lead) > 2_000 and len(design) > 3_000 and len(lead) + len(date) > free.PASSAGE_CHARS
+    passage = free.relevant(page, words)
+    assert "on 31 March" in passage and "330 metres (1,083 ft) tall" in passage
+    assert passage.index("330 metres (1,083 ft)") < passage.index("on 31 March")  # the page's order
+    assert len(passage) <= free.PASSAGE_CHARS
+    assert free.relevant("Bread is baked in an oven for forty minutes until golden.", words) == ""
+
+
 def test_the_web_search_keeps_passages_that_concern_the_answer():
     seen = {}
 

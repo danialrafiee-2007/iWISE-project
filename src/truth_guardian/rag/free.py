@@ -448,17 +448,22 @@ def closest(text: str, words: set[str], limit: int) -> str:
 
 def relevant(page: str, words: set[str], limit: int = PASSAGE_CHARS) -> str:
     """The paragraphs of a page that share most words with the answer and the question, in the page's order. A paragraph
-    sharing none is never kept, so a page about something else gives nothing."""
+    sharing none is never kept, so a page about something else gives nothing. D-451: they are taken best first, and one
+    that no longer fits gives its sentences closest to the answer to the room left: read in page order, a long lead
+    filled the room and the paragraph holding the answer, further down, was never read."""
     paragraphs = [p.strip() for p in re.split(r"\n\s*\n", page) if len(p.strip()) > 40]
     shared = [len(words & set(terms(p))) for p in paragraphs]
     scored = [i for i in sorted(range(len(paragraphs)), key=lambda i: -shared[i]) if shared[i] > 0][:PARAGRAPHS]
-    kept, size = [], 0
-    for i in sorted(scored):
-        if size + len(paragraphs[i]) > limit and kept:
-            break
-        kept.append(paragraphs[i][:limit])
-        size += len(paragraphs[i])
-    return "\n\n".join(kept)
+    kept, size = {}, 0
+    for i in scored:
+        text = paragraphs[i]
+        if kept and size + len(text) > limit:
+            text = closest(text, words, limit - size)
+            if not text or size + len(text) > limit:
+                continue
+        kept[i] = text[:limit]
+        size += len(kept[i])
+    return "\n\n".join(kept[i] for i in sorted(kept))
 
 
 _WIKI_PAGE = re.compile(r"^https?://([a-z]{2,3})(?:\.m)?\.wikipedia\.org/wiki/([^#?]+)")
