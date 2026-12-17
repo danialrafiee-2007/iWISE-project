@@ -18,6 +18,8 @@
   const still = window.matchMedia("(prefers-reduced-motion: reduce)");
   if (window.matchMedia("(forced-colors: active)").matches) return;
   const force = new URLSearchParams(location.search).has("metal"); // for a test on a computer without a graphics card
+  // D-450: screen pixels per CSS pixel as the site is really shown (the live site's frame draws it at 0.8, js/ui.js).
+  const sharp = () => window.TG?.sharp?.() || window.devicePixelRatio || 1;
   const WAVES = 4, MARKS = 12;
   const MARGIN = 14; // px a canvas reaches past its host, for a card lifted under the pointer
   const OVER = 220; // px the pages' canvas reaches past the window above and below, for the next scroll
@@ -502,6 +504,9 @@ void main() {
   const asleep = (now) => now - touched > REST && pace < 0.02;
 
   // ---- One layer: a canvas behind a host's HTML and the pieces on it ----
+  // D-450: a host the page does not draw (the site under the opening, until it shows through its glass at 5.2 s) is not
+  // drawn on its canvas either, however much changes in it; the site's coming in wakes it.
+  const unseen = (el) => !!el.checkVisibility && !el.checkVisibility({ visibilityProperty: true });
   function layer({ host, scan, resting, seen = () => true, spotted = false, tall = false }) {
     const brush = painter();
     if (!brush) return null;
@@ -549,7 +554,7 @@ void main() {
       const hHost = parent.offsetHeight;
       wide = parent.offsetWidth + 2 * MARGIN;
       [top, high] = tall ? reach(home.top, hHost) : [-MARGIN, hHost + 2 * MARGIN];
-      const ratio = window.devicePixelRatio || 1, size = `${wide}x${high}@${ratio}@${share}`; // another screen can be a sharper one
+      const ratio = sharp(), size = `${wide}x${high}@${ratio}@${share}`; // another screen can be a sharper one
       if (size !== sized) {
         sized = size;
         const points = Math.min(2, ratio, Math.sqrt(6e6 / Math.max(1, wide * high))) * share;
@@ -626,7 +631,7 @@ void main() {
 
     function tick(now) {
       frame = 0;
-      if (lost || !parent || !seen() || document.hidden) return;
+      if (lost || !parent || !seen() || document.hidden || unseen(parent)) return;
       const moving = hot > now || waves.length > 0;
       if (!moving && (still.matches || resting() || asleep(now))) return; // a still picture until something changes
       frame = requestAnimationFrame(tick);
@@ -719,6 +724,8 @@ void main() {
   // ---- The opening (js/intro.js) in the same metals (D-438): the guard, the logo in it and the name. Each part comes in as the
   // page's own drawing of it does, whose times are in intro.css; the tabs turn with it, under a light that stays where it is.
   // One canvas paints all three and each place wears its copy: the logo leaves by itself for the rail. It ends with the opening. ----
+  let standing = () => {};
+  const stands = new Promise((done) => { standing = done; }); // the opening's guard stands whole, or the opening is over
   async function opening() {
     const find = (s) => document.querySelector(`#intro ${s}`), body = document.body.classList;
     const hosts = [".intro-guard", ".intro-shield", ".intro-brand"].map(find), name = find(".intro-name");
@@ -750,7 +757,7 @@ void main() {
     function fit() {
       const sizes = [[hosts[0].offsetWidth, hosts[0].offsetHeight], [hosts[1].offsetWidth, hosts[1].offsetHeight], [name.offsetWidth, name.offsetHeight]];
       const was = JSON.stringify([rows.map((r) => [r.w, r.h]), points]);
-      points = Math.min(3, 2 * Math.max(1, window.devicePixelRatio || 1)); // finer than the screen: the thin rims stay smooth
+      points = Math.min(3, 2 * Math.max(1, sharp())); // finer than the screen: the thin rims stay smooth
       rows = []; wide = 0; high = 0;
       for (const [w, h] of sizes) { rows.push({ w, h, y: high }); wide = Math.max(wide, w + 2 * M); high += h + 2 * M; }
       if (JSON.stringify([rows.map((r) => [r.w, r.h]), points]) === was) return;
@@ -768,6 +775,10 @@ void main() {
       advance(now);
       const [ring, plate] = parts.map(seen), shown = tabs.map(seen), ticked = whole ? 1 : 1 - (parseFloat(getComputedStyle(check).strokeDashoffset) || 0) / 12;
       whole ||= ring + plate + ticked + shown.reduce((a, b) => a + b, 0) > 10.999;
+      if (whole) standing();
+      // D-450: until the ring's first part comes (2.55 s) none of it is seen: drawn empty once, then not again while the
+      // traces grow, so the graphics card is free for their lightning.
+      if (frames && !whole && ring + plate + ticked + shown.reduce((a, b) => a + b, 0) === 0) return;
       const [g, l, n] = rows, u = { x: M, y: n.y + M, w: n.w, h: n.h };
       brush.paint([
         ...guard(M, g.y + M, g.w, { ring, plate, tabs: shown, turn: Math.atan2(spin.b, spin.a) }),
@@ -784,6 +795,7 @@ void main() {
     function end() {
       if (over) return;
       over = true;
+      standing();
       root.classList.remove("metal-opening");
       copies.forEach((c) => c.remove());
       window.removeEventListener("resize", again);
@@ -856,7 +868,17 @@ void main() {
     if (!pageLayer || !windowLayer) { for (const l of layers) l.canvas.remove(); return; }
     root.classList.add("metal");
     dressAll();
-    (window.requestIdleCallback || ((f) => setTimeout(f, 200)))(() => pictures().catch((e) => console.warn("metal: no pictures,", e.message)));
+    // D-450: the pictures are drawn once the opening's guard stands whole, as the site is entered, or at once without an
+    // opening, so their drawing (a picture read back from the graphics card each) never falls in the opening's lightning.
+    const drawPictures = () => (window.requestIdleCallback || ((f) => setTimeout(f, 200)))(() => pictures().catch((e) => console.warn("metal: no pictures,", e.message)));
+    if (!waiting()) drawPictures();
+    else {
+      let asked = false;
+      const ask = () => { if (!asked) { asked = true; drawPictures(); } };
+      stands.then(() => setTimeout(ask, 700));
+      document.addEventListener("tg:entering", ask, { once: true });
+      setTimeout(ask, 12000); // an opening that never stands whole
+    }
 
     // What changes on the site: new pieces, another page or tab, a window, a button's state. Seen before the next picture.
     const canvases = new Set([...layers].map((l) => l.canvas));
@@ -900,13 +922,16 @@ void main() {
     for (const type of ["transitionrun", "transitionend", "animationstart", "animationend", "focusin", "focusout"]) {
       document.addEventListener(type, (e) => {
         const el = e.target, ms = type === "transitionrun" || type === "animationstart" ? 1500 : 400;
+        if (e.animationName === "site-peek") { for (const l of layers) l.wake(600); return; } // the site shows under the opening's glass
         if (rail.contains(el)) railLayer.wake(ms);
         else if (el.closest?.("dialog")) windowLayer.wake(ms);
         else if (main.contains(el) && !el.closest(BUSY) && holds(el)) pageLayer.wake(ms);
       });
     }
     window.TGMetal = { page: pageLayer, window: windowLayer, rail: railLayer };
-    opening().catch((e) => { root.classList.remove("metal-opening"); console.warn("metal: the opening keeps its glass,", e.message); });
+    // D-450: the opening (js/intro.js) waits at its first picture until its metal is ready, or cannot be.
+    opening().catch((e) => { root.classList.remove("metal-opening"); console.warn("metal: the opening keeps its glass,", e.message); })
+      .finally(() => { window.TGMetal.ready = true; document.dispatchEvent(new Event("tg:opening-ready")); });
   } catch (e) {
     root.classList.remove("metal");
     console.warn("metal: not drawn,", e.message);

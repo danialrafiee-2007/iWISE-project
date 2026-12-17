@@ -110,7 +110,7 @@
           <div class="ex-ring">
             ${cards.map((c, i) => `
               <button type="button" class="ex-card${c.picture ? " has-pic" : ""}" tabindex="-1" data-i="${i}" style="--glow:${esc(c.glow)}" aria-label="${esc(c.label)}">
-                ${c.picture ? `<img class="ex-pic" src="${esc(c.picture.src)}" alt="" width="400" height="351" loading="lazy" decoding="async" draggable="false">` : ""}<span class="ex-veil" aria-hidden="true"></span><span class="ex-body">${c.html}</span>
+                ${c.picture ? `<img class="ex-pic" src="${esc(c.picture.src)}" alt="" width="400" height="351" loading="lazy" fetchpriority="low" decoding="async" draggable="false">` : ""}<span class="ex-veil" aria-hidden="true"></span><span class="ex-body">${c.html}</span>
               </button>`).join("")}
           </div>
         </div>
@@ -256,7 +256,7 @@
           <div class="tk-pile">
             ${cards.map((c, i) => `
               <article class="tk-card" data-i="${i}" aria-label="${esc(c.label)}">
-                <div class="tk-face${c.picture ? " has-pic" : ""}" style="background:${esc(c.fill)}">${c.picture ? `<img class="tk-pic" src="${esc(c.picture.src)}" alt="" width="400" height="336" loading="lazy" decoding="async" draggable="false">` : ""}<span class="tk-veil" aria-hidden="true"></span><div class="tk-body">${c.html}</div></div>
+                <div class="tk-face${c.picture ? " has-pic" : ""}" style="background:${esc(c.fill)}">${c.picture ? `<img class="tk-pic" src="${esc(c.picture.src)}" alt="" width="400" height="336" loading="lazy" fetchpriority="low" decoding="async" draggable="false">` : ""}<span class="tk-veil" aria-hidden="true"></span><div class="tk-body">${c.html}</div></div>
               </article>`).join("")}
           </div>
           <div class="tk-foot">${cards.some((c) => c.picture) ? `<p class="ex-credit"></p>` : ""}</div>

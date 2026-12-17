@@ -637,7 +637,7 @@
       cx = W / 2;
       cy = H * (part ? 0.47 : W < 420 ? 0.43 : 0.45);
       svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-      const ratio = Math.min(2, window.devicePixelRatio || 1);
+      const ratio = Math.min(2, window.TG?.sharp?.() || window.devicePixelRatio || 1);
       if (lit.width !== Math.round(W * ratio) || lit.height !== Math.round(H * ratio)) {
         lit.width = Math.round(W * ratio);
         lit.height = Math.round(H * ratio);
@@ -1470,7 +1470,7 @@
         if (size && (Math.abs(base.width - size.w) > 0.5 || Math.abs(base.height - size.h) > 0.5)) return lines();
         const top = Math.max(0, -base.top), bottom = Math.min(base.height, window.innerHeight - base.top);
         if (bottom <= top) return;
-        const ratio = Math.min(2, window.devicePixelRatio || 1), w = Math.ceil(base.width), h = Math.ceil(bottom - top);
+        const ratio = Math.min(2, window.TG?.sharp?.() || window.devicePixelRatio || 1), w = Math.ceil(base.width), h = Math.ceil(bottom - top);
         if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
           canvas.width = Math.round(w * ratio);
           canvas.height = Math.round(h * ratio);

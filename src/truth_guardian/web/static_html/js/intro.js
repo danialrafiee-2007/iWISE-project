@@ -36,6 +36,9 @@
 
   const KEYS = new Set(["Enter", " ", "Spacebar", "ArrowDown", "PageDown", "Escape"]);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // D-450: screen pixels per CSS pixel as the opening is really shown (the live site's frame draws it at 0.8): its
+  // canvases are made as fine as that and no finer, so nothing is drawn only to be shrunk away.
+  const sharp = () => window.TG?.sharp?.() || window.devicePixelRatio || 1;
   const DOCK = 44; // without the rail: the centre of the spot the logo flies to, from the top left
   const DOCK_SIZE = 34; // and its height there
   const OPENED = 1900; // the logo's flight (0.7 s), then the circle from 0.65 s for 1.1 s, in ms
@@ -397,7 +400,7 @@
     if (!canvas || !canvas.getContext) return;
     // The whole screen's sparks at no more than 1.5 pixels a point (D-313): at 2, a 1920 by 1080 screen at 200% was a
     // 3840 by 2160 canvas cleared and lit again every frame; the glowing sparks look the same a little softer.
-    const ratio = Math.min(1.5, window.devicePixelRatio || 1);
+    const ratio = Math.min(1.5, sharp());
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     const ctx = canvas.getContext("2d");
@@ -616,7 +619,7 @@
     if (!canvas || !canvas.getContext || !guard) return;
     const size = guard.offsetWidth;
     const margin = size * 0.15; // the canvas reaches past the guard on every side (intro.css: inset -15%)
-    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    const ratio = Math.min(2, sharp());
     canvas.width = Math.round((size + 2 * margin) * ratio);
     canvas.height = canvas.width;
     const ctx = canvas.getContext("2d");
@@ -861,6 +864,18 @@
 
   drawCircuits(false);
   soundtrack();
+  // D-450: index.html holds the opening at its first picture (body.intro-hold, intro.css) while the page's start work runs:
+  // the scripts after this one and the metal's shapes of the guard (js/metal.js says "tg:opening-ready" when they are
+  // made, or cannot be). Then the opening is let go on a frame of its own; it waits HOLD ms at most after the page is read.
+  const HOLD = 1500;
+  const go = () => { if (body.classList.contains("intro-hold")) requestAnimationFrame(() => body.classList.remove("intro-hold")); };
+  const read = () => {
+    if (!root.classList.contains("metal") || window.TGMetal?.ready) return go();
+    document.addEventListener("tg:opening-ready", go, { once: true });
+    setTimeout(go, HOLD);
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", read, { once: true });
+  else read();
   let resizing = 0;
   window.addEventListener("resize", () => {
     if (gone) return;
@@ -881,7 +896,7 @@
     intro.insertBefore(canvas, intro.querySelector(".intro-mark"));
     const width = window.innerWidth;
     const height = window.innerHeight;
-    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    const ratio = Math.min(2, sharp());
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     const ctx = canvas.getContext("2d");
@@ -979,6 +994,7 @@
     if (event.cancelable) event.preventDefault();
     gone = true;
     stop();
+    body.classList.remove("intro-hold"); // a click before the opening was let go: the way in runs at once
 
     // Where the logo stands now, and where and how small it lands: on the rail's own shield, so when the opening
     // fades the rail's shield is already there in its place. Without the rail, the top left corner. Its size is taken

@@ -226,10 +226,11 @@
     if (!dialog || !shownPerson) return;
     const p = PEOPLE[shownPerson];
     // The photo is the one on the person's card (D-286: all five), so the page names each photo once.
+    // D-450: the card shows a light copy of it (people/*-card.webp); the window, as large as it is, the photo itself.
     const card = document.querySelector(`[data-person="${shownPerson}"] .avatar img`);
     const photo = dialog.querySelector(".person-dialog-photo");
     photo.innerHTML = card
-      ? `<img src="${card.getAttribute("src")}" alt="" width="${card.getAttribute("width")}" height="${card.getAttribute("height")}" decoding="async">`
+      ? `<img src="${card.dataset.full || card.getAttribute("src")}" alt="" width="${card.getAttribute("width")}" height="${card.getAttribute("height")}" decoding="async">`
       : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></svg>';
     photo.classList.toggle("empty", !card);
     dialog.querySelector("#person-dialog-rank").textContent = tr(p.rank);

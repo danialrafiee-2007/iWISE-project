@@ -1018,7 +1018,7 @@
   }
 
   loadSamples(-1);
-  fetch("/api/model-card").then((r) => r.json()).then((c) => { card = c; draw(); }).catch(() => {});
+  (window.TG?.once || ((u) => fetch(u).then((r) => r.json())))("/api/model-card").then((c) => { card = c; draw(); }).catch(() => {}); // one request for the agent, the check and the Fool (D-450)
   fetch("/api/ask/generators").then((r) => r.json()).then((g) => { localReady = !!g.local; draw(); }).catch(() => { localReady = false; draw(); });
   fetch("/api/device").then((r) => r.json()).then((d) => { device = d; draw(); }).catch(() => {});
   // The document types and the size the library reads (web/documents.py), for the live way's Add your own document.

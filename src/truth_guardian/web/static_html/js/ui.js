@@ -140,8 +140,39 @@
     apply();
   }
 
+  // D-450: screen pixels per CSS pixel as the page is really shown: the screen's own ratio times the scale the live site's
+  // frame draws the page at (hosted.html, 0.8). A canvas made finer than this is only shrunk on its way to the screen.
+  // The frame's scale is read once and again after each resize (the frame changes its scale only with the window's size).
+  let shown = null;
+  window.addEventListener("resize", () => { shown = null; });
+  function sharp() {
+    if (shown === null) {
+      shown = 1;
+      try {
+        const frame = window.frameElement;
+        if (frame && window.innerWidth) shown = Math.min(1, frame.getBoundingClientRect().width / window.innerWidth || 1);
+      } catch { shown = 1; }
+    }
+    return (window.devicePixelRatio || 1) * shown;
+  }
+
+  // D-450: one request for what several parts of the site ask for at once (the model cards at the start: the agent, the
+  // check, the Fool and About), its answer kept a little while; a failed request is not kept.
+  const asked = new Map();
+  function once(url, keep = 30000) {
+    const had = asked.get(url);
+    if (had && performance.now() - had.at < keep) return had.answer;
+    const answer = fetch(url).then((r) => {
+      if (!r.ok) throw new Error(`${url}: ${r.status}`);
+      return r.json();
+    });
+    asked.set(url, { at: performance.now(), answer });
+    answer.catch(() => { if (asked.get(url)?.answer === answer) asked.delete(url); });
+    return answer;
+  }
+
   window.TG = {
-    t, setLang, within, language,
+    t, setLang, within, language, sharp, once,
     dir: (code) => (find(code) || LANGUAGES[0]).dir,
     get lang() { return scoped || lang; },
     onLang: (fn) => listeners.add(fn),

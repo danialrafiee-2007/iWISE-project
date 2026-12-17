@@ -702,7 +702,7 @@
       console.error(err);
     }
   }).catch(() => {});
-  fetch("/api/model-card").then((r) => r.json()).then((c) => { card = c; }).catch(() => {});
+  (window.TG?.once || ((u) => fetch(u).then((r) => r.json())))("/api/model-card").then((c) => { card = c; }).catch(() => {}); // shared with the agent and the Fool (D-450)
   if (window.TG) window.TG.onLang(() => { drawDeck(); draw(); });
   draw();
   poll();

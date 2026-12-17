@@ -516,7 +516,7 @@
     drawAnswer();
     loadFits();
   }).catch(() => {});
-  fetch("/api/model-card").then((r) => r.json()).then((c) => { card = c; drawDeck(); drawApply(); }).catch(() => {});
+  (window.TG?.once || ((u) => fetch(u).then((r) => r.json())))("/api/model-card").then((c) => { card = c; drawDeck(); drawApply(); }).catch(() => {}); // shared (D-450)
   fetch("/api/ask/generators").then((r) => r.json()).then((g) => { liar.here = !!g.local; drawButtons(); }).catch(() => {});
   loadDuel();
   if (window.TG) window.TG.onLang(drawEverything);
