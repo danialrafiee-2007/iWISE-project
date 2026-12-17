@@ -103,7 +103,7 @@
       current = next;
       window.TGLog?.log("page", "open", path);
       const TITLES = { models: "html.models", architecture: "html.arch", team: "team.title", about: "about.title", contact: "contact.title", improve: "html.improve" };
-      document.title = name === "home" ? "Truth Guardian (HTML)" : `${tr(TITLES[name] || `${name}.title`)} · Truth Guardian`;
+      document.title = name === "home" ? "Truth Guardian" : `${tr(TITLES[name] || `${name}.title`)} · Truth Guardian`;
       if (section) setTimeout(() => scrollToSection(section), reduced ? 0 : 300);
     });
     return busy;
