@@ -3369,6 +3369,17 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 
 /* A challenge card's window: its tag, title and story, then its numbers and files as code, then where to see it. */
 .ch-dialog { width: min(880px, calc(100vw - 32px)); }
+/* ---- D-448: the code window and the About page's lists as wide as what they show, up to the window's edge, so a line of
+   code or a table that fits on the screen is no longer scrolled sideways. Each is at least as wide as before and widens
+   only as far as its code, or a list's table at its narrowest (its words wrapped), needs: a list that fitted keeps its
+   width. The words around them take the width that gives (width 0, at least the whole width). A list's body is a column
+   (flex) rather than a grid, so its table's narrowest width counts; nothing in it shrinks, so a long list still scrolls. */
+#code-dialog { width: fit-content; min-width: min(980px, calc(100vw - 32px)); max-width: calc(100vw - 32px); }
+#code-dialog .code-dialog-body > :not(.ag-code, .code-dialog-desc) { width: 0; min-width: 100%; }
+#ab-dialog { width: min-content; min-width: min(880px, calc(100vw - 32px)); max-width: calc(100vw - 32px); }
+#ab-dialog .code-dialog-body { display: flex; flex-direction: column; }
+#ab-dialog .code-dialog-body > * { flex-shrink: 0; }
+#ab-dialog .code-dialog-body > :not(.ab-main, .ab-extra) { width: 0; min-width: 100%; }
 .ch-dialog .code-dialog-body { gap: 10px; padding: 30px 34px 26px; }
 .ch-dialog.gold .ch-dialog-tag { color: #9a6a12; }
 .ch-dialog .code-dialog-title { font-size: 1.5rem; }

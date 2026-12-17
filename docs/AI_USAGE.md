@@ -2,7 +2,7 @@
 
 **Truth Guardian was analysed layer by layer by the members of the team. Every layer of the site, the training of the team's own models and the research behind what was built from the ground up were done, followed closely and checked by the team's members: they chose what to build and why, chose and prepared the data, trained and measured the models, and directed and reviewed every piece of work an AI tool helped with, as each row below records with the member who answers for it.**
 
-**The use of AI in this project can be followed layer by layer. The work was committed step by step, in more than 300 commits, each one step with its own decision row in `docs/DECISIONS.md` (D-1 to D-447) and, where an AI tool helped, its own row below saying how a team member checked it. When a check found a fault in the AI's work, the fix was made in a later step of its own that says what was wrong. This record shows how closely the team checked the AI's work and caught its errors, which is the point of this challenge: no AI output is trusted until it has been checked.**
+**The use of AI in this project can be followed layer by layer. The work was committed step by step, in more than 300 commits, each one step with its own decision row in `docs/DECISIONS.md` (D-1 to D-448) and, where an AI tool helped, its own row below saying how a team member checked it. When a check found a fault in the AI's work, the fix was made in a later step of its own that says what was wrong. This record shows how closely the team checked the AI's work and caught its errors, which is the point of this challenge: no AI output is trusted until it has been checked.**
 
 Required by the iWISE rules: every AI tool, how it was used, which components it influenced, and how the team verified the output.
 Add a row every time an AI tool contributes to code, data, text or design. "Verified by" must be a team member who can explain the result.
@@ -22,6 +22,7 @@ team's TG models, the models they start from and the free online services the ch
 
 | Date | Tool / model | Used by | Purpose | Components affected | Verification by the team | Verified by |
 |---|---|---|---|---|---|---|
+| 2026-12-17 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The code window and the About page's lists as wide as what they show (D-448) | `src/truth_guardian/web/static_html/css/style.css`, `index.html`, `hosted.html`, `tests/test_intro.py`, `docs/DECISIONS.md`, `README.md` | Claude opened every code window of the Architecture map (111) and every list of the About page (31) in a headless Chromium at five window sizes, 900 to 2400px wide, on a light copy of the site: none wider than the screen or narrower than before, no code scrolled sideways while the screen had room, nothing inside squeezed; looked at a long function and the RAGTruth list; and ran the site and docs tests with the change (795 passed, 2 skipped) | Pending Majid review |
 | 2026-12-17 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The Architecture page's map in the site's metal (D-447) | `src/truth_guardian/web/static_html/js/arch-graph.js`, `js/arch-src.js`, `css/metal.css`, `index.html`, `hosted.html`, `tests/test_intro.py`, `docs/DECISIONS.md`, `README.md` | Claude ran the site and docs tests with the change (779 passed, 2 skipped), rebuilt js/arch-src.js, looked at the map and an opened part on a light copy of the site, and measured the map in a headless Chromium on this computer with and without the new rules (60 frames a second for both once settled) | Pending Majid review |
 | 2026-12-17 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The live site drawn at 80 % in a frame of its own (D-446) | `src/truth_guardian/web/static_html/js/frame.js`, `js/hosted.js`, `hosted.html`, `index.html`, `tests/test_hosted_frame.py`, `tests/test_intro.py`, `docs/DECISIONS.md`, `README.md` | Claude ran the site and docs tests with the change (738 passed, the new frame tests among them) and looked in a browser at a copy of the site with no models: a page on a name that is not local goes to its frame and is drawn at 0.8 (1281 px wide inside a 1024 px window, with the metal look), a page change reaches the address bar and the title, and the page on 127.0.0.1 is left alone | Pending Majid review |
 | 2026-12-17 | Claude Code (Claude Opus 5.5) | Majid Rafiee | What the competition's rules ask for and the repository did not say yet: the target users, the team, the originality declaration and the papers, with stale lines put right (D-445) | `README.md`, `AGENTS.md`, `docs/CREDITS.md`, `docs/AI_USAGE.md`, `docs/DECISIONS.md`; pull request 1 on GitHub, closed | Claude read the rules on iwise.org and compared them with every document of the repository; the members' parts are taken from the team's own words (D-288); each paper's title and authors were read on arXiv or Crossref and the links tried (the 28 arXiv ones open; the publishers of the four DOI ones refuse automatic requests); the licences were read again on Hugging Face and GitHub; the tests that read these files were run. The declaration is the team's statement: the members have still to read it | Majid Rafiee |
@@ -399,7 +400,7 @@ to the app, the licence and stage R.
 <!-- commits-by-member:start -->
 ### Each commit by member (D-382)
 
-Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `41d5117` (2026-12-17), 309 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
+Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `9f657d8` (2026-12-17), 310 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
 
 <details><summary><b>Danial Rafiee</b>: 114 commits (103 as author, 11 as co-author)</summary>
 
@@ -565,7 +566,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `41d5117` (202
 
 </details>
 
-<details><summary><b>Majid Rafiee</b>: 213 commits (180 as author, 33 as co-author)</summary>
+<details><summary><b>Majid Rafiee</b>: 214 commits (181 as author, 33 as co-author)</summary>
 
 | Commit | Date | Author | Co-author | What it did |
 |---|---|---|---|---|
@@ -782,6 +783,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `41d5117` (202
 | [`eebb1b1`](https://github.com/danialrafiee-2007/iWISE-project/commit/eebb1b138b7d018eb0050357e5425183430b3382) | 2026-12-17 | Majid Rafiee |  | The README names the team and who the project is for, with the team's originality declaration, and the credits list the papers it builds on (D-445) |
 | [`1511721`](https://github.com/danialrafiee-2007/iWISE-project/commit/15117216a3d64f4c922fe2e8aa0252064c5ea23e) | 2026-12-17 | Majid Rafiee |  | The four AI usage rows of D-442 to D-445 are verified by the owner, and no row is pending now |
 | [`41d5117`](https://github.com/danialrafiee-2007/iWISE-project/commit/41d51176fd6f9ce1ba341a64e0bcc368581f80e8) | 2026-12-17 | Majid Rafiee |  | The live site opens at 80 % in a frame of its own, as the app window does on this computer (D-446) |
+| [`9f657d8`](https://github.com/danialrafiee-2007/iWISE-project/commit/9f657d816766902bff0c380e4acab3e1af067f16) | 2026-12-17 | Majid Rafiee |  | The Architecture page's map wears the site's metal lightly: steel discs in metal rims and an emerald steel panel (D-447) |
 
 </details>
 
