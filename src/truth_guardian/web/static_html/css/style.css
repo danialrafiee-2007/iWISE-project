@@ -2064,12 +2064,14 @@ button.card { font: inherit; text-align: start; color: inherit; cursor: var(--tg
   gap: 8px;
   width: 100%;
   height: 100%;
-  padding: 0 16px 18px;
+  padding: 0 16px 30px;
   overflow: hidden;
   text-align: center;
   transition: transform 220ms, box-shadow 220ms;
 }
-button.person-card { text-align: center; padding: 0 16px 18px; }
+/* The owner (2026-12-18): each member's round photo as large as the teacher's (avatar-lg in index.html) and the card
+   deeper at its foot, so the photo, the words and Read more have room; the room it gains opens above Read more. */
+button.person-card { text-align: center; gap: 10px; padding: 0 16px 30px; min-height: 392px; }
 .person-card .person-cover {
   align-self: stretch;
   height: 64px;
