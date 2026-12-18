@@ -2,7 +2,7 @@
 
 **Truth Guardian was analysed layer by layer by the members of the team. Every layer of the site, the training of the team's own models and the research behind what was built from the ground up were done, followed closely and checked by the team's members: they chose what to build and why, chose and prepared the data, trained and measured the models, and directed and reviewed every piece of work an AI tool helped with, as each row below records with the member who answers for it.**
 
-**The use of AI in this project can be followed layer by layer. The work was committed step by step, in more than 300 commits, each one step with its own decision row in `docs/DECISIONS.md` (D-1 to D-451, D-456 and D-458 to D-461) and, where an AI tool helped, its own row below saying how a team member checked it. When a check found a fault in the AI's work, the fix was made in a later step of its own that says what was wrong. This record shows how closely the team checked the AI's work and caught its errors, which is the point of this challenge: no AI output is trusted until it has been checked.**
+**The use of AI in this project can be followed layer by layer. The work was committed step by step, in more than 300 commits, each one step with its own decision row in `docs/DECISIONS.md` (D-1 to D-451, D-456 and D-458 to D-462) and, where an AI tool helped, its own row below saying how a team member checked it. When a check found a fault in the AI's work, the fix was made in a later step of its own that says what was wrong. This record shows how closely the team checked the AI's work and caught its errors, which is the point of this challenge: no AI output is trusted until it has been checked.**
 
 Required by the iWISE rules: every AI tool, how it was used, which components it influenced, and how the team verified the output.
 Add a row every time an AI tool contributes to code, data, text or design. "Verified by" must be a team member who can explain the result.
@@ -23,6 +23,7 @@ team's TG models, the models they start from and the free online services the ch
 | Date | Tool / model | Used by | Purpose | Components affected | Verification by the team | Verified by |
 |---|---|---|---|---|---|---|
 | 2026-12-18 | Claude Code (Claude Opus 5.5) | Majid Rafiee | Member photos as large as the teacher's, member cards deeper (D-456) | `src/truth_guardian/web/static_html/index.html`, `css/style.css`, `hosted.html`, `tests/test_intro.py`, `docs/DECISIONS.md`, `README.md`, `docs/AI_USAGE.md` | Claude gave the member photos the teacher's size class and the cards a deeper foot, measured the photos (122 px, as the teacher's) and the cards in a browser at two widths, sent the owner the pictures, and ran the page tests (81 passed) | Pending Majid review |
+| 2026-12-19 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The Improvement page pages each list fifty at a time with a way back (D-462) | `src/truth_guardian/rag/improve.py`, `rag/requery.py`, `web/app.py`, `static_html/js/improve.js`, `js/i18n.js`, `css/style.css`, `index.html`, `hosted.html`, `tests/test_improve.py`, `tests/test_requery.py`, `tests/test_intro.py`, `docs/DECISIONS.md`, `README.md`, `docs/AI_USAGE.md` | Claude changed the tests first, replaced D-459's growing list by pages of fifty, found and avoided a word key already in use, ran 177 tests and checked the pages in a browser; it also checked in Majid's Chrome that About's candles give the page's own counts. Majid approved it before the commit. | Pending Majid review |
 | 2026-12-19 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The Improvement page's lists as live hourly candles under the models' chart (D-461) | `src/truth_guardian/rag/improve.py`, `rag/requery.py`, `web/app.py`, `static_html/js/growth.js`, `js/credits.js`, `js/i18n.js`, `css/style.css`, `index.html`, `hosted.html`, `tests/test_improve.py`, `tests/test_requery.py`, `tests/test_intro.py`, `docs/DECISIONS.md`, `README.md`, `docs/AI_USAGE.md` | Claude wrote the tests first, added the hourly counts and their API, drew the candles in the Progress tab's own trading-screen style, moved D-460's card there, ran 177 tests and checked the chart in a browser, fixing two faults it saw (crowded hour labels, a chart narrower than its place); Majid approved it before the commit. | Pending Majid review |
 | 2026-12-19 | Claude Code (Claude Opus 5.5) | Majid Rafiee | About shows live how far the library has grown online (D-460) | `src/truth_guardian/web/static_html/js/credits.js`, `js/i18n.js`, `index.html`, `hosted.html`, `tests/test_improve.py`, `tests/test_intro.py`, `docs/DECISIONS.md`, `README.md`, `docs/AI_USAGE.md` | Claude added the card beside On this computer, reading the counts from the Improvement report, wrote its words in the seven languages and a test first, ran 180 tests and opened the card in a browser; Majid approved it before the commit. | Pending Majid review |
 | 2026-12-19 | Claude Code (Claude Opus 5.5) | Majid Rafiee | Improvement lists say where all of their data is kept and show fifty more on request (D-459) | `src/truth_guardian/rag/improve.py`, `rag/requery.py`, `web/app.py`, `static_html/js/improve.js`, `js/i18n.js`, `css/style.css`, `index.html`, `hosted.html`, `tests/test_improve.py`, `tests/test_requery.py`, `tests/test_intro.py`, `docs/DECISIONS.md`, `README.md`, `docs/AI_USAGE.md` | Claude found every list already capped at fifty, added the `upto` parameter, the notice naming each list's SQLite file and the Show more button, wrote four tests first and saw them fail, ran 173 tests and tried the page in a browser on a list of 120; Majid approved the change before the commit. | Pending Majid review |
@@ -408,7 +409,7 @@ to the app, the licence and stage R.
 <!-- commits-by-member:start -->
 ### Each commit by member (D-382)
 
-Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `0b4c7ad` (2026-12-19), 321 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
+Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `ed3915e` (2026-12-19), 322 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
 
 <details><summary><b>Danial Rafiee</b>: 114 commits (103 as author, 11 as co-author)</summary>
 
@@ -574,7 +575,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `0b4c7ad` (202
 
 </details>
 
-<details><summary><b>Majid Rafiee</b>: 225 commits (192 as author, 33 as co-author)</summary>
+<details><summary><b>Majid Rafiee</b>: 226 commits (193 as author, 33 as co-author)</summary>
 
 | Commit | Date | Author | Co-author | What it did |
 |---|---|---|---|---|
@@ -803,6 +804,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `0b4c7ad` (202
 | [`337b9af`](https://github.com/danialrafiee-2007/iWISE-project/commit/337b9afa1ad29537b0d40f9835fd1ec5e9d83dc3) | 2026-12-19 | Majid Rafiee |  | The metal's liquid swell and the wave a press sends through it are 30 % calmer (D-458) |
 | [`27380e7`](https://github.com/danialrafiee-2007/iWISE-project/commit/27380e7bdde1ffc29773808c96fcaf7e17f970da) | 2026-12-19 | Majid Rafiee |  | The Improvement page's long lists say where all of their data is kept and show fifty more on request (D-459) |
 | [`0b4c7ad`](https://github.com/danialrafiee-2007/iWISE-project/commit/0b4c7ad36b2297abd32de6ae08aadf2fe404c44e) | 2026-12-19 | Majid Rafiee |  | About shows, live from the server, how far the library has grown online, with a way to every question (D-460) |
+| [`ed3915e`](https://github.com/danialrafiee-2007/iWISE-project/commit/ed3915e42f706cb7d0b07a2cb9d97d39e717e7fd) | 2026-12-19 | Majid Rafiee |  | Under the models' chart on About, every list of the Improvement page grows as live candles of an hour each (D-461) |
 
 </details>
 

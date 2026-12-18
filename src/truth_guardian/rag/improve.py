@@ -87,8 +87,9 @@ def _library_sources(turns) -> list[str]:
     return seen[:3]
 
 
-def questions(turns: list, ids: list[int], vectors: np.ndarray, upto: int = SHOWN) -> dict:
-    """The three lists of questions, each a list of groups newest first: {kind: {"groups", "count", "asked", "answered"}}."""
+def questions(turns: list, ids: list[int], vectors: np.ndarray, start: dict | None = None, upto: int = SHOWN) -> dict:
+    """The three lists of questions, each a list of groups newest first: {kind: {"groups", "count", "asked", "answered"}};
+    each sends upto groups from its start (D-462)."""
     at = {turn_id: i for i, turn_id in enumerate(ids)}
     found = {kind: [] for kind in KINDS}
     for turn in reversed(turns):
@@ -118,7 +119,8 @@ def questions(turns: list, ids: list[int], vectors: np.ndarray, upto: int = SHOW
                 "status": newest.status, "verdict": newest.verdict, "risk": max(risks) if risks else None,
                 "generator": newest.generator, "sources": _library_sources(members),
             })
-        out[kind] = {"groups": open_[:upto], "count": len(open_), "asked": sum(g["count"] for g in open_), "answered": answered}
+        s = max(0, (start or {}).get(kind, 0))
+        out[kind] = {"groups": open_[s:s + upto], "count": len(open_), "asked": sum(g["count"] for g in open_), "answered": answered}
     return out
 
 
@@ -146,7 +148,7 @@ def state(entry) -> str:
     return "doubts" if entry.concerns else "ready"
 
 
-def files(entries: list, upto: int = SHOWN) -> dict:
+def files(entries: list, start: dict | None = None, upto: int = SHOWN) -> dict:
     """The person's documents, newest first, each with its state and version, and the names held more than once."""
     mine = [e for e in entries if e.collection == MINE]
     by_name: dict[str, list] = {}
@@ -170,8 +172,9 @@ def files(entries: list, upto: int = SHOWN) -> dict:
     versions.sort(key=lambda v: v["versions"][0]["added_at"], reverse=True)
     states = {name: sum(1 for item in items if item["state"] == name) for name in ("ready", "doubts", "empty")}
     collections = {name: sum(1 for e in entries if e.collection == name) for name in LIBRARY}
-    return {"items": items[:upto], "count": len(items), "states": states, "collections": collections,
-            "versions": {"items": versions[:upto], "count": len(versions)}}
+    s, v = max(0, (start or {}).get("state", 0)), max(0, (start or {}).get("versions", 0))
+    return {"items": items[s:s + upto], "count": len(items), "states": states, "collections": collections,
+            "versions": {"items": versions[v:v + upto], "count": len(versions)}}
 
 
 class RetryQueue:
@@ -274,9 +277,9 @@ def growth(memory, library, queue: RetryQueue, learned: list[dict], requery: dic
     turns = memory.turns() if memory is not None else []
     ids, vectors = memory.asked() if memory is not None else ([], np.zeros((0, 1), dtype=np.float32))
     entries = library.documents() if library is not None else []
-    asked = questions(turns, ids, vectors, 10 ** 9)
+    asked = questions(turns, ids, vectors, None, 10 ** 9)
     found = {kind: count(g["first"] for g in asked.get(kind, {}).get("groups", [])) for kind in ("unanswered", "flagged", "online")}
-    mine = files(entries, 10 ** 9)
+    mine = files(entries, None, 10 ** 9)
     found.update({
         "requery": dict(requery), "learned": count(item["added_at"] for item in learned),
         "disagree": count(item["at"] for item in disagreeing(turns, entries)), "state": count(item["added_at"] for item in mine["items"]),
@@ -285,22 +288,24 @@ def growth(memory, library, queue: RetryQueue, learned: list[dict], requery: dic
     return found
 
 
-def report(memory, library, queue: RetryQueue, owner: bool, learned: list[dict], requery: dict | None = None, upto: int = SHOWN) -> dict:
+def report(memory, library, queue: RetryQueue, owner: bool, learned: list[dict], requery: dict | None = None, start: dict | None = None) -> dict:
     """The page's whole report. memory or library is None when it cannot open (no multilingual E5): its lists are empty.
     requery: the questions asked again online (rag/requery.py's Queue.report, D-361). owner False: every list is emptied
-    and the counts stay (the app asks for everything since D-449). upto: how many of each list are sent, newest first: SHOWN,
-    or more when the page asks (D-459); the counts are always the whole list's."""
-    upto = max(1, upto)
+    and the counts stay (the app asks for everything since D-449). Each list sends SHOWN items, newest first (D-459), from the
+    place start gives for it ({list: offset}, D-462: the page pages through a long list fifty at a time); the counts are
+    always the whole list's."""
+    at = {name: max(0, n) for name, n in (start or {}).items()}
+    upto = SHOWN
     turns = memory.turns() if memory is not None else []
     ids, vectors = memory.asked() if memory is not None else ([], np.zeros((0, 1), dtype=np.float32))
     entries = library.documents() if library is not None else []
     found = {
         "owner": owner,
         "turns": len(turns),
-        "questions": questions(turns, ids, vectors, upto),
-        "learned": {"items": learned[:upto], "count": len(learned)},
-        "disagree": {"items": (items := disagreeing(turns, entries))[:upto], "count": len(items)},
-        "files": files(entries, upto),
+        "questions": questions(turns, ids, vectors, at, upto),
+        "learned": {"items": learned[at.get("learned", 0):at.get("learned", 0) + upto], "count": len(learned)},
+        "disagree": {"items": (items := disagreeing(turns, entries))[at.get("disagree", 0):at.get("disagree", 0) + upto], "count": len(items)},
+        "files": files(entries, at, upto),
         "waiting": {"retry": (retry := queue.items()), "drafts": (drafts := library.drafts() if library is not None else []), "count": len(retry) + len(drafts)},
         "requery": requery or {"count": 0, "states": {}, "items": [], "max_tries": 0},
     }

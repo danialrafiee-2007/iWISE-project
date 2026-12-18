@@ -23,9 +23,10 @@
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   let data = null;
   let loading = false;
-  // D-459: each list comes fifty at a time, newest first; "Show more" asks the server for fifty more of every list.
+  // D-459, D-462: each list comes fifty at a time, newest first; "Show 50 more" pages one list to its next fifty, in
+  // the place of those shown, and "Back to the newest 50" returns it to its first.
   const STEP = 50;
-  let upto = STEP;
+  let paged = { list: "", start: 0 };
   // Where all of each list is kept on the server, said under a list longer than what is shown (D-459).
   const STORE = { unanswered: "data/web/memory/memory.sqlite", flagged: "data/web/memory/memory.sqlite", online: "data/web/memory/memory.sqlite",
     disagree: "data/web/memory/memory.sqlite", requery: "data/web/improve/requery.sqlite", learned: "data/web/library/library.sqlite",
@@ -56,9 +57,11 @@
 
   // One card: its strip with the title and the count, the hint, then its items or "Nothing here."
   function card(list, count, items, foot = "") {
-    if (data.owner && STORE[list] && count > items.length) {
-      foot += `<p class="imp-foot imp-stored">${esc(tr("html.improve.stored", { n: items.length, m: count, f: STORE[list] }))}</p>
-        <button type="button" class="btn-accent btn-small imp-more">${esc(tr("html.improve.more", { n: STEP }))}</button>`;
+    const from = paged.list === list ? paged.start : 0;
+    if (data.owner && STORE[list] && count > STEP) {
+      foot += `<p class="imp-foot imp-stored">${esc(tr("html.improve.stored", { a: Math.min(from + 1, count), b: from + items.length, m: count, f: STORE[list] }))}</p>`;
+      if (from + items.length < count) foot += `<button type="button" class="btn-accent btn-small imp-more" data-list="${list}">${esc(tr("html.improve.more", { n: STEP }))}</button> `;
+      if (from > 0) foot += `<button type="button" class="btn-small imp-first" data-list="${list}">${esc(tr("html.improve.back", { n: STEP }))}</button>`;
     }
     const shown = data.owner ? (items.length ? `<ul class="imp-list">${items.join("")}</ul>` : `<p class="imp-empty">${esc(tr("html.improve.empty"))}</p>`) : "";
     return { list, count, html: `<article class="card imp-card" data-list="${list}" id="imp-card-${list}" role="tabpanel" aria-labelledby="imp-rb-${list}">
@@ -246,10 +249,11 @@
     loading = true;
     if (!data) say(tr("html.improve.loading"));
     try {
-      const res = await fetch("/api/improve" + (upto > STEP ? `?upto=${upto}` : ""), { cache: "no-store" });
+      const res = await fetch("/api/improve" + (paged.start ? `?of=${paged.list}&start=${paged.start}` : ""), { cache: "no-store" });
       if (!res.ok) throw new Error(`${res.status}`);
       data = await res.json();
       draw();
+      if (paged.list) page.querySelector(`#imp-card-${paged.list} .imp-list`)?.scrollTo(0, 0);
     } catch (e) {
       say(tr("html.improve.failed", { e: e.message }));
     } finally {
@@ -258,8 +262,10 @@
   }
 
   page.addEventListener("click", (e) => {
-    if (e.target.closest(".imp-more")) {
-      upto += STEP;
+    const more = e.target.closest(".imp-more, .imp-first");
+    if (more) {
+      const list = more.dataset.list;
+      paged = more.classList.contains("imp-first") ? { list, start: 0 } : { list, start: (paged.list === list ? paged.start : 0) + STEP };
       load();
       return;
     }

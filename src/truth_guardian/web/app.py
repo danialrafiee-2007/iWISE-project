@@ -1368,13 +1368,14 @@ def create_app(
     groups.add_routes(app, root, groups.Checks(look, owner, ready, _stream, lambda: engine.version, Cancelled), log)
 
     @app.get("/api/improve")
-    def improve_report(upto: int = 50) -> dict:
+    def improve_report(of: str = "", start: int = 0) -> dict:
         """The Improvement page (rag/improve.py, D-358), which only shows (D-361): the questions the library could not
         answer well, grouped, those asked again online by the bot with each try, the documents that may be out of date,
         and each document's state, versions and the files waiting. All of it to every visitor (D-449): the page is how the
-        judges see the questions the team asked and how the loop answered them; nothing of it is hidden. upto: how many of
-        each list are sent, newest first (D-459): 50, and 50 more each time the page's "Show more" is pressed."""
-        upto = max(1, min(upto, 100000))
+        judges see the questions the team asked and how the loop answered them; nothing of it is hidden. Each list is sent
+        fifty at a time, newest first (D-459); of and start page one of them (D-462): "Show 50 more" asks for its next fifty,
+        "Back to the newest 50" for its first."""
+        starts = {of: max(0, min(start, 10 ** 7))} if of else {}
         from truth_guardian.rag import improve, learned
 
         try:
@@ -1385,7 +1386,7 @@ def create_app(
         asked = requery_queue()
         if kept is not None:
             asked.sync(kept)  # the questions failed since the bot last looked are listed at once
-        return improve.report(kept, books, retry_queue(), True, learned.items(books, root) if books is not None else [], asked.report(True, upto), upto)
+        return improve.report(kept, books, retry_queue(), True, learned.items(books, root) if books is not None else [], asked.report(True, starts.get("requery", 0)), starts)
 
     @app.get("/api/improve/growth")
     def improve_growth() -> dict:

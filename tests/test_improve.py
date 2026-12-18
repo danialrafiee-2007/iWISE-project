@@ -193,7 +193,7 @@ def test_the_rail_button_sits_under_the_languages_and_opens_its_page():
                  "window.confirm(", "method:", "imp-btn", "imp-actions", "data-act"):
         assert part not in script, part
     # the side rail's lists, and a long list's "Show more", which only reads more of it (D-459)
-    assert script.count("<button") == 2 and 'class="imp-rail-btn" role="tab"' in script and 'class="btn-accent btn-small imp-more"' in script
+    assert script.count("<button") == 3 and 'class="imp-rail-btn" role="tab"' in script and 'class="btn-accent btn-small imp-more"' in script
 
 
 def test_its_two_parts_are_two_tabs_as_on_model_performance_and_about():
@@ -262,7 +262,7 @@ def test_the_page_wears_the_team_pages_colours_and_glass():
 def test_every_word_of_the_page_and_its_tour_step_is_in_the_seven_languages():
     text = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
     keys = set(re.findall(r'"(html\.improve[\w.]*|html\.tour\.improve\.[tb])":', text))
-    assert len(keys) == 70  # D-459: stored, more
+    assert len(keys) == 71  # D-459: stored, more; D-462: back
     for key in keys:
         assert len(re.findall(rf'^  "{re.escape(key)}":', text, re.M)) == 7, key
     script = (HTML / "js" / "improve.js").read_text(encoding="utf-8")
@@ -283,26 +283,26 @@ def test_every_word_of_the_page_and_its_tour_step_is_in_the_seven_languages():
     assert '{ id: "improve", url: "/improve", target: \'.rail a[data-page="improve"]\'' in steps
 
 
-def test_each_list_sends_the_newest_fifty_and_more_when_the_page_asks(tmp_path):
-    # D-459: the page stays light however long a list grows; a judge who wants the rest asks for it, fifty at a time.
+def test_each_list_sends_fifty_at_a_time_and_the_one_paged_from_where_the_page_asks(tmp_path):
+    # D-459, D-462: the page stays light however long a list grows; a judge pages through the rest, fifty at a time.
     queue = improve.RetryQueue(tmp_path / "retry")
     kept = [{"id": n, "question": f"Q{n}"} for n in range(70)]
     assert len(improve.report(None, None, queue, True, kept)["learned"]["items"]) == improve.SHOWN == 50
-    whole = improve.report(None, None, queue, True, kept, None, 120)
-    assert len(whole["learned"]["items"]) == 70 and whole["learned"]["count"] == 70
+    older = improve.report(None, None, queue, True, kept, None, {"learned": 50})
+    assert [i["id"] for i in older["learned"]["items"]] == list(range(50, 70)) and older["learned"]["count"] == 70
 
 
 def test_the_api_takes_how_many_of_each_list_to_send(shelf, tmp_path):
     app = create_app(FakeEngine(), ExampleStore(ROOT), root=tmp_path, load=False, library=shelf)
     with TestClient(app) as mine:
-        assert mine.get("/api/improve?upto=120").status_code == 200
-        assert mine.get("/api/improve?upto=0").status_code == 200  # held to at least one
+        assert mine.get("/api/improve?of=learned&start=50").status_code == 200
+        assert mine.get("/api/improve?of=learned&start=-5").status_code == 200  # held to 0 and up
 
 
 def test_a_long_list_says_where_all_of_it_is_kept_and_can_show_more():
     script = (HTML / "js" / "improve.js").read_text(encoding="utf-8")
-    for part in ("html.improve.stored", "html.improve.more", "data/web/improve/requery.sqlite", "data/web/memory/memory.sqlite",
-                 "data/web/library/library.sqlite", "upto="):
+    for part in ("html.improve.stored", "html.improve.more", "html.improve.back", "data/web/improve/requery.sqlite",
+                 "data/web/memory/memory.sqlite", "data/web/library/library.sqlite", "?of=", "&start=", "imp-first"):
         assert part in script
 
 

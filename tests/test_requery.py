@@ -205,8 +205,8 @@ def test_every_reason_and_state_has_its_words_in_the_seven_languages():
     assert set(requery.QUEUED) <= set(improve.KINDS)
 
 
-def test_the_page_gets_the_newest_fifty_questions_and_as_many_more_as_it_asks_for(queue):
-    # D-459: a long queue (the encyclopedia bot's questions) is sent fifty at a time; the page asks for more by upto.
+def test_the_page_gets_the_questions_fifty_at_a_time_from_where_it_asks(queue):
+    # D-459, D-462: a long queue (the encyclopedia bot's questions) is sent fifty at a time, newest first, from start.
     for n in range(60):
         queue._db.execute("INSERT INTO questions (question, language, kind, first_answer, turns, asked_at, last_at, state, tries, next_at, vector)"
                           " VALUES (?, 'en', 'unanswered', '', '[0]', ?, ?, 'waiting', 0, 0, ?)",
@@ -214,8 +214,8 @@ def test_the_page_gets_the_newest_fifty_questions_and_as_many_more_as_it_asks_fo
     queue._db.commit()
     first = queue.report(True)
     assert first["count"] == 60 and len(first["items"]) == requery.SHOWN == 50 and first["items"][0]["question"] == "Question 59"
-    more = queue.report(True, 100)
-    assert len(more["items"]) == 60 and more["items"][-1]["question"] == "Question 0"
+    older = queue.report(True, 50)
+    assert older["count"] == 60 and len(older["items"]) == 10 and older["items"][0]["question"] == "Question 9"
 
 
 def test_the_queue_counts_how_many_questions_joined_it_in_each_hour(queue):
