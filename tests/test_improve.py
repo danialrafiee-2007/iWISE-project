@@ -304,3 +304,14 @@ def test_a_long_list_says_where_all_of_it_is_kept_and_can_show_more():
     for part in ("html.improve.stored", "html.improve.more", "data/web/improve/requery.sqlite", "data/web/memory/memory.sqlite",
                  "data/web/library/library.sqlite", "upto="):
         assert part in script
+
+
+def test_about_shows_live_how_far_the_library_has_grown_online():
+    # D-460: Where the processing happens, beside This computer: the counts of the online loop, read from the server
+    # each time the page opens, and a way to every question on the Improvement page, so the judges see it grow.
+    script = (HTML / "js" / "credits.js").read_text(encoding="utf-8")
+    for part in ('get("/api/improve?upto=1")', '"here:library"', 'href="/improve"', "html.ab.grown.note"):
+        assert part in script, part
+    words = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
+    for key in ("tag", "title", "few", "asked", "kept", "unresolved", "note", "see"):
+        assert words.count(f'"html.ab.grown.{key}": ') == 7, key
