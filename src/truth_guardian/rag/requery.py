@@ -236,6 +236,11 @@ class Queue:
         } for r in rows]
         return {"count": count, "states": {name: states.get(name, 0) for name in STATES}, "items": items, "max_tries": TRIES}
 
+    def growth(self) -> dict[str, int]:
+        """How many questions joined the queue in each hour ("YYYY-MM-DD HH" of asked_at), for About's candles (D-461)."""
+        with self._lock:
+            return dict(self._db.execute("SELECT substr(asked_at, 1, 13), COUNT(*) FROM questions GROUP BY 1 ORDER BY 1").fetchall())
+
 
 class Bot:
     """Asks the queue's questions again, one at a time, at once, whoever uses the site (see the module's notes). Each

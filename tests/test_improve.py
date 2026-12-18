@@ -306,12 +306,33 @@ def test_a_long_list_says_where_all_of_it_is_kept_and_can_show_more():
         assert part in script
 
 
-def test_about_shows_live_how_far_the_library_has_grown_online():
-    # D-460: Where the processing happens, beside This computer: the counts of the online loop, read from the server
-    # each time the page opens, and a way to every question on the Improvement page, so the judges see it grow.
-    script = (HTML / "js" / "credits.js").read_text(encoding="utf-8")
-    for part in ('get("/api/improve?upto=1")', '"here:library"', 'href="/improve"', "html.ab.grown.note"):
+
+def test_the_growth_of_every_list_is_counted_by_the_hour(tmp_path):
+    # D-461: About's candles count, for each list of the Improvement page, how many of what it holds now joined it in each hour.
+    queue = improve.RetryQueue(tmp_path / "retry")
+    kept = [{"id": 1, "question": "A", "added_at": "2026-12-19T01:43:54"}, {"id": 2, "question": "B", "added_at": "2026-12-19T03:01:00"}]
+    found = improve.growth(None, None, queue, kept, {"2026-12-19 01": 2})
+    assert set(found) == {"unanswered", "flagged", "online", "requery", "learned", "disagree", "state", "waiting", "versions"}
+    assert found["requery"] == {"2026-12-19 01": 2} and found["learned"] == {"2026-12-19 01": 1, "2026-12-19 03": 1}
+
+
+def test_the_api_gives_each_lists_growth(shelf, tmp_path):
+    app = create_app(FakeEngine(), ExampleStore(ROOT), root=tmp_path, load=False, library=shelf)
+    with TestClient(app) as mine:
+        found = mine.get("/api/improve/growth").json()
+        assert "requery" in found and "learned" in found
+
+
+def test_about_progress_draws_every_improvement_list_as_hourly_candles_opening_on_the_questions_asked_online():
+    # D-461: under How the models got better, every list of the Improvement page as candles of an hour each, read live;
+    # it opens on the questions asked again online. The card of D-460 left Where it runs for it.
+    page = (HTML / "index.html").read_text(encoding="utf-8")
+    assert page.index('id="progress-body"') < page.index('id="growth-body"') < page.index('id="panel-ab-challenge"')
+    assert 'src="/js/growth.js?v=' in page
+    script = (HTML / "js" / "growth.js").read_text(encoding="utf-8")
+    for part in ('fetch("/api/improve/growth"', 'let chosen = "requery"', 'href="/improve"', "html.growth.lead", "<rect"):
         assert part in script, part
+    assert '"here:library"' not in (HTML / "js" / "credits.js").read_text(encoding="utf-8")
     words = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
-    for key in ("tag", "title", "few", "asked", "kept", "unresolved", "note", "see"):
-        assert words.count(f'"html.ab.grown.{key}": ') == 7, key
+    for key in ("html.ab.grown.title", "html.ab.grown.note", "html.ab.grown.see", "html.growth.lead", "html.growth.hour", "html.growth.empty"):
+        assert words.count(f'"{key}": ') == 7, key

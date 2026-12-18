@@ -2652,6 +2652,8 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 .pg-last { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
 .pg-last span { padding: 3px 10px; border-radius: 999px; background: #14403a; color: #c9ffe0; font-size: 0.72rem; white-space: nowrap; }
 .pg-body { margin-top: 10px; }
+.growth-title { margin: 22px 0 0; } /* D-461: the library's candles under the models' chart */
+.growth-note { margin: 10px 0 8px; }
 .pg-term {
   --pg-bg: #0b1311; --pg-panel: #0f1a17; --pg-rule: rgb(255 255 255 / 0.07); --pg-ink: #e8f1ed; --pg-mute: #8a9d96; --pg-up: #16c784; --pg-down: #ea3943;
   position: relative; z-index: 2; overflow: hidden; border-radius: 16px; background: var(--pg-bg); border: 1px solid rgb(157 255 196 / 0.14); color: var(--pg-ink);

@@ -255,6 +255,36 @@ class RetryQueue:
         return True
 
 
+def _hour(at) -> str | None:
+    """The hour of a time written "YYYY-MM-DD HH:MM" or "YYYY-MM-DDTHH:MM:SS", as "YYYY-MM-DD HH"."""
+    text = str(at or "")
+    return text[:13].replace("T", " ") if len(text) >= 13 else None
+
+
+def growth(memory, library, queue: RetryQueue, learned: list[dict], requery: dict[str, int]) -> dict[str, dict[str, int]]:
+    """For About's candles under How the models got better (D-461): each list of the page, how many of what it holds now
+    joined it in each hour, by the time each first came (a group by its first question). requery: the queue's own
+    counts (rag/requery.py's Queue.growth). Their sum is the list's count, so the last candle closes on it."""
+    def count(times) -> dict[str, int]:
+        out: dict[str, int] = {}
+        for at in times:
+            if (hour := _hour(at)):
+                out[hour] = out.get(hour, 0) + 1
+        return out
+    turns = memory.turns() if memory is not None else []
+    ids, vectors = memory.asked() if memory is not None else ([], np.zeros((0, 1), dtype=np.float32))
+    entries = library.documents() if library is not None else []
+    asked = questions(turns, ids, vectors, 10 ** 9)
+    found = {kind: count(g["first"] for g in asked.get(kind, {}).get("groups", [])) for kind in ("unanswered", "flagged", "online")}
+    mine = files(entries, 10 ** 9)
+    found.update({
+        "requery": dict(requery), "learned": count(item["added_at"] for item in learned),
+        "disagree": count(item["at"] for item in disagreeing(turns, entries)), "state": count(item["added_at"] for item in mine["items"]),
+        "waiting": count(item["at"] for item in queue.items()), "versions": count(v["versions"][0]["added_at"] for v in mine["versions"]["items"]),
+    })
+    return found
+
+
 def report(memory, library, queue: RetryQueue, owner: bool, learned: list[dict], requery: dict | None = None, upto: int = SHOWN) -> dict:
     """The page's whole report. memory or library is None when it cannot open (no multilingual E5): its lists are empty.
     requery: the questions asked again online (rag/requery.py's Queue.report, D-361). owner False: every list is emptied

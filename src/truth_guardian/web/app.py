@@ -1387,6 +1387,19 @@ def create_app(
             asked.sync(kept)  # the questions failed since the bot last looked are listed at once
         return improve.report(kept, books, retry_queue(), True, learned.items(books, root) if books is not None else [], asked.report(True, upto), upto)
 
+    @app.get("/api/improve/growth")
+    def improve_growth() -> dict:
+        """How many joined each list of the Improvement page in each hour (rag/improve.py's growth, D-461): About's candles
+        under How the models got better, read every 30 seconds while they are shown, so the judges see the library grow."""
+        from truth_guardian.rag import improve, learned
+
+        try:
+            books = shelf()
+        except HTTPException:
+            books = None
+        kept = memory() if books is not None else None
+        return improve.growth(kept, books, retry_queue(), learned.items(books, root) if books is not None else [], requery_queue().growth())
+
     @app.get("/api/contact")
     def contact_status() -> dict:
         return {"configured": contact.settings(root) is not None}

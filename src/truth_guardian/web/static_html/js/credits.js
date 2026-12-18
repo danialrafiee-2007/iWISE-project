@@ -32,8 +32,6 @@
   // D-304: the measures the Reliability tab showed, read live as it read them (/api/model-card: calibration.json,
   // speed_onnx.json), and the sound and image readers' state on this computer (/api/media/status).
   let card = null, readers = null;
-  // D-460: how far the library has grown online (rag/requery.py's queue, rag/learned.py's kept answers), read live.
-  let grown = null;
   const lists = new Map(); // every card's list, by its key, drawn again with the page's language
 
   // ---- The data (D-280's table, completed in D-292): each set, what it is used for, its size as [number, unit] pairs
@@ -361,26 +359,12 @@
     return `${speed}<h3 class="ab-here-h">${esc(tr("models.title"))}</h3><p class="section-note">${esc(tr("models.note"))}</p>
       <div class="media-models">${readers ? media : `<p class="section-note cr-wait">${esc(failed ? tr("models.error") : "…")}</p>`}</div>${ocr}`;
   }
-  // The library grown online (D-460): the questions asked again online one at a time (the documents' weak answers and
-  // the encyclopedia bot's), the answers the Guardian found grounded and kept to give offline, and the unresolved ones;
-  // every question with each try is on the Improvement page.
-  function grownWindow() {
-    const g = grown;
-    const stat = (key, n) => `<div class="ab-stat"><span>${esc(tr(`html.ab.grown.${key}`))}</span><b lang="en" dir="ltr">${g ? n : "…"}</b></div>`;
-    return `<div class="ab-here-stats">${stat("asked", g?.asked)}${stat("kept", g?.kept)}${stat("unresolved", g?.unresolved)}</div>
-      <p class="section-note">${esc(tr("html.ab.grown.note"))}</p>
-      <p><a class="btn-accent btn-small" href="/improve">${esc(tr("html.ab.grown.see"))}</a></p>`;
-  }
   function drawHere() {
     const s = card?.speed;
     cards(hereBox, [{
       key: "here:machine", tag: tr("html.ab.here.tag"), title: tr("html.ab.here.title"),
       few: s ? tr("html.ab.here.few", { mean: fixed(s.mean, 2), cold: fixed(s.cold_start_seconds, 0) }) : "…",
       html: hereWindow,
-    }, {
-      key: "here:library", tag: tr("html.ab.grown.tag"), title: tr("html.ab.grown.title"),
-      few: grown ? tr("html.ab.grown.few", { asked: grown.asked, kept: grown.kept }) : "…",
-      html: grownWindow,
     }]);
   }
 
@@ -516,9 +500,7 @@
   async function read() {
     failed = false;
     const get = (url) => fetch(url, { cache: "no-store" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
-    const [c, m, k, r, i] = await Promise.allSettled([get("/api/credits"), get("/api/about/models"), get("/api/model-card"), get("/api/media/status"),
-      get("/api/improve?upto=1")]);
-    if (i.status === "fulfilled") grown = { asked: i.value.requery.count, kept: i.value.learned.count, unresolved: (i.value.requery.states || {}).unresolved || 0 };
+    const [c, m, k, r] = await Promise.allSettled([get("/api/credits"), get("/api/about/models"), get("/api/model-card"), get("/api/media/status")]);
     if (c.status === "fulfilled") credits = c.value;
     if (m.status === "fulfilled") rows = m.value.rows;
     if (k.status === "fulfilled") card = k.value;

@@ -216,3 +216,12 @@ def test_the_page_gets_the_newest_fifty_questions_and_as_many_more_as_it_asks_fo
     assert first["count"] == 60 and len(first["items"]) == requery.SHOWN == 50 and first["items"][0]["question"] == "Question 59"
     more = queue.report(True, 100)
     assert len(more["items"]) == 60 and more["items"][-1]["question"] == "Question 0"
+
+
+def test_the_queue_counts_how_many_questions_joined_it_in_each_hour(queue):
+    # D-461: About's candles of the questions asked again online, an hour each.
+    for n, at in enumerate(["2026-12-19 01:05", "2026-12-19 01:40", "2026-12-19 02:10"]):
+        queue._db.execute("INSERT INTO questions (question, language, kind, first_answer, turns, asked_at, last_at, state, tries, next_at, vector)"
+                          " VALUES (?, 'en', 'unanswered', '', '[0]', ?, ?, 'waiting', 0, 0, ?)", (f"Q{n}", at, at, b"\0\0\0\0"))
+    queue._db.commit()
+    assert queue.growth() == {"2026-12-19 01": 2, "2026-12-19 02": 1}
