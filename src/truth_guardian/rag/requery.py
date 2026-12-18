@@ -211,15 +211,15 @@ class Queue:
             self._db.execute("UPDATE questions SET tries = ?, state = ?, next_at = ? WHERE id = ?", (tries, state, next_at, question_id))
         return {"state": state, "tries": tries}
 
-    def report(self, owner: bool) -> dict:
-        """The page's list: how many questions in each state and the latest SHOWN with each try; owner False gives the counts
-        alone (the app asks for everything since D-449)."""
+    def report(self, owner: bool, upto: int = SHOWN) -> dict:
+        """The page's list: how many questions in each state and the latest upto (SHOWN unless the page asks for more, D-459)
+        with each try; owner False gives the counts alone (the app asks for everything since D-449)."""
         with self._lock:
             states = dict(self._db.execute("SELECT state, COUNT(*) FROM questions GROUP BY state").fetchall())
             count = sum(states.values())
             rows = self._db.execute(
                 "SELECT id, question, language, kind, status, verdict, risk, generator, first_answer, turns, asked_at, last_at, state, tries, next_at"
-                " FROM questions ORDER BY last_at DESC, id DESC LIMIT ?", (SHOWN if owner else 0,)).fetchall()
+                " FROM questions ORDER BY last_at DESC, id DESC LIMIT ?", (max(1, upto) if owner else 0,)).fetchall()
             tries = {}
             for qid, *rest in self._db.execute(
                     "SELECT question_id, at, generator, answer, status, verdict, risk, sources, right, why, kept FROM attempts"
