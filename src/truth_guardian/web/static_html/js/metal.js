@@ -216,7 +216,7 @@ void main() {
   vec2 n = out_ * slope;
   vec2 see = fine > 0. ? (at - box.xy) * fine / box.z : at; // a small piece stands as a large one in the room, the same at any size
   float h0 = height(see);
-  n += swell * 20. * vec2(height(see + vec2(2., 0.)) - h0, height(see + vec2(0., 2.)) - h0) * .5;
+  n += swell * 14. * vec2(height(see + vec2(2., 0.)) - h0, height(see + vec2(0., 2.)) - h0) * .5; // the swell 30 % calmer than D-432 (owner, 2026-12-19)
   bool column = box.w > box.z * 3.; // a long column is round across, mirrors more of the room in its narrow face, and is lit from its left
   if (column) n.x += dome * p.x / half_.x; else n.y += dome * p.y / half_.y;
   float stir = 0.;
@@ -224,7 +224,7 @@ void main() {
     if (wave[i].w <= 0. || swell == 0.) continue;
     vec2 v = at - wave[i].xy; float far = length(v) + 1e-3, x = (far - wave[i].z * 430.) / 52.;
     float s = wave[i].w * exp(-x * x * .5) * exp(-wave[i].z * 1.5);
-    n += v / far * s * sin(x * 2.6) * .85; stir += s;
+    n += v / far * s * sin(x * 2.6) * .6; stir += s; // a press's wave 30 % lower (owner, 2026-12-19)
   }
   vec3 N = normalize(vec3(n, 1.));
   vec2 R = 2. * N.z * N.xy;
