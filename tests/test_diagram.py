@@ -233,7 +233,8 @@ def test_a_heal_that_changed_nothing_says_so_and_shows_no_button_that_does_nothi
     """D-436: with no fix in the sources there is no round to turn to and no healed answer to copy."""
     check = (STATIC / "js" / "check.js").read_text(encoding="utf-8")
     drawn = check[check.index("  const toLook = "):check.index("  function healingHTML() {")]
-    stubs = """const tr = (k) => k, tp = tr, esc = String, int = String, num = String, pct = String, label = (_, v) => v, card = null, diffHTML = () => "", riskHTML = () => "";
+    stubs = """const tr = (k) => k, tp = tr, esc = String, int = String, num = String, pct = String, label = (_, v) => v, card = null, diffHTML = () => "", riskHTML = () => "",
+        healWhy = () => ({ kind: "fixed", source: null, verbatim: true }), givenTexts = () => [];  // D-470's helpers, drawn by report.js
         const one = (verdict, changes) => ({ answer: "It opened in 1932.", changes, report: { verdict, risk: 0.9, card: null } });
         const play = (...rounds) => { heal = { result: { answer: "It opened in 1932.", rounds }, round: rounds.length - 1 }; return healHTML(); };
         let heal;"""

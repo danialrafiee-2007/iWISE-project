@@ -208,6 +208,48 @@
 
   // With its question alone (D-403), nothing on a claim's card may speak of sources: the value to put in is the question's.
   const alone = (r) => r?.diagnosis?.blame === "no_sources";
+
+  // D-470: why a verdict is not grounded, by each way report.py's verdict() reaches it: claims a source says otherwise
+  // of; claims holding a number or a name that is in no source (D-387); claims only not confirmed by the sources (more of
+  // them beside claims shown wrong); the sources disagreeing with each other; and, with no claim flagged, the risk close
+  // to the decision line (uncertain) or the models' risk over the whole answer. Words only: the verdict and its risk
+  // are the engine's, unchanged. Nothing is said without sources (panels.alone says it).
+  function basis(r) {
+    if (!r || r.verdict === "grounded" || alone(r)) return [];
+    const claims = r.claims || [];
+    const m = claims.length;
+    const count = (test) => claims.filter(test).length;
+    const value = (c) => c.type === "numeric_entity_mismatch" && c.status !== "contradicted";
+    const wrong = count((c) => c.status === "contradicted");
+    const values = count(value);
+    const unconfirmed = count((c) => (c.status === "unsupported" || c.status === "insufficient_evidence") && !value(c));
+    const contested = count((c) => c.status === "contested");
+    const out = [];
+    if (wrong) out.push({ kind: "wrong", n: wrong, m });
+    if (values) out.push({ kind: "value", n: values, m });
+    if (unconfirmed) out.push({ kind: wrong || values ? "more" : "unconfirmed", n: unconfirmed, m });
+    if (contested) out.push({ kind: "contested", n: contested, m });
+    if (!out.length) out.push({ kind: r.verdict === "uncertain" ? "close" : "whole" });
+    return out;
+  }
+
+  // D-470: what a Fix-it change is, by what the check said of the sentence it changed (the claim it lies in, in the
+  // round before): a part a source says otherwise of ("wrong"), one the sources do not confirm ("left"), one taken out
+  // only for the risk it added ("risk"), or words put in ("fixed"), with the source sentence they come from and whether
+  // they stand word for word in what the check read there or in the texts given (the question, the sources).
+  const flat = (s) => String(s ?? "").toLowerCase().replace(/\s+/g, " ").trim();
+  function healWhy(change, claims, texts = []) {
+    const claim = (claims || []).find((c) => c.start <= change.start && change.end <= c.end) || null;
+    const source = claim?.evidence?.text || null;
+    if (change.new) {
+      const words = flat(change.new);
+      const pool = [source, ...(claim?.more_evidence || []).map((e) => e?.text), ...texts].filter(Boolean).map(flat);
+      return { kind: "fixed", source, verbatim: !words || pool.some((t) => t.includes(words)) };
+    }
+    if (claim?.status === "contradicted") return { kind: "wrong", source, verbatim: true };
+    if (/^removed: it raised/.test(change.reason || "")) return { kind: "risk", source: null, verbatim: true };
+    return { kind: "left", source: null, verbatim: true };
+  }
   const actionText = (c, r) => (alone(r) && ["replace", "verify"].includes(c.action) ? tr(`html.sv.alone.${c.action}`) : label("action", c.action));
 
   function claimHTML(c, r) {
@@ -336,6 +378,7 @@
         ${g ? `<p class="rp-small">${esc(g.flagged_with_alarm_guarantee ? tr("panels.alarm", { a: pct(g.alpha) }) : g.flagged_with_catch_guarantee ? tr("panels.catchAbove", { a: pct(g.alpha) }) : tr("panels.catchBelow", { a: pct(g.alpha) }))} ${esc(tr("panels.conformal", { on: said(g.calibrated_on).text }))}</p>` : ""}
         ${r.triage ? `<div class="rp-lane"><span class="pill lane-${r.triage.lane}">${esc(label("lane", r.triage.lane))}</span><span class="rp-small">${sentenceHTML(r.triage.reason)}</span></div>` : ""}
         ${alone(r) && !grade ? `<p class="rp-small">${esc(tr("panels.alone"))}</p>` : ""}
+        ${basis(r).map((b) => `<p class="rp-small rp-basis ${b.kind}">${esc(tr(`panels.basis.${b.kind}`, { n: num(b.n ?? 0, 0), m: num(b.m ?? 0, 0) }))}</p>`).join("")}
       </div>`;
   }
 
@@ -457,5 +500,5 @@
     }
   }
 
-  window.TGReport = { render, claimHTML, evidenceField, passages, scanNote, filesHTML, languageName, lightTitle, lightList };
+  window.TGReport = { render, claimHTML, evidenceField, passages, scanNote, filesHTML, languageName, lightTitle, lightList, basis, healWhy };
 })();

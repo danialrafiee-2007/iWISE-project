@@ -407,14 +407,20 @@
       + `${v ? ` <span class="ck-agree ${agree}">${esc(tr(`html.q.${agree}`))}</span>` : ""}</p>`;
   }
 
-  // The previous answer with one round's changes shown inline: removed text struck through, new text marked.
-  function diffHTML(before, changes) {
+  // The previous answer with one round's changes shown inline: removed text struck through, new text marked. D-470: a
+  // part a source says otherwise of is struck in red, one only not confirmed or taken out for its risk in grey, and
+  // words put in that are not word for word in the sources are underlined for the person's own eyes.
+  const healWhy = (c, claims, texts) => (window.TGReport?.healWhy ? window.TGReport.healWhy(c, claims, texts) : { kind: c.new ? "fixed" : "wrong", source: null, verbatim: true });
+  const givenTexts = () => (view?.input ? [view.input.question, ...(view.input.sources || [])].filter(Boolean) : []);
+  function diffHTML(before, changes, claims = []) {
     let html = "";
     let at = 0;
+    const texts = givenTexts();
     for (const c of [...changes].sort((a, b) => a.start - b.start)) {
+      const w = healWhy(c, claims, texts);
       if (c.start > at) html += esc(before.slice(at, c.start));
-      if (c.original) html += `<del title="${esc(c.reason)}">${esc(c.original)}</del>`;
-      if (c.new) html += `<ins title="${esc(c.reason)}">${esc(c.new)}</ins>`;
+      if (c.original) html += `<del class="${w.kind === "wrong" || w.kind === "fixed" ? "ck-wrong" : "ck-left"}" title="${esc(c.reason)}">${esc(c.original)}</del>`;
+      if (c.new) html += `<ins class="${w.verbatim ? "" : "ck-unsure"}" title="${esc(c.reason)}">${esc(c.new)}</ins>`;
       at = Math.max(at, c.end);
     }
     return html + esc(before.slice(at));
@@ -454,9 +460,10 @@
         <div class="rp-grid">
           <div class="rp-main">
             <div class="rp-card"><h4>${esc(i === 0 ? tr("heal.originalAnswer") : tp("heal.roundTitle", shown.changes.length, { i: int(i) }))}</h4>
-              ${i === 0 || !before ? `<div id="ck-heal-answer"></div>${!turns && note ? `<p class="rp-warn">${esc(tr(note))}</p>` : ""}` : `<p class="rp-answer ck-diff" dir="auto">${diffHTML(before, shown.changes)}</p>`}
+              ${i === 0 || !before ? `<div id="ck-heal-answer"></div>${!turns && note ? `<p class="rp-warn">${esc(tr(note))}</p>` : ""}` : `<p class="rp-answer ck-diff" dir="auto">${diffHTML(before, shown.changes, rounds[i - 1].report?.claims || [])}</p>`}
             </div>
-            ${i > 0 ? `<div class="rp-card"><h4>${esc(tr("heal.why"))}</h4><ul class="ck-why">${shown.changes.map((c) => `<li><span class="mono" dir="auto">${esc(c.new ? `“${c.original}” → “${c.new}”` : `− “${c.original.length > 120 ? `${c.original.slice(0, 117)}…` : c.original}”`)}</span><span class="rp-small" dir="auto">${esc(c.reason ? c.reason[0].toUpperCase() + c.reason.slice(1) : "")}.</span></li>`).join("")}</ul></div>` : ""}
+            ${i > 0 ? `<div class="rp-card"><h4>${esc(tr("heal.why"))}</h4><ul class="ck-why">${shown.changes.map((c) => { const w = healWhy(c, rounds[i - 1].report?.claims || [], givenTexts()); return `<li><span class="mono" dir="auto">${esc(c.new ? `“${c.original}” → “${c.new}”` : `− “${c.original.length > 120 ? `${c.original.slice(0, 117)}…` : c.original}”`)}</span><span class="rp-small" dir="auto">${esc(c.reason ? c.reason[0].toUpperCase() + c.reason.slice(1) : "")}.</span>
+                <span class="ck-kind ${w.kind}">${esc(tr(`heal.kind.${w.kind}`))}</span>${w.source && w.kind === "fixed" && w.source.trim() !== c.new.trim() ? `<span class="rp-small ck-from" dir="auto">${esc(tr("heal.sourceSays", { s: w.source }))}</span>` : ""}${w.verbatim ? "" : `<span class="rp-warn">${esc(tr("heal.notVerbatim"))}</span>`}</li>`; }).join("")}</ul></div>` : ""}
             ${i === rounds.length - 1 && i > 0 ? `<div class="rp-card"><h4>${esc(tr("heal.healed"))}</h4><p class="rp-answer" dir="auto">${esc(res.answer)}</p>${note ? `<p class="rp-warn">${esc(tr(note))}</p>` : ""}</div>` : ""}
           </div>
           <aside class="rp-side">

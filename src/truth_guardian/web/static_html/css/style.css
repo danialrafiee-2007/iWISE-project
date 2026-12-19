@@ -1870,6 +1870,18 @@ textarea.code.plain { min-height: 120px; font: inherit; font-size: 0.95rem; line
 .ck-heal-head .section-text { margin: 4px 0 0; }
 .ck-diff del { color: var(--ink-soft); text-decoration-color: #d23c3c; text-decoration-thickness: 2px; }
 .ck-diff ins { padding: 0 2px; border-radius: 4px; background: rgb(57 217 138 / 0.18); color: #17603b; text-decoration: none; }
+/* D-470: a part only not confirmed, or taken out for its risk, struck in grey; words put in not word for word in the
+   sources underlined for the person's eyes; what each change is, and the source sentence a word came from */
+.ck-diff del.ck-left { color: #6b7280; text-decoration-color: #8a8f98; }
+.ck-diff ins.ck-unsure { text-decoration: underline dashed #c98a12; text-underline-offset: 3px; }
+.ck-kind { justify-self: start; padding: 1px 8px; border-radius: 999px; font-size: 0.78rem; background: rgb(0 0 0 / 0.05); color: #4b5563; }
+.ck-kind.wrong { background: rgb(210 60 60 / 0.12); color: #9b2323; }
+.ck-kind.fixed { background: rgb(57 217 138 / 0.16); color: #17603b; }
+.ck-from { font-style: italic; color: #4b5563; }
+.rp-basis.wrong, .rp-basis.value { color: #9b2323; }
+.rp-basis.unconfirmed, .rp-basis.more { color: #7a5d10; }
+.rp-basis.contested { color: #5b4a8a; }
+.rp-basis.whole, .rp-basis.close { color: var(--ink-soft); }
 .ck-why, .ck-rounds { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .ck-why li { display: grid; gap: 4px; padding: 10px 12px; border-radius: 14px; background: rgb(var(--emerald) / 0.05); font-size: 0.86rem; }
 .ck-round { display: grid; gap: 8px; width: 100%; padding: 10px; border: 0; border-radius: 14px; background: transparent; color: inherit; font: inherit; text-align: start; cursor: var(--tg-hand); }
