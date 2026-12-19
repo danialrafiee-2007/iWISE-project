@@ -1200,6 +1200,32 @@ def _specific(text: str) -> set[str]:
     return {w.lower() for w in _SPECIFIC.findall(text or "")}
 
 
+def _unfound(text: str, texts: list[str], question: str = "") -> set[str]:
+    """The names, numbers and dates a sentence puts forward that no source holds and the question does not give: its
+    first word aside ("It", "The"), which is capitalized only for starting the sentence."""
+    found = _SPECIFIC.findall(text or "")
+    words = {w.lower() for w in found[1:]} if found and (text or "").lstrip().startswith(found[0]) else {w.lower() for w in found}
+    words -= _specific(question)
+    every = " ".join(texts)
+    return {w for w in words if not re.search(rf"(?<!\w){re.escape(w)}(?!\w)", every, re.I)}
+
+
+NEARLY_SHARE = 0.5
+
+
+def nearly(report, texts: list[str], question: str) -> bool:
+    """D-467 (the owner's rule: an answer nearly right is taken, a sentence whose error is not shown is not taken out):
+    no claim contradicted, at least NEARLY_SHARE of the claims supported, and each claim not found naming nothing (no
+    name, number or date) the sources lack. "Popular in bars around the world" does not count against an answer; "created
+    by Bram Coulter" does. A label for the requery bot alone: the verdict, fusion.py and every number are unchanged."""
+    claims = getattr(report, "claims", None) or []
+    if not claims or any(c.status == "contradicted" for c in claims):
+        return False
+    if sum(c.status == "supported" for c in claims) < NEARLY_SHARE * len(claims):
+        return False
+    return all(not _unfound(c.text, texts, question) for c in claims if c.status != "supported")
+
+
 def propose(sentence: str, source: str, question: str, values: dict[str, str], fetch=_request, timeout: float = TIMEOUT) -> str | None:
     """An online model asked to rewrite one wrong sentence from the source, in HELPER_ORDER: a service that refuses or
     fails hands it to the next service, at most HELPER_TRIES asked. Only a proposal: None unless it differs from the sentence and every name and number
@@ -1250,6 +1276,8 @@ def heal_online(answer: Answer, engine, cancelled=None, root: Path = ROOT, fetch
     if not at:
         return None, []
     sources = [{"title": answer.citations[i].document, "text": answer.citations[i].text, "url": answer.citations[i].place or "", "found_by": answer.citations[i].found_by} for i in at]
+    if nearly(report, [s["text"] for s in sources], answer.question) and any(answer.citations[i].stance == "supports" for i in at):
+        return answer, []  # nearly right as it stands: taken whole, nothing struck (D-467)
     flagged = [c.text for c in report.claims if c.status != "supported"]
     try:
         more = more_for(flagged, answer.question, fetch=fetch, book=book)
@@ -1261,7 +1289,7 @@ def heal_online(answer: Answer, engine, cancelled=None, root: Path = ROOT, fetch
 
     def mend(text: str):
         sample = make_sample(text, texts, answer.question, sample_id="free-mend", origins=[s["title"] for s in sources])
-        healing = heal(sample, check)
+        healing = heal(sample, check, attribute=False)  # no part is taken out only for raising the answer's risk (D-467)
         return healing, [{"original": c.original, "new": c.new, "reason": c.reason} for round_ in healing.changes for c in round_]
 
     healing, changes = mend(answer.text)
@@ -1279,21 +1307,35 @@ def heal_online(answer: Answer, engine, cancelled=None, root: Path = ROOT, fetch
             for part, (proposal, _) in offered.items():
                 text = text.replace(part, proposal, 1)
             again, more_changes = mend(text)
-            if again.reports[-1].verdict == "grounded" and all(p in again.answer for p, _ in offered.values()):
+            final_again = again.reports[-1]  # grounded, or nearly right (D-467): no part is taken out only for raising the risk
+            if (final_again.verdict == "grounded" or nearly(final_again, texts, answer.question)) and all(p in again.answer for p, _ in offered.values()):
                 healing = again
                 changes = [{"original": part, "new": p, "reason": "rewritten from the sources by an online model, checked by the Guardian", "source": s}
                            for part, (p, s) in offered.items()] + more_changes
-    final = healing.reports[-1]
-    if not changes or final.verdict != "grounded" or not healing.answer.strip():
+    final, text = healing.reports[-1], healing.answer
+    # D-467: a part left out that was not contradicted and names nothing the sources lack (a general sentence) was not
+    # shown wrong: it is put back, and the answer checked once more with it.
+    against = {c.text for r in [report, *healing.reports] for c in r.claims if c.status == "contradicted"}
+    general = [c for c in changes if not c["new"] and not c.get("source") and not _unfound(c["original"], texts, answer.question)
+               and not any(c["original"] in x or x in c["original"] for x in against)]
+    if general and not (cancelled is not None and cancelled.is_set()):
+        rest = [c for c in changes if c not in general]
+        back = answer.text
+        for c in rest:
+            back = back.replace(c["original"], c["new"], 1)
+        again = check(make_sample(back, texts, answer.question, sample_id="free-mend", origins=[s["title"] for s in sources]))
+        if again.verdict == "grounded" or nearly(again, texts, answer.question):
+            final, text, changes = again, back, rest
+    if final.verdict != "grounded" and not nearly(final, texts, answer.question) or not text.strip():
         return None, changes
-    labels = judge_each(healing.answer, answer.question, texts, stances(final, texts), engine, cancelled, final)
+    labels = judge_each(text, answer.question, texts, stances(final, texts), engine, cancelled, final)
     citations = list(answer.citations)
     for i, label in zip(at, labels):
         citations[i] = citations[i].model_copy(update={"stance": label})
     citations += _citations(sources[len(at):], labels[len(at):])
     for n, c in enumerate(citations, 1):
         citations[n - 1] = c.model_copy(update={"n": n})
-    return answer.model_copy(update={"text": healing.answer, "report": final, "citations": citations}), changes
+    return answer.model_copy(update={"text": text, "report": final, "citations": citations}), changes
 
 
 ROLES = {"model": "cited by the model", "guardian": "found by the Guardian", "both": "cited by the model and found by the Guardian",

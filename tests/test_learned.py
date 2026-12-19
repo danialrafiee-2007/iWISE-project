@@ -236,3 +236,13 @@ def test_an_answer_in_another_language_than_its_question_is_neither_kept_nor_giv
     record.update(question=FLAT, answer=PASHTO)
     learned.keep(shelf, record, tmp_path)
     assert learned.again(shelf, FLAT)[1] == PASHTO and _kept(FLAT, shelf) is None
+
+
+def test_a_nearly_right_answer_the_bot_took_is_kept_but_never_one_a_source_contradicts():
+    """D-467: an answer the bot took as nearly right (a general sentence not found, nothing shown wrong) is kept, though
+    the verdict is not grounded; a contradicting source or none that supports it still keeps it out."""
+    assert learned.record_of(online(verdict="uncertain"), nearly=True) is not None
+    assert learned.record_of(online(verdict="hallucinated"), nearly=True) is not None
+    assert learned.record_of(online(verdict="uncertain", stances=("supports", "contradicts")), nearly=True) is None
+    assert learned.record_of(online(verdict="uncertain", stances=("unrelated", "missing")), nearly=True) is None
+    assert learned.record_of(online(verdict="uncertain")) is None

@@ -2,7 +2,7 @@
 
 **Truth Guardian was analysed layer by layer by the members of the team. Every layer of the site, the training of the team's own models and the research behind what was built from the ground up were done, followed closely and checked by the team's members: they chose what to build and why, chose and prepared the data, trained and measured the models, and directed and reviewed every piece of work an AI tool helped with, as each row below records with the member who answers for it.**
 
-**The use of AI in this project can be followed layer by layer. The work was committed step by step, in more than 300 commits, each one step with its own decision row in `docs/DECISIONS.md` (D-1 to D-451, D-456 and D-458 to D-466) and, where an AI tool helped, its own row below saying how a team member checked it. When a check found a fault in the AI's work, the fix was made in a later step of its own that says what was wrong. This record shows how closely the team checked the AI's work and caught its errors, which is the point of this challenge: no AI output is trusted until it has been checked.**
+**The use of AI in this project can be followed layer by layer. The work was committed step by step, in more than 300 commits, each one step with its own decision row in `docs/DECISIONS.md` (D-1 to D-451, D-456 and D-458 to D-467) and, where an AI tool helped, its own row below saying how a team member checked it. When a check found a fault in the AI's work, the fix was made in a later step of its own that says what was wrong. This record shows how closely the team checked the AI's work and caught its errors, which is the point of this challenge: no AI output is trusted until it has been checked.**
 
 Required by the iWISE rules: every AI tool, how it was used, which components it influenced, and how the team verified the output.
 Add a row every time an AI tool contributes to code, data, text or design. "Verified by" must be a team member who can explain the result.
@@ -23,6 +23,7 @@ team's TG models, the models they start from and the free online services the ch
 | Date | Tool / model | Used by | Purpose | Components affected | Verification by the team | Verified by |
 |---|---|---|---|---|---|---|
 | 2026-12-18 | Claude Code (Claude Opus 5.5) | Majid Rafiee | Member photos as large as the teacher's, member cards deeper (D-456) | `src/truth_guardian/web/static_html/index.html`, `css/style.css`, `hosted.html`, `tests/test_intro.py`, `docs/DECISIONS.md`, `README.md`, `docs/AI_USAGE.md` | Claude gave the member photos the teacher's size class and the cards a deeper foot, measured the photos (122 px, as the teacher's) and the cards in a browser at two widths, sent the owner the pictures, and ran the page tests (81 passed) | Pending Majid review |
+| 2026-12-19 | Claude Code (Claude Opus 5.5) | Majid Rafiee | No sentence taken out unless shown wrong; a nearly right answer taken and kept (D-467) | `src/truth_guardian/rag/free.py`, `src/truth_guardian/rag/requery.py`, `src/truth_guardian/rag/learned.py`, `js/arch-src.js`, `index.html`, `hosted.html`, `tests/test_free_answer.py`, `tests/test_learned.py`, `tests/test_requery.py`, `tests/test_intro.py`, `docs/DECISIONS.md`, `README.md`, `docs/AI_USAGE.md` | Claude wrote the tests first, changed the mending and the keeping rule, ran 236 tests and mended three real answers from the live page on the laptop's engine. Majid set the rule and approved it before the commit. | Pending Majid review |
 | 2026-12-19 | Claude Code (Claude Opus 5.5) | Majid Rafiee | A wrong online answer is mended and kept, its wrong part struck through (D-466) | `src/truth_guardian/rag/free.py`, `src/truth_guardian/rag/requery.py`, `src/truth_guardian/web/app.py`, `js/improve.js`, `js/i18n.js`, `js/arch-src.js`, `css/style.css`, `index.html`, `hosted.html`, `tests/test_free_answer.py`, `tests/test_requery.py`, `tests/test_improve.py`, `tests/test_intro.py`, `docs/DECISIONS.md`, `README.md`, `docs/AI_USAGE.md` | Claude wrote the tests first, built the mending with the whole-article reading and the proposing helper, ran 232 tests and mended three real answers from the live page on the laptop's engine. Majid set the rule and approved it before the commit. | Pending Majid review |
 | 2026-12-19 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The Improvement page reads itself again while open (D-465) | `src/truth_guardian/web/static_html/js/improve.js`, `index.html`, `hosted.html`, `tests/test_improve.py`, `tests/test_intro.py`, `docs/DECISIONS.md`, `README.md`, `docs/AI_USAGE.md` | Claude wrote the test first, made the page read again every 30 seconds keeping the scroll, ran 134 tests and checked it in a browser. Majid approved it before the commit. | Pending Majid review |
 | 2026-12-19 | Claude Code (Claude Opus 5.5) | Majid Rafiee | "Made up" only when a source says otherwise, else "not found in the sources" (D-464) | `src/truth_guardian/rag/requery.py`, `static_html/js/i18n.js`, `js/arch-src.js`, `index.html`, `hosted.html`, `tests/test_requery.py`, `tests/test_improve.py`, `tests/test_intro.py`, `docs/DECISIONS.md`, `README.md`, `docs/AI_USAGE.md` | Claude read the new tries in Majid's Chrome (Rum and Coke right but called made up, Boston rightly caught), changed the tests first, then the label alone, and ran 225 tests. Majid approved it before the commit. | Pending Majid review |
@@ -413,7 +414,7 @@ to the app, the licence and stage R.
 <!-- commits-by-member:start -->
 ### Each commit by member (D-382)
 
-Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `3c1dd55` (2026-12-19), 326 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
+Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `b8b9e5b` (2026-12-19), 327 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
 
 <details><summary><b>Danial Rafiee</b>: 114 commits (103 as author, 11 as co-author)</summary>
 
@@ -579,7 +580,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `3c1dd55` (202
 
 </details>
 
-<details><summary><b>Majid Rafiee</b>: 230 commits (197 as author, 33 as co-author)</summary>
+<details><summary><b>Majid Rafiee</b>: 231 commits (198 as author, 33 as co-author)</summary>
 
 | Commit | Date | Author | Co-author | What it did |
 |---|---|---|---|---|
@@ -813,6 +814,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `3c1dd55` (202
 | [`b4e98e2`](https://github.com/danialrafiee-2007/iWISE-project/commit/b4e98e260580f27c1a6aa292d8692414acf847e0) | 2026-12-19 | Majid Rafiee |  | The online check reads first the Wikipedia article a short question names, by its exact title, and searches the whole name (D-463) |
 | [`bdb9486`](https://github.com/danialrafiee-2007/iWISE-project/commit/bdb9486af5036d19e73e859db314a222301f5379) | 2026-12-19 | Majid Rafiee |  | An online answer is called made up only when a source says otherwise; a claim the sources lack is not found in the sources (D-464) |
 | [`3c1dd55`](https://github.com/danialrafiee-2007/iWISE-project/commit/3c1dd552b99c027289f34eb977c62416fdb7b320) | 2026-12-19 | Majid Rafiee |  | The Improvement page reads itself again every 30 seconds while open, so the newest question and result show without a reload (D-465) |
+| [`b8b9e5b`](https://github.com/danialrafiee-2007/iWISE-project/commit/b8b9e5b1405965d145a41bd875aaa52b41571a95) | 2026-12-19 | Majid Rafiee |  | A wrong online answer the bot gets is mended by the Guardian and kept, its wrong part struck through in red and the source's words in green; the whole article and a proposing helper make the correcting stronger (D-466) |
 
 </details>
 

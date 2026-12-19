@@ -332,13 +332,13 @@ class Bot:
                 self.note("error", f"mend: {type(e).__name__}: {e}"[:200])
             finally:
                 self.asking = None
-            if healed is not None and changes and judge(healed)[0]:
+            if healed is not None:  # mended, or nearly right as it stands (D-467): heal_online takes it only then
                 said, found, right, why = found.text, healed, True, ""
             else:
                 changes = []
         kept = None
         if right:
-            record = learned.record_of(found)
+            record = learned.record_of(found, nearly=said is not None)
             try:
                 kept = bool(self.keep(record)) if record is not None else None
             except (OSError, ValueError, RuntimeError):

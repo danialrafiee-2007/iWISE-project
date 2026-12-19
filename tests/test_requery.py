@@ -263,3 +263,17 @@ def test_an_answer_the_guardian_cannot_mend_stays_wrong(queue, kept):
     assert bot.step() == "wrong"
     attempt = queue.report(True)["items"][0]["attempts"][0]
     assert not attempt["right"] and attempt["healed"] is None and attempt["changes"] == []
+
+
+def test_an_answer_the_mending_takes_as_it_stands_is_right_with_nothing_struck(queue, kept):
+    """D-467: the mending gives the answer back unchanged when it is nearly right as it stands (no part taken out); the
+    try is right, kept with no change shown."""
+    q = "What is Rum and Coke"
+    kept.add(q, said("", status="no_data", generator=None))
+    queue.sync(kept)
+    answer = online(q, verdict="uncertain")
+    records = []
+    bot = bot_for(queue, [answer], records, [1000.0], mend=lambda found, cancelled: (found, []))
+    assert bot.step() == "right"
+    attempt = queue.report(True)["items"][0]["attempts"][0]
+    assert attempt["right"] and attempt["changes"] == [] and attempt["answer"] == answer.text

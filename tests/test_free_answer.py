@@ -626,3 +626,58 @@ def test_a_service_that_refuses_the_helper_hands_it_to_the_next_service():
 
     assert free.propose("It was created by Bram Coulter in 2001.", "Bram Cohen designed it in 2001.", "What is BitTorrent?", keys, fetch=fetch) == "It was created by Bram Cohen in 2001."
     assert sum("mistral" in url for url in asked) == 1 and "nvidia" in asked[1]
+
+
+def claim(text, status):
+    return ClaimReport(start=0, end=len(text), text=text, status=status, risk=0.1 if status == "supported" else 0.9, explanation="x", action="keep")
+
+
+def test_an_answer_right_but_for_general_sentences_the_sources_do_not_hold_is_nearly_right():
+    """D-467 (the owner's rule): a sentence whose error is not shown is not taken out. An answer is nearly right when no
+    claim is contradicted, at least half are supported, and each one not found names nothing (no name, number or date)
+    the sources lack: "popular in bars worldwide" does not count against it, "created by Bram Coulter" does."""
+    source = ["Rum and Coke is a highball cocktail of cola and rum, first made in Cuba around 1900 and named Cuba Libre."]
+    q = "What is Rum and Coke?"
+    general = [claim("Rum and Coke is a cocktail of cola and rum.", "supported"), claim("It was first made in Cuba around 1900.", "supported"),
+               claim("It is popular in bars around the world.", "unsupported")]
+    report = lambda claims: Report(id="x", verdict="hallucinated", risk=0.9, response_threshold=0.4, sentence_threshold=0.3, claims=claims)
+    assert free.nearly(report(general), source, q)
+    assert not free.nearly(report(general[:2] + [claim("It was created by Bram Coulter in 1931.", "unsupported")]), source, q)
+    assert not free.nearly(report(general[:2] + [claim("It was first made in Mexico.", "contradicted")]), source, q)
+    assert not free.nearly(report(general[:1] + [claim("It is loved everywhere.", "unsupported"), claim("It is served cold.", "unsupported")]), source, q)
+    assert not free.nearly(None, source, q)
+
+
+class SentenceEngine:
+    """Supports every sentence but one naming Bram Coulter; the answer as a whole is only uncertain, as the fusion often
+    finds a right answer (BitTorrent, 0.37)."""
+
+    def analyze(self, sample, cancelled=None):
+        claims, at = [], 0
+        for sentence in [s for s in sample.answer.split(". ") if s]:
+            start = sample.answer.index(sentence, at)
+            at = start + len(sentence)
+            claims.append(claim(sentence, "unsupported" if "Coulter" in sentence else "supported").model_copy(update={"start": start, "end": at}))
+        wrong = any(c.status != "supported" for c in claims)
+        return Report(id=sample.id, verdict="hallucinated" if wrong else "uncertain", risk=0.9 if wrong else 0.37, response_threshold=0.4, sentence_threshold=0.3, claims=claims)
+
+
+def test_a_wrong_name_is_put_right_from_the_whole_article_and_the_answer_taken_when_nearly_right(tmp_path):
+    """D-467: with no part taken out only for raising the risk, a mended answer is often uncertain, not grounded; the
+    helper's sentence is still taken when the answer that holds it is nearly right, and nothing else is struck."""
+    from truth_guardian.rag.answer import Answer, Citation
+
+    text = "BitTorrent is a peer-to-peer protocol. It is used for legitimate sharing of large files. It was created by Bram Coulter in 2001."
+    engine = SentenceEngine()
+    first = engine.analyze(free.make_sample(text, ["BitTorrent is a peer-to-peer protocol."], "What is BitTorrent?"))
+    answer = Answer(status="checked", question="What is BitTorrent?", searched_for="", text=text, report=first,
+                    citations=[Citation(n=1, document="Wikipedia (en): BitTorrent", collection="web", page=None, text="BitTorrent is a peer-to-peer protocol.", stance="supports", found_by="guardian")])
+
+    def fetch(url, data=None, headers=None, timeout=None):
+        if data is not None:  # the helper
+            return 200, json.dumps({"choices": [{"message": {"content": "It was created by Bram Cohen in 2001."}}]})
+        return 200, json.dumps({"query": {"pages": {"1": {"title": "BitTorrent", "extract": ARTICLE}}}})
+
+    healed, changes = free.heal_online(answer, engine, fetch=fetch, root=tmp_path)
+    assert healed is not None and "Bram Cohen" in healed.text and "legitimate sharing" in healed.text
+    assert [(c["original"], c["new"]) for c in changes] == [("It was created by Bram Coulter in 2001.", "It was created by Bram Cohen in 2001.")]

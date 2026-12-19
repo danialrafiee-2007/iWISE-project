@@ -70,11 +70,12 @@ def _excerpt(text: str, limit: int = SOURCE_CHARS) -> str:
     return (cut[: end + 1] if end > limit // 2 else cut.rstrip()) + " …"
 
 
-def record_of(answer) -> dict | None:
+def record_of(answer, nearly: bool = False) -> dict | None:
     """What is kept of an online answer (rag/answer.py's Answer), or None when it is not worth keeping: only an answer
-    the full check found grounded, with a source that supports it and none that contradicts it."""
+    the full check found grounded, with a source that supports it and none that contradicts it. nearly: the requery bot
+    took it as nearly right (rag/free.py's nearly, D-467), so a verdict short of grounded does not keep it out."""
     report = answer.report
-    if answer.status != "checked" or report is None or report.verdict != "grounded" or not answer.text.strip() or not answer.question.strip():
+    if answer.status != "checked" or report is None or (report.verdict != "grounded" and not nearly) or not answer.text.strip() or not answer.question.strip():
         return None
     # What the answer says of the model that wrote it is true of that model only, not of the one that answers later (D-251).
     if getattr(answer, "identity", None) is not None and answer.identity.claims:
