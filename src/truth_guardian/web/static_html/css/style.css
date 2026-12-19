@@ -3964,7 +3964,14 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 }
 .imp-hint, .imp-foot, .imp-empty { margin: 0; color: var(--ink-soft); font-size: 0.86rem; line-height: 1.5; }
 .imp-foot { font-size: 0.82rem; }
-.imp-more, .imp-first { margin-top: 0.5rem; } /* D-459: a list's "Show more" */
+.imp-more, .imp-first { margin-top: 0.5rem; }
+/* D-466: a mended answer: the wrong part struck through in red, the sources' words in green */
+.imp-wrong { text-decoration: line-through; text-decoration-color: #c0392b; text-decoration-thickness: 2px; color: #9b2c2c; background: rgb(234 57 67 / 0.08); border-radius: 3px; }
+.imp-fixed { margin-inline-start: 4px; text-decoration: none; color: #0f7a45; font-weight: 600; background: rgb(22 199 132 / 0.14); border-radius: 3px; padding: 0 2px; }
+.imp-left { text-decoration: line-through; text-decoration-color: #8a8f98; text-decoration-thickness: 2px; color: #6b7280; }
+.imp-unconfirmed { margin-inline-start: 4px; color: #8a5a00; font-size: 0.8em; font-style: italic; }
+.imp-mended { color: #0f7a45; font-weight: 600; }
+.imp-source { margin-inline-start: 4px; color: #4b5563; font-size: 0.8em; font-style: italic; } /* D-459: a list's "Show more" */
 .imp-list {
   display: grid;
   gap: 8px;

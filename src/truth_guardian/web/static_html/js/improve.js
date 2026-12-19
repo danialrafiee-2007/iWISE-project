@@ -57,6 +57,29 @@
     note.textContent = text || "";
   }
 
+  // D-466: what the model said; when the Guardian mended it, each wrong part struck through and marked an error, the
+  // sources' words beside it in green (a part it could only leave out is marked not confirmed), and how much was wrong.
+  function said(a) {
+    if (!a.changes || !a.changes.length) return `<p class="imp-sub" dir="auto">${esc(a.answer)}</p>`;
+    let html = esc(a.answer);
+    const apart = [];
+    for (const c of a.changes) {
+      // A part the Guardian replaced was wrong: struck through in red, the sources' words in green. A part it could only
+      // leave out is not called wrong, since no source said otherwise: struck through in grey, marked not confirmed.
+      const wrong = c.new ? `<del class="imp-wrong" title="${esc(tr("html.improve.wrongpart"))}">${esc(c.original)}</del>`
+        : `<del class="imp-left" title="${esc(tr("html.improve.unconfirmed"))}">${esc(c.original)}</del>`;
+      const from = c.new && c.source ? ` <span class="imp-source">${esc(tr("html.improve.source", { s: c.source }))}</span>` : "";
+      const right = (c.new ? `<ins class="imp-fixed">${esc(c.new)}</ins>` : `<span class="imp-unconfirmed">${esc(tr("html.improve.unconfirmed"))}</span>`) + from;
+      const at = c.original ? html.indexOf(esc(c.original)) : -1;
+      if (at >= 0) html = html.slice(0, at) + wrong + right + html.slice(at + esc(c.original).length);
+      else apart.push(`${wrong} ${right}`);
+    }
+    const sentences = Math.max(1, (a.answer.match(/[.!?](\s|$)/g) || []).length);
+    const fixed = a.changes.filter((c) => c.new).length;
+    const head = `<p class="imp-foot imp-mended">${esc(tr("html.improve.corrected", { n: fixed, k: a.changes.length - fixed, m: sentences }))}</p>`;
+    return `${head}<p class="imp-sub" dir="auto">${html}</p>${apart.length ? `<p class="imp-sub" dir="auto">${apart.join(" · ")}</p>` : ""}`;
+  }
+
   // One card: its strip with the title and the count, the hint, then its items or "Nothing here."
   function card(list, count, items, foot = "") {
     const from = paged.list === list ? paged.start : 0;
@@ -183,7 +206,7 @@
       if (a.kept != null) marks.push(chip(tr(a.kept ? "html.improve.kept" : "html.improve.notkept"), a.kept ? "mint" : "peach"));
       marks.push(`<span class="imp-when">${when(a.at)}</span>`);
       const titles = a.sources.map((s) => s.title).filter(Boolean);
-      return `<li><p class="imp-meta">${marks.join("")}</p>${a.answer ? `<p class="imp-sub" dir="auto">${esc(a.answer)}</p>` : ""}
+      return `<li><p class="imp-meta">${marks.join("")}</p>${a.answer ? said(a) : ""}
         ${titles.length ? `<p class="imp-sub" dir="auto">${esc(tr("html.improve.sources", { s: titles.join(" · ") }))}</p>` : ""}</li>`;
     });
     return `<li class="imp-item"><p class="imp-q" dir="auto">${esc(q.question)}</p>${first}<p class="imp-meta">${meta.join("")}</p>

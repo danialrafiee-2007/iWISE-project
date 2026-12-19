@@ -72,7 +72,7 @@ def test_each_failed_question_waits_once_and_the_others_never(kept, queue):
     assert queue.due()["question"] == "Who built the Eiffel Tower"
 
 
-def bot_for(queue, answers, kept_records, clock, ready=lambda: True, up=lambda: True, files=None, sync=None):
+def bot_for(queue, answers, kept_records, clock, ready=lambda: True, up=lambda: True, files=None, sync=None, mend=None):
     asked = []
 
     def ask(question, cancelled):
@@ -86,7 +86,7 @@ def bot_for(queue, answers, kept_records, clock, ready=lambda: True, up=lambda: 
         kept_records.append(record)
         return True
 
-    made = requery.Bot(queue, ask, keep, ready, up, sync=sync, files=files, clock=lambda: clock[0])
+    made = requery.Bot(queue, ask, keep, ready, up, sync=sync, files=files, clock=lambda: clock[0], mend=mend)
     made.asked = asked
     return made
 
@@ -227,3 +227,39 @@ def test_the_queue_counts_how_many_questions_joined_it_in_each_hour(queue):
                           " VALUES (?, 'en', 'unanswered', '', '[0]', ?, ?, 'waiting', 0, 0, ?)", (f"Q{n}", at, at, b"\0\0\0\0"))
     queue._db.commit()
     assert queue.growth() == {"2026-12-19 01": 2, "2026-12-19 02": 1}
+
+
+def test_a_wrong_answer_the_guardian_mends_is_kept_with_its_wrong_part_and_the_right_one(queue, kept):
+    """D-466: an online answer right but for one part ("Bram Coulter" for Bram Cohen) was thrown away whole. The Guardian
+    mends it (heal.py: the source's name in place of the wrong one); when the mended answer is judged grounded it is
+    taken and kept, and the try keeps what the model said, the mended answer and each change, so the page strikes the
+    wrong part through and writes the right one beside it."""
+    q = "What is BitTorrent"
+    kept.add(q, said("", status="no_data", generator=None))
+    queue.sync(kept)
+    said_ = "BitTorrent is a peer-to-peer protocol. It was created by Bram Coulter in 2001."
+    wrong = online(q, text=said_, verdict="hallucinated", stance="contradicts")
+    fixed = online(q, text="BitTorrent is a peer-to-peer protocol. It was created by Bram Cohen in 2001.")
+    mended = []
+
+    def mend(found, cancelled):
+        mended.append(found.text)
+        return fixed, [{"original": "Bram Coulter", "new": "Bram Cohen", "reason": "replaced with the value in the sources"}]
+
+    records = []
+    bot = bot_for(queue, [wrong], records, [1000.0], mend=mend)
+    assert bot.step() == "right" and mended == [said_]
+    attempt = queue.report(True)["items"][0]["attempts"][0]
+    assert attempt["right"] and attempt["kept"] and attempt["answer"] == said_
+    assert attempt["healed"] == fixed.text and attempt["changes"][0]["new"] == "Bram Cohen"
+    assert records and records[0]["answer"] == fixed.text
+
+
+def test_an_answer_the_guardian_cannot_mend_stays_wrong(queue, kept):
+    q = "What is BitTorrent"
+    kept.add(q, said("", status="no_data", generator=None))
+    queue.sync(kept)
+    bot = bot_for(queue, [online(q, verdict="hallucinated")], [], [1000.0], mend=lambda found, cancelled: (None, []))
+    assert bot.step() == "wrong"
+    attempt = queue.report(True)["items"][0]["attempts"][0]
+    assert not attempt["right"] and attempt["healed"] is None and attempt["changes"] == []

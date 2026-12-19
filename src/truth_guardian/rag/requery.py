@@ -52,6 +52,8 @@ SHOWN = 50  # questions sent to the page, newest first
 STATES = ("waiting", "right", "unresolved", "answered")
 # Why a try was wrong, as judge says it and the page translates it (html.improve.why.*); "error": the try itself failed.
 WHY = ("no_answer", "unchecked", "made_up", "not_found", "not_grounded", "about_itself", "contradicted", "language", "theirs", "unsupported", "error")
+# The reasons a wrong answer is mended for (D-466): what the check found in it, not a refusal or no answer at all.
+MENDED = ("made_up", "not_found", "not_grounded", "contradicted", "unsupported")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS questions (
@@ -135,6 +137,10 @@ class Queue:
         path.parent.mkdir(parents=True, exist_ok=True)
         self._db = sqlite3.connect(path, check_same_thread=False)
         self._db.executescript(SCHEMA)
+        # D-466: a try the Guardian mended keeps the mended answer and each change ({"healed", "changes"}).
+        if "changes" not in {row[1] for row in self._db.execute("PRAGMA table_info(attempts)")}:
+            self._db.execute("ALTER TABLE attempts ADD COLUMN changes TEXT")
+            self._db.commit()
         self._lock = threading.Lock()
 
     def close(self) -> None:
@@ -195,16 +201,19 @@ class Queue:
             row = self._db.execute("SELECT id, question, language, tries FROM questions WHERE state = 'waiting' ORDER BY next_at, id LIMIT 1").fetchone()
         return {"id": row[0], "question": row[1], "language": row[2], "tries": row[3]} if row else None
 
-    def record(self, question_id: int, answer, right: bool, why: str, kept: bool | None, clock: float) -> dict:
-        """Keeps one try and moves the question on: answered online, waiting for its next try, or unresolved."""
+    def record(self, question_id: int, answer, right: bool, why: str, kept: bool | None, clock: float, said: str | None = None,
+               changes: list[dict] | None = None) -> dict:
+        """Keeps one try and moves the question on: answered online, waiting for its next try, or unresolved. said: what the
+        model said when the Guardian mended it (D-466); the try keeps it, the mended answer and each change."""
         report = getattr(answer, "report", None) if answer is not None else None
         sources = [{"title": c.document, "url": c.place or "", "stance": c.stance} for c in (getattr(answer, "citations", None) or []) if c.document][:6]
-        row = (question_id, _now(clock), getattr(answer, "generator", None), _cut(getattr(answer, "text", "")), getattr(answer, "status", None),
+        mended = json.dumps({"healed": _cut(getattr(answer, "text", "")), "changes": changes or []}, ensure_ascii=False) if said else None
+        row = (question_id, _now(clock), getattr(answer, "generator", None), _cut(said or getattr(answer, "text", "")), getattr(answer, "status", None),
                getattr(report, "verdict", None), None if report is None else round(float(report.risk), 3), json.dumps(sources, ensure_ascii=False),
-               int(right), why or None, None if kept is None else int(kept))
+               int(right), why or None, None if kept is None else int(kept), mended)
         with self._lock, self._db:
-            self._db.execute("INSERT INTO attempts (question_id, at, generator, answer, status, verdict, risk, sources, right, why, kept)"
-                             " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", row)
+            self._db.execute("INSERT INTO attempts (question_id, at, generator, answer, status, verdict, risk, sources, right, why, kept, changes)"
+                             " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", row)
             tries = self._db.execute("SELECT tries FROM questions WHERE id = ?", (question_id,)).fetchone()[0] + 1
             if right:
                 state, next_at = "right", 0.0
@@ -226,12 +235,14 @@ class Queue:
                 " FROM questions ORDER BY last_at DESC, id DESC LIMIT ? OFFSET ?", (SHOWN if owner else 0, max(0, start))).fetchall()
             tries = {}
             for qid, *rest in self._db.execute(
-                    "SELECT question_id, at, generator, answer, status, verdict, risk, sources, right, why, kept FROM attempts"
+                    "SELECT question_id, at, generator, answer, status, verdict, risk, sources, right, why, kept, changes FROM attempts"
                     f" WHERE question_id IN ({','.join('?' * len(rows))}) ORDER BY id", [r[0] for r in rows]).fetchall() if rows else []:
-                at, generator, text, status, verdict, risk, sources, right, why, kept = rest
+                at, generator, text, status, verdict, risk, sources, right, why, kept, mended = rest
+                mended = json.loads(mended) if mended else {}
                 tries.setdefault(qid, []).append({
                     "at": at, "generator": generator, "answer": text, "status": status, "verdict": verdict, "risk": risk,
                     "sources": json.loads(sources), "right": bool(right), "why": why, "kept": None if kept is None else bool(kept),
+                    "healed": mended.get("healed"), "changes": mended.get("changes", []),
                 })
         items = [{
             "id": r[0], "question": r[1], "language": r[2], "kind": r[3], "status": r[4], "verdict": r[5], "risk": r[6], "generator": r[7],
@@ -259,9 +270,11 @@ class Bot:
 
     def __init__(self, queue: Queue, ask: Callable, keep: Callable[[dict], bool], ready: Callable[[], bool], online: Callable[[], bool],
                  sync: Callable[[], object] | None = None, files: Callable[[], bool] | None = None, note: Callable[[str, str], None] | None = None,
-                 clock: Callable[[], float] = time.time):
+                 clock: Callable[[], float] = time.time, mend: Callable | None = None):
         self.queue, self.ask, self.keep, self.ready, self.online = queue, ask, keep, ready, online
         self.sync, self.files, self.note, self.clock = sync, files, note or (lambda what, text: None), clock
+        # D-466: mend(answer, cancelled) -> (mended answer or None, changes): the Guardian corrects a wrong answer's wrong part.
+        self.mend = mend
         self.asking: threading.Event | None = None
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -305,6 +318,24 @@ class Bot:
         finally:
             self.asking = None
         right, why = judge(found)
+        said, changes = None, []
+        if not right and self.mend is not None and why in MENDED:
+            # D-466 (the owner's rule): an answer right but for a part is taken, its wrong part struck through and the
+            # sources' words put in its place, when the mended answer is judged grounded; the page shows both.
+            self.asking = asking = threading.Event()
+            try:
+                healed, changes = self.mend(found, asking)
+            except Exception as e:  # mending is a help: the try stays wrong
+                if asking.is_set():
+                    return "stopped"
+                healed, changes = None, []
+                self.note("error", f"mend: {type(e).__name__}: {e}"[:200])
+            finally:
+                self.asking = None
+            if healed is not None and changes and judge(healed)[0]:
+                said, found, right, why = found.text, healed, True, ""
+            else:
+                changes = []
         kept = None
         if right:
             record = learned.record_of(found)
@@ -312,7 +343,7 @@ class Bot:
                 kept = bool(self.keep(record)) if record is not None else None
             except (OSError, ValueError, RuntimeError):
                 kept = None  # keeping is a help; the try is right all the same
-        moved = self.queue.record(item["id"], found, right, why, kept, self.clock())
+        moved = self.queue.record(item["id"], found, right, why, kept, self.clock(), said, changes)
         self.note("right" if right else "wrong", f"{item['question'][:80]} · {moved['state']} · try {moved['tries']}")
         return "right" if right else "wrong"
 

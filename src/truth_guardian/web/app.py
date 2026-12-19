@@ -1323,6 +1323,12 @@ def create_app(
 
         return free.answer_free(question, engine, cancelled=cancelled, root=root)
 
+    def requery_mend(found, cancelled: threading.Event):
+        """D-466: a wrong online answer mended by the Guardian against its own sources (rag/free.py's heal_online)."""
+        from truth_guardian.rag import encyclopedia, free
+
+        return free.heal_online(found, engine, cancelled, root=root, book=encyclopedia.shared())
+
     def requery_keep(record: dict) -> bool:
         from truth_guardian.rag import learned
 
@@ -1359,7 +1365,7 @@ def create_app(
             from truth_guardian.rag.requery import Bot
 
             note = lambda what, text: log.record("requery", what, text, "error" if what in ("error", "offline") else "ok")
-            bot = Bot(requery_queue(), requery_ask, requery_keep, models_ready, requery_online, requery_sync, requery_files, note)
+            bot = Bot(requery_queue(), requery_ask, requery_keep, models_ready, requery_online, requery_sync, requery_files, note, mend=requery_mend)
         return bot
 
     app.state.requery = requery_bot  # the bot as this app makes it, for the tests to run one step of it

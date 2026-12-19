@@ -1160,6 +1160,142 @@ def answer_free(
     return finish(sources, found, status=status, text=text, report=report, light=selfname.mark_light(light, identity), notes=notes)
 
 
+
+# ---- Mending a wrong online answer (D-466): the Guardian corrects it, helped by more of the article and a proposal ----
+MORE_CHARS = 1_200
+REWRITE = (
+    "You correct one sentence. Rewrite the sentence so that it says only what the source says, keeping its subject and "
+    "its language, as one sentence, changing as few words as you can. Use only names, numbers and dates written in the "
+    "source. If the source does not say what the sentence is about, reply with exactly NONE. Reply with the sentence alone."
+)
+# The services the helper asks, in this order: those with the largest quota first, Groq near the end, so the people's
+# answers keep its quota. A service that refuses (402: the Mistral keys need a subscription here) hands it to the next.
+HELPER_ORDER = ("mistral", "nvidia", "cloudflare", "groq", "openrouter", "pollinations")
+HELPER_TRIES = 4
+_SPECIFIC = re.compile(r"\b(?:\d[\d.,:/-]*|[A-Z][\w'’-]*)")
+
+
+def more_for(sentences: list[str], question: str, lang: str = "en", fetch=_request, book=None) -> list[tuple[str, str]]:
+    """For the sentences the check did not find in the sources, the sentences closest to them in the whole article the
+    question names (its opening alone was read before): the online Wikipedia article and the offline encyclopedia's,
+    when it is on this computer, MORE_CHARS of each. [] when no sentence is flagged or no article is named or found."""
+    name = subject(question)
+    words = set(terms(" ".join(sentences)))
+    if not sentences or not name or not words:
+        return []
+    found = []
+    article = wiki_article(lang, name, fetch)
+    if article:
+        found.append((f"Wikipedia ({lang}): {name}", closest(clean(article), words, MORE_CHARS)))
+    try:
+        page = book.article(name, 200_000) if book is not None and book.installed() else None
+    except (OSError, ValueError, RuntimeError):  # the encyclopedia is a help: the online article stands alone
+        page = None
+    if page is not None and getattr(page, "text", ""):
+        found.append((f"Encyclopedia: {name}", closest(page.text, words, MORE_CHARS)))
+    return [(title, passage) for title, passage in found if passage.strip()]
+
+
+def _specific(text: str) -> set[str]:
+    return {w.lower() for w in _SPECIFIC.findall(text or "")}
+
+
+def propose(sentence: str, source: str, question: str, values: dict[str, str], fetch=_request, timeout: float = TIMEOUT) -> str | None:
+    """An online model asked to rewrite one wrong sentence from the source, in HELPER_ORDER: a service that refuses or
+    fails hands it to the next service, at most HELPER_TRIES asked. Only a proposal: None unless it differs from the sentence and every name and number
+    it puts in stands in the source; the Guardian then checks the answer that holds it."""
+    if not sentence.strip() or not source.strip():
+        return None
+    services = sorted(providers(values), key=lambda s: HELPER_ORDER.index(s.name) if s.name in HELPER_ORDER else len(HELPER_ORDER))
+    refused: set[str] = set()
+    messages = [{"role": "system", "content": REWRITE},
+                {"role": "user", "content": f"Question: {question}\nSource: {source}\nSentence: {sentence}"}]
+    for service in services:
+        if service.name in refused:
+            continue
+        if len(refused) >= HELPER_TRIES:
+            break
+        spec = PROVIDERS[service.name]
+        headers = {"Authorization": f"Bearer {service.key}"} if service.key else {}
+        payload = {"model": service.model, "messages": messages, "temperature": 0}
+        try:
+            status, text = fetch(spec["url"].format(account=service.account or ""), payload, headers, timeout)
+            reply = json.loads(text)["choices"][0]["message"]["content"] if status == 200 else None
+        except (OSError, ValueError, KeyError, IndexError, TypeError):
+            reply = None
+        if not isinstance(reply, str) or not reply.strip():
+            refused.add(service.name)
+            continue
+        proposal = " ".join(reply.strip().strip('"').split())
+        if proposal.upper().startswith("NONE") or proposal == " ".join(sentence.split()) or len(proposal) > 2 * len(sentence) + 40:
+            return None
+        new = _specific(proposal) - _specific(sentence)
+        return proposal if all(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", source, re.I) for w in new) else None
+    return None
+
+
+def heal_online(answer: Answer, engine, cancelled=None, root: Path = ROOT, fetch=_request, book=None) -> tuple[Answer | None, list[dict]]:
+    """D-466: an online answer the check did not find grounded, mended by the Guardian against its sources (heal.py: a
+    wrong name or number becomes the source's, a contradicted sentence the source's, a part no source holds is left out).
+    Two helps come first and second: the whole article is read for each flagged sentence (more_for), so the right value
+    can be found; and a part Heal could only leave out is proposed again by an online model from the source (propose),
+    kept only when the Guardian then finds the answer grounded with it. (the mended answer with its own stances, the
+    changes) when it is judged grounded, else (None, the changes); the check, the models and every number are untouched."""
+    from truth_guardian.heal import heal
+
+    report = answer.report
+    if answer.status != "checked" or report is None or report.verdict == "grounded" or not (answer.text or "").strip():
+        return None, []
+    at = [i for i, c in enumerate(answer.citations) if (c.text or "").strip() and c.found_by != "conversation"]
+    if not at:
+        return None, []
+    sources = [{"title": answer.citations[i].document, "text": answer.citations[i].text, "url": answer.citations[i].place or "", "found_by": answer.citations[i].found_by} for i in at]
+    flagged = [c.text for c in report.claims if c.status != "supported"]
+    try:
+        more = more_for(flagged, answer.question, fetch=fetch, book=book)
+    except (OSError, ValueError):
+        more = []
+    sources += [{"title": title, "text": passage, "url": "", "found_by": "guardian"} for title, passage in more]
+    texts = [s["text"] for s in sources]
+    check = lambda s: engine.analyze(s, cancelled=cancelled)
+
+    def mend(text: str):
+        sample = make_sample(text, texts, answer.question, sample_id="free-mend", origins=[s["title"] for s in sources])
+        healing = heal(sample, check)
+        return healing, [{"original": c.original, "new": c.new, "reason": c.reason} for round_ in healing.changes for c in round_]
+
+    healing, changes = mend(answer.text)
+    left_out = [c["original"] for c in changes if not c["new"] and c["original"].strip()]
+    if left_out and not (cancelled is not None and cancelled.is_set()):
+        values = settings(root)
+        offered = {}
+        for part in left_out:
+            near = closest(" ".join(texts), set(terms(part)), MORE_CHARS)
+            proposal = propose(part, near, answer.question, values, fetch)
+            if proposal:
+                offered[part] = (proposal, closest(near, set(terms(proposal)), 300))
+        if offered:
+            text = answer.text
+            for part, (proposal, _) in offered.items():
+                text = text.replace(part, proposal, 1)
+            again, more_changes = mend(text)
+            if again.reports[-1].verdict == "grounded" and all(p in again.answer for p, _ in offered.values()):
+                healing = again
+                changes = [{"original": part, "new": p, "reason": "rewritten from the sources by an online model, checked by the Guardian", "source": s}
+                           for part, (p, s) in offered.items()] + more_changes
+    final = healing.reports[-1]
+    if not changes or final.verdict != "grounded" or not healing.answer.strip():
+        return None, changes
+    labels = judge_each(healing.answer, answer.question, texts, stances(final, texts), engine, cancelled, final)
+    citations = list(answer.citations)
+    for i, label in zip(at, labels):
+        citations[i] = citations[i].model_copy(update={"stance": label})
+    citations += _citations(sources[len(at):], labels[len(at):])
+    for n, c in enumerate(citations, 1):
+        citations[n - 1] = c.model_copy(update={"n": n})
+    return answer.model_copy(update={"text": healing.answer, "report": final, "citations": citations}), changes
+
+
 ROLES = {"model": "cited by the model", "guardian": "found by the Guardian", "both": "cited by the model and found by the Guardian",
          "conversation": "your own words earlier in this conversation"}
 

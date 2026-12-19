@@ -262,7 +262,7 @@ def test_the_page_wears_the_team_pages_colours_and_glass():
 def test_every_word_of_the_page_and_its_tour_step_is_in_the_seven_languages():
     text = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
     keys = set(re.findall(r'"(html\.improve[\w.]*|html\.tour\.improve\.[tb])":', text))
-    assert len(keys) == 72  # D-459: stored, more; D-462: back; D-464: why.not_found
+    assert len(keys) == 76  # D-459: stored, more; D-462: back; D-464: why.not_found; D-466: corrected, wrongpart, unconfirmed, source
     for key in keys:
         assert len(re.findall(rf'^  "{re.escape(key)}":', text, re.M)) == 7, key
     script = (HTML / "js" / "improve.js").read_text(encoding="utf-8")
@@ -345,3 +345,13 @@ def test_the_page_reads_itself_again_while_open_so_the_newest_question_shows_wit
     script = (HTML / "js" / "improve.js").read_text(encoding="utf-8")
     assert "setInterval(" in script and "30000" in script and "document.visibilityState" in script
     assert "if (text === last) return;" in script and ".scrollTop = " in script and "jump" in script
+
+
+def test_a_mended_answer_strikes_the_wrong_part_through_and_writes_the_right_one_in_green():
+    """D-466: the try the Guardian mended shows what the model said with each wrong part struck through, marked as an
+    error, and the source's words beside it in green; a part it could only leave out is marked not confirmed."""
+    script = (HTML / "js" / "improve.js").read_text(encoding="utf-8")
+    for part in ("a.changes", "imp-wrong", "imp-fixed", "imp-left", "c.source", "html.improve.source", "html.improve.corrected", "html.improve.wrongpart", "html.improve.unconfirmed", "<del", "<ins"):
+        assert part in script, part
+    style = (HTML / "css" / "style.css").read_text(encoding="utf-8")
+    assert ".imp-wrong" in style and "line-through" in style and ".imp-fixed" in style

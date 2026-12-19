@@ -560,3 +560,69 @@ def test_a_question_about_a_name_reads_that_article_first_and_whole_names_are_se
     assert found[0][0] == "R. Kelly" and lead in found[0][2] and body in found[0][2]
     assert any("srsearch=R. Kelly" in u for u in asked) and not any("disambiguation" in t for t, _, _ in found)
     assert [t for t, _, _ in found].count("R. Kelly") == 1
+
+
+ARTICLE = ("BitTorrent is a communication protocol for peer-to-peer file sharing. " + "It is used to share large files. " * 40
+           + "Programmer Bram Cohen designed the protocol in April 2001 and released the first version on 2 July 2001. "
+           + "Clients are written in many languages. " * 40)
+
+
+def test_the_whole_article_is_read_for_a_sentence_the_check_did_not_find():
+    """D-466: Heal only had the opening the answer was checked with, where Bram Cohen is not named, so it could only
+    leave the wrong sentence out. For each sentence the check did not find, the sentences of the whole article closest
+    to it are read too: the online article, and the offline encyclopedia's when it is there."""
+    asked = []
+
+    def fetch(url, data=None, headers=None, timeout=None):
+        asked.append(url)
+        return 200, json.dumps({"query": {"pages": {"1": {"title": "BitTorrent", "extract": ARTICLE}}}})
+
+    book = SimpleNamespace(installed=lambda: True, article=lambda title, lead=0: SimpleNamespace(title=title, text=ARTICLE if title == "BitTorrent" else ""))
+    found = free.more_for(["It was originally created by Bram Coulter and released in 2001."], "What is BitTorrent?", fetch=fetch, book=book)
+    assert [title for title, _ in found] == ["Wikipedia (en): BitTorrent", "Encyclopedia: BitTorrent"]
+    assert all("Bram Cohen" in passage and len(passage) <= free.MORE_CHARS for _, passage in found)
+    assert any("titles=BitTorrent" in url for url in asked)
+    assert free.more_for([], "What is BitTorrent?", fetch=fetch, book=book) == []
+
+
+def chat(reply):
+    sent = []
+
+    def fetch(url, data=None, headers=None, timeout=None):
+        sent.append((url, data))
+        return 200, json.dumps({"choices": [{"message": {"content": reply}}]})
+
+    return fetch, sent
+
+
+def test_a_sentence_proposed_from_the_source_is_taken_only_when_its_new_names_and_numbers_stand_in_the_source():
+    """D-466: the helper only proposes; a name or number it puts in must stand in the source, so it cannot bring in a
+    word of its own. Mistral is asked first, so the people's Groq quota is not spent on it."""
+    keys = {"GROQ_API_KEY": "g", "MISTRAL_API_KEY": "m"}
+    said = "It was originally created by Bram Coulter and released in 2001."
+    source = "Programmer Bram Cohen designed the protocol in April 2001."
+    fetch, sent = chat("It was originally created by Bram Cohen and released in 2001.")
+    assert free.propose(said, source, "What is BitTorrent?", keys, fetch=fetch) == "It was originally created by Bram Cohen and released in 2001."
+    assert sent[0][0].startswith("https://api.mistral.ai/") and source in json.dumps(sent[0][1])
+    fetch, _ = chat("It was originally created by Bram Smith and released in 2001.")
+    assert free.propose(said, source, "What is BitTorrent?", keys, fetch=fetch) is None
+    fetch, _ = chat(said)
+    assert free.propose(said, source, "What is BitTorrent?", keys, fetch=fetch) is None
+    fetch, _ = chat("NONE")
+    assert free.propose(said, source, "What is BitTorrent?", keys, fetch=fetch) is None
+
+
+def test_a_service_that_refuses_the_helper_hands_it_to_the_next_service():
+    """D-466: the Mistral keys answered 402 (a subscription needed) on this computer, so the helper got nothing; a
+    service that refuses is left for the next one, NVIDIA and Cloudflare before Groq."""
+    keys = {"GROQ_API_KEY": "g", "MISTRAL_API_KEY": "m", "MISTRAL_API_KEY_2": "m2", "NVIDIA_API_KEY": "n"}
+    asked = []
+
+    def fetch(url, data=None, headers=None, timeout=None):
+        asked.append(url)
+        if "mistral" in url:
+            return 402, '{"message": "You need a subscription to access this API."}'
+        return 200, json.dumps({"choices": [{"message": {"content": "It was created by Bram Cohen in 2001."}}]})
+
+    assert free.propose("It was created by Bram Coulter in 2001.", "Bram Cohen designed it in 2001.", "What is BitTorrent?", keys, fetch=fetch) == "It was created by Bram Cohen in 2001."
+    assert sum("mistral" in url for url in asked) == 1 and "nvidia" in asked[1]
