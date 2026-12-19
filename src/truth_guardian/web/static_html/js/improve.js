@@ -27,6 +27,8 @@
   // the place of those shown, and "Back to the newest 50" returns it to its first.
   const STEP = 50;
   let paged = { list: "", start: 0 };
+  let jump = false; // a page turned by its button goes to its top; a reading on the clock keeps the place (D-465)
+  let last = ""; // the report last drawn, as sent: the same one is not drawn again
   // Where all of each list is kept on the server, said under a list longer than what is shown (D-459).
   const STORE = { unanswered: "data/web/memory/memory.sqlite", flagged: "data/web/memory/memory.sqlite", online: "data/web/memory/memory.sqlite",
     disagree: "data/web/memory/memory.sqlite", requery: "data/web/improve/requery.sqlite", learned: "data/web/library/library.sqlite",
@@ -251,9 +253,18 @@
     try {
       const res = await fetch("/api/improve" + (paged.start ? `?of=${paged.list}&start=${paged.start}` : ""), { cache: "no-store" });
       if (!res.ok) throw new Error(`${res.status}`);
-      data = await res.json();
+      const text = await res.text();
+      if (text === last) return;
+      last = text;
+      data = JSON.parse(text);
+      // D-465: each list keeps where it was scrolled over a redraw, unless its page was just turned.
+      const kept = [...page.querySelectorAll(".imp-card")].map((c) => [c.id, c.querySelector(".imp-list")?.scrollTop || 0]);
       draw();
-      if (paged.list) page.querySelector(`#imp-card-${paged.list} .imp-list`)?.scrollTo(0, 0);
+      for (const [id, top] of kept) {
+        const list = id && page.querySelector(`#${id} .imp-list`);
+        if (list) list.scrollTop = jump && id === `imp-card-${paged.list}` ? 0 : top;
+      }
+      jump = false;
     } catch (e) {
       say(tr("html.improve.failed", { e: e.message }));
     } finally {
@@ -266,6 +277,7 @@
     if (more) {
       const list = more.dataset.list;
       paged = more.classList.contains("imp-first") ? { list, start: 0 } : { list, start: (paged.list === list ? paged.start : 0) + STEP };
+      jump = true;
       load();
       return;
     }
@@ -288,5 +300,8 @@
   // The page reads the report each time it is shown (pages.js shows it by taking its hidden away).
   new MutationObserver(() => { if (!page.hidden) load(); }).observe(page, { attributes: true, attributeFilter: ["hidden"] });
   if (!page.hidden) load();
+  // D-465: while the page is shown it reads the report again every 30 seconds, so whoever has it open (a judge, the
+  // team) sees the newest question and its result without reloading.
+  setInterval(() => { if (!page.hidden && document.visibilityState === "visible") load(); }, 30000);
   if (window.TG) window.TG.onLang(draw);
 })();

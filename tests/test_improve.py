@@ -336,3 +336,12 @@ def test_about_progress_draws_every_improvement_list_as_hourly_candles_opening_o
     words = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
     for key in ("html.ab.grown.title", "html.ab.grown.note", "html.ab.grown.see", "html.growth.lead", "html.growth.hour", "html.growth.empty"):
         assert words.count(f'"{key}": ') == 7, key
+
+
+def test_the_page_reads_itself_again_while_open_so_the_newest_question_shows_without_a_reload():
+    """D-465: the page read the report only when it opened, so a judge watching it saw no new question or result until
+    they reloaded. While it is shown it reads again every 30 seconds, draws only when something changed, and keeps
+    the place each list was scrolled to; a page turned with Show more goes to its top only when the button is pressed."""
+    script = (HTML / "js" / "improve.js").read_text(encoding="utf-8")
+    assert "setInterval(" in script and "30000" in script and "document.visibilityState" in script
+    assert "if (text === last) return;" in script and ".scrollTop = " in script and "jump" in script
