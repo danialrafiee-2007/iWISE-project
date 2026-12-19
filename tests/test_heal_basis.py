@@ -18,7 +18,7 @@ LANGS = ["en", "ar", "zh", "fr", "ru", "es", "fa"]
 KEYS = {"heal.kind.wrong": [], "heal.kind.left": [], "heal.kind.risk": [], "heal.kind.fixed": [], "heal.sourceSays": ["{s}"],
         "heal.notVerbatim": [], "panels.basis.wrong": ["{n}", "{m}"], "panels.basis.unconfirmed": ["{n}", "{m}"],
         "panels.basis.value": ["{n}", "{m}"], "panels.basis.more": ["{n}"], "panels.basis.contested": ["{n}", "{m}"],
-        "panels.basis.whole": [], "panels.basis.close": []}
+        "panels.basis.whole": [], "panels.basis.close": [], "panels.basis.top": ["{s}"]}
 
 
 def run(expression, lang="en"):
@@ -74,6 +74,21 @@ def test_the_verdict_says_why_it_is_not_grounded_by_each_of_its_ways():
     assert basis("uncertain", "supported") == [("close", None, None)]
     assert basis("grounded", "unsupported") == []
     assert basis("hallucinated", "unsupported", diagnosis={"blame": "no_sources"}) == []
+
+
+@needs_node
+def test_with_no_claim_flagged_the_verdict_names_the_sentence_that_adds_most_to_the_risk():
+    """D-471: a verdict reached by the models over the whole answer, or close to the line, says which sentence raises the
+    risk most (its contribution, else its own risk), so a judge sees where to look; a flagged claim already says it."""
+    def top(verdict, *claims):
+        return [(x["kind"], x.get("s")) for x in run(f"TGReport.basis({json.dumps({'verdict': verdict, 'claims': list(claims)})})")]
+    a = {"status": "supported", "text": "It opened in 1889.", "risk": 0.2, "contribution": 0.01}
+    b = {"status": "supported", "text": "Its death is tied to him.", "risk": 0.4, "contribution": 0.3}
+    assert top("hallucinated", a, b) == [("whole", None), ("top", "Its death is tied to him.")]
+    assert top("uncertain", a, b) == [("close", None), ("top", "Its death is tied to him.")]
+    assert top("hallucinated", {**a, "contribution": None, "risk": 0.5}, {**b, "contribution": None}) == [("whole", None), ("top", "It opened in 1889.")]
+    assert all(kind != "top" for kind, _ in top("hallucinated", {**a, "status": "contradicted"}, b))
+    assert top("grounded", a, b) == []
 
 
 @needs_node

@@ -229,7 +229,11 @@
     if (values) out.push({ kind: "value", n: values, m });
     if (unconfirmed) out.push({ kind: wrong || values ? "more" : "unconfirmed", n: unconfirmed, m });
     if (contested) out.push({ kind: "contested", n: contested, m });
-    if (!out.length) out.push({ kind: r.verdict === "uncertain" ? "close" : "whole" });
+    if (!out.length) {
+      out.push({ kind: r.verdict === "uncertain" ? "close" : "whole" });
+      const top = riskiest(claims);
+      if (top) out.push({ kind: "top", s: top.text.length > 160 ? `${top.text.slice(0, 157)}…` : top.text });
+    }
     return out;
   }
 
@@ -237,6 +241,16 @@
   // round before): a part a source says otherwise of ("wrong"), one the sources do not confirm ("left"), one taken out
   // only for the risk it added ("risk"), or words put in ("fixed"), with the source sentence they come from and whether
   // they stand word for word in what the check read there or in the texts given (the question, the sources).
+  // D-471: with no claim flagged, the sentence that raises the risk most (its contribution, else its own risk), so a judge
+  // sees where to look.
+  function riskiest(claims) {
+    const shown = claims.filter((c) => c.text);
+    const by = (c) => (c.contribution != null ? [1, c.contribution] : [0, c.risk ?? 0]);
+    return shown.reduce((best, c) => { const [x, y] = [by(c), best ? by(best) : null]; return !best || x[0] > y[0] || (x[0] === y[0] && x[1] > y[1]) ? c : best; }, null);
+  }
+  // D-471: an agent's final answer is checked against its tools' outputs; telling it to fix its retrieval misleads.
+  const RETRIEVAL = /^The sources barely address the question, so the model filled the gap: fix retrieval first\.$/;
+  const shownWarnings = (r, agent = false) => (r.warnings || []).filter((w) => !(agent && RETRIEVAL.test(w)));
   const flat = (s) => String(s ?? "").toLowerCase().replace(/\s+/g, " ").trim();
   function healWhy(change, claims, texts = []) {
     const claim = (claims || []).find((c) => c.start <= change.start && change.end <= c.end) || null;
@@ -378,7 +392,7 @@
         ${g ? `<p class="rp-small">${esc(g.flagged_with_alarm_guarantee ? tr("panels.alarm", { a: pct(g.alpha) }) : g.flagged_with_catch_guarantee ? tr("panels.catchAbove", { a: pct(g.alpha) }) : tr("panels.catchBelow", { a: pct(g.alpha) }))} ${esc(tr("panels.conformal", { on: said(g.calibrated_on).text }))}</p>` : ""}
         ${r.triage ? `<div class="rp-lane"><span class="pill lane-${r.triage.lane}">${esc(label("lane", r.triage.lane))}</span><span class="rp-small">${sentenceHTML(r.triage.reason)}</span></div>` : ""}
         ${alone(r) && !grade ? `<p class="rp-small">${esc(tr("panels.alone"))}</p>` : ""}
-        ${basis(r).map((b) => `<p class="rp-small rp-basis ${b.kind}">${esc(tr(`panels.basis.${b.kind}`, { n: num(b.n ?? 0, 0), m: num(b.m ?? 0, 0) }))}</p>`).join("")}
+        ${basis(r).map((b) => `<p class="rp-small rp-basis ${b.kind}">${esc(tr(`panels.basis.${b.kind}`, { n: num(b.n ?? 0, 0), m: num(b.m ?? 0, 0), s: b.s ?? "" }))}</p>`).join("")}
       </div>`;
   }
 
@@ -426,12 +440,12 @@
   // lang: the report's language when it is not the page's (the question's, D-249); every redraw (a claim chosen, the
   // width changed) keeps it.
   // withMap: the compact view with the claim map and the report's warnings too, as Check an agent shows it (D-387).
-  function render(el, a, { compact = false, withMap = false, lang: code = null } = {}) {
-    if (code && window.TG?.within) return window.TG.within(code, () => renderIn(el, a, compact, code, withMap));
-    return renderIn(el, a, compact, null, withMap);
+  function render(el, a, { compact = false, withMap = false, lang: code = null, agent = false } = {}) {
+    if (code && window.TG?.within) return window.TG.within(code, () => renderIn(el, a, compact, code, withMap, agent));
+    return renderIn(el, a, compact, null, withMap, agent);
   }
 
-  function renderIn(el, a, compact, code, withMap = false) {
+  function renderIn(el, a, compact, code, withMap = false, agent = false) {
     const r = a.report;
     if (!r && a.light) {
       el.innerHTML = lightReportHTML(a.text, a.light);
@@ -453,7 +467,7 @@
            ${withMap ? map() : ""}
            ${claimHTML(r.claims[selected], r)}
            ${leftOutHTML(r)}${scansHTML(a.names)}
-           ${withMap ? (r.warnings || []).map((w) => `<p class="rp-warn">${sentenceHTML(w)}</p>`).join("") : ""}
+           ${withMap ? shownWarnings(r, agent).map((w) => `<p class="rp-warn">${sentenceHTML(w)}</p>`).join("") : ""}
            ${givenHTML(r)}`
         : `<div class="rp-full">
              <div class="rp-row">${verdictHTML(r)}${sideHTML(r)}</div>
@@ -500,5 +514,5 @@
     }
   }
 
-  window.TGReport = { render, claimHTML, evidenceField, passages, scanNote, filesHTML, languageName, lightTitle, lightList, basis, healWhy };
+  window.TGReport = { render, claimHTML, evidenceField, passages, scanNote, filesHTML, languageName, lightTitle, lightList, basis, healWhy, shownWarnings };
 })();

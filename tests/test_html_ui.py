@@ -971,7 +971,7 @@ def test_text_without_any_label_is_checked_as_the_agents_answer():
     assert 'if (plain) steps.push({ step: 1, kind: "answer"' in agent and 'tr("agent.own.unlabelled"' in agent
     assert "run.plain ?" in agent and 'tr("agent.own.asAnswer")' in agent and 'tr("agent.own.needsSource")' in agent
     # One step alone has no place where an error began, so the tracer's mark and card are left out.
-    assert "suspected: run.plain ? null : a.suspected_step" in agent and '${run.plain || !a ? "" : tracerHTML(a)' in agent
+    assert "suspected: run.plain || !originShown(" in agent and '${run.plain || !a ? "" : tracerHTML(a)' in agent
     assert 'class="btn-primary agent-reset"' in agent  # peach, to be seen
     for key in ("agent.own.asAnswer", "agent.own.needsSource"):
         assert i18n.count(f'"{key}":') == 7, key
@@ -1036,7 +1036,7 @@ def test_evidence_has_its_own_box_and_card_and_a_source_its_name():
                 "panels.notInGiven", "stage.given", "agent.finalTitle.evidence", "html.map.step", "html.map.task", "html.map.given"):
         assert i18n.count(f'"{key}":') == 7, key
     assert "${givenHTML(r)}" in report and report.count("${givenHTML(r)}") == 2  # the full report and the compact one
-    assert agent.count("{ compact: true, withMap: true }") == 2
+    assert agent.count("{ compact: true, withMap: true, agent: true }") == 2
     assert 'kind === "step" ? "html.map.step"' in claimmap and " sourceName, " in claimmap and "panels.evidenceSource" not in report + i18n
 
 

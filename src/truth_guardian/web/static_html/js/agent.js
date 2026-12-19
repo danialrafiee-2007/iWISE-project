@@ -117,9 +117,25 @@
       if (x.content.length > LIMITS.step || (x.observation || "").length > LIMITS.step) throw new Error(tr("agent.own.tooLong", { n: x.step, max: LIMITS.step }));
       if (x.observation === "") delete x.observation;
     });
-    const answer = [...steps].reverse().find((x) => x.kind === "answer");
+    // D-471: a run without an Answer: line is checked by its last thought, or by what its last call, a final_answer, gave;
+    // that output is the answer, not a tool's evidence for it, so it is taken off its step.
+    let answer = [...steps].reverse().find((x) => x.kind === "answer");
+    let answerFrom = null;
+    const last = steps[steps.length - 1];
+    if (!answer && last.kind === "thought") [answer, answerFrom] = [last, "thought"];
+    else if (!answer && last.kind === "action" && /\bfinal_answer\s*\(/.test(last.content) && last.observation) {
+      [answer, answerFrom] = [{ content: last.observation }, "final"];
+      delete last.observation;
+    }
     if (!answer) throw new Error(tr("agent.own.noAnswer"));
-    return { question: question || null, steps, answer: answer.content, plain };
+    return { question: question || null, steps, answer: answer.content, plain, ...(answerFrom ? { answerFrom } : {}) };
+  }
+
+  // D-471: TG_TRACER always names a step where an error most likely began, a faithful run too, so that step is marked on
+  // the path only when something went wrong: the Guardian stopped or warned, TG5 read the run as gone wrong, or the final
+  // answer is not grounded.
+  function originShown(stop, alerts, judged, report) {
+    return stop >= 0 || (alerts || []).length > 0 || (judged?.state === "answered" && !!judged.went_wrong) || (!!report && report.verdict !== "grounded");
   }
 
   // Whether a text file is a run rather than a document: its first line begins with a step's label, two lines at least
@@ -262,7 +278,7 @@
     try {
       const result = await stream("/api/agent", { ...body, policy });
       if (ask !== judgeAsk) return;
-      run = { question: parsed.question || "", steps: parsed.steps, answer: parsed.answer, plain: parsed.plain, report: result.report, light: result.light, body, given: kept, sample };
+      run = { question: parsed.question || "", steps: parsed.steps, answer: parsed.answer, answerFrom: parsed.answerFrom, plain: parsed.plain, report: result.report, light: result.light, body, given: kept, sample };
       // A run not in English has no step judged: its final answer's report comes at once (D-388).
       playing = !!agent();
       if (!playing) shown = run.steps.length;
@@ -827,6 +843,7 @@
       ${error ? `<p class="rp-warn">${esc(tr("agent.failed", { error }))}</p>` : ""}
       ${run ? `
         ${run.question ? `<p class="rp-text own-way"><span class="rp-small">${esc(tr("agent.task"))}</span> <span dir="auto">${esc(run.question)}</span></p>` : ""}
+        ${run.answerFrom ? `<p class="rp-small own-way">${esc(tr(run.answerFrom === "final" ? "agent.own.fromFinal" : "agent.own.fromThought"))}</p>` : ""}
         ${run.plain ? `<p class="rp-text agent-plain">${esc(tr("agent.own.asAnswer"))} ${esc(tr("agent.own.toAnswer", { tab: tr("nav.analyze") }))}</p>` : ""}
         ${run.sample ? `<p class="rp-text agent-label"><span class="rp-small">${esc(tr("agent.sample.label"))}</span> ${esc(sampleKind(run.sample))}</p>` : ""}
         ${run.given?.length ? `<p class="rp-text own-way"><span class="rp-small">${esc(tr("agent.givenShown"))}</span> <span dir="auto">${esc(run.given.map((g, i) => `[${int(i + 1)}] ${g.name || short(g.text, 60)}`).join(" · "))}</span></p>` : ""}
@@ -841,7 +858,7 @@
           </div>
         </div>
         <div class="rp-card gp-trail"><h4>${esc(tr("agent.trajectory"))}</h4>${pathHTML({
-          steps: run.steps, alertFor: (s) => a?.alerts?.find((x) => x.step === s.step) || null, shown, stop, finished, playing, suspected: run.plain ? null : a.suspected_step, live: false,
+          steps: run.steps, alertFor: (s) => a?.alerts?.find((x) => x.step === s.step) || null, shown, stop, finished, playing, suspected: run.plain || !originShown(stop, a?.alerts, judged, run.report) ? null : a.suspected_step, live: false,
         })}</div>
         ${halted && !finished && givenReadHTML() ? `<div class="rp-card">${givenReadHTML()}</div>` : ""}
         ${finished || halted ? judgeHTML(judged, { stop: stop >= 0 ? a.guardian_stop : null }) : ""}`}
@@ -1010,8 +1027,8 @@
     }));
     const final = root.querySelector("#agent-final");
     if (final && window.TGReport) {
-      if (mode === "live" && live?.result) window.TGReport.render(final, { text: live.result.text, report: live.result.report }, { compact: true, withMap: true });
-      else if (run) window.TGReport.render(final, { text: run.answer, report: run.report, light: run.light, names: (run.given || []).map((g) => g.name) }, { compact: true, withMap: true });
+      if (mode === "live" && live?.result) window.TGReport.render(final, { text: live.result.text, report: live.result.report }, { compact: true, withMap: true, agent: true });
+      else if (run) window.TGReport.render(final, { text: run.answer, report: run.report, light: run.light, names: (run.given || []).map((g) => g.name) }, { compact: true, withMap: true, agent: true });
     }
     drawnShown = mode === "live" ? (live?.steps.length || 0) : shown;
     tickClock();
