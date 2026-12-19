@@ -2,7 +2,7 @@
 
 **Truth Guardian was analysed layer by layer by the members of the team. Every layer of the site, the training of the team's own models and the research behind what was built from the ground up were done, followed closely and checked by the team's members: they chose what to build and why, chose and prepared the data, trained and measured the models, and directed and reviewed every piece of work an AI tool helped with, as each row below records with the member who answers for it.**
 
-**The use of AI in this project can be followed layer by layer. The work was committed step by step, in more than 300 commits, each one step with its own decision row in `docs/DECISIONS.md` (D-1 to D-451, D-456 and D-458 to D-472) and, where an AI tool helped, its own row below saying how a team member checked it. When a check found a fault in the AI's work, the fix was made in a later step of its own that says what was wrong. This record shows how closely the team checked the AI's work and caught its errors, which is the point of this challenge: no AI output is trusted until it has been checked.**
+**The use of AI in this project can be followed layer by layer. The work was committed step by step, in more than 300 commits, each one step with its own decision row in `docs/DECISIONS.md` (D-1 to D-451, D-456 and D-458 to D-473) and, where an AI tool helped, its own row below saying how a team member checked it. When a check found a fault in the AI's work, the fix was made in a later step of its own that says what was wrong. This record shows how closely the team checked the AI's work and caught its errors, which is the point of this challenge: no AI output is trusted until it has been checked.**
 
 Required by the iWISE rules: every AI tool, how it was used, which components it influenced, and how the team verified the output.
 Add a row every time an AI tool contributes to code, data, text or design. "Verified by" must be a team member who can explain the result.
@@ -23,6 +23,7 @@ team's TG models, the models they start from and the free online services the ch
 | Date | Tool / model | Used by | Purpose | Components affected | Verification by the team | Verified by |
 |---|---|---|---|---|---|---|
 | 2026-12-18 | Claude Code (Claude Opus 5.5) | Majid Rafiee | Member photos as large as the teacher's, member cards deeper (D-456) | `src/truth_guardian/web/static_html/index.html`, `css/style.css`, `hosted.html`, `tests/test_intro.py`, `docs/DECISIONS.md`, `README.md`, `docs/AI_USAGE.md` | Claude gave the member photos the teacher's size class and the cards a deeper foot, measured the photos (122 px, as the teacher's) and the cards in a browser at two widths, sent the owner the pictures, and ran the page tests (81 passed) | Pending Majid review |
+| 2026-12-19 | Codex; Claude Code (Claude Opus 5.5) | Majid Rafiee | Fool location only on the exact marked words (D-473) | `web/app.py`, `tests/test_fool_outcome.py`, `tests/test_liar.py`, `docs/DECISIONS.md`, `README.md`, `docs/AI_USAGE.md` | Codex found the false location and made the change; Claude Code reviewed it against report.py and explain.py, added the exact-edit and contested-claim tests and checked that they fail on the old code. Majid approved the commit. | Pending Majid review |
 | 2026-12-19 | Claude Code (Claude Opus 5.5) | Majid Rafiee | Chat files read one after another; a question whose files all failed is held back (D-472) | `js/chat.js`, `js/i18n.js`, `index.html`, `hosted.html`, `tests/test_chat_files.py`, `tests/chat_page.js`, `tests/test_intro.py`, `docs/DECISIONS.md`, `README.md`, `docs/AI_USAGE.md` | Claude read the chat and server code to find why Majid's five photos failed, wrote a test that showed the same four refusals, made the change in a copy outside the project, and checked it in a browser against a faked one-at-a-time server that added nothing. Majid approved it before the commit. | Pending Majid review |
 | 2026-12-19 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The riskiest sentence named, the error's start marked only when something went wrong, runs without Answer: taken, no retrieval advice for agents (D-471) | `js/report.js`, `js/agent.js`, `js/i18n.js`, `index.html`, `hosted.html`, `tests/test_agent_small.py`, `tests/agent_page.js`, `tests/test_heal_basis.py`, `tests/test_html_ui.py`, `tests/test_intro.py`, `docs/DECISIONS.md`, `README.md`, `docs/AI_USAGE.md` | Claude tested real samples on the live site in Majid's Chrome, found these four, built them in a copy outside the project with tests first, and checked them with the real engine; it also told Majid where its own agent test had been weak (runs reformatted by hand, documents left out). Majid chose the four and approved them before the commit. | Pending Majid review |
 | 2026-12-19 | Claude Code (Claude Opus 5.5) | Majid Rafiee | Every verdict says why; Fix-it tells shown-wrong from not confirmed and names its source (D-470) | `js/report.js`, `js/check.js`, `js/i18n.js`, `css/style.css`, `index.html`, `hosted.html`, `tests/test_heal_basis.py`, `tests/heal_page.js`, `tests/test_diagram.py`, `tests/test_intro.py`, `docs/DECISIONS.md`, `README.md`, `docs/AI_USAGE.md` | Claude built it in a copy outside the project, wrote the tests first, checked it with the real engine on three check pages, compared the whole suite with the committed copy and found and fixed two of its own slips (a test helper's name, a wording that could mislead). Majid asked for it and approved it before the commit. | Pending Majid review |
@@ -419,7 +420,7 @@ to the app, the licence and stage R.
 <!-- commits-by-member:start -->
 ### Each commit by member (D-382)
 
-Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `ba16904` (2026-12-19), 332 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
+Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `1c678bb` (2026-12-19), 333 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
 
 <details><summary><b>Danial Rafiee</b>: 114 commits (103 as author, 11 as co-author)</summary>
 
@@ -585,7 +586,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `ba16904` (202
 
 </details>
 
-<details><summary><b>Majid Rafiee</b>: 236 commits (203 as author, 33 as co-author)</summary>
+<details><summary><b>Majid Rafiee</b>: 237 commits (204 as author, 33 as co-author)</summary>
 
 | Commit | Date | Author | Co-author | What it did |
 |---|---|---|---|---|
@@ -825,6 +826,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `ba16904` (202
 | [`615790d`](https://github.com/danialrafiee-2007/iWISE-project/commit/615790d69e5fa4e6bb4868caa8565bcec9b3c3c7) | 2026-12-19 | Majid Rafiee |  | A question on the Improvement page opens on a click to its answer and its sources as links, and closes on another; a reload of the live site opens the home page (D-469) |
 | [`fa49f91`](https://github.com/danialrafiee-2007/iWISE-project/commit/fa49f91cb891afdaa238805c608635b1cd05b8a8) | 2026-12-19 | Majid Rafiee |  | Every verdict that is not grounded says why, and Fix-it tells a part a source says otherwise of from one only not confirmed and names the source of each word it puts in (D-470) |
 | [`ba16904`](https://github.com/danialrafiee-2007/iWISE-project/commit/ba1690410734b6ec739749d5499380b8eb0448a2) | 2026-12-19 | Majid Rafiee |  | A verdict with no claim flagged names the sentence that raises the risk most; Check an agent marks where an error began only when something went wrong, takes a run without an Answer: line by its last thought or final_answer, and no longer tells an agent to fix retrieval (D-471) |
+| [`1c678bb`](https://github.com/danialrafiee-2007/iWISE-project/commit/1c678bb53a791eecd2f607529a2215db747490bd) | 2026-12-19 | Majid Rafiee |  | The chat reads files chosen together one after another, and does not ask a question without the files it was asked with when none was added (D-472) |
 
 </details>
 

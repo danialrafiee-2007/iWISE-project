@@ -165,7 +165,8 @@ class Engine:
         risky = "1936" in sample.answer
         at = sample.answer.find("1936")
         claim = ClaimReport(start=max(at - 20, 0) if risky else 0, end=at + 10 if risky else len(sample.answer), text="x",
-                            status="contradicted" if risky else "supported", risk=0.9 if risky else 0.1, explanation="x", action="keep")
+                            status="contradicted" if risky else "supported", risk=0.9 if risky else 0.1,
+                            spans=[(at, at + 4)] if risky else [], explanation="x", action="keep")
         return Report(id=sample.id, verdict="hallucinated" if risky else "grounded", risk=claim.risk, response_threshold=0.4, sentence_threshold=0.3, claims=[claim])
 
 

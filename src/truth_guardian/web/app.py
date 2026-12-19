@@ -707,11 +707,17 @@ def create_app(
                 emit({"type": "queued"})
             report = engine.analyze(edited, progress=telling(emit, started), cancelled=cancelled)
             hit = lambda c: changed is not None and c.start < changed[1] and changed[0] < c.end
+            # A claim's sentence range is deliberately broad. The Fool result says that the exact place was found
+            # only when the edit intersects the report's exact marked words; using the whole sentence here made an
+            # unrelated edit in a flagged sentence look like a located lie.
+            marked_hit = lambda c: changed is not None and any(
+                a < changed[1] and changed[0] < b for a, b in c.spans
+            )
             # D-328: the game's word follows the report's verdict, so the two never disagree: caught when it says
             # hallucinated, unsure when it says uncertain (the risk at the line, or only weak evidence flagged).
             caught = report.verdict == "hallucinated"
             unsure = report.verdict == "uncertain"
-            located = any(hit(c) and c.status != "supported" for c in report.claims)
+            located = any(marked_hit(c) and c.status != "supported" for c in report.claims)
             cautioned = any(hit(c) and c.cautions for c in report.claims)
             before = was_flagged(original, cancelled) if changed is not None and (caught or unsure) and not located else None
             result = {
