@@ -262,7 +262,7 @@ def test_the_page_wears_the_team_pages_colours_and_glass():
 def test_every_word_of_the_page_and_its_tour_step_is_in_the_seven_languages():
     text = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
     keys = set(re.findall(r'"(html\.improve[\w.]*|html\.tour\.improve\.[tb])":', text))
-    assert len(keys) == 78  # D-459: stored, more; D-462: back; D-464: why.not_found; D-466: corrected, wrongpart, unconfirmed, source; D-468: by.bot, by.people
+    assert len(keys) == 79  # D-459: stored, more; D-462: back; D-464: why.not_found; D-466: corrected, wrongpart, unconfirmed, source; D-468: by.bot, by.people; D-469: noanswer
     for key in keys:
         assert len(re.findall(rf'^  "{re.escape(key)}":', text, re.M)) == 7, key
     script = (HTML / "js" / "improve.js").read_text(encoding="utf-8")
@@ -389,4 +389,26 @@ def test_the_lists_are_read_again_every_ten_seconds_and_say_who_asked():
     script = (HTML / "js" / "improve.js").read_text(encoding="utf-8")
     assert "10000" in script and "30000" not in script
     for part in ("g.by", "g.state", "g.answer", "html.improve.by.bot", "html.improve.by.people"):
+        assert part in script, part
+
+
+def test_a_question_opens_on_a_click_to_its_answer_and_sources_and_closes_on_another(kept, shelf, tmp_path):
+    """D-469: in the question lists and Kept from online a click opens a question to the answer it got and its sources,
+    each a link that opens; another click closes it; what is open stays open when the page reads itself again."""
+    from truth_guardian.rag import learned
+
+    kept.add("Who built the Eiffel Tower", said("Gustave Eiffel's company built it.", verdict="hallucinated", risk=0.9,
+                                                citations=[source("Eiffel Tower", "web")]))
+    ids, vectors = kept.asked()
+    group = improve.questions(kept.turns(), ids, vectors)["flagged"]["groups"][0]
+    assert group["answer"] == "Gustave Eiffel's company built it." and group["links"][0]["title"] == "Eiffel Tower"
+    q = "What is Qingdao?"
+    path = learned._answer_file(shelf, learned.name_of({"question": q}))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"question": q, "answer": {"text": "A city in China.", "citations": [
+        {"document": "Wikipedia (en): Qingdao", "place": "https://en.wikipedia.org/wiki/Qingdao", "stance": "supports"}]}}), encoding="utf-8")
+    found = improve.report(None, shelf, improve.RetryQueue(tmp_path / "retry"), True, [{"id": 1, "question": q}], root=tmp_path)["learned"]["items"][0]
+    assert found["answer"] == "A city in China." and found["links"] == [{"title": "Wikipedia (en): Qingdao", "url": "https://en.wikipedia.org/wiki/Qingdao"}]
+    script = (HTML / "js" / "improve.js").read_text(encoding="utf-8")
+    for part in ("imp-fold", "aria-expanded", "opened", 'target="_blank"', 'rel="noopener noreferrer"', "html.improve.noanswer"):
         assert part in script, part

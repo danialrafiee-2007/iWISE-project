@@ -12,6 +12,8 @@
     if (asked.origin !== location.origin) asked = new URL("/", location.origin);
     to = asked.pathname + asked.search + asked.hash;
   } catch (e) { to = "/"; }
+  // D-469: this frame reloaded opens the home page, as a reload of the site does (D-205).
+  try { if ((performance.getEntriesByType("navigation")[0] || {}).type === "reload") to = "/"; } catch (e) { /* nothing to do */ }
 
   function fit() {
     document.documentElement.style.setProperty("--tg-scale", window.innerWidth < 1024 ? "1" : "0.8");

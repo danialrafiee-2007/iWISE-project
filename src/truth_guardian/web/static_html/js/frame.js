@@ -19,6 +19,9 @@
   window.TGFrame = { wants: wants };
   if (wants(location.hostname, inOurs, window.innerWidth)) {
     document.documentElement.style.visibility = "hidden"; // nothing of this page flashes while it goes
-    location.replace("/hosted.html#" + location.pathname + location.search + location.hash);
+    // D-469: a reload opens the home page (D-205), which pages.js cannot see once hosted.html loads as a new page.
+    var again = false;
+    try { again = (performance.getEntriesByType("navigation")[0] || {}).type === "reload"; } catch (e) { again = false; }
+    location.replace("/hosted.html#" + (again ? "/" : location.pathname + location.search + location.hash));
   }
 })();

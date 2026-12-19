@@ -179,6 +179,26 @@
     window.TGLog?.log("improve", "open", btn.dataset.list);
   }
 
+  // D-469: a question opens on a click to the answer it got and its sources, and closes on another; what is open stays
+  // open when the page reads itself again. Each source with an address is a link that opens in a new tab.
+  const opened = new Set();
+  const linked = (sources) => (sources || []).filter((s) => s && (s.title || s.url)).map((s) => /^https?:\/\//i.test(s.url || "")
+    ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title || s.url)}</a>` : esc(s.title)).join(" · ");
+  const sourcesLine = (sources) => {
+    const links = linked(sources);
+    return links ? `<p class="imp-sub" dir="auto">${esc(tr("html.improve.sources", { s: "\u0001" })).replace("\u0001", links)}</p>` : "";
+  };
+  function fold(key, head, answer, sources) {
+    const open = opened.has(key);
+    const body = `${answer ? `<p class="imp-sub imp-answer" dir="auto">${esc(answer)}</p>` : `<p class="imp-sub">${esc(tr("html.improve.noanswer"))}</p>`}${sourcesLine(sources)}`;
+    return `<li class="imp-item imp-fold${open ? " open" : ""}" data-key="${esc(key)}" role="button" tabindex="0" aria-expanded="${open}">${head}<div class="imp-body">${body}</div></li>`;
+  }
+  function toggle(item) {
+    const open = item.classList.toggle("open");
+    item.setAttribute("aria-expanded", String(open));
+    if (open) opened.add(item.dataset.key); else opened.delete(item.dataset.key);
+  }
+
   function group(kind, g) {
     const meta = [chip(tr("html.improve.times", { n: g.count }), "mint"), ...g.languages.map((code) => chip(code)), `<span class="imp-when">${when(g.last)}</span>`];
     if (kind === "flagged" && g.risk != null) meta.splice(1, 0, chip(tr("html.improve.risk", { n: Math.round(g.risk * 100) / 100 }), "peach"));
@@ -186,9 +206,7 @@
     meta.unshift(chip(tr(g.by === "bot" ? "html.improve.by.bot" : "html.improve.by.people")));
     if (g.state) meta.splice(1, 0, chip(tr(`html.improve.q.${g.state}`), STATE_CHIP[g.state]));
     const sources = g.sources.length ? `<p class="imp-sub">${esc(tr("html.improve.sources", { s: g.sources.join(" · ") }))}</p>` : "";
-    const answer = g.answer ? `<p class="imp-sub" dir="auto">${esc(g.answer)}</p>` : "";
-    return `<li class="imp-item"><p class="imp-q" dir="auto">${esc(g.question)}</p>${answer}${sources}
-      <p class="imp-meta">${meta.join("")}</p></li>`;
+    return fold(`${kind}:${g.by}:${g.id}`, `<p class="imp-q" dir="auto">${esc(g.question)}</p>${sources}<p class="imp-meta">${meta.join("")}</p>`, g.answer, g.links);
   }
 
   // A question of the queue the bot asks again (D-361): its state and tries, the answer it got first, then each try.
@@ -209,9 +227,7 @@
       if (!a.right && a.why) marks.push(chip(tr(`html.improve.why.${a.why}`), "peach"));
       if (a.kept != null) marks.push(chip(tr(a.kept ? "html.improve.kept" : "html.improve.notkept"), a.kept ? "mint" : "peach"));
       marks.push(`<span class="imp-when">${when(a.at)}</span>`);
-      const titles = a.sources.map((s) => s.title).filter(Boolean);
-      return `<li><p class="imp-meta">${marks.join("")}</p>${a.answer ? said(a) : ""}
-        ${titles.length ? `<p class="imp-sub" dir="auto">${esc(tr("html.improve.sources", { s: titles.join(" · ") }))}</p>` : ""}</li>`;
+      return `<li><p class="imp-meta">${marks.join("")}</p>${a.answer ? said(a) : ""}${sourcesLine(a.sources)}</li>`;
     });
     return `<li class="imp-item"><p class="imp-q" dir="auto">${esc(q.question)}</p>${first}<p class="imp-meta">${meta.join("")}</p>
       ${tries.length ? `<ol class="imp-tries">${tries.join("")}</ol>` : ""}</li>`;
@@ -227,9 +243,10 @@
     const states = `<p class="imp-meta imp-states">${["waiting", "right", "unresolved", "answered"].map((s) =>
       chip(`${tr(`html.improve.q.${s}`)}: ${(r.states || {})[s] || 0}`, STATE_CHIP[s])).join("")}</p>`;
     const parts = [lists.unanswered, lists.flagged, card("requery", r.count, r.items.map((q) => asked(q, r.max_tries)), states), lists.online];
-    parts.push(card("learned", data.learned.count, data.learned.items.map((item) =>
-      `<li class="imp-item"><p class="imp-q" dir="auto">${esc(item.question)}</p>
-        <p class="imp-meta">${item.seed ? chip(tr("html.improve.seed"), "mint") : ""}${item.language ? chip(item.language) : ""}<span class="imp-when">${when(item.added_at)}</span></p></li>`)));
+    parts.push(card("learned", data.learned.count, data.learned.items.map((item) => fold(`learned:${item.id}`,
+      `<p class="imp-q" dir="auto">${esc(item.question)}</p>
+        <p class="imp-meta">${item.seed ? chip(tr("html.improve.seed"), "mint") : ""}${item.language ? chip(item.language) : ""}<span class="imp-when">${when(item.added_at)}</span></p>`,
+      item.answer, item.links))));
     parts.push(card("disagree", data.disagree.count, data.disagree.items.map((item) =>
       `<li class="imp-item"><p class="imp-q" dir="auto">${esc(item.title)}</p><p class="imp-sub" dir="auto">${esc(item.question)}</p>
         <p class="imp-meta">${chip(tr("html.improve.contradicted", { n: item.count }), "peach")}<span class="imp-when">${when(item.at)}</span></p></li>`)));
@@ -300,6 +317,11 @@
   }
 
   page.addEventListener("click", (e) => {
+    const item = !e.target.closest("a, button") && e.target.closest(".imp-fold");
+    if (item) {
+      toggle(item);
+      return;
+    }
     const more = e.target.closest(".imp-more, .imp-first");
     if (more) {
       const list = more.dataset.list;

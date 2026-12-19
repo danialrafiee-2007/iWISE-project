@@ -3971,7 +3971,17 @@ body:not(.entered) .log-fab { opacity: 0; pointer-events: none; }
 .imp-left { text-decoration: line-through; text-decoration-color: #8a8f98; text-decoration-thickness: 2px; color: #6b7280; }
 .imp-unconfirmed { margin-inline-start: 4px; color: #8a5a00; font-size: 0.8em; font-style: italic; }
 .imp-mended { color: #0f7a45; font-weight: 600; }
-.imp-source { margin-inline-start: 4px; color: #4b5563; font-size: 0.8em; font-style: italic; } /* D-459: a list's "Show more" */
+.imp-source { margin-inline-start: 4px; color: #4b5563; font-size: 0.8em; font-style: italic; }
+/* D-469: a question opens on a click to its answer and sources; the sources are links */
+.imp-fold { cursor: pointer; }
+.imp-fold .imp-body { display: none; }
+.imp-fold.open .imp-body { display: block; margin-top: 0.45rem; }
+.imp-fold .imp-q::after { content: " \25B8"; color: #6b7280; font-size: 0.85em; }
+.imp-fold.open .imp-q::after { content: " \25BE"; }
+.imp-fold:focus-visible { outline: 2px solid #16c784; outline-offset: 2px; }
+.imp-answer { white-space: pre-line; }
+.imp-sub a { color: #0f7a45; text-decoration: underline; text-underline-offset: 2px; word-break: break-all; }
+.imp-sub a:hover { color: #0b5e35; } /* D-459: a list's "Show more" */
 .imp-list {
   display: grid;
   gap: 8px;

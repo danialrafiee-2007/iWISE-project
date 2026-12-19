@@ -179,6 +179,24 @@ def kept_answer(library, question: str, versions: set[str]) -> dict | None:
     return kept
 
 
+def shown(library, question: str, root: Path | None = None) -> dict:
+    """D-469: a kept answer's words and its supporting sources' links, for the Improvement page to open on a click:
+    {"answer", "links"}; from the project's own examples when no answer file was kept; {} when neither has it."""
+    try:
+        kept = json.loads(_answer_file(library, name_of({"question": question})).read_text(encoding="utf-8"))
+        answer = kept.get("answer") or {}
+        return {"answer": (answer.get("text") or "")[:1200] or None,
+                "links": [{"title": str(c.get("document") or ""), "url": str(c.get("place") or "")} for c in answer.get("citations") or []
+                          if c.get("stance") == "supports"][:6]}
+    except (OSError, ValueError, AttributeError, TypeError):
+        pass
+    record = next((r for r in (seeds(root) if root is not None else []) if _same(r.get("question", "")) == _same(question)), None)
+    if record is None:
+        return {}
+    return {"answer": (record.get("answer") or "")[:1200] or None,
+            "links": [{"title": str(s.get("title") or ""), "url": str(s.get("url") or "")} for s in record.get("sources") or []][:6]}
+
+
 def seeds(root: Path) -> list[dict]:
     try:
         return json.loads((root / SEED).read_text(encoding="utf-8"))

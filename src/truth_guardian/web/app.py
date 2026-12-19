@@ -1393,7 +1393,7 @@ def create_app(
         if kept is not None:
             asked.sync(kept)  # the questions failed since the bot last looked are listed at once
         return improve.report(kept, books, retry_queue(), True, learned.items(books, root) if books is not None else [], asked.report(True, starts.get("requery", 0)), starts,
-                              asked.bots(), asked.states())
+                              asked.bots(), asked.states(), root=root)
 
     @app.get("/api/improve/growth")
     def improve_growth() -> dict:

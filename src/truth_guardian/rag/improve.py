@@ -100,6 +100,20 @@ def bot_kind(bot: dict) -> str | None:
     return "online"
 
 
+LINE = 1_200  # the most of an answer a list shows when its question is opened (D-469)
+
+
+def _links(sources) -> list[dict]:
+    """D-469: a turn's or a try's sources as the page links them: {"title", "url"}, at most six, each once."""
+    out, seen = [], set()
+    for s in sources or []:
+        title, url = str(s.get("title") or ""), str(s.get("url") or "")
+        if (title or url) and (title, url) not in seen:
+            seen.add((title, url))
+            out.append({"title": title, "url": url})
+    return out[:6]
+
+
 def _newest(group: dict) -> str:
     return str(group.get("last") or "").replace("T", " ")[:19]
 
@@ -137,7 +151,8 @@ def questions(turns: list, ids: list[int], vectors: np.ndarray, start: dict | No
                 "id": newest.id, "ids": [t.id for t in members], "count": len(members), "question": newest.question,
                 "first": members[-1].at, "last": newest.at, "languages": sorted({t.language for t in members if t.language}),
                 "status": newest.status, "verdict": newest.verdict, "risk": max(risks) if risks else None,
-                "generator": newest.generator, "sources": _library_sources(members), "by": "people", "answer": None,
+                "generator": newest.generator, "sources": _library_sources(members), "by": "people", "answer": (newest.answer or "")[:LINE] or None,
+                "links": _links(newest.sources),
                 "state": next((states[t.id] for t in members if states and t.id in states), None),
             })
         for bot in bots or []:
@@ -146,7 +161,8 @@ def questions(turns: list, ids: list[int], vectors: np.ndarray, start: dict | No
                 open_.append({
                     "id": bot["id"], "ids": [], "count": 1, "question": bot["question"], "first": bot["asked_at"], "last": first.get("at") or bot["last_at"],
                     "languages": [bot.get("language") or "en"], "status": first.get("status"), "verdict": first.get("verdict"), "risk": first.get("risk"),
-                    "generator": first.get("generator"), "sources": [], "by": "bot", "answer": (first.get("answer") or "")[:600] or None, "state": bot["state"],
+                    "generator": first.get("generator"), "sources": [], "by": "bot", "answer": (first.get("answer") or "")[:LINE] or None, "state": bot["state"],
+                    "links": _links(first.get("sources") or []),
                 })
         open_.sort(key=_newest, reverse=True)
         s = max(0, (start or {}).get(kind, 0))
@@ -318,8 +334,17 @@ def growth(memory, library, queue: RetryQueue, learned: list[dict], requery: dic
     return found
 
 
+def _with_answers(library, items: list[dict], root) -> list[dict]:
+    """D-469: the kept answers shown, each with its words and its sources' links, for the page to open on a click."""
+    if library is None:
+        return items
+    from truth_guardian.rag import learned
+
+    return [{**item, **learned.shown(library, item.get("question", ""), root)} for item in items]
+
+
 def report(memory, library, queue: RetryQueue, owner: bool, learned: list[dict], requery: dict | None = None, start: dict | None = None,
-           bots: list[dict] | None = None, states: dict[int, str] | None = None) -> dict:
+           bots: list[dict] | None = None, states: dict[int, str] | None = None, root=None) -> dict:
     """The page's whole report. memory or library is None when it cannot open (no multilingual E5): its lists are empty.
     requery: the questions asked again online (rag/requery.py's Queue.report, D-361). owner False: every list is emptied
     and the counts stay (the app asks for everything since D-449). Each list sends SHOWN items, newest first (D-459), from the
@@ -334,7 +359,7 @@ def report(memory, library, queue: RetryQueue, owner: bool, learned: list[dict],
         "owner": owner,
         "turns": len(turns),
         "questions": questions(turns, ids, vectors, at, upto, bots, states),
-        "learned": {"items": learned[at.get("learned", 0):at.get("learned", 0) + upto], "count": len(learned)},
+        "learned": {"items": _with_answers(library, learned[at.get("learned", 0):at.get("learned", 0) + upto], root), "count": len(learned)},
         "disagree": {"items": (items := disagreeing(turns, entries))[at.get("disagree", 0):at.get("disagree", 0) + upto], "count": len(items)},
         "files": files(entries, at, upto),
         "waiting": {"retry": (retry := queue.items()), "drafts": (drafts := library.drafts() if library is not None else []), "count": len(retry) + len(drafts)},

@@ -60,3 +60,11 @@ def test_the_server_gives_hosted_html_and_frame_js_as_files_of_the_site(monkeypa
     with TestClient(web_app.create_app(FakeEngine(), ExampleStore(HTML.parents[3]), load=False)) as c:
         assert c.get("/hosted.html").status_code == 200
         assert c.get("/js/frame.js").status_code == 200 and c.get("/js/hosted.js").status_code == 200
+
+
+def test_a_reload_on_the_live_site_opens_the_home_page_not_the_page_it_was_on():
+    """D-469: on the live site a reload goes through frame.js to hosted.html, which loads as a new page, so the home page
+    rule for a reload (D-205) never saw it and the page it was on opened again. frame.js and hosted.js send a reload home."""
+    for name in ("frame.js", "hosted.js"):
+        js = (HTML / "js" / name).read_text(encoding="utf-8")
+        assert 'getEntriesByType("navigation")' in js and '"reload"' in js, name

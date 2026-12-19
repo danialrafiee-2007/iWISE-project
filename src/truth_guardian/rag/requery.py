@@ -257,11 +257,11 @@ class Queue:
         with self._lock:
             rows = self._db.execute("SELECT id, question, language, asked_at, last_at, state, tries FROM questions WHERE turns = '[0]' ORDER BY id DESC").fetchall()
             first: dict[int, dict] = {}
-            for qid, at, status, verdict, risk, generator, answer, mended in self._db.execute(
-                    "SELECT question_id, at, status, verdict, risk, generator, answer, changes FROM attempts"
+            for qid, at, status, verdict, risk, generator, answer, mended, sources in self._db.execute(
+                    "SELECT question_id, at, status, verdict, risk, generator, answer, changes, sources FROM attempts"
                     " WHERE question_id IN (SELECT id FROM questions WHERE turns = '[0]') ORDER BY id"):
                 first.setdefault(qid, {"at": at, "status": status, "verdict": verdict, "risk": risk, "generator": generator, "answer": answer,
-                                       "mended": bool(mended and json.loads(mended).get("changes"))})
+                                       "mended": bool(mended and json.loads(mended).get("changes")), "sources": json.loads(sources or "[]")})
         return [{"id": r[0], "question": r[1], "language": r[2], "asked_at": r[3], "last_at": r[4], "state": r[5], "tries": r[6], "first": first.get(r[0])}
                 for r in rows]
 
