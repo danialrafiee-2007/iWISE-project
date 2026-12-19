@@ -51,7 +51,7 @@ ANSWER_CHARS = 600  # of each answer kept with its try
 SHOWN = 50  # questions sent to the page, newest first
 STATES = ("waiting", "right", "unresolved", "answered")
 # Why a try was wrong, as judge says it and the page translates it (html.improve.why.*); "error": the try itself failed.
-WHY = ("no_answer", "unchecked", "made_up", "not_grounded", "about_itself", "contradicted", "language", "theirs", "unsupported", "error")
+WHY = ("no_answer", "unchecked", "made_up", "not_found", "not_grounded", "about_itself", "contradicted", "language", "theirs", "unsupported", "error")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS questions (
@@ -111,8 +111,12 @@ def judge(answer) -> tuple[bool, str]:
         return False, "no_answer"
     if answer.status != "checked" or report is None:
         return False, "unchecked"
+    if report.verdict == "hallucinated":
+        # D-464: the verdict and every number stay; only its word changes. "Made up" when a source says otherwise;
+        # when none does and a claim is only missing from them ("popular in bars worldwide"), "not found in the sources".
+        return False, "made_up" if any(c.stance == "contradicts" for c in citations) else "not_found"
     if report.verdict != "grounded":
-        return False, "made_up" if report.verdict == "hallucinated" else "not_grounded"
+        return False, "not_grounded"
     if getattr(answer, "identity", None) is not None and answer.identity.claims:
         return False, "about_itself"
     if any(c.stance == "contradicts" for c in citations):

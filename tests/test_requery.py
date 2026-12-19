@@ -121,7 +121,7 @@ def test_a_wrong_answer_is_asked_again_at_once_and_after_three_stays_unresolved_
     assert bot.step() == "wrong"
     item = queue.report(True)["items"][0]
     assert item["state"] == "unresolved" and item["tries"] == requery.TRIES == 3
-    assert [(a["right"], a["why"]) for a in item["attempts"]] == [(False, "no_answer"), (False, "made_up"), (False, "contradicted")]
+    assert [(a["right"], a["why"]) for a in item["attempts"]] == [(False, "no_answer"), (False, "not_found"), (False, "contradicted")]  # D-464: no source says otherwise
     clock[0] += 10**6
     assert bot.step() == "nothing"
     # The person asks it again: it waits again, its earlier tries kept.
@@ -174,7 +174,9 @@ def test_why_a_try_is_wrong_is_said_in_the_order_learned_keeps_it():
     assert requery.judge(online(q)) == (True, "")
     assert requery.judge(online(q, status="no_answer", text="")) == (False, "no_answer")
     assert requery.judge(online(q, status="light")) == (False, "unchecked")
-    assert requery.judge(online(q, verdict="hallucinated")) == (False, "made_up")
+    # D-464: "made up" only when a source says otherwise; a claim no source holds is "not found in the sources".
+    assert requery.judge(online(q, verdict="hallucinated")) == (False, "not_found")
+    assert requery.judge(online(q, verdict="hallucinated", stance="contradicts")) == (False, "made_up")
     assert requery.judge(online(q, verdict="uncertain")) == (False, "not_grounded")
     assert requery.judge(online(q, stance="contradicts")) == (False, "contradicted")
     assert requery.judge(online(q, stance="unrelated")) == (False, "unsupported")

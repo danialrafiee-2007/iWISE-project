@@ -262,7 +262,7 @@ def test_the_page_wears_the_team_pages_colours_and_glass():
 def test_every_word_of_the_page_and_its_tour_step_is_in_the_seven_languages():
     text = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
     keys = set(re.findall(r'"(html\.improve[\w.]*|html\.tour\.improve\.[tb])":', text))
-    assert len(keys) == 71  # D-459: stored, more; D-462: back
+    assert len(keys) == 72  # D-459: stored, more; D-462: back; D-464: why.not_found
     for key in keys:
         assert len(re.findall(rf'^  "{re.escape(key)}":', text, re.M)) == 7, key
     script = (HTML / "js" / "improve.js").read_text(encoding="utf-8")
