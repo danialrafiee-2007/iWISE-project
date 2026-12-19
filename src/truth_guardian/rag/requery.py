@@ -251,6 +251,26 @@ class Queue:
         } for r in rows]
         return {"count": count, "states": {name: states.get(name, 0) for name in STATES}, "items": items, "max_tries": TRIES}
 
+    def bots(self) -> list[dict]:
+        """D-468: the encyclopedia bot's questions (its rows hold the turn 0), newest first, each with the first answer it
+        got (None before its first try; mended: the Guardian corrected that answer, so the model's own was flagged)."""
+        with self._lock:
+            rows = self._db.execute("SELECT id, question, language, asked_at, last_at, state, tries FROM questions WHERE turns = '[0]' ORDER BY id DESC").fetchall()
+            first: dict[int, dict] = {}
+            for qid, at, status, verdict, risk, generator, answer, mended in self._db.execute(
+                    "SELECT question_id, at, status, verdict, risk, generator, answer, changes FROM attempts"
+                    " WHERE question_id IN (SELECT id FROM questions WHERE turns = '[0]') ORDER BY id"):
+                first.setdefault(qid, {"at": at, "status": status, "verdict": verdict, "risk": risk, "generator": generator, "answer": answer,
+                                       "mended": bool(mended and json.loads(mended).get("changes"))})
+        return [{"id": r[0], "question": r[1], "language": r[2], "asked_at": r[3], "last_at": r[4], "state": r[5], "tries": r[6], "first": first.get(r[0])}
+                for r in rows]
+
+    def states(self) -> dict[int, str]:
+        """D-468: for each turn of the conversation whose question the bot asks again, where that question stands."""
+        with self._lock:
+            rows = self._db.execute("SELECT turns, state FROM questions WHERE turns != '[0]'").fetchall()
+        return {int(turn_id): state for turns, state in rows for turn_id in json.loads(turns)}
+
     def growth(self) -> dict[str, int]:
         """How many questions joined the queue in each hour ("YYYY-MM-DD HH" of asked_at), for About's candles (D-461)."""
         with self._lock:

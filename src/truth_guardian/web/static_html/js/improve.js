@@ -182,8 +182,12 @@
   function group(kind, g) {
     const meta = [chip(tr("html.improve.times", { n: g.count }), "mint"), ...g.languages.map((code) => chip(code)), `<span class="imp-when">${when(g.last)}</span>`];
     if (kind === "flagged" && g.risk != null) meta.splice(1, 0, chip(tr("html.improve.risk", { n: Math.round(g.risk * 100) / 100 }), "peach"));
+    // D-468: who asked it (the encyclopedia bot or people on the site) and where asking it again stands.
+    meta.unshift(chip(tr(g.by === "bot" ? "html.improve.by.bot" : "html.improve.by.people")));
+    if (g.state) meta.splice(1, 0, chip(tr(`html.improve.q.${g.state}`), STATE_CHIP[g.state]));
     const sources = g.sources.length ? `<p class="imp-sub">${esc(tr("html.improve.sources", { s: g.sources.join(" · ") }))}</p>` : "";
-    return `<li class="imp-item"><p class="imp-q" dir="auto">${esc(g.question)}</p>${sources}
+    const answer = g.answer ? `<p class="imp-sub" dir="auto">${esc(g.answer)}</p>` : "";
+    return `<li class="imp-item"><p class="imp-q" dir="auto">${esc(g.question)}</p>${answer}${sources}
       <p class="imp-meta">${meta.join("")}</p></li>`;
   }
 
@@ -325,6 +329,6 @@
   if (!page.hidden) load();
   // D-465: while the page is shown it reads the report again every 30 seconds, so whoever has it open (a judge, the
   // team) sees the newest question and its result without reloading.
-  setInterval(() => { if (!page.hidden && document.visibilityState === "visible") load(); }, 30000);
+  setInterval(() => { if (!page.hidden && document.visibilityState === "visible") load(); }, 10000);  // D-468: every ten seconds
   if (window.TG) window.TG.onLang(draw);
 })();

@@ -87,9 +87,29 @@ def _library_sources(turns) -> list[str]:
     return seen[:3]
 
 
-def questions(turns: list, ids: list[int], vectors: np.ndarray, start: dict | None = None, upto: int = SHOWN) -> dict:
+def bot_kind(bot: dict) -> str | None:
+    """D-468: the list an encyclopedia bot's question joins, by the first answer it got, as kind_of does for a turn; None
+    before its first try."""
+    first = bot.get("first")
+    if not first:
+        return None
+    if first.get("status") in UNANSWERED or not (first.get("answer") or "").strip():
+        return "unanswered"
+    if first.get("mended") or first.get("verdict") == "hallucinated" or (first.get("risk") is not None and first["risk"] >= RISKY):
+        return "flagged"
+    return "online"
+
+
+def _newest(group: dict) -> str:
+    return str(group.get("last") or "").replace("T", " ")[:19]
+
+
+def questions(turns: list, ids: list[int], vectors: np.ndarray, start: dict | None = None, upto: int = SHOWN, bots: list[dict] | None = None,
+              states: dict[int, str] | None = None) -> dict:
     """The three lists of questions, each a list of groups newest first: {kind: {"groups", "count", "asked", "answered"}};
-    each sends upto groups from its start (D-462)."""
+    each sends upto groups from its start (D-462). D-468: the encyclopedia bot's questions (rag/requery.py's Queue.bots)
+    join them by their first answer, with that answer, and every group says who asked it ("by": people or bot) and where
+    the bot's asking it again stands ("state", from Queue.states for the people's)."""
     at = {turn_id: i for i, turn_id in enumerate(ids)}
     found = {kind: [] for kind in KINDS}
     for turn in reversed(turns):
@@ -117,8 +137,18 @@ def questions(turns: list, ids: list[int], vectors: np.ndarray, start: dict | No
                 "id": newest.id, "ids": [t.id for t in members], "count": len(members), "question": newest.question,
                 "first": members[-1].at, "last": newest.at, "languages": sorted({t.language for t in members if t.language}),
                 "status": newest.status, "verdict": newest.verdict, "risk": max(risks) if risks else None,
-                "generator": newest.generator, "sources": _library_sources(members),
+                "generator": newest.generator, "sources": _library_sources(members), "by": "people", "answer": None,
+                "state": next((states[t.id] for t in members if states and t.id in states), None),
             })
+        for bot in bots or []:
+            first = bot.get("first") or {}
+            if bot_kind(bot) == kind:
+                open_.append({
+                    "id": bot["id"], "ids": [], "count": 1, "question": bot["question"], "first": bot["asked_at"], "last": first.get("at") or bot["last_at"],
+                    "languages": [bot.get("language") or "en"], "status": first.get("status"), "verdict": first.get("verdict"), "risk": first.get("risk"),
+                    "generator": first.get("generator"), "sources": [], "by": "bot", "answer": (first.get("answer") or "")[:600] or None, "state": bot["state"],
+                })
+        open_.sort(key=_newest, reverse=True)
         s = max(0, (start or {}).get(kind, 0))
         out[kind] = {"groups": open_[s:s + upto], "count": len(open_), "asked": sum(g["count"] for g in open_), "answered": answered}
     return out
@@ -264,7 +294,7 @@ def _hour(at) -> str | None:
     return text[:13].replace("T", " ") if len(text) >= 13 else None
 
 
-def growth(memory, library, queue: RetryQueue, learned: list[dict], requery: dict[str, int]) -> dict[str, dict[str, int]]:
+def growth(memory, library, queue: RetryQueue, learned: list[dict], requery: dict[str, int], bots: list[dict] | None = None) -> dict[str, dict[str, int]]:
     """For About's candles under How the models got better (D-461): each list of the page, how many of what it holds now
     joined it in each hour, by the time each first came (a group by its first question). requery: the queue's own
     counts (rag/requery.py's Queue.growth). Their sum is the list's count, so the last candle closes on it."""
@@ -277,7 +307,7 @@ def growth(memory, library, queue: RetryQueue, learned: list[dict], requery: dic
     turns = memory.turns() if memory is not None else []
     ids, vectors = memory.asked() if memory is not None else ([], np.zeros((0, 1), dtype=np.float32))
     entries = library.documents() if library is not None else []
-    asked = questions(turns, ids, vectors, None, 10 ** 9)
+    asked = questions(turns, ids, vectors, None, 10 ** 9, bots)
     found = {kind: count(g["first"] for g in asked.get(kind, {}).get("groups", [])) for kind in ("unanswered", "flagged", "online")}
     mine = files(entries, None, 10 ** 9)
     found.update({
@@ -288,7 +318,8 @@ def growth(memory, library, queue: RetryQueue, learned: list[dict], requery: dic
     return found
 
 
-def report(memory, library, queue: RetryQueue, owner: bool, learned: list[dict], requery: dict | None = None, start: dict | None = None) -> dict:
+def report(memory, library, queue: RetryQueue, owner: bool, learned: list[dict], requery: dict | None = None, start: dict | None = None,
+           bots: list[dict] | None = None, states: dict[int, str] | None = None) -> dict:
     """The page's whole report. memory or library is None when it cannot open (no multilingual E5): its lists are empty.
     requery: the questions asked again online (rag/requery.py's Queue.report, D-361). owner False: every list is emptied
     and the counts stay (the app asks for everything since D-449). Each list sends SHOWN items, newest first (D-459), from the
@@ -302,7 +333,7 @@ def report(memory, library, queue: RetryQueue, owner: bool, learned: list[dict],
     found = {
         "owner": owner,
         "turns": len(turns),
-        "questions": questions(turns, ids, vectors, at, upto),
+        "questions": questions(turns, ids, vectors, at, upto, bots, states),
         "learned": {"items": learned[at.get("learned", 0):at.get("learned", 0) + upto], "count": len(learned)},
         "disagree": {"items": (items := disagreeing(turns, entries))[at.get("disagree", 0):at.get("disagree", 0) + upto], "count": len(items)},
         "files": files(entries, at, upto),

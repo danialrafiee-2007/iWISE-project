@@ -1392,7 +1392,8 @@ def create_app(
         asked = requery_queue()
         if kept is not None:
             asked.sync(kept)  # the questions failed since the bot last looked are listed at once
-        return improve.report(kept, books, retry_queue(), True, learned.items(books, root) if books is not None else [], asked.report(True, starts.get("requery", 0)), starts)
+        return improve.report(kept, books, retry_queue(), True, learned.items(books, root) if books is not None else [], asked.report(True, starts.get("requery", 0)), starts,
+                              asked.bots(), asked.states())
 
     @app.get("/api/improve/growth")
     def improve_growth() -> dict:
@@ -1405,7 +1406,7 @@ def create_app(
         except HTTPException:
             books = None
         kept = memory() if books is not None else None
-        return improve.growth(kept, books, retry_queue(), learned.items(books, root) if books is not None else [], requery_queue().growth())
+        return improve.growth(kept, books, retry_queue(), learned.items(books, root) if books is not None else [], requery_queue().growth(), requery_queue().bots())
 
     @app.get("/api/contact")
     def contact_status() -> dict:

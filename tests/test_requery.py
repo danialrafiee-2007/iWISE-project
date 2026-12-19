@@ -277,3 +277,22 @@ def test_an_answer_the_mending_takes_as_it_stands_is_right_with_nothing_struck(q
     assert bot.step() == "right"
     attempt = queue.report(True)["items"][0]["attempts"][0]
     assert attempt["right"] and attempt["changes"] == [] and attempt["answer"] == answer.text
+
+
+def test_the_bots_questions_and_the_state_of_each_persons_question_are_read_for_the_lists(queue, kept):
+    """D-468: the Improvement lists show the encyclopedia bot's questions with their first answer, and each person's
+    question with where the bot's asking it again stands."""
+    import struct
+
+    queue._db.execute("INSERT INTO questions (question, language, kind, status, verdict, risk, generator, first_answer, turns, asked_at, last_at, state, tries,"
+                      " next_at, vector) VALUES (?, 'en', 'unanswered', NULL, NULL, NULL, NULL, '', '[0]', ?, ?, 'waiting', 0, 0, ?)",
+                      ("What is BitTorrent?", "2026-12-19 05:00", "2026-12-19 05:00", struct.pack("<f", 0.0)))
+    queue._db.commit()
+    assert queue.bots()[0]["first"] is None
+    bot = bot_for(queue, [online("What is BitTorrent?", verdict="hallucinated")], [], [1000.0])
+    assert bot.step() == "wrong"
+    found = queue.bots()
+    assert [(b["question"], b["state"], b["first"]["verdict"]) for b in found] == [("What is BitTorrent?", "waiting", "hallucinated")]
+    kept.add("What is the colour of my car", said("", status="no_data", generator=None))
+    queue.sync(kept)
+    assert set(queue.states().values()) == {"waiting"} and kept.turns()[-1].id in queue.states()

@@ -262,7 +262,7 @@ def test_the_page_wears_the_team_pages_colours_and_glass():
 def test_every_word_of_the_page_and_its_tour_step_is_in_the_seven_languages():
     text = (HTML / "js" / "i18n.js").read_text(encoding="utf-8")
     keys = set(re.findall(r'"(html\.improve[\w.]*|html\.tour\.improve\.[tb])":', text))
-    assert len(keys) == 76  # D-459: stored, more; D-462: back; D-464: why.not_found; D-466: corrected, wrongpart, unconfirmed, source
+    assert len(keys) == 78  # D-459: stored, more; D-462: back; D-464: why.not_found; D-466: corrected, wrongpart, unconfirmed, source; D-468: by.bot, by.people
     for key in keys:
         assert len(re.findall(rf'^  "{re.escape(key)}":', text, re.M)) == 7, key
     script = (HTML / "js" / "improve.js").read_text(encoding="utf-8")
@@ -343,7 +343,7 @@ def test_the_page_reads_itself_again_while_open_so_the_newest_question_shows_wit
     they reloaded. While it is shown it reads again every 30 seconds, draws only when something changed, and keeps
     the place each list was scrolled to; a page turned with Show more goes to its top only when the button is pressed."""
     script = (HTML / "js" / "improve.js").read_text(encoding="utf-8")
-    assert "setInterval(" in script and "30000" in script and "document.visibilityState" in script
+    assert "setInterval(" in script and "10000" in script and "document.visibilityState" in script  # D-468: ten seconds (was 30)
     assert "if (text === last) return;" in script and ".scrollTop = " in script and "jump" in script
 
 
@@ -355,3 +355,38 @@ def test_a_mended_answer_strikes_the_wrong_part_through_and_writes_the_right_one
         assert part in script, part
     style = (HTML / "css" / "style.css").read_text(encoding="utf-8")
     assert ".imp-wrong" in style and "line-through" in style and ".imp-fixed" in style
+
+
+BOTS = [
+    {"id": 1, "question": "What is BitTorrent?", "language": "en", "asked_at": "2026-12-19 05:00", "last_at": "2026-12-19 05:02", "state": "right", "tries": 1,
+     "first": {"at": "2026-12-19 05:01", "status": "checked", "verdict": "hallucinated", "risk": 0.9, "generator": "groq/x", "answer": "Created by Bram Coulter."}},
+    {"id": 2, "question": "What is Olt?", "language": "en", "asked_at": "2026-12-19 04:00", "last_at": "2026-12-19 04:05", "state": "unresolved", "tries": 3,
+     "first": {"at": "2026-12-19 04:01", "status": "no_answer", "verdict": None, "risk": None, "generator": "groq/x", "answer": ""}},
+    {"id": 3, "question": "What is Qingdao?", "language": "en", "asked_at": "2026-12-19 03:00", "last_at": "2026-12-19 03:01", "state": "right", "tries": 1,
+     "first": {"at": "2026-12-19 03:01", "status": "checked", "verdict": "grounded", "risk": 0.1, "generator": "groq/x", "answer": "A city in China."}},
+    {"id": 4, "question": "What is Storey?", "language": "en", "asked_at": "2026-12-19 06:00", "last_at": "2026-12-19 06:00", "state": "waiting", "tries": 0, "first": None},
+]
+
+
+def test_the_bots_questions_join_each_list_by_their_first_answer_and_every_question_shows_its_state(kept, tmp_path):
+    """D-468: what the encyclopedia bot asks shows in the lists the people's questions do, by the first answer it got
+    (none: unanswered; flagged by the Guardian; else answered only online), with its answer and where it stands now; a
+    person's question the bot asked again shows that state too. Still never in the public conversation."""
+    kept.add("How deep is the ocean", said("", status="no_data", generator=None))
+    ids, vectors = kept.asked()
+    person = kept.turns()[-1].id
+    found = improve.questions(kept.turns(), ids, vectors, bots=BOTS, states={person: "unresolved"})
+    assert [(g["question"], g["by"], g["state"]) for g in found["flagged"]["groups"]] == [("What is BitTorrent?", "bot", "right")]
+    assert [(g["question"], g["by"]) for g in found["unanswered"]["groups"]] == [("How deep is the ocean", "people"), ("What is Olt?", "bot")]
+    assert found["unanswered"]["groups"][0]["state"] == "unresolved" and found["unanswered"]["count"] == 2
+    assert [g["question"] for g in found["online"]["groups"]] == ["What is Qingdao?"] and found["online"]["groups"][0]["answer"] == "A city in China."
+    assert "What is Storey?" not in json.dumps(found)
+    grown = improve.growth(None, None, improve.RetryQueue(tmp_path / "retry"), [], {}, bots=BOTS)
+    assert grown["flagged"] == {"2026-12-19 05": 1} and grown["unanswered"] == {"2026-12-19 04": 1} and grown["online"] == {"2026-12-19 03": 1}
+
+
+def test_the_lists_are_read_again_every_ten_seconds_and_say_who_asked():
+    script = (HTML / "js" / "improve.js").read_text(encoding="utf-8")
+    assert "10000" in script and "30000" not in script
+    for part in ("g.by", "g.state", "g.answer", "html.improve.by.bot", "html.improve.by.people"):
+        assert part in script, part
