@@ -552,22 +552,56 @@ def concerns(title: str, words: set[str]) -> bool:
     return bool(title_words) and title_words <= words
 
 
+# D-463: a short question about one thing names it ("Who is R. Kelly?", "When was Dangerous Woman (song) released?"):
+# its article is read first by that exact title, and the search takes the whole name, since one letter is no term.
+_SUBJECT = re.compile(r"^\s*(who|what|when|where)\s+(?:is|was|are|were)\s+(?:the\s+|an?\s+)?(.+?)\s*\?\s*$", re.I)
+
+
+def subject(question: str) -> str:
+    """The name a short question is about, or "" (a question that is not of that shape, or too long to be a name)."""
+    found = _SUBJECT.match(question or "")
+    if not found:
+        return ""
+    name = found.group(2).strip()
+    if found.group(1).lower() == "when":
+        name = name.rsplit(" ", 1)[0] if " " in name else ""  # "When was X released?": X
+    return name if name and len(name) <= 100 and len(name.split()) <= 8 and "," not in name else ""
+
+
+def _named(article: str, words: set[str]) -> str:
+    """The named article's passage: its first paragraph (what the thing is) and the paragraphs that concern the answer,
+    with twice the usual room, as the answer is mostly about it."""
+    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", article) if len(p.strip()) > 40 and not p.strip().startswith("==")]
+    first = paragraphs[0][:PASSAGE_CHARS] if paragraphs else ""
+    rest = relevant(article, words, 2 * PASSAGE_CHARS - len(first))
+    if first and first not in rest:
+        return "\n\n".join(x for x in (first, rest) if x)
+    return rest or first
+
+
 def wikipedia(question: str, words: set[str], lang: str, fetch=_request) -> list[tuple[str, str, str]]:
     """Articles found for the question on Wikipedia in one language: (title, address, the paragraphs that concern it).
     It searches by the question's own words (no "when", "who" or "how"), and reads only the hits whose title concerns the
     question or the answer (concerns), at most WIKI_ARTICLES, at once."""
-    query = urllib.parse.urlencode({"action": "query", "list": "search", "srsearch": " ".join(terms(question)) or question, "format": "json", "srlimit": WIKI_HITS})
+    name, found = subject(question), []
+    if name:
+        article = wiki_article(lang, name, fetch)
+        if article and "may refer to" not in article[:600]:
+            passage = _named(article, words)
+            if passage:
+                found.append((name, f"https://{lang}.wikipedia.org/wiki/{urllib.parse.quote(name.replace(' ', '_'))}", passage))
+    query = urllib.parse.urlencode({"action": "query", "list": "search", "srsearch": name or " ".join(terms(question)) or question, "format": "json", "srlimit": WIKI_HITS})
     status, text = _wiki_get(f"{WIKI.format(lang=lang)}?{query}", fetch)
     if status != 200:
-        return []
+        return found
     try:
         titles = [hit["title"] for hit in json.loads(text)["query"]["search"]]
     except (ValueError, KeyError, TypeError):
-        return []
-    titles = [title for title in titles if concerns(title, words)][:WIKI_ARTICLES]
+        return found
+    read = {title.casefold() for title, _, _ in found}
+    titles = [title for title in titles if concerns(title, words) and "(disambiguation)" not in title and title.casefold() not in read][:WIKI_ARTICLES - len(found)]
     with ThreadPoolExecutor(max_workers=max(1, len(titles))) as pool:
         articles = list(pool.map(lambda title: wiki_article(lang, title, fetch), titles))
-    found = []
     for title, article in zip(titles, articles):
         passage = relevant(article, words) if article else ""
         if passage:

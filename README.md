@@ -678,7 +678,7 @@ installer's own copy of `Get-Truth-Guardian.bat` in the folder above it and the 
 
 ## Documentation
 
-- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-451, D-456 and D-458 to D-462)
+- `docs/DECISIONS.md`: every technical decision and why, one D row each (D-1 to D-451, D-456 and D-458 to D-463)
 - `docs/AI_USAGE.md`: AI tools used, by whom, for what, and how outputs were verified
 - `docs/CREDITS.md`: datasets, models and libraries with their licences, and the papers the project builds on
 - `NOTICE` and `docs/MODEL_LICENSES.md`: each model the team trained or made, by its TG name, with its base model,

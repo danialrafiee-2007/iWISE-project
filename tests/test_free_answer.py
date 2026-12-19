@@ -2,6 +2,7 @@
 own on Wikipedia, the local engine checks the answer, and every source gets a label. The network is a stand-in here."""
 
 import json
+import urllib.parse
 from types import SimpleNamespace
 
 import numpy as np
@@ -531,3 +532,31 @@ def test_the_questions_language_is_named_and_an_answer_in_another_is_asked_again
     assert len(asked) == 2 and asked[0]["messages"][0]["content"].count("write the whole answer in Persian.") == 1
     assert history[0] in asked[0]["messages"] and history[0] not in asked[1]["messages"]
     assert a.text.startswith("برج ایفل")
+
+
+def test_a_question_about_a_name_reads_that_article_first_and_whole_names_are_searched(monkeypatch):
+    """D-463: "Who is R. Kelly?" was searched as "kelly" alone (one letter is no term), so Wikipedia gave "Kelly" and
+    "Kelly Kelly" and right answers were judged made up against them. The article named by the question is read first,
+    by its exact title, with its lead; the search then takes the whole name; a disambiguation page is never read."""
+    monkeypatch.setattr(free, "_wiki_kept", {})
+    assert free.subject("Who is R. Kelly?") == "R. Kelly"
+    assert free.subject("What is the Afar Triangle?") == "Afar Triangle"
+    assert free.subject("When was Dangerous Woman (song) released?") == "Dangerous Woman (song)"
+    assert free.subject("How deep is the ocean?") == ""
+    lead = "Robert Sylvester Kelly, known as R. Kelly, is an American singer, songwriter and record producer."
+    body = "In 2021 Kelly was convicted of racketeering and sex trafficking in New York and sentenced to 30 years."
+    asked = []
+
+    def fetch(url, data=None, headers=None, timeout=None):
+        asked.append(urllib.parse.unquote_plus(url))
+        if "list=search" in url:
+            return 200, json.dumps({"query": {"search": [{"title": "Kelly (disambiguation)"}, {"title": "R. Kelly"}, {"title": "Kelly"}]}})
+        if "titles=R.+Kelly" in url:
+            return 200, json.dumps({"query": {"pages": {"1": {"extract": f"{lead}\n\n== Life ==\n\nHe grew up in Chicago.\n\n{body}"}}}})
+        return 200, json.dumps({"query": {"pages": {"2": {"extract": "Kelly is a surname. Kelly may refer to many people."}}}})
+
+    words = set(free.terms("Who is R. Kelly? R. Kelly is an American singer convicted in 2021 of racketeering"))
+    found = free.wikipedia("Who is R. Kelly?", words, "en", fetch)
+    assert found[0][0] == "R. Kelly" and lead in found[0][2] and body in found[0][2]
+    assert any("srsearch=R. Kelly" in u for u in asked) and not any("disambiguation" in t for t, _, _ in found)
+    assert [t for t, _, _ in found].count("R. Kelly") == 1
