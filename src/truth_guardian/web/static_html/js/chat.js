@@ -38,6 +38,9 @@
   const history = [];
   const uploads = new Set(); // files still being read
   const added = []; // the library ids of the files added since the last question, sent online with the next (D-341)
+  // D-472: files chosen together are read one after another; the server reads one image, recording or scan at a time
+  // and refuses another sent meanwhile (app.py media_job), so sent all at once every one but the first was refused.
+  let fileTurn = Promise.resolve();
   const MAX_DOC = 10_000_000;
   const MAX_MEDIA = 25_000_000;
   const MEDIA = /\.(png|jpe?g|webp|bmp|tiff?|gif|wav|mp3|m4a|ogg|opus|flac|aac|wma|weba|webm)$/i;
@@ -98,9 +101,11 @@
       state.textContent = tr("html.chat.failed", { name: "", error: `> ${Math.round(limit / 1e6)} MB` }).replace(/^\s*:?\s*/, "");
       return;
     }
+    const before = fileTurn;
+    state.textContent = "…";
+    chip.classList.add("busy");
     const job = (async () => {
-      state.textContent = "…";
-      chip.classList.add("busy");
+      await before;
       try {
         const data = await base64(file);
         const kept = await stream("/api/library/documents", { name: file.name, data, describe: true }, (event) => {
@@ -121,6 +126,7 @@
         addNote(tr("html.chat.failed", { name: file.name, error: e.message }), "bad");
       }
     })();
+    fileTurn = job;
     uploads.add(job);
     job.finally(() => uploads.delete(job));
   }
@@ -594,9 +600,19 @@
     grow();
     // The files added with the question are read and in the documents before it is asked, so it is answered from them.
     if (uploads.size) {
+      const had = added.length;
       say(tr("html.chat.thinking"));
       await Promise.allSettled([...uploads]);
       say("");
+      // D-472: none of the files it was asked with was added: it is not asked without them, and goes back in the box.
+      if (added.length === had) {
+        input.value = question;
+        grow();
+        addNote(tr("html.chat.noneAdded"), "bad");
+        busy = false;
+        send.disabled = false;
+        return;
+      }
     }
     bubble("user").textContent = question;
     window.TGLog?.log("chat", "ask", question);
