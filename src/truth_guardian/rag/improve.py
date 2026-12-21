@@ -118,12 +118,18 @@ def _newest(group: dict) -> str:
     return str(group.get("last") or "").replace("T", " ")[:19]
 
 
+def _words(question: str) -> str:
+    return " ".join(re.findall(r"\w+", question.casefold()))
+
+
 def questions(turns: list, ids: list[int], vectors: np.ndarray, start: dict | None = None, upto: int = SHOWN, bots: list[dict] | None = None,
-              states: dict[int, str] | None = None) -> dict:
+              states: dict[int, str] | None = None, people: dict[str, list[dict]] | None = None) -> dict:
     """The three lists of questions, each a list of groups newest first: {kind: {"groups", "count", "asked", "answered"}};
     each sends upto groups from its start (D-462). D-468: the encyclopedia bot's questions (rag/requery.py's Queue.bots)
     join them by their first answer, with that answer, and every group says who asked it ("by": people or bot) and where
-    the bot's asking it again stands ("state", from Queue.states for the people's)."""
+    the bot's asking it again stands ("state", from Queue.states for the people's). D-475: people, the live site's own groups (rag/requery.py's people), join them in a
+    copy of the project; one whose question was asked on this computer too is not listed twice."""
+    here = {_words(turn.question) for turn in turns} if people else set()
     at = {turn_id: i for i, turn_id in enumerate(ids)}
     found = {kind: [] for kind in KINDS}
     for turn in reversed(turns):
@@ -164,6 +170,7 @@ def questions(turns: list, ids: list[int], vectors: np.ndarray, start: dict | No
                     "generator": first.get("generator"), "sources": [], "by": "bot", "answer": (first.get("answer") or "")[:LINE] or None, "state": bot["state"],
                     "links": _links(first.get("sources") or []),
                 })
+        open_ += [g for g in (people or {}).get(kind, []) if _words(g["question"]) not in here]
         open_.sort(key=_newest, reverse=True)
         s = max(0, (start or {}).get(kind, 0))
         out[kind] = {"groups": open_[s:s + upto], "count": len(open_), "asked": sum(g["count"] for g in open_), "answered": answered}
@@ -310,7 +317,8 @@ def _hour(at) -> str | None:
     return text[:13].replace("T", " ") if len(text) >= 13 else None
 
 
-def growth(memory, library, queue: RetryQueue, learned: list[dict], requery: dict[str, int], bots: list[dict] | None = None) -> dict[str, dict[str, int]]:
+def growth(memory, library, queue: RetryQueue, learned: list[dict], requery: dict[str, int], bots: list[dict] | None = None,
+           people: dict[str, list[dict]] | None = None) -> dict[str, dict[str, int]]:
     """For About's candles under How the models got better (D-461): each list of the page, how many of what it holds now
     joined it in each hour, by the time each first came (a group by its first question). requery: the queue's own
     counts (rag/requery.py's Queue.growth). Their sum is the list's count, so the last candle closes on it."""
@@ -323,7 +331,7 @@ def growth(memory, library, queue: RetryQueue, learned: list[dict], requery: dic
     turns = memory.turns() if memory is not None else []
     ids, vectors = memory.asked() if memory is not None else ([], np.zeros((0, 1), dtype=np.float32))
     entries = library.documents() if library is not None else []
-    asked = questions(turns, ids, vectors, None, 10 ** 9, bots)
+    asked = questions(turns, ids, vectors, None, 10 ** 9, bots, None, people)
     found = {kind: count(g["first"] for g in asked.get(kind, {}).get("groups", [])) for kind in ("unanswered", "flagged", "online")}
     mine = files(entries, None, 10 ** 9)
     found.update({
@@ -344,7 +352,7 @@ def _with_answers(library, items: list[dict], root) -> list[dict]:
 
 
 def report(memory, library, queue: RetryQueue, owner: bool, learned: list[dict], requery: dict | None = None, start: dict | None = None,
-           bots: list[dict] | None = None, states: dict[int, str] | None = None, root=None) -> dict:
+           bots: list[dict] | None = None, states: dict[int, str] | None = None, root=None, people: dict[str, list[dict]] | None = None) -> dict:
     """The page's whole report. memory or library is None when it cannot open (no multilingual E5): its lists are empty.
     requery: the questions asked again online (rag/requery.py's Queue.report, D-361). owner False: every list is emptied
     and the counts stay (the app asks for everything since D-449). Each list sends SHOWN items, newest first (D-459), from the
@@ -358,7 +366,7 @@ def report(memory, library, queue: RetryQueue, owner: bool, learned: list[dict],
     found = {
         "owner": owner,
         "turns": len(turns),
-        "questions": questions(turns, ids, vectors, at, upto, bots, states),
+        "questions": questions(turns, ids, vectors, at, upto, bots, states, people),
         "learned": {"items": _with_answers(library, learned[at.get("learned", 0):at.get("learned", 0) + upto], root), "count": len(learned)},
         "disagree": {"items": (items := disagreeing(turns, entries))[at.get("disagree", 0):at.get("disagree", 0) + upto], "count": len(items)},
         "files": files(entries, at, upto),

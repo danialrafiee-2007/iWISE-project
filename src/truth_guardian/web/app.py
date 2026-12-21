@@ -12,6 +12,7 @@ that code (HTTP basic authentication, any user name).
 import asyncio
 import base64
 import binascii
+import functools
 import json
 import os
 import queue
@@ -1308,6 +1309,13 @@ def create_app(
             asked_again = open_queue(root)
         return asked_again
 
+    @functools.cache
+    def live_people() -> dict:
+        """What people asked on the live site (rag/requery.py's people, D-475), read once."""
+        from truth_guardian.rag import requery
+
+        return requery.people(root)
+
     def models_ready() -> bool:
         """The models are loaded, so the Guardian can check the bot's answer (D-449: the bot no longer waits for the site to
         be idle; its check takes its turn at the engine as a person's does)."""
@@ -1395,11 +1403,11 @@ def create_app(
         except HTTPException:
             books = None  # no multilingual E5 here: the lists are empty
         kept = memory() if books is not None else None
-        asked = requery_queue()
+        asked, live = requery_queue(), live_people()
         if kept is not None:
             asked.sync(kept)  # the questions failed since the bot last looked are listed at once
         return improve.report(kept, books, retry_queue(), True, learned.with_bots(learned.items(books, root) if books is not None else [], asked.kept()), asked.report(True, starts.get("requery", 0)), starts,
-                              asked.bots(), asked.states(), root=root)
+                              asked.bots(), asked.states(), root=root, people=live["groups"])
 
     @app.get("/api/improve/growth")
     def improve_growth() -> dict:
@@ -1412,8 +1420,9 @@ def create_app(
         except HTTPException:
             books = None
         kept = memory() if books is not None else None
+        live = live_people()
         online = learned.with_bots(learned.items(books, root) if books is not None else [], requery_queue().kept())
-        return improve.growth(kept, books, retry_queue(), online, requery_queue().growth(), requery_queue().bots())
+        return improve.growth(kept, books, retry_queue(), online, requery_queue().growth(), requery_queue().bots(), live["groups"])
 
     @app.get("/api/contact")
     def contact_status() -> dict:

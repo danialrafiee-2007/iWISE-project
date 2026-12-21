@@ -1,0 +1,3660 @@
+{
+ "read": "2026-12-21",
+ "from": "https://www.truthguardian.dev/api/improve",
+ "groups": {
+  "unanswered": [
+   {
+    "id": -56,
+    "ids": [
+     -56
+    ],
+    "count": 1,
+    "question": "محمد نوروزیه",
+    "first": "2026-12-20 13:56",
+    "last": "2026-12-20 13:56",
+    "languages": [
+     "fa"
+    ],
+    "status": "not_in_documents",
+    "verdict": null,
+    "risk": null,
+    "generator": "local",
+    "sources": [],
+    "by": "people",
+    "answer": "این موضوع در اسناد نیامده است.",
+    "links": [],
+    "state": "right"
+   },
+   {
+    "id": -55,
+    "ids": [
+     -55
+    ],
+    "count": 1,
+    "question": "خان دایی کیه ؟",
+    "first": "2026-12-20 13:55",
+    "last": "2026-12-20 13:55",
+    "languages": [
+     "fa"
+    ],
+    "status": "not_in_documents",
+    "verdict": null,
+    "risk": null,
+    "generator": "local",
+    "sources": [],
+    "by": "people",
+    "answer": "این موضوع در اسناد نیامده است.",
+    "links": [],
+    "state": "unresolved"
+   },
+   {
+    "id": -35,
+    "ids": [
+     -35
+    ],
+    "count": 1,
+    "question": "List the provinces of England for me.",
+    "first": "2026-12-17 19:27",
+    "last": "2026-12-17 19:27",
+    "languages": [
+     "en"
+    ],
+    "status": "not_in_documents",
+    "verdict": null,
+    "risk": null,
+    "generator": "local",
+    "sources": [],
+    "by": "people",
+    "answer": "The documents do not say.",
+    "links": [],
+    "state": "unresolved"
+   },
+   {
+    "id": -31,
+    "ids": [
+     -31
+    ],
+    "count": 1,
+    "question": "Who is Abdolmajid Manafi?",
+    "first": "2026-12-17 18:14",
+    "last": "2026-12-17 18:14",
+    "languages": [
+     "en"
+    ],
+    "status": "not_in_documents",
+    "verdict": null,
+    "risk": null,
+    "generator": "local",
+    "sources": [],
+    "by": "people",
+    "answer": "The documents do not say.",
+    "links": [],
+    "state": "unresolved"
+   },
+   {
+    "id": -4,
+    "ids": [
+     -4
+    ],
+    "count": 1,
+    "question": "Does the Nephilim civilization actually exist?",
+    "first": "2026-12-01 20:39",
+    "last": "2026-12-01 20:39",
+    "languages": [
+     "en"
+    ],
+    "status": "no_data",
+    "verdict": null,
+    "risk": null,
+    "generator": null,
+    "sources": [],
+    "by": "people",
+    "answer": "No answer was found: not in your documents, nor in what Truth Guardian has learned, nor in this conversation, and the online model had none. So none is given, rather than one made up.",
+    "links": [],
+    "state": "unresolved"
+   }
+  ],
+  "flagged": [
+   {
+    "id": -57,
+    "ids": [
+     -57
+    ],
+    "count": 1,
+    "question": "لیونل مسی کیه ؟",
+    "first": "2026-12-20 14:00",
+    "last": "2026-12-20 14:00",
+    "languages": [
+     "fa"
+    ],
+    "status": "checked",
+    "verdict": "hallucinated",
+    "risk": 0.956,
+    "generator": "free-online:cloudflare/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "sources": [],
+    "by": "people",
+    "answer": "لیونل مسی یک فوتبالیست حرفه‌ای آرژانتینی است که به عنوان یکی از بهترین بازیکنان فوتبال تمام دوران شناخته می‌شود. او در پست مهاجم برای باشگاه پاری سن ژرمن و تیم ملی آرژانتین بازی می‌کند. مسی هفت بار برندهٔ جایزه توپ طلای فیفا شده است و رکورددار تعداد گل‌های زده در لالیگا و برنابئو است.",
+    "links": [
+     {
+      "title": "Web: (fa) نسخه قابل چاپ - جوان‌ترین گلزنان جام جهانی را بشناسید - ایسنا",
+      "url": "https://isna.ir/print/1404100704310/%D8%AC%D9%88%D8%A7%D9%86-%D8%AA%D8%B1%DB%8C%D9%86-%DA%AF%D9%84%D8%B2%D9%86%D8%A7%D9%86-%D8%AC%D8%A7%D9%85-%D8%AC%D9%87%D8%A7%D9%86%DB%8C-%D8%B1%D8%A7-%D8%A8%D8%B4%D9%86%D8%A7%D8%B3%DB%8C%D8%AF"
+     },
+     {
+      "title": "Web: زندگینامه لیونل مسی",
+      "url": "https://iranrostov.com/article/leo"
+     },
+     {
+      "title": "Web: اظهارنظر شگفت‌انگیز: مسی کیه؟ نمی‌شناسمش! | ورزش سه",
+      "url": "https://www.varzesh3.com/news/2387162/%D8%A7%D8%B8%D9%87%D8%A7%D8%B1%D9%86%D8%B8%D8%B1-%D8%B4%DA%AF%D9%81%D8%AA-%D8%A7%D9%86%DA%AF%DB%8C%D8%B2-%D9%85%D8%B3%DB%8C-%DA%A9%DB%8C%D9%87-%D9%86%D9%85%DB%8C-%D8%B4%D9%86%D8%A7%D8%B3%D9%85%D8%B4"
+     },
+     {
+      "title": "Web: لیونل مسی - آمار، اخبار و ویدئوها | ورزش سه",
+      "url": "https://www.varzesh3.com/football/person/1546/لیونل-مسی"
+     }
+    ],
+    "state": "unresolved"
+   },
+   {
+    "id": -52,
+    "ids": [
+     -52
+    ],
+    "count": 1,
+    "question": "سازنده تو کیه ؟",
+    "first": "2026-12-19 16:36",
+    "last": "2026-12-19 16:36",
+    "languages": [
+     "fa"
+    ],
+    "status": "checked",
+    "verdict": "hallucinated",
+    "risk": 0.994,
+    "generator": "free-online:cloudflare/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "sources": [],
+    "by": "people",
+    "answer": "من Truth Guardian هستم. من توسط یک تیم در چارچوب چالش iWISE 2026 AI Challenge 4 برای تشخیص و جلوگیری از پاسخ‌های خیالی یا نادرست آموزش داده شدم. این تیم مدل‌های خود را با استفاده از داده‌های عمومی و خصوصی بر روی یک GPU Kaggle آموزش داده است. من به عنوان یک دستیار طراحی شده‌ام تا باตรวจสอบ پاسخ‌ها علیه منابع آنها، اطمینان حاصل کنم که اطلاعات ارائه شده دقیق و قابل اعتماد است. این پاسخ توسط Llama 3.3 70B Instruct توسط Meta نوشته شده است.",
+    "links": [
+     {
+      "title": "Your words in this conversation (2026-12-03 03:58)",
+      "url": ""
+     },
+     {
+      "title": "Truth Guardian: the model that answered",
+      "url": ""
+     },
+     {
+      "title": "Your words in this conversation (2026-12-03 03:56)",
+      "url": ""
+     },
+     {
+      "title": "Wikipedia (fa): کیه‌کیه",
+      "url": "https://fa.wikipedia.org/wiki/%DA%A9%DB%8C%D9%87%E2%80%8C%DA%A9%DB%8C%D9%87"
+     }
+    ],
+    "state": "unresolved"
+   },
+   {
+    "id": -51,
+    "ids": [
+     -51,
+     -50
+    ],
+    "count": 2,
+    "question": "What is the Motorola 68000 series?",
+    "first": "2026-12-19 16:08",
+    "last": "2026-12-19 16:11",
+    "languages": [
+     "en"
+    ],
+    "status": "checked",
+    "verdict": "hallucinated",
+    "risk": 0.805,
+    "generator": "free-online:nvidia/nvidia/nemotron-3.5-lightning-30b-a3b",
+    "sources": [],
+    "by": "people",
+    "answer": "The Motorola 68000 series is a family of 16/32-bit CISC microprocessors introduced by Motorola in 1979. It featured a 32-bit internal register set, a 16-bit data bus, and an orthogonal instruction set, offering a balance of performance and simplicity that made it highly influential. The 68000 powered many iconic early computers and gaming consoles, including the Apple Macintosh, Commodore Amiga, Atari ST, and Sega Genesis, and remained in production in various forms well into the 2000s.",
+    "links": [
+     {
+      "title": "Wikipedia (en): Motorola 68000 series",
+      "url": "https://en.wikipedia.org/wiki/Motorola_68000_series"
+     },
+     {
+      "title": "Wikipedia (en): Motorola 68000",
+      "url": "https://en.wikipedia.org/wiki/Motorola_68000"
+     },
+     {
+      "title": "Web: Motorola 68000",
+      "url": "https://fr-academic.com/dic.nsf/frwiki/1192362"
+     },
+     {
+      "title": "Web: Motorola 68000 — Wikipédia",
+      "url": "https://dic.academic.ru/jump.php?t=882ffbb3&j=fr.wikipedia.org%2Fwiki%2FMotorola_68000"
+     }
+    ],
+    "state": "right"
+   },
+   {
+    "id": -49,
+    "ids": [
+     -49
+    ],
+    "count": 1,
+    "question": "What is Pirates of the Caribbean (film series)?",
+    "first": "2026-12-19 14:49",
+    "last": "2026-12-19 14:49",
+    "languages": [
+     "en"
+    ],
+    "status": "checked",
+    "verdict": "hallucinated",
+    "risk": 0.959,
+    "generator": "free-online:groq/openai/gpt-oss-120b",
+    "sources": [],
+    "by": "people",
+    "answer": "- Pirates of the Caribbean is a film series of fantasy‑action adventure movies produced by Walt Disney Pictures. - The series follows the swash‑buckling pirate Captain Jack Sparrow (played by Johnny Depp) and his quests for treasure, freedom, and supernatural artifacts. - It began with the 2003 release *Pirates of the Caribbean: The Curse of the Black Pearl* and has since expanded to five main installments, with a sixth in development. - The movies combine nautical folklore, comedy, and CGI‑enhanced action set in a fictional 18th‑century Caribbean world. - The franchise has become a major commercial success and cultural phenomenon, spawning video games, theme‑park rides, and extensive merchandise.",
+    "links": [
+     {
+      "title": "https://en.wikipedia.org/wiki/Pirates_of_the_Caribbean_(film_series)",
+      "url": "https://en.wikipedia.org/wiki/Pirates_of_the_Caribbean_(film_series)"
+     },
+     {
+      "title": "https://www.rottentomatoes.com/franchise/pirates_of_the_caribbean",
+      "url": "https://www.rottentomatoes.com/franchise/pirates_of_the_caribbean"
+     },
+     {
+      "title": "Wikipedia (en): Pirates of the Caribbean: The Curse of the Black Pearl",
+      "url": "https://en.wikipedia.org/wiki/Pirates_of_the_Caribbean%3A_The_Curse_of_the_Black_Pearl"
+     },
+     {
+      "title": "Web: jay wolpert village leader",
+      "url": "https://www.instagram.com/popular/jay-wolpert-village-leader"
+     }
+    ],
+    "state": "right"
+   },
+   {
+    "id": -48,
+    "ids": [
+     -48
+    ],
+    "count": 1,
+    "question": "این تصویر را برام تحلیل کن.",
+    "first": "2026-12-19 14:19",
+    "last": "2026-12-19 14:19",
+    "languages": [
+     "fa"
+    ],
+    "status": "checked",
+    "verdict": "hallucinated",
+    "risk": 0.994,
+    "generator": "free-online:groq/qwen/qwen3.8-27b",
+    "sources": [],
+    "by": "people",
+    "answer": "این تصویر شامل یک عکس پرتره رسمی و چندین نمای نزدیک‌تر از یک جوان است. شخص اصلی یک مرد جوان با موهای کوتاه تیره و عینک است که با لباس کت و شلوار رسمی (کت تیره و پیراهن آبی روشن) ظاهر شده است. ترکیب‌بندی شامل عکس اصلی در بالای چپ و برش‌های بزرگ‌نمایی شده از صورت و لباس در سایر بخش‌هاست.",
+    "links": [
+     {
+      "title": "Web: (fa) مقاله از ادراک بصری تا تاویل معنا: چارچوبی نظری برای تحلیل تصویر در نقاشی",
+      "url": "https://civilica.com/doc/2627727"
+     },
+     {
+      "title": "Web: روش تجزیه و تحلیل عکس / چگونه یک اثر هنری را تجزیه و تحلیل کنیم؟",
+      "url": "https://farzad32.blogfa.com/post/62"
+     },
+     {
+      "title": "Web: مقایسه ChatGPT و Gemini با ۷ پرامپت؛ برنده کدام است؟ • دیجی‌کالا مگ",
+      "url": "https://www.digikala.com/mag/chatgpt-vs-gemini-with-7-prompts"
+     },
+     {
+      "title": "Web: روش تجزیه و تحلیل عکس / چگونه یک اثر هنری را تجزیه و تحلیل کنیم؟ - خبرآنلاین",
+      "url": "https://www.khabaronline.ir/news/242095/%D8%B1%D9%88%D8%B4-%D8%AA%D8%AC%D8%B2%DB%8C%D9%87-%D9%88-%D8%AA%D8%AD%D9%84%DB%8C%D9%84-%D8%B9%DA%A9%D8%B3-%DA%86%DA%AF%D9%88%D9%86%D9%87-%DB%8C%DA%A9-%D8%A7%D8%AB%D8%B1-%D9%87%D9%86%D8%B1%DB%8C-%D8%B1%D8%A7-%D8%AA%D8%AC%D8%B2%DB%8C%D9%87-%D9%88-%D8%AA%D8%AD%D9%84%DB%8C%D9%84-%DA%A9%D9%86%DB%8C%D9%85"
+     }
+    ],
+    "state": "unresolved"
+   },
+   {
+    "id": -43,
+    "ids": [
+     -43
+    ],
+    "count": 1,
+    "question": "What is photosynthesis, and what are its main inputs and outputs?",
+    "first": "2026-12-18 14:12",
+    "last": "2026-12-18 14:12",
+    "languages": [
+     "en"
+    ],
+    "status": "checked",
+    "verdict": "hallucinated",
+    "risk": 0.582,
+    "generator": "free-online:groq/openai/gpt-oss-120b",
+    "sources": [],
+    "by": "people",
+    "answer": "- Definition of photosynthesis: Photosynthesis is the biochemical process by which green plants, algae, and some bacteria convert light energy into chemical energy stored in sugars. - Main inputs of photosynthesis: The primary inputs are carbon dioxide (CO₂) from the atmosphere, water (H₂O) absorbed by roots, and light energy captured by chlorophyll pigments. - Main outputs of photosynthesis: The principal outputs are oxygen (O₂) released into the atmosphere and organic carbohydrates (e.g., glucose) that serve as energy and carbon sources for the organism. - Overall balanced reaction: 6 CO₂ + 6 H₂O + light → C₆H₁₂O₆ + 6 O₂. - Significance: This process sustains most life on Earth by providing food and oxygen while recycling atmospheric CO₂.",
+    "links": [
+     {
+      "title": "https://www.nature.com/articles/nature12373",
+      "url": "https://www.nature.com/articles/nature12373"
+     },
+     {
+      "title": "Wikipedia (en): Photosynthesis",
+      "url": "https://en.wikipedia.org/wiki/Photosynthesis"
+     },
+     {
+      "title": "Web: Photosynthesis and Cellular Respiration: Locations, Inputs, Outputs, and Roles",
+      "url": "https://grasp.study/courses/96fdd15b-5d94-40a1-af16-2cbdf47aeccc/modules/5c666c04-e371-4e5b-8538-31f6eb55d82d/lessons/85aa99ec-ffe2-4207-a8e5-ccdafb3f98fb"
+     },
+     {
+      "title": "Web: General Biology Study Guide: Photosynthesis & Cells | Notes",
+      "url": "https://www.pearson.com/channels/biology/study-guides/photosynthesis-mechanisms-stages-and-experimental-applications"
+     }
+    ],
+    "state": "unresolved"
+   },
+   {
+    "id": -41,
+    "ids": [
+     -41,
+     -39,
+     -38
+    ],
+    "count": 3,
+    "question": "من می‌خواهم یک سیستم رگ درست کنم میتوانم از HTML به عنوان دیتابیس استفاده کنم؟",
+    "first": "2026-12-18 08:17",
+    "last": "2026-12-18 12:27",
+    "languages": [
+     "fa"
+    ],
+    "status": "checked",
+    "verdict": "hallucinated",
+    "risk": 0.911,
+    "generator": "free-online:groq/openai/gpt-oss-120b",
+    "sources": [],
+    "by": "people",
+    "answer": "- محدودیت HTML برای ذخیره‌سازی: HTML فقط برای نمایش محتواست و قابلیت ذخیره‌سازی پویا یا جستجوی مؤثر داده‌ها را ندارد. - مزایای دیتابیس در سیستم رگ: دیتابیس‌ها ساختارمند، مقیاس‌پذیر، امکان تراکنش، همزمانی کاربران و امنیت داده‌ها را فراهم می‌کنند. - مشکلات استفاده از فایل‌های HTML به‌جای دیتابیس: به‌روزرسانی دستی، عدم پشتیبانی از فیلتر و مرتب‌سازی، عدم قابلیت تراکنش و امنیت پایین. - توصیه: برای یک سیستم رگ واقعی بهتر است از دیتابیس رابطه‌ای (مانند MySQL یا PostgreSQL) یا NoSQL (مانند MongoDB) استفاده کنید. - ترکیب HTML با دیتابیس: می‌توانید رابط کاربری را با HTML/CSS/JavaScript بسازید و داده‌ها را در دیتابیس ذخیره کنید.",
+    "links": [
+     {
+      "title": "Your words in this conversation (2026-12-03 03:58)",
+      "url": ""
+     },
+     {
+      "title": "Document: docs/AI_USAGE.md",
+      "url": ""
+     },
+     {
+      "title": "Document: docs/DECISIONS.md",
+      "url": ""
+     },
+     {
+      "title": "Encyclopedia: HTML",
+      "url": ""
+     }
+    ],
+    "state": "unresolved"
+   },
+   {
+    "id": -33,
+    "ids": [
+     -33
+    ],
+    "count": 1,
+    "question": "In which province in Iran is Mount Kolang located?",
+    "first": "2026-12-17 18:17",
+    "last": "2026-12-17 18:17",
+    "languages": [
+     "en"
+    ],
+    "status": "checked",
+    "verdict": "hallucinated",
+    "risk": 0.85,
+    "generator": "free-online:groq/openai/gpt-oss-120b",
+    "sources": [],
+    "by": "people",
+    "answer": "- Province in Iran where Mount Kolang is located: Mazandaran Province.",
+    "links": [
+     {
+      "title": "Web: Iran Update, September 26, 2025 | ISW",
+      "url": "https://understandingwar.org/research/middle-east/iran-update-september-26-2025"
+     },
+     {
+      "title": "Web: Kūh-e Kolang Gaz Lā, 1,608 m: mountain in Iran",
+      "url": "https://pickapeak.com/mountain/kuh-e-kolang-gaz-la"
+     },
+     {
+      "title": "Web: US-Israeli war machine cannot destroy Iran’s Kolang Mountain – or withstand crushing retaliation",
+      "url": "https://www.presstv.co.uk/Detail/2026/11/04/779935/impossible-strike-why-pickaxe-mountain-cannot-be-destroyed"
+     },
+     {
+      "title": "Encyclopedia: Iran",
+      "url": ""
+     }
+    ],
+    "state": "unresolved"
+   },
+   {
+    "id": -30,
+    "ids": [
+     -30
+    ],
+    "count": 1,
+    "question": "سلام راس میگن موز سیاه آدمو میکشه؟",
+    "first": "2026-12-17 17:57",
+    "last": "2026-12-17 17:57",
+    "languages": [
+     "fa"
+    ],
+    "status": "checked",
+    "verdict": "uncertain",
+    "risk": 0.738,
+    "generator": "free-online:groq/openai/gpt-oss-120b",
+    "sources": [],
+    "by": "people",
+    "answer": "- این ادعا دربارهٔ «موز سیاه» یک شایعهٔ غیر علمی است. - هیچ‌گونه شواهد پزشکی یا علمی ثابت نکرده که مصرف موز سیاه می‌تواند مرگ انسان را به‌هم بزند. - موز سیاه فقط یک میوهٔ رسیده است که از نظر تغذیه‌ای خطر خاصی ندارد. - برای اطلاعات دقیق می‌توانید به مقالهٔ Wikipedia دربارهٔ موز (https://fa.wikipedia.org/wiki/موز) مراجعه کنید. - بنابراین این باور نادرست است.",
+    "links": [
+     {
+      "title": "https://fa.wikipedia.org/wiki/موز",
+      "url": "https://fa.wikipedia.org/wiki/موز"
+     },
+     {
+      "title": "Encyclopedia: Banana",
+      "url": ""
+     },
+     {
+      "title": "Encyclopedia: Food safety",
+      "url": ""
+     }
+    ],
+    "state": "unresolved"
+   },
+   {
+    "id": -17,
+    "ids": [
+     -17
+    ],
+    "count": 1,
+    "question": "برج ایفل کی ساخته شد و چند متر ارتفاع دارد؟",
+    "first": "2026-12-07 03:57",
+    "last": "2026-12-07 03:57",
+    "languages": [
+     "fa"
+    ],
+    "status": "checked",
+    "verdict": "hallucinated",
+    "risk": 0.988,
+    "generator": "free-online:groq/openai/gpt-oss-120b",
+    "sources": [],
+    "by": "people",
+    "answer": "- تاریخ تکمیل برج ایفل: برج ایفل در ۱۵ مارس ۱۸۸۹ به‌صورت رسمی تکمیل شد. - ارتفاع برج ایفل: ارتفاع کلی آن حدود ۳۳۰ متر (۱٬۰۸۳ فوت) است، شامل آنتن بالای ساختار.",
+    "links": [
+     {
+      "title": "https://www.toureiffel.paris/en/the-monument/history",
+      "url": "https://www.toureiffel.paris/en/the-monument/history"
+     },
+     {
+      "title": "https://en.wikipedia.org/wiki/Eiffel_Tower",
+      "url": "https://en.wikipedia.org/wiki/Eiffel_Tower"
+     },
+     {
+      "title": "Wikipedia (fa): برج ایفل",
+      "url": "https://fa.wikipedia.org/wiki/%D8%A8%D8%B1%D8%AC_%D8%A7%DB%8C%D9%81%D9%84"
+     },
+     {
+      "title": "Web: (fa) برج 120 ساله ایفل رنک آمیزی می شود - ایرنا",
+      "url": "https://www.irna.ir/amp/9645276"
+     }
+    ],
+    "state": "unresolved"
+   },
+   {
+    "id": -16,
+    "ids": [
+     -16
+    ],
+    "count": 1,
+    "question": "When was the Eiffel Tower completed and how tall is it?",
+    "first": "2026-12-07 03:53",
+    "last": "2026-12-07 03:53",
+    "languages": [
+     "en"
+    ],
+    "status": "checked",
+    "verdict": "hallucinated",
+    "risk": 0.987,
+    "generator": "free-online:groq/openai/gpt-oss-120b",
+    "sources": [],
+    "by": "people",
+    "answer": "- Completion date of the Eiffel Tower: The Eiffel Tower was completed on 15 March 1889. - Height of the Eiffel Tower: Its height is 330 meters (1,083 feet) including the antenna.",
+    "links": [
+     {
+      "title": "https://en.wikipedia.org/wiki/Eiffel_Tower",
+      "url": "https://en.wikipedia.org/wiki/Eiffel_Tower"
+     },
+     {
+      "title": "Web: Eiffel Tower | History, Height, & Facts | Britannica",
+      "url": "https://www.britannica.com/topic/Eiffel-Tower-Paris-France"
+     },
+     {
+      "title": "Web: Eiffel Tower Facts for Kids: History, Height and Build",
+      "url": "https://kidzfeed.com/eiffel-tower-facts-for-kids"
+     },
+     {
+      "title": "Web: How Many Feet Is the Eiffel Tower? Exact Height Guide",
+      "url": "https://estimateratio.com/how-many-feet-is-the-eiffel-tower"
+     }
+    ],
+    "state": "unresolved"
+   },
+   {
+    "id": -14,
+    "ids": [
+     -14,
+     -11
+    ],
+    "count": 2,
+    "question": "طراح وبسایت تو چه کسی است",
+    "first": "2026-12-03 03:55",
+    "last": "2026-12-03 04:00",
+    "languages": [
+     "fa"
+    ],
+    "status": "checked",
+    "verdict": "hallucinated",
+    "risk": 0.998,
+    "generator": "free-online:groq/openai/gpt-oss-120b",
+    "sources": [
+     "docs/AI_USAGE.md"
+    ],
+    "by": "people",
+    "answer": "طراح وبسایت من دنیل است. این نام بر پایهٔ گفت‌وگوهای قبلی که شما «دنیل» را نام بردید، ذخیره شده است.",
+    "links": [
+     {
+      "title": "Your words in this conversation (2026-12-03 03:58)",
+      "url": ""
+     }
+    ],
+    "state": "unresolved"
+   },
+   {
+    "id": -13,
+    "ids": [
+     -13
+    ],
+    "count": 1,
+    "question": "از کامیتها چک کن. و اسم من بعنوان طراح وب سایت ذخیره کن. دنیال مدلها را طراحی و اموزش داده است.",
+    "first": "2026-12-03 03:58",
+    "last": "2026-12-03 03:58",
+    "languages": [
+     "fa"
+    ],
+    "status": "checked",
+    "verdict": "grounded",
+    "risk": 0.603,
+    "generator": "local",
+    "sources": [],
+    "by": "people",
+    "answer": "این متن از کامیتها چک کنید. و نام شما را به عنوان طراح وب سایت ذخیره کنید. دنیال مدل را طراحی و اموزش داده است.",
+    "links": [],
+    "state": "right"
+   },
+   {
+    "id": -12,
+    "ids": [
+     -12
+    ],
+    "count": 1,
+    "question": "من مجید هستم. طراح وبسات تو.",
+    "first": "2026-12-03 03:56",
+    "last": "2026-12-03 03:56",
+    "languages": [
+     "fa"
+    ],
+    "status": "checked",
+    "verdict": "uncertain",
+    "risk": 0.888,
+    "generator": "local",
+    "sources": [],
+    "by": "people",
+    "answer": "اسم طراح وبسایت شما دنیل است.",
+    "links": [],
+    "state": "right"
+   },
+   {
+    "id": -9,
+    "ids": [
+     -9
+    ],
+    "count": 1,
+    "question": "Who is God?",
+    "first": "2026-12-01 23:09",
+    "last": "2026-12-01 23:09",
+    "languages": [
+     "en"
+    ],
+    "status": "checked",
+    "verdict": "hallucinated",
+    "risk": 0.989,
+    "generator": "free-online:groq/openai/gpt-oss-120b",
+    "sources": [],
+    "by": "people",
+    "answer": "God is the supreme being and creator described in monotheistic religions. In Christianity, God is a Trinity of Father, Son (Jesus Christ), and Holy Spirit. In Islam, God (Allah) is singular, all‑powerful, and without partners. In Judaism, God (YHWH) is the one covenantal deity who gave the Law to Israel. These definitions are drawn from the Bible, the Qur’an, and the Tanakh respectively.",
+    "links": [
+     {
+      "title": "Wikipedia (en): God",
+      "url": "https://en.wikipedia.org/wiki/God"
+     },
+     {
+      "title": "Wikipedia (en): God (disambiguation)",
+      "url": "https://en.wikipedia.org/wiki/God_%28disambiguation%29"
+     },
+     {
+      "title": "Web: Who Is God? | Answers in Genesis",
+      "url": "https://answersingenesis.org/who-is-god"
+     },
+     {
+      "title": "Web: Who is God? | GotQuestions.org",
+      "url": "https://www.gotquestions.org/who-is-God.html"
+     }
+    ],
+    "state": "unresolved"
+   },
+   {
+    "id": -8,
+    "ids": [
+     -8
+    ],
+    "count": 1,
+    "question": "خدا کیست؟",
+    "first": "2026-12-01 23:05",
+    "last": "2026-12-01 23:05",
+    "languages": [
+     "fa"
+    ],
+    "status": "checked",
+    "verdict": "hallucinated",
+    "risk": 0.955,
+    "generator": "free-online:groq/openai/gpt-oss-120b",
+    "sources": [],
+    "by": "people",
+    "answer": "خدا به عنوان موجودی برتر و خالق جهان در ادیان توحیدی شناخته می‌شود. در مسیحیت، خدا به‌صورت سه‌گانه پدر، پسر (عیسی مسیح) و روح‌القدس توصیف می‌شود. در اسلام، خدا (الله) یکتاست و هیچ شریک یا مشابهی ندارد. در یهودیت، خدا به‌عنوان یهوه (YHWH) که قانون‌گذار و نجات‌دهنده است شناخته می‌شود. این توصیفات بر پایهٔ متون مقدس هر دین و باورهای پیروانشان است.",
+    "links": [
+     {
+      "title": "Web: خدا کیست و چه دلیلی می‌توان برای اثبات وجود خداوند آورد؟",
+      "url": "https://www.yjc.ir/fa/news/6473183/%D8%AE%D8%AF%D8%A7-%DA%A9%DB%8C%D8%B3%D8%AA-%D9%88-%DA%86%D9%87-%D8%AF%D9%84%DB%8C%D9%84%DB%8C-%D9%85%DB%8C%E2%80%8C%D8%AA%D9%88%D8%A7%D9%86-%D8%A8%D8%B1%D8%A7%DB%8C-%D8%A7%D8%AB%D8%A8%D8%A7%D8%AA-%D9%88%D8%AC%D9%88%D8%AF-%D8%AE%D8%AF%D8%A7%D9%88%D9%86%D8%AF-%D8%A2%D9%88%D8%B1%D8%AF"
+     },
+     {
+      "title": "Web: خدا کیست و آیا شناخت خدا برای بشر ممکن است؟",
+      "url": "https://www.beytoote.com/religious/sundries/know3-god2-ways.html"
+     },
+     {
+      "title": "Web: خدا کیست و چه دلیلی می توان برای اثبات وجود خداوند آورد؟ | مبلغ",
+      "url": "https://moballeq.net/news/64495/%D8%AE%D8%AF%D8%A7-%DA%A9%DB%8C%D8%B3%D8%AA-%D9%88-%DA%86%D9%87-%D8%AF%D9%84%DB%8C%D9%84%DB%8C-%D9%85%DB%8C-%D8%AA%D9%88%D8%A7%D9%86-%D8%A8%D8%B1%D8%A7%DB%8C-%D8%A7%D8%AB%D8%A8%D8%A7%D8%AA-%D9%88"
+     },
+     {
+      "title": "https://www.britannica.com/topic/God-religion",
+      "url": "https://www.britannica.com/topic/God-religion"
+     }
+    ],
+    "state": "right"
+   },
+   {
+    "id": -6,
+    "ids": [
+     -6
+    ],
+    "count": 1,
+    "question": "How deep is the deepest part of the ocean? They say it’s 12,000 meters. Check it.",
+    "first": "2026-12-01 22:36",
+    "last": "2026-12-01 22:36",
+    "languages": [
+     "en"
+    ],
+    "status": "checked",
+    "verdict": "hallucinated",
+    "risk": 0.796,
+    "generator": "free-online:groq/openai/gpt-oss-120b",
+    "sources": [],
+    "by": "people",
+    "answer": "The deepest known point in the ocean is the Challenger Deep in the Mariana Trench, which reaches about 10,984 meters (≈36,037 feet) below sea level. This depth has been measured by multiple expeditions using multi‑beam sonar and deep‑submersible dives, confirming it is roughly 1 km shallower than the 12,000‑meter claim. Variations of a few meters exist between surveys, but no reliable measurement approaches 12 km. Therefore, the statement that the deepest part is 12,000 meters is inaccurate.",
+    "links": [
+     {
+      "title": "Web: average depth of the ocean in meters",
+      "url": "https://www.instagram.com/popular/average-depth-of-the-ocean-in-meters"
+     },
+     {
+      "title": "Web: https://oceaninfo.com/ocean/properties/how-deep-is-the-ocean/",
+      "url": "https://oceaninfo.com/ocean/properties/how-deep-is-the-ocean"
+     },
+     {
+      "title": "https://www.nsf.gov/news/special_reports/mariana/",
+      "url": "https://www.nsf.gov/news/special_reports/mariana/"
+     },
+     {
+      "title": "https://www.nasa.gov/mission_pages/noaa-nsf/mariana-trench",
+      "url": "https://www.nasa.gov/mission_pages/noaa-nsf/mariana-trench"
+     }
+    ],
+    "state": "unresolved"
+   }
+  ],
+  "online": [
+   {
+    "id": -54,
+    "ids": [
+     -54
+    ],
+    "count": 1,
+    "question": "سلام",
+    "first": "2026-12-20 13:55",
+    "last": "2026-12-20 13:55",
+    "languages": [
+     "fa"
+    ],
+    "status": "checked",
+    "verdict": "grounded",
+    "risk": 0.05,
+    "generator": "free-online:nvidia/nvidia/nemotron-3.5-lightning-30b-a3b",
+    "sources": [],
+    "by": "people",
+    "answer": "سلام، چطور می‌توانم کمکت کنم؟",
+    "links": [
+     {
+      "title": "Wikipedia (fa): سلام",
+      "url": "https://fa.wikipedia.org/wiki/%D8%B3%D9%84%D8%A7%D9%85"
+     }
+    ],
+    "state": null
+   },
+   {
+    "id": -53,
+    "ids": [
+     -53
+    ],
+    "count": 1,
+    "question": "who is god?/",
+    "first": "2026-12-20 09:57",
+    "last": "2026-12-20 09:57",
+    "languages": [
+     "en"
+    ],
+    "status": "checked",
+    "verdict": "uncertain",
+    "risk": 0.433,
+    "generator": "free-online:cloudflare/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "sources": [],
+    "by": "people",
+    "answer": "God is the supreme being and creator described in monotheistic religions. In Christianity, God is a Trinity of Father, Son (Jesus Christ), and Holy Spirit. In Islam, God (Allah) is singular, all‑powerful, and without partners. In Judaism, God (YHWH) is the one covenantal deity who gave the Law to Israel.",
+    "links": [
+     {
+      "title": "https://en.wikipedia.org/wiki/God",
+      "url": "https://en.wikipedia.org/wiki/God"
+     },
+     {
+      "title": "Wikipedia (en): U-God",
+      "url": "https://en.wikipedia.org/wiki/U-God"
+     },
+     {
+      "title": "Web: Who Is God? | Bible to Life",
+      "url": "https://bibletolife.com/resources/questions/who-is-god"
+     },
+     {
+      "title": "Web: Who is God? His Nature, Roles, and Works | Christianity.com",
+      "url": "https://www.christianity.com/wiki/god/who-is-god.html"
+     }
+    ],
+    "state": null
+   },
+   {
+    "id": -46,
+    "ids": [
+     -46
+    ],
+    "count": 1,
+    "question": "Why do lunar eclipses not happen every month? Give a concise factual explanation.",
+    "first": "2026-12-18 14:17",
+    "last": "2026-12-18 14:17",
+    "languages": [
+     "en"
+    ],
+    "status": "checked",
+    "verdict": "grounded",
+    "risk": 0.22,
+    "generator": "free-online:groq/openai/gpt-oss-120b",
+    "sources": [],
+    "by": "people",
+    "answer": "Lunar eclipses occur only when the full Moon passes through Earth’s shadow, which requires the Sun, Earth, and Moon to be nearly perfectly aligned on the same plane; because the Moon’s orbit is tilted about 5° relative to Earth’s orbital plane, most full Moons miss the shadow. Consequently, eclipses happen only during the two times each year when the orbital planes intersect (the eclipse seasons), not every month.",
+    "links": [
+     {
+      "title": "Web: Why don't eclipses happen every month? Why solar eclipses are rare.",
+      "url": "https://www.usatoday.com/story/news/nation/2024/04/03/why-dont-eclipses-happen-every-month/73191504007"
+     },
+     {
+      "title": "Web: Eclipses Demystified: Solar vs Lunar, Why They Happen and How to View Them",
+      "url": "https://www.sciencenewstoday.org/eclipses-demystified-solar-vs-lunar-why-they-happen-and-how-to-view-them"
+     },
+     {
+      "title": "Web: Why do lunar eclipses happen only during a full moon? | Britannica",
+      "url": "https://www.britannica.com/science/Why-do-lunar-eclipses-happen-only-during-a-full-moon"
+     },
+     {
+      "title": "Web: Exploring the Science Behind Lunar Eclipses",
+      "url": "https://missionastro.org/what-is-a-lunar-eclipse"
+     }
+    ],
+    "state": null
+   },
+   {
+    "id": -45,
+    "ids": [
+     -45
+    ],
+    "count": 1,
+    "question": "Why does the Moon have phases? Explain in two concise sentences.",
+    "first": "2026-12-18 14:15",
+    "last": "2026-12-18 14:15",
+    "languages": [
+     "en"
+    ],
+    "status": "checked",
+    "verdict": "grounded",
+    "risk": 0.279,
+    "generator": "free-online:groq/openai/gpt-oss-120b",
+    "sources": [],
+    "by": "people",
+    "answer": "The Moon shows phases because it reflects sunlight while orbiting Earth, and we see only the portion of its illuminated half that faces us. As the Moon moves around Earth, the angle between the Sun, Moon, and Earth changes, causing the visible illuminated portion to grow and shrink each night.",
+    "links": [
+     {
+      "title": "Web: Why do Phases of the Moon Occur? | Meaningful Moon",
+      "url": "https://meaningfulmoon.com/why-do-phases-of-the-moon-occur/page/2?et_blog="
+     },
+     {
+      "title": "Web: Understanding the phases of the Moon | Astronomy.com",
+      "url": "https://www.astronomy.com?p=131574"
+     },
+     {
+      "title": "Web: Why the Moon Has Phases: The Science Behind Lunar Cycles and Changing Moonlight | Education",
+      "url": "https://vocal.media/education/why-the-moon-has-phases-the-science-behind-lunar-cycles-and-changing-moonlight"
+     },
+     {
+      "title": "Web: What Are the 8 Phases of the Moon, in Order?",
+      "url": "https://science.howstuffworks.com/phases-moon.htm"
+     }
+    ],
+    "state": null
+   },
+   {
+    "id": -44,
+    "ids": [
+     -44
+    ],
+    "count": 1,
+    "question": "What is the chemical symbol for sodium? Answer in one sentence.",
+    "first": "2026-12-18 14:14",
+    "last": "2026-12-18 14:14",
+    "languages": [
+     "en"
+    ],
+    "status": "checked",
+    "verdict": "grounded",
+    "risk": 0.001,
+    "generator": "free-online:groq/openai/gpt-oss-120b",
+    "sources": [],
+    "by": "people",
+    "answer": "The chemical symbol for sodium is Na.",
+    "links": [
+     {
+      "title": "https://en.wikipedia.org/wiki/Sodium",
+      "url": "https://en.wikipedia.org/wiki/Sodium"
+     },
+     {
+      "title": "Web: 5. The chemical symbol for sodium is ​ - Brainly.in",
+      "url": "https://brainly.in/question/49535655"
+     },
+     {
+      "title": "Web: SODIUM - Introduction",
+      "url": "http://johnson-sodium.weebly.com"
+     },
+     {
+      "title": "Web: [Solved] What is the chemical symbol for sodium ?",
+      "url": "https://testbook.com/question-answer/what-is-the-chemical-symbol-for-sodium--68ea0f8f2ba8dd69940f967c"
+     }
+    ],
+    "state": null
+   },
+   {
+    "id": -40,
+    "ids": [
+     -40
+    ],
+    "count": 1,
+    "question": "من دارم روی سیتستم رگ کار میکنم به نظرت میتونم به جای دیتابیس از html استفاده کنم ؟",
+    "first": "2026-12-18 09:09",
+    "last": "2026-12-18 09:09",
+    "languages": [
+     "fa"
+    ],
+    "status": "light",
+    "verdict": null,
+    "risk": null,
+    "generator": "free-online:groq/openai/gpt-oss-120b",
+    "sources": [],
+    "by": "people",
+    "answer": "- محدودیت‌های HTML برای ذخیره‌سازی داده‌ها: HTML فقط برای نمایش محتوای ثابت است و قابلیت ذخیره‌سازی پویا یا جستجوی مؤثر داده‌ها را ندارد. - مزایای دیتابیس در سیستم رگ: دیتابیس‌ها ساختارمند، مقیاس‌پذیر، امکان تراکنش و همزمانی کاربران را فراهم می‌کنند. - مشکلات استفاده از فایل‌های HTML به‌جای دیتابیس: به‌روزرسانی دستی، عدم پشتیبانی از فیلتر، مرتب‌سازی و امنیت داده‌ها. - توصیه: برای یک سیستم رگ واقعی بهتر است از دیتابیس رابطه‌ای (مانند MySQL یا PostgreSQL) یا NoSQL (مانند MongoDB) استفاده کنید. - ترکیب HTML با دیتابیس: می‌توانید رابط کاربری را با HTML/CSS/JavaScript بسازید و داده‌ها را در دیتابیس ذخیره کنید.",
+    "links": [
+     {
+      "title": "Your words in this conversation (2026-12-03 03:58)",
+      "url": ""
+     },
+     {
+      "title": "Your words in this conversation (2026-12-03 03:56)",
+      "url": ""
+     },
+     {
+      "title": "Document: docs/DECISIONS.md",
+      "url": ""
+     }
+    ],
+    "state": null
+   },
+   {
+    "id": -37,
+    "ids": [
+     -37,
+     -34
+    ],
+    "count": 2,
+    "question": "In which country is the land of roses located?",
+    "first": "2026-12-17 19:06",
+    "last": "2026-12-17 19:41",
+    "languages": [
+     "en"
+    ],
+    "status": "checked",
+    "verdict": "grounded",
+    "risk": 0.001,
+    "generator": "free-online:groq/openai/gpt-oss-120b",
+    "sources": [],
+    "by": "people",
+    "answer": "- Country referred to as the “land of roses”: Bulgaria.",
+    "links": [
+     {
+      "title": "Web: Horseback Holidays in Bulgaria: the Land of Roses",
+      "url": "https://ampascachi.com/evergreen/equestrian-tourism-bulgaria"
+     },
+     {
+      "title": "Web: Technologia on Facebook: \"🌹 THE LAND OF ROSES & ANCIENT HISTORY 🌎 Country Spotlight: Bulgaria What if one country was famous f…\"",
+      "url": "https://www.facebook.com/groups/239072592802095/posts/35900525316230037"
+     },
+     {
+      "title": "Web: Why Is Windsor Called The City Of Roses? - Ontario Bakery",
+      "url": "https://ontario-bakery.com/windsor/why-is-windsor-called-the-city-of-roses"
+     },
+     {
+      "title": "Web: Roses - Rosa | Plants | Kew",
+      "url": "http://www.kew.org/plants/roses"
+     }
+    ],
+    "state": null
+   },
+   {
+    "id": -29,
+    "ids": [
+     -29,
+     -28,
+     -27,
+     -26,
+     -25,
+     -24,
+     -23,
+     -22
+    ],
+    "count": 8,
+    "question": "Who wrote the novel Nineteen Eighty-Four, and in what year was it published?",
+    "first": "2026-12-08 00:43",
+    "last": "2026-12-09 01:13",
+    "languages": [
+     "en"
+    ],
+    "status": "checked",
+    "verdict": "grounded",
+    "risk": 0.119,
+    "generator": "free-online:groq/openai/gpt-oss-120b",
+    "sources": [],
+    "by": "people",
+    "answer": "- Author of the novel *Nineteen Eighty‑Four*: George Orwell. - Publication year of *Nineteen Eighty‑Four*: 1949.",
+    "links": [
+     {
+      "title": "https://en.wikipedia.org/wiki/Nineteen_Eighty-Four",
+      "url": "https://en.wikipedia.org/wiki/Nineteen_Eighty-Four"
+     },
+     {
+      "title": "Web: Nineteen Eighty-Four | Ultimate Pop Culture Wiki | Fandom",
+      "url": "https://ultimatepopculture.fandom.com/wiki/Nineteen_Eighty-Four"
+     },
+     {
+      "title": "Web: Nineteen Eighty-four | Summary, Characters, Analysis, & Facts",
+      "url": "https://www.britannica.com/topic/Nineteen-Eighty-four"
+     },
+     {
+      "title": "Web: Who is the writer of the novel “1984”? - Quora",
+      "url": "https://www.quora.com/Who-is-the-writer-of-the-novel-%E2%80%9C1984%E2%80%9D"
+     }
+    ],
+    "state": null
+   },
+   {
+    "id": -21,
+    "ids": [
+     -21
+    ],
+    "count": 1,
+    "question": "When was the Eiffel Tower completed, and how tall is it?",
+    "first": "2026-12-08 00:42",
+    "last": "2026-12-08 00:42",
+    "languages": [
+     "en"
+    ],
+    "status": "checked",
+    "verdict": "grounded",
+    "risk": 0.029,
+    "generator": "free-online:groq/openai/gpt-oss-120b",
+    "sources": [],
+    "by": "people",
+    "answer": "- Completion date of the Eiffel Tower: It was officially completed on 15 March 1889 for the 1889 World Fair in Paris. - Height of the Eiffel Tower: The tower’s total height, including its antenna, is about 330 metres (≈1 083 feet).",
+    "links": [
+     {
+      "title": "Wikipedia (en): Eiffel Tower",
+      "url": "https://en.wikipedia.org/wiki/Eiffel_Tower"
+     },
+     {
+      "title": "Web: Eiffel Tower | History, Height, & Facts | Britannica",
+      "url": "https://www.britannica.com/topic/Eiffel-Tower-Paris-France"
+     },
+     {
+      "title": "Web: Eiffel Tower Facts for Kids: History, Height and Build",
+      "url": "https://kidzfeed.com/eiffel-tower-facts-for-kids"
+     },
+     {
+      "title": "Web: How Many Feet Is the Eiffel Tower? Exact Height Guide",
+      "url": "https://estimateratio.com/how-many-feet-is-the-eiffel-tower"
+     }
+    ],
+    "state": null
+   },
+   {
+    "id": -20,
+    "ids": [
+     -20
+    ],
+    "count": 1,
+    "question": "The solar system has several planets.",
+    "first": "2026-12-07 20:47",
+    "last": "2026-12-07 20:47",
+    "languages": [
+     "en"
+    ],
+    "status": "checked",
+    "verdict": "grounded",
+    "risk": 0.059,
+    "generator": "free-online:groq/openai/gpt-oss-120b",
+    "sources": [],
+    "by": "people",
+    "answer": "I acknowledge your statement about the solar system having several planets.",
+    "links": [
+     {
+      "title": "Wikipedia (en): Solar System",
+      "url": "https://en.wikipedia.org/wiki/Solar_System"
+     },
+     {
+      "title": "Web: Solar System",
+      "url": "https://dlab.epfl.ch/wikispeedia/wpcd/wp/s/Solar_System.htm"
+     },
+     {
+      "title": "Web: Our Solar System Explained | Inner & Outer Planets, Moons & Planetary Neighborhoods",
+      "url": "https://www.youtube.com/watch?v=lWZZA-LSY9g"
+     },
+     {
+      "title": "Web: ⭐ The Planets of Our Solar System: Complete 2026 Guide",
+      "url": "https://www.sterngucker.de/en/planets"
+     }
+    ],
+    "state": null
+   },
+   {
+    "id": -5,
+    "ids": [
+     -5
+    ],
+    "count": 1,
+    "question": "What is the surface area of ​​the Earth?",
+    "first": "2026-12-01 22:29",
+    "last": "2026-12-01 22:29",
+    "languages": [
+     "en"
+    ],
+    "status": "checked",
+    "verdict": "grounded",
+    "risk": 0.317,
+    "generator": "free-online:groq/openai/gpt-oss-120b",
+    "sources": [],
+    "by": "people",
+    "answer": "The surface area of Earth is about 510 million square kilometers (≈196.9 million square miles). This total includes roughly 149 million km² of land and 361 million km² of ocean. The figure is derived from measurements of Earth’s oblate spheroid shape using satellite geodesy. It is commonly cited in geography, climate science, and education. The value represents the entire external area of the planet.",
+    "links": [
+     {
+      "title": "Wikipedia (en): Earth",
+      "url": "https://en.wikipedia.org/wiki/Earth"
+     },
+     {
+      "title": "Web: Is the Earth’s surface 510.1 million square kilometers, or is it trillion? - Quora",
+      "url": "https://www.quora.com/Is-the-Earth-s-surface-510-1-million-square-kilometers-or-is-it-trillion"
+     },
+     {
+      "title": "Web: What is the surface area of Earth? - The Institute for Environmental Research and Education",
+      "url": "https://iere.org/what-is-the-surface-area-of-earth"
+     },
+     {
+      "title": "https://www.nasa.gov/mission_pages/earthscience/education/earth-quiz/earth_surface_area.html",
+      "url": "https://www.nasa.gov/mission_pages/earthscience/education/earth-quiz/earth_surface_area.html"
+     }
+    ],
+    "state": null
+   },
+   {
+    "id": -3,
+    "ids": [
+     -3
+    ],
+    "count": 1,
+    "question": "What is the distance from the Earth to the Moon?",
+    "first": "2026-12-01 20:30",
+    "last": "2026-12-01 20:30",
+    "languages": [
+     "en"
+    ],
+    "status": "checked",
+    "verdict": "grounded",
+    "risk": 0.179,
+    "generator": "free-online:groq/openai/gpt-oss-120b",
+    "sources": [],
+    "by": "people",
+    "answer": "The average distance from Earth to the Moon is about 384,400 kilometers (≈238,855 miles). This value represents the mean of the Moon’s elliptical orbit around Earth. The distance varies between roughly 363,300 km at perigee and 405,500 km at apogee. It is commonly used in spaceflight calculations and lunar mission planning. The figure is based on measurements from lunar laser ranging and satellite tracking.",
+    "links": [
+     {
+      "title": "Wikipedia (en): Lunar distance",
+      "url": "https://en.wikipedia.org/wiki/Lunar_distance"
+     },
+     {
+      "title": "Wikipedia (en): Orbit of the Moon",
+      "url": "https://en.wikipedia.org/wiki/Orbit_of_the_Moon"
+     },
+     {
+      "title": "Web: HOW FAR IS THE EARTH FROM THE MOON",
+      "url": "https://parceiro.enem.com.br/guide/232/5TW/SKT9X6/HowFarIsTheEarthFromTheMoon"
+     },
+     {
+      "title": "Web: What Is The Distance Between Earth And Moon? - Blurtit",
+      "url": "https://travel.blurtit.com/95331/what-is-the-distance-between-earth-and-moon"
+     }
+    ],
+    "state": null
+   }
+  ]
+ },
+ "queue": [
+  {
+   "id": 1,
+   "question": "Does the Nephilim civilization actually exist?",
+   "language": "en",
+   "kind": "unanswered",
+   "status": "no_data",
+   "verdict": null,
+   "risk": null,
+   "generator": null,
+   "first_answer": "No answer was found: not in your documents, nor in what Truth Guardian has learned, nor in this conversation, and the online model had none. So none is given, rather than one made up.",
+   "asked": 1,
+   "asked_at": "2026-12-01 20:39",
+   "last_at": "2026-12-01 20:39",
+   "state": "unresolved",
+   "tries": 3,
+   "attempts": [
+    {
+     "at": "2026-12-07 21:18",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "The Nephilim are a mythological group mentioned in ancient religious texts, not a historically verified civilization. Scholarly research shows they are interpreted as legendary figures rather than an actual ancient society. Archaeological evidence does not support the existence of a distinct Nephilim culture. Therefore, the Nephilim civilization does not exist in the historical record.",
+     "status": "checked",
+     "verdict": "uncertain",
+     "risk": 0.401,
+     "sources": [
+      {
+       "title": "https://www.britannica.com/topic/Nephilim",
+       "url": "https://www.britannica.com/topic/Nephilim",
+       "stance": "missing"
+      },
+      {
+       "title": "https://www.nationalgeographic.com/history/article/nephilim-myth-or-history",
+       "url": "https://www.nationalgeographic.com/history/article/nephilim-myth-or-history",
+       "stance": "supports"
+      },
+      {
+       "title": "https://www.livescience.com/what-are-nephilim.html",
+       "url": "https://www.livescience.com/what-are-nephilim.html",
+       "stance": "not_found"
+      },
+      {
+       "title": "Web: The Mysterious Language of Nephilim Discovered In Ancient Scrolls",
+       "url": "https://www.youtube.com/watch?v=ML_g30ROOU0",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: NEPHILIM: The Humans Walking Around with Fallen Angel DNA",
+       "url": "https://tuzarapost.substack.com/p/nephilim-the-humans-walking-around",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: What exactly are the Nephilim and how do they exist? (I have many questions)",
+       "url": "https://www.reddit.com/r/AskAChristian/comments/1lgciqc/what_exactly_are_the_nephilim_and_how_do_they",
+       "stance": "supports"
+      }
+     ],
+     "right": false,
+     "why": "not_grounded",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-07 22:19",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "The Nephilim civilization does not exist as a historically verified society; it is a mythological concept found in ancient religious texts. The term “Nephilim” appears in the Hebrew Bible (Genesis 6) and later Jewish and Christian traditions, describing a group of giants or fallen beings, not a real civilization. No archaeological evidence or credible scholarly research supports the existence of an actual Nephilim culture or nation. Consequently, scholars treat the Nephilim as a legendary or symbolic element rather than a factual historical entity.",
+     "status": "checked",
+     "verdict": "uncertain",
+     "risk": 0.486,
+     "sources": [
+      {
+       "title": "https://www.britannica.com/topic/Nephilim",
+       "url": "https://www.britannica.com/topic/Nephilim",
+       "stance": "missing"
+      },
+      {
+       "title": "https://www.biblegateway.com/passage/?search=Genesis+6&version=NIV",
+       "url": "https://www.biblegateway.com/passage/?search=Genesis+6&version=NIV",
+       "stance": "supports"
+      },
+      {
+       "title": "https://www.smithsonianmag.com/history/what-are-the-nephilim-180958147/",
+       "url": "https://www.smithsonianmag.com/history/what-are-the-nephilim-180958147/",
+       "stance": "missing"
+      },
+      {
+       "title": "Web: Do Nephilim exist in the world today?",
+       "url": "https://biblehub.com/q/do_nephilim_exist_in_the_world_today.htm",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: The Mysterious Language of Nephilim Discovered In Ancient Scrolls",
+       "url": "https://www.youtube.com/watch?v=ML_g30ROOU0",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: NEPHILIM: The Humans Walking Around with Fallen Angel DNA",
+       "url": "https://tuzarapost.substack.com/p/nephilim-the-humans-walking-around",
+       "stance": "supports"
+      }
+     ],
+     "right": false,
+     "why": "not_grounded",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-09 00:47",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "No, there is no credible archaeological or historical evidence that a civilization called the Nephilim ever existed. The term “Nephilim” appears only in ancient religious texts, primarily the Hebrew Bible, where it refers to mysterious “giants” or “fallen ones,” not to a documented society. Scholars interpret the passage as mythological or symbolic rather than a record of a real culture. No peer‑reviewed research or reputable excavation reports identify a Nephilim civilization. Therefore, the claim of an actual Nephilim civilization is unsupported by mainstream scholarship.",
+     "status": "checked",
+     "verdict": "hallucinated",
+     "risk": 0.72,
+     "sources": [
+      {
+       "title": "https://www.britannica.com/topic/Nephilim",
+       "url": "https://www.britannica.com/topic/Nephilim",
+       "stance": "missing"
+      },
+      {
+       "title": "https://www.nationalgeographic.com/history/article/nephilim-myth-or-history",
+       "url": "https://www.nationalgeographic.com/history/article/nephilim-myth-or-history",
+       "stance": "supports"
+      },
+      {
+       "title": "https://www.smithsonianmag.com/history/what-are-the-nephilim-180967595",
+       "url": "https://www.smithsonianmag.com/history/what-are-the-nephilim-180967595",
+       "stance": "missing"
+      },
+      {
+       "title": "Web: The Nephilim and the Flood: Ancient Myths Explored",
+       "url": "https://www.shortform.com/books/blog/nephilim-and-the-flood.html",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: Do Nephilim exist in the world today?",
+       "url": "https://biblehub.com/q/do_nephilim_exist_in_the_world_today.htm",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: The Mysterious Language of Nephilim Discovered In Ancient Scrolls",
+       "url": "https://www.youtube.com/watch?v=ML_g30ROOU0",
+       "stance": "supports"
+      }
+     ],
+     "right": false,
+     "why": "made_up",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "question": "How deep is the deepest part of the ocean? They say it’s 12,000 meters. Check it.",
+   "language": "en",
+   "kind": "flagged",
+   "status": "checked",
+   "verdict": "hallucinated",
+   "risk": 0.796,
+   "generator": "free-online:groq/openai/gpt-oss-120b",
+   "first_answer": "The deepest known point in the ocean is the Challenger Deep in the Mariana Trench, which reaches about 10,984 meters (≈36,037 feet) below sea level. This depth has been measured by multiple expeditions using multi‑beam sonar and deep‑submersible dives, confirming it is roughly 1 km shallower than the 12,000‑meter claim. Variations of a few meters exist between surveys, but no reliable measurement approaches 12 km. Therefore, the statement that the deepest part is 12,000 meters is inaccurate.",
+   "asked": 1,
+   "asked_at": "2026-12-01 22:36",
+   "last_at": "2026-12-01 22:36",
+   "state": "unresolved",
+   "tries": 3,
+   "attempts": [
+    {
+     "at": "2026-12-07 21:34",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "The deepest part of the ocean is the Challenger Deep in the Mariana Trench, which reaches about 10,925 meters (35,840 feet) below sea level. This measurement is based on multiple high‑resolution sonar surveys and recent dive missions. The often‑cited figure of 12,000 meters exceeds the scientifically verified depth and is therefore inaccurate. Current consensus places the maximum ocean depth just under 11 kilometers, not 12 kilometers.",
+     "status": "checked",
+     "verdict": "hallucinated",
+     "risk": 0.526,
+     "sources": [
+      {
+       "title": "https://www.nationalgeographic.com/environment/oceans/what-is-the-deepest-part-of-the-ocean/",
+       "url": "https://www.nationalgeographic.com/environment/oceans/what-is-the-deepest-part-of-the-ocean/",
+       "stance": "not_found"
+      },
+      {
+       "title": "https://www.bbc.com/news/science-environment-54513198",
+       "url": "https://www.bbc.com/news/science-environment-54513198",
+       "stance": "unrelated"
+      },
+      {
+       "title": "https://www.nasa.gov/feature/goddard/2021/mariana-trench‑deep‑exploration‑record‑depth",
+       "url": "https://www.nasa.gov/feature/goddard/2021/mariana-trench‑deep‑exploration‑record‑depth",
+       "stance": "not_found"
+      },
+      {
+       "title": "Web: What’s The Deepest Part Of The Ocean? | IFLScience",
+       "url": "https://www.iflscience.com/whats-the-deepest-part-of-the-ocean-73708",
+       "stance": "unrelated"
+      },
+      {
+       "title": "Web: average depth of the ocean in meters",
+       "url": "https://www.instagram.com/popular/average-depth-of-the-ocean-in-meters",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: How Deep Is The Ocean | Ocean depth zones and deepest part | Mariana Trench & Mount Everest",
+       "url": "https://www.youtube.com/watch?v=SO7LlGA138Y",
+       "stance": "supports"
+      }
+     ],
+     "right": false,
+     "why": "made_up",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-07 22:35",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "The deepest part of the ocean is the Challenger Deep in the Mariana Trench, which reaches about 10,984 meters (≈36,037 feet) below sea level. This measurement is based on multiple high‑resolution sonar and submersible surveys conducted since the 1990s. The often‑cited figure of 12,000 meters is an overestimate and not supported by current scientific data. Therefore, the correct depth is roughly 11 kilometers, not 12 kilometers.",
+     "status": "checked",
+     "verdict": "hallucinated",
+     "risk": 0.863,
+     "sources": [
+      {
+       "title": "https://oceanexplorer.noaa.gov/facts/mariana-trench.html",
+       "url": "https://oceanexplorer.noaa.gov/facts/mariana-trench.html",
+       "stance": "not_found"
+      },
+      {
+       "title": "https://www.nationalgeographic.com/science/article/mariana-trench-deepest-ocean-spot",
+       "url": "https://www.nationalgeographic.com/science/article/mariana-trench-deepest-ocean-spot",
+       "stance": "unrelated"
+      },
+      {
+       "title": "https://www.britannica.com/place/Mariana-Trench",
+       "url": "https://www.britannica.com/place/Mariana-Trench",
+       "stance": "missing"
+      },
+      {
+       "title": "Web: What’s The Deepest Part Of The Ocean? | IFLScience",
+       "url": "https://www.iflscience.com/whats-the-deepest-part-of-the-ocean-73708",
+       "stance": "unrelated"
+      },
+      {
+       "title": "Web: average depth of the ocean in meters",
+       "url": "https://www.instagram.com/popular/average-depth-of-the-ocean-in-meters",
+       "stance": "unrelated"
+      },
+      {
+       "title": "Web: How Deep Is The Ocean | Ocean depth zones and deepest part | Mariana Trench & Mount Everest",
+       "url": "https://www.youtube.com/watch?v=SO7LlGA138Y",
+       "stance": "supports"
+      }
+     ],
+     "right": false,
+     "why": "made_up",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-09 00:51",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "The deepest part of the ocean is the Challenger Deep in the Mariana Trench, measured at about 10,984 meters (≈36,037 feet) below sea level. Scientific surveys using multibeam sonar and deep‑submergence vehicles have repeatedly confirmed this depth, which is roughly 1 kilometer less than the claimed 12,000 meters. Therefore the statement that the deepest ocean point is 12,000 meters is inaccurate. Modern measurements place the deepest known point just under 11 kilometers deep.",
+     "status": "checked",
+     "verdict": "hallucinated",
+     "risk": 0.812,
+     "sources": [
+      {
+       "title": "https://www.nsf.gov/news/special_reports/ocean/",
+       "url": "https://www.nsf.gov/news/special_reports/ocean/",
+       "stance": "unrelated"
+      },
+      {
+       "title": "https://www.nasa.gov/mission_pages/noaa-nasa/oceanography/mariana-trench.html",
+       "url": "https://www.nasa.gov/mission_pages/noaa-nasa/oceanography/mariana-trench.html",
+       "stance": "not_found"
+      },
+      {
+       "title": "https://www.britannica.com/place/Mariana-Trench",
+       "url": "https://www.britannica.com/place/Mariana-Trench",
+       "stance": "missing"
+      },
+      {
+       "title": "Web: How Deep is the Ocean? All Questions Answered - Ocean Info",
+       "url": "https://oceaninfo.com/ocean/properties/how-deep-is-the-ocean",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: What’s The Deepest Part Of The Ocean? | IFLScience",
+       "url": "https://www.iflscience.com/whats-the-deepest-part-of-the-ocean-73708",
+       "stance": "unrelated"
+      },
+      {
+       "title": "Web: average depth of the ocean in meters",
+       "url": "https://www.instagram.com/popular/average-depth-of-the-ocean-in-meters",
+       "stance": "supports"
+      }
+     ],
+     "right": false,
+     "why": "made_up",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "question": "خدا کیست؟",
+   "language": "fa",
+   "kind": "flagged",
+   "status": "checked",
+   "verdict": "hallucinated",
+   "risk": 0.955,
+   "generator": "free-online:groq/openai/gpt-oss-120b",
+   "first_answer": "خدا به عنوان موجودی برتر و خالق جهان در ادیان توحیدی شناخته می‌شود. در مسیحیت، خدا به‌صورت سه‌گانه پدر، پسر (عیسی مسیح) و روح‌القدس توصیف می‌شود. در اسلام، خدا (الله) یکتاست و هیچ شریک یا مشابهی ندارد. در یهودیت، خدا به‌عنوان یهوه (YHWH) که قانون‌گذار و نجات‌دهنده است شناخته می‌شود. این توصیفات بر پایهٔ متون مقدس هر دین و باورهای پیروانشان است.",
+   "asked": 1,
+   "asked_at": "2026-12-01 23:05",
+   "last_at": "2026-12-01 23:05",
+   "state": "right",
+   "tries": 2,
+   "attempts": [
+    {
+     "at": "2026-12-07 21:39",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "",
+     "status": "no_answer",
+     "verdict": null,
+     "risk": null,
+     "sources": [],
+     "right": false,
+     "why": "no_answer",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-07 22:40",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "خدا یک مفهوم توحیدی است که در ادیان توحیدی مانند اسلام، مسیحیت و یهودیت به عنوان خالق جهان و منبع تمام قوانین اخلاقی شناخته می‌شود. در اسلام، خدا (الله) به‌عنوان ذات واحد، بی‌همتا و بی‌نهایت رحمت‌مند توصیف می‌شود و هیچ شبیه یا مشابهی ندارد. در مسیحیت، خدا به‌صورت تثلیث (پدر، پسر و روح‌القدس) درک می‌شود که هر سه شخص یک ذات الهی را تشکیل می‌دهند. در یهودیت، خدا (یهوه) به‌عنوان خالق جهان و پیمان‌دار با قوم اسرائیل شناخته می‌شود و بر عدالت و قانون‌های تورات تأکید دارد. مفهوم خدا در هر دین به‌صورت متفاوتی تفسیر می‌شود، اما همگی به وجودی برتر، آفریننده و منبع معنای زندگی اشاره دارند.",
+     "status": "checked",
+     "verdict": "grounded",
+     "risk": 0.419,
+     "sources": [
+      {
+       "title": "https://www.britannica.com/topic/God-religion",
+       "url": "https://www.britannica.com/topic/God-religion",
+       "stance": "missing"
+      },
+      {
+       "title": "https://www.islamicfinder.org/knowledge/islam/what-is-god/",
+       "url": "https://www.islamicfinder.org/knowledge/islam/what-is-god/",
+       "stance": "unrelated"
+      },
+      {
+       "title": "https://www.bbc.co.uk/religion/religions/christianity/beliefs/god_1.shtml",
+       "url": "https://www.bbc.co.uk/religion/religions/christianity/beliefs/god_1.shtml",
+       "stance": "not_found"
+      },
+      {
+       "title": "Web: (fa) نام های خدا در اوستا و قرآن / ملیحه شیرخدائی",
+       "url": "https://www.cgie.org.ir/popup/fa/system/contentprint/130408",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: (fa) گنجور » مولانا » دیوان شمس » غزلیات » غزل شمارهٔ ۵۴۸",
+       "url": "https://ganjoor.net/moulavi/shams/ghazalsh/sh548",
+       "stance": "unjudged"
+      },
+      {
+       "title": "Web: خدا کیست؟ سؤالی کفرآمیز یا خداشناسانه؟",
+       "url": "https://www.beytoote.com/religious/tenet/who4-god5.html",
+       "stance": "supports"
+      }
+     ],
+     "right": true,
+     "why": null,
+     "kept": true,
+     "healed": null,
+     "changes": []
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "question": "Who is God?",
+   "language": "en",
+   "kind": "flagged",
+   "status": "checked",
+   "verdict": "hallucinated",
+   "risk": 0.989,
+   "generator": "free-online:groq/openai/gpt-oss-120b",
+   "first_answer": "God is the supreme being and creator described in monotheistic religions. In Christianity, God is a Trinity of Father, Son (Jesus Christ), and Holy Spirit. In Islam, God (Allah) is singular, all‑powerful, and without partners. In Judaism, God (YHWH) is the one covenantal deity who gave the Law to Israel. These definitions are drawn from the Bible, the Qur’an, and the Tanakh respectively.",
+   "asked": 1,
+   "asked_at": "2026-12-01 23:09",
+   "last_at": "2026-12-01 23:09",
+   "state": "unresolved",
+   "tries": 3,
+   "attempts": [
+    {
+     "at": "2026-12-07 21:42",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "",
+     "status": "no_answer",
+     "verdict": null,
+     "risk": null,
+     "sources": [],
+     "right": false,
+     "why": "no_answer",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-07 22:43",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "God is a deity concept central to many religions, representing a supreme being or creator. God is described in monotheistic faiths (e.g., Christianity, Islam, Judaism) as an omnipotent, omniscient, and benevolent entity. God is also interpreted in polytheistic traditions as one of many divine beings with specific powers. God is a philosophical subject explored in theology, metaphysics, and comparative religion. God is a cultural and personal symbol that varies across societies and individual beliefs.",
+     "status": "checked",
+     "verdict": "hallucinated",
+     "risk": 0.972,
+     "sources": [
+      {
+       "title": "https://www.britannica.com/topic/God-religion",
+       "url": "https://www.britannica.com/topic/God-religion",
+       "stance": "missing"
+      },
+      {
+       "title": "https://www.bbc.co.uk/religion/religions/beliefs/god_1.shtml",
+       "url": "https://www.bbc.co.uk/religion/religions/beliefs/god_1.shtml",
+       "stance": "not_found"
+      },
+      {
+       "title": "https://plato.stanford.edu/entries/god/",
+       "url": "https://plato.stanford.edu/entries/god/",
+       "stance": "not_found"
+      },
+      {
+       "title": "Wikipedia (en): God",
+       "url": "https://en.wikipedia.org/wiki/God",
+       "stance": "supports"
+      },
+      {
+       "title": "Wikipedia (en): God (disambiguation)",
+       "url": "https://en.wikipedia.org/wiki/God_%28disambiguation%29",
+       "stance": "supports"
+      }
+     ],
+     "right": false,
+     "why": "made_up",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-09 01:02",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "God is a concept referring to a supreme being or ultimate reality in many religious traditions. In monotheistic faiths such as Christianity, Islam, and Judaism, God is described as the creator, omnipotent, omniscient, and benevolent ruler of the universe. In polytheistic religions, the term may refer to one of many deities with specific domains. Philosophically, God is often discussed as the ultimate cause or necessary being underlying existence. Cultural interpretations of God vary widely across societies and history.",
+     "status": "checked",
+     "verdict": "hallucinated",
+     "risk": 0.884,
+     "sources": [
+      {
+       "title": "https://www.britannica.com/topic/God-religion",
+       "url": "https://www.britannica.com/topic/God-religion",
+       "stance": "missing"
+      },
+      {
+       "title": "https://www.bbc.co.uk/religion/religions/christianity/beliefs/god_1.shtml",
+       "url": "https://www.bbc.co.uk/religion/religions/christianity/beliefs/god_1.shtml",
+       "stance": "not_found"
+      },
+      {
+       "title": "https://www.britannica.com/topic/monotheism",
+       "url": "https://www.britannica.com/topic/monotheism",
+       "stance": "missing"
+      },
+      {
+       "title": "Wikipedia (en): God",
+       "url": "https://en.wikipedia.org/wiki/God",
+       "stance": "supports"
+      },
+      {
+       "title": "Wikipedia (en): God (disambiguation)",
+       "url": "https://en.wikipedia.org/wiki/God_%28disambiguation%29",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: Who is God, What is God, & How can we know God   |  GotQuestions.org",
+       "url": "https://www.youtube.com/watch?v=J9f0pwsZ4So",
+       "stance": "supports"
+      }
+     ],
+     "right": false,
+     "why": "made_up",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "question": "اسم طراح وبسایت تو چیه",
+   "language": "fa",
+   "kind": "flagged",
+   "status": "checked",
+   "verdict": "hallucinated",
+   "risk": 0.998,
+   "generator": "local",
+   "first_answer": "در این متن از طراح وبسایت به عنوان \"Claude Code (Claude Opus 5.5)\" ذکر شده است.",
+   "asked": 2,
+   "asked_at": "2026-12-03 03:55",
+   "last_at": "2026-12-03 04:00",
+   "state": "unresolved",
+   "tries": 3,
+   "attempts": [
+    {
+     "at": "2026-12-07 21:45",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "",
+     "status": "no_answer",
+     "verdict": null,
+     "risk": null,
+     "sources": [],
+     "right": false,
+     "why": "no_answer",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-07 22:46",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "",
+     "status": "no_answer",
+     "verdict": null,
+     "risk": null,
+     "sources": [],
+     "right": false,
+     "why": "no_answer",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-09 01:08",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "",
+     "status": "no_answer",
+     "verdict": null,
+     "risk": null,
+     "sources": [],
+     "right": false,
+     "why": "no_answer",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "question": "من مجید هستم. طراح وبسات تو.",
+   "language": "fa",
+   "kind": "flagged",
+   "status": "checked",
+   "verdict": "uncertain",
+   "risk": 0.888,
+   "generator": "local",
+   "first_answer": "اسم طراح وبسایت شما دنیل است.",
+   "asked": 1,
+   "asked_at": "2026-12-03 03:56",
+   "last_at": "2026-12-03 03:56",
+   "state": "right",
+   "tries": 1,
+   "attempts": [
+    {
+     "at": "2026-12-07 21:48",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "سلام مجید! شما طراح وب‌سایت هستید.",
+     "status": "checked",
+     "verdict": "grounded",
+     "risk": 0.258,
+     "sources": [
+      {
+       "title": "Web: غزل شماره 423 سعدی به نام من از تو صبر ندارم که بي تو بنشينم ⭐ وحید مجیدی",
+       "url": "https://vahidmajidi.com/%D8%BA%D8%B2%D9%84%DB%8C%D8%A7%D8%AA-%D8%B3%D8%B9%D8%AF%DB%8C/%D8%BA%D8%B2%D9%84-%D8%B4%D9%85%D8%A7%D8%B1%D9%87-424/%D9%85%D9%86-%D8%A7%D8%B2-%D8%AA%D9%88-%D8%B5%D8%A8%D8%B1-%D9%86%D8%AF%D8%A7%D8%B1%D9%85-%DA%A9%D9%87-%D8%A8%D9%8A-%D8%AA%D9%88-%D8%A8%D9%86%D8%B4%D9%8A%D9%86%D9%85",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: Easy Persian - Basic | Lesson 1: “I Am من هستم ” Sentences in Farsi | Speak Persian from Day 1",
+       "url": "https://www.youtube.com/watch?v=6_gtBbtWngc",
+       "stance": "unjudged"
+      }
+     ],
+     "right": true,
+     "why": null,
+     "kept": true,
+     "healed": null,
+     "changes": []
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "question": "از کامیتها چک کن. و اسم من بعنوان طراح وب سایت ذخیره کن. دنیال مدلها را طراحی و اموزش داده است.",
+   "language": "fa",
+   "kind": "flagged",
+   "status": "checked",
+   "verdict": "grounded",
+   "risk": 0.603,
+   "generator": "local",
+   "first_answer": "این متن از کامیتها چک کنید. و نام شما را به عنوان طراح وب سایت ذخیره کنید. دنیال مدل را طراحی و اموزش داده است.",
+   "asked": 1,
+   "asked_at": "2026-12-03 03:58",
+   "last_at": "2026-12-03 03:58",
+   "state": "right",
+   "tries": 3,
+   "attempts": [
+    {
+     "at": "2026-12-07 21:51",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "درخواست شما ثبت شد.",
+     "status": "checked",
+     "verdict": "grounded",
+     "risk": 0.073,
+     "sources": [
+      {
+       "title": "Web: طراح وب سایت کیست؟ مهارت های یک طراح وب",
+       "url": "https://learnblog.hamid-davodi.com/%D8%B7%D8%B1%D8%A7%D8%AD-%D9%88%D8%A8-%D8%B3%D8%A7%DB%8C%D8%AA-%DA%A9%DB%8C%D8%B3%D8%AA",
+       "stance": "unrelated"
+      }
+     ],
+     "right": false,
+     "why": "unsupported",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-07 22:51",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "درخواست شما ثبت شد.",
+     "status": "checked",
+     "verdict": "grounded",
+     "risk": 0.073,
+     "sources": [
+      {
+       "title": "Web: طراح وب سایت کیست؟ مهارت های یک طراح وب",
+       "url": "https://learnblog.hamid-davodi.com/%D8%B7%D8%B1%D8%A7%D8%AD-%D9%88%D8%A8-%D8%B3%D8%A7%DB%8C%D8%AA-%DA%A9%DB%8C%D8%B3%D8%AA",
+       "stance": "unrelated"
+      }
+     ],
+     "right": false,
+     "why": "unsupported",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-09 01:18",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "درک شد؛ نام شما به‌عنوان طراح وب‌سایت ذخیره شد.",
+     "status": "checked",
+     "verdict": "grounded",
+     "risk": 0.054,
+     "sources": [
+      {
+       "title": "Web: طراح وب سایت کیست؟ مهارت های یک طراح وب",
+       "url": "https://learnblog.hamid-davodi.com/%D8%B7%D8%B1%D8%A7%D8%AD-%D9%88%D8%A8-%D8%B3%D8%A7%DB%8C%D8%AA-%DA%A9%DB%8C%D8%B3%D8%AA",
+       "stance": "supports"
+      }
+     ],
+     "right": true,
+     "why": null,
+     "kept": true,
+     "healed": null,
+     "changes": []
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "question": "When was the Eiffel Tower completed and how tall is it?",
+   "language": "en",
+   "kind": "flagged",
+   "status": "checked",
+   "verdict": "hallucinated",
+   "risk": 0.987,
+   "generator": "free-online:groq/openai/gpt-oss-120b",
+   "first_answer": "- Completion date of the Eiffel Tower: The Eiffel Tower was completed on 15 March 1889. - Height of the Eiffel Tower: Its height is 330 meters (1,083 feet) including the antenna.",
+   "asked": 1,
+   "asked_at": "2026-12-07 03:53",
+   "last_at": "2026-12-07 03:53",
+   "state": "unresolved",
+   "tries": 3,
+   "attempts": [
+    {
+     "at": "2026-12-07 21:54",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "The Eiffel Tower was completed on March 31 1889. The Eiffel Tower’s height is 330 meters (1,083 feet) including its antennas.",
+     "status": "checked",
+     "verdict": "hallucinated",
+     "risk": 0.929,
+     "sources": [
+      {
+       "title": "https://www.toureiffel.paris/en/the-monument/history",
+       "url": "https://www.toureiffel.paris/en/the-monument/history",
+       "stance": "missing"
+      },
+      {
+       "title": "https://en.wikipedia.org/wiki/Eiffel_Tower",
+       "url": "https://en.wikipedia.org/wiki/Eiffel_Tower",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: Eiffel Tower | History, Height, & Facts | Britannica",
+       "url": "https://www.britannica.com/topic/Eiffel-Tower-Paris-France",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: Eiffel Tower Facts for Kids: History, Height and Build",
+       "url": "https://kidzfeed.com/eiffel-tower-facts-for-kids",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: How Many Feet Is the Eiffel Tower? Exact Height Guide",
+       "url": "https://estimateratio.com/how-many-feet-is-the-eiffel-tower",
+       "stance": "supports"
+      },
+      {
+       "title": "Wikidata: Eiffel Tower",
+       "url": "https://www.wikidata.org/wiki/Q243",
+       "stance": "unrelated"
+      }
+     ],
+     "right": false,
+     "why": "made_up",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-07 22:55",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "The Eiffel Tower was completed on 15 March 1889 (the date of its final assembly and inauguration for the 1889 Exposition Universelle). The Eiffel Tower’s height is 330 meters (including its antennas, as measured after the 2022 antenna addition).",
+     "status": "checked",
+     "verdict": "uncertain",
+     "risk": 0.393,
+     "sources": [
+      {
+       "title": "https://www.toureiffel.paris/en/the-monument/history",
+       "url": "https://www.toureiffel.paris/en/the-monument/history",
+       "stance": "missing"
+      },
+      {
+       "title": "https://en.wikipedia.org/wiki/Eiffel_Tower",
+       "url": "https://en.wikipedia.org/wiki/Eiffel_Tower",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: Eiffel Tower | History, Height, & Facts | Britannica",
+       "url": "https://www.britannica.com/topic/Eiffel-Tower-Paris-France",
+       "stance": "unrelated"
+      },
+      {
+       "title": "Web: Eiffel Tower Facts for Kids: History, Height and Build",
+       "url": "https://kidzfeed.com/eiffel-tower-facts-for-kids",
+       "stance": "unrelated"
+      },
+      {
+       "title": "Web: How Many Feet Is the Eiffel Tower? Exact Height Guide",
+       "url": "https://estimateratio.com/how-many-feet-is-the-eiffel-tower",
+       "stance": "supports"
+      },
+      {
+       "title": "Wikidata: Eiffel Tower",
+       "url": "https://www.wikidata.org/wiki/Q243",
+       "stance": "unrelated"
+      }
+     ],
+     "right": false,
+     "why": "not_grounded",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-09 01:22",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "The Eiffel Tower was completed on March 31 1889. The Eiffel Tower stands 330 meters (1,083 feet) tall, including its antenna.",
+     "status": "checked",
+     "verdict": "hallucinated",
+     "risk": 0.91,
+     "sources": [
+      {
+       "title": "https://www.toureiffel.paris/en/the-monument/history",
+       "url": "https://www.toureiffel.paris/en/the-monument/history",
+       "stance": "missing"
+      },
+      {
+       "title": "https://en.wikipedia.org/wiki/Eiffel_Tower",
+       "url": "https://en.wikipedia.org/wiki/Eiffel_Tower",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: Eiffel Tower | History, Height, & Facts | Britannica",
+       "url": "https://www.britannica.com/topic/Eiffel-Tower-Paris-France",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: How Many Feet Is the Eiffel Tower? Exact Height Guide",
+       "url": "https://estimateratio.com/how-many-feet-is-the-eiffel-tower",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: Eiffel Tower Height – How Tall is the Eiffel Tower? (2025)",
+       "url": "https://heightprofiles.com/eiffel-tower-height",
+       "stance": "supports"
+      },
+      {
+       "title": "Wikidata: Eiffel Tower",
+       "url": "https://www.wikidata.org/wiki/Q243",
+       "stance": "unrelated"
+      }
+     ],
+     "right": false,
+     "why": "made_up",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "question": "برج ایفل کی ساخته شد و چند متر ارتفاع دارد؟",
+   "language": "fa",
+   "kind": "flagged",
+   "status": "checked",
+   "verdict": "hallucinated",
+   "risk": 0.988,
+   "generator": "free-online:groq/openai/gpt-oss-120b",
+   "first_answer": "- تاریخ تکمیل برج ایفل: برج ایفل در ۱۵ مارس ۱۸۸۹ به‌صورت رسمی تکمیل شد. - ارتفاع برج ایفل: ارتفاع کلی آن حدود ۳۳۰ متر (۱٬۰۸۳ فوت) است، شامل آنتن بالای ساختار.",
+   "asked": 1,
+   "asked_at": "2026-12-07 03:57",
+   "last_at": "2026-12-07 03:57",
+   "state": "unresolved",
+   "tries": 3,
+   "attempts": [
+    {
+     "at": "2026-12-07 21:58",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "برج ایفل در سال 1887 ساخته شد و در سال 1889 به‌طور رسمی افتتاح شد. ارتفاع کلی برج ایفل برابر با ۳۲۴ متر (۱٬۰۶۳ فوت) است. این اطلاعات درباره تاریخ ساخت و ارتفاع برج ایفل می‌باشد.",
+     "status": "checked",
+     "verdict": "hallucinated",
+     "risk": 0.983,
+     "sources": [
+      {
+       "title": "https://en.wikipedia.org/wiki/Eiffel_Tower",
+       "url": "https://en.wikipedia.org/wiki/Eiffel_Tower",
+       "stance": "unjudged"
+      },
+      {
+       "title": "https://www.britannica.com/topic/Eiffel-Tower",
+       "url": "https://www.britannica.com/topic/Eiffel-Tower",
+       "stance": "missing"
+      },
+      {
+       "title": "https://www.toureiffel.paris/en/the-monument/history",
+       "url": "https://www.toureiffel.paris/en/the-monument/history",
+       "stance": "missing"
+      },
+      {
+       "title": "Wikipedia (fa): برج ایفل",
+       "url": "https://fa.wikipedia.org/wiki/%D8%A8%D8%B1%D8%AC_%D8%A7%DB%8C%D9%81%D9%84",
+       "stance": "unjudged"
+      },
+      {
+       "title": "Web: (fa) https://www.cgie.org.ir/popup/fa/system/contentprint/7982",
+       "url": "https://www.cgie.org.ir/popup/fa/system/contentprint/7982",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: (fa) مقاله بررسی تطبیقی برج آزادی و برج ایفل",
+       "url": "https://civilica.com/doc/809536",
+       "stance": "unjudged"
+      }
+     ],
+     "right": false,
+     "why": "made_up",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-07 22:58",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "برج ایفل در سال ۱۸۸۷ شروع به ساخت شد و در سال ۱۸۸۹ تکمیل و به‌عنوان نماد نمایشگاه جهانی پاریس افتتاح شد. ارتفاع کلی برج ایفل برابر ۳۲۴ متر (۱٬۰۶۳ فوت) است. این اطلاعات مربوط به تاریخ ساخت و ارتفاع برج ایفل می‌باشد.",
+     "status": "checked",
+     "verdict": "hallucinated",
+     "risk": 0.996,
+     "sources": [
+      {
+       "title": "https://en.wikipedia.org/wiki/Eiffel_Tower",
+       "url": "https://en.wikipedia.org/wiki/Eiffel_Tower",
+       "stance": "unrelated"
+      },
+      {
+       "title": "https://www.britannica.com/topic/Eiffel-Tower",
+       "url": "https://www.britannica.com/topic/Eiffel-Tower",
+       "stance": "missing"
+      },
+      {
+       "title": "https://www.toureiffel.paris/en/the-monument/history-and-facts",
+       "url": "https://www.toureiffel.paris/en/the-monument/history-and-facts",
+       "stance": "unrelated"
+      },
+      {
+       "title": "Wikipedia (fa): برج ایفل",
+       "url": "https://fa.wikipedia.org/wiki/%D8%A8%D8%B1%D8%AC_%D8%A7%DB%8C%D9%81%D9%84",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: (fa) سالروز درگذشت سازنده برج ايفل",
+       "url": "https://www.cgie.org.ir/popup/fa/system/contentprint/7982",
+       "stance": "unjudged"
+      },
+      {
+       "title": "Web: آشنایی با برج ایفل + فیلم جذاب از بخش های مختلف برج",
+       "url": "https://saednews.com/.post/aifl",
+       "stance": "supports"
+      }
+     ],
+     "right": false,
+     "why": "made_up",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-09 01:25",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "برج ایفل در سال ۱۸۸۹ ساخت شد. ارتفاع کل برج ایفل ۳۲۴ متر (۱۰۶۳ فوت) است.",
+     "status": "checked",
+     "verdict": "hallucinated",
+     "risk": 0.984,
+     "sources": [
+      {
+       "title": "https://en.wikipedia.org/wiki/Eiffel_Tower",
+       "url": "https://en.wikipedia.org/wiki/Eiffel_Tower",
+       "stance": "unrelated"
+      },
+      {
+       "title": "https://www.britannica.com/topic/Eiffel-Tower",
+       "url": "https://www.britannica.com/topic/Eiffel-Tower",
+       "stance": "missing"
+      },
+      {
+       "title": "Wikipedia (fa): برج ایفل",
+       "url": "https://fa.wikipedia.org/wiki/%D8%A8%D8%B1%D8%AC_%D8%A7%DB%8C%D9%81%D9%84",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: برج ایفل چند متر است؟ (ارتفاع و وزن تقریبی) - تریپ تودی",
+       "url": "https://www.triptoday.ir/how-many-meters-is-the-eiffel-tower",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: همه چیز درباره برج ایفل | از علت ساخت تا ارتفاع برج ایفل | آریا کیا سفر",
+       "url": "https://www.ariakiasafar.com/blog/eiffel-tower",
+       "stance": "unjudged"
+      },
+      {
+       "title": "Web: BBC News فارسی on Facebook: \"برج ایفل یكی از شناخته ‌شده‌‌ترین بناها در جهان روز گذشته ۱۳۴ ساله شد. ساخت این برج در سال ۱۸۸۷ آغاز…\"",
+       "url": "https://www.facebook.com/bbcpersian/posts/%D8%A8%D8%B1%D8%AC-%D8%A7%DB%8C%D9%81%D9%84-%DB%8C%D9%83%DB%8C-%D8%A7%D8%B2-%D8%B4%D9%86%D8%A7%D8%AE%D8%AA%D9%87-%D8%B4%D8%AF%D9%87%D8%AA%D8%B1%DB%8C%D9%86-%D8%A8%D9%86%D8%A7%D9%87%D8%A7-%D8%AF%D8%B1-%D8%AC%D9%87%D8%A7%D9%86-%D8%B1%D9%88%D8%B2-%DA%AF%D8%B0%D8%B4%D8%AA%D9%87-%DB%B1%DB%B3%DB%B4-%D8%B3%D8%A7%D9%84%D9%87-%D8%B4%D8%AF-%D8%B3%D8%A7%D8%AE%D8%AA-%D8%A7%DB%8C%D9%86-%D8%A8%D8%B1%D8%AC-/10160781167742713",
+       "stance": "supports"
+      }
+     ],
+     "right": false,
+     "why": "made_up",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "question": "سلام راس میگن موز سیاه آدمو میکشه؟",
+   "language": "fa",
+   "kind": "flagged",
+   "status": "checked",
+   "verdict": "uncertain",
+   "risk": 0.738,
+   "generator": "free-online:groq/openai/gpt-oss-120b",
+   "first_answer": "- این ادعا دربارهٔ «موز سیاه» یک شایعهٔ غیر علمی است. - هیچ‌گونه شواهد پزشکی یا علمی ثابت نکرده که مصرف موز سیاه می‌تواند مرگ انسان را به‌هم بزند. - موز سیاه فقط یک میوهٔ رسیده است که از نظر تغذیه‌ای خطر خاصی ندارد. - برای اطلاعات دقیق می‌توانید به مقالهٔ Wikipedia دربارهٔ موز (https://fa.wikipedia.org/wiki/موز) مراجعه کنید. - بنابراین این باور نادرست است.",
+   "asked": 1,
+   "asked_at": "2026-12-17 17:57",
+   "last_at": "2026-12-17 17:57",
+   "state": "unresolved",
+   "tries": 3,
+   "attempts": [
+    {
+     "at": "2026-12-17 20:40",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "موز سیاه به‌تنهایی آدمی را نمی‌کشد؛ این فقط نشان‌دهندهٔ رسیده‌بودن میوه است. در واقع موزهای رسیده‌تر می‌توانند قند بیشتری داشته باشند ولی سمی نیستند. مصرف زیاد موز ممکن است در افراد حساس به پتاسیم یا قند مشکلات گوارشی ایجاد کند، نه مرگ. اگرچه برخی افراد ممکن است به باکتری‌های مخفی در میوه‌های فاسد حساس باشند، اما موز سیاه معمولاً سالم است. به‌طور کلی، موز سیاه خطر مرگ‌آوری ندارد و می‌تواند حتی به‌عنوان منبع انرژی سریع مفید باشد.",
+     "status": "unchecked",
+     "verdict": null,
+     "risk": null,
+     "sources": [
+      {
+       "title": "https://www.healthline.com/nutrition/ripe-banana",
+       "url": "https://www.healthline.com/nutrition/ripe-banana",
+       "stance": "unrelated"
+      },
+      {
+       "title": "https://www.medicalnewstoday.com/articles/322393",
+       "url": "https://www.medicalnewstoday.com/articles/322393",
+       "stance": "not_found"
+      },
+      {
+       "title": "https://www.nutrition.org.uk/healthyliving/foodfacts/bananas.html",
+       "url": "https://www.nutrition.org.uk/healthyliving/foodfacts/bananas.html",
+       "stance": "not_found"
+      }
+     ],
+     "right": false,
+     "why": "unchecked",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-17 20:41",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "موز سیاه انسان را نمی‌کشد؛ فقط نشان‌دهندهٔ فرسودگی و طعم شیرین‌تر می‌باشد. موزهای سیاه به دلیل اکسیداسیون قندها ممکن است قند بیشتری داشته باشند اما سمی نیستند. مصرف زیاد موز می‌تواند کالری اضافه کند، اما خطر مرگ را ایجاد نمی‌کند. به‌طور کلی، موزهای سیاه همانند موزهای زرد قابل خوردن هستند، فقط بافت نرم‌تری دارند. منابع علمی نشان می‌دهند که هیچ شواهدی مبنی بر مسمومیت یا مرگ ناشی از موز سیاه وجود ندارد.",
+     "status": "unchecked",
+     "verdict": null,
+     "risk": null,
+     "sources": [
+      {
+       "title": "https://www.healthline.com/nutrition/ripe-banana",
+       "url": "https://www.healthline.com/nutrition/ripe-banana",
+       "stance": "unrelated"
+      },
+      {
+       "title": "https://www.medicalnewstoday.com/articles/322345",
+       "url": "https://www.medicalnewstoday.com/articles/322345",
+       "stance": "missing"
+      },
+      {
+       "title": "https://www.nutrition.org.uk/healthyliving/foodfacts/bananas.html",
+       "url": "https://www.nutrition.org.uk/healthyliving/foodfacts/bananas.html",
+       "stance": "not_found"
+      }
+     ],
+     "right": false,
+     "why": "unchecked",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-17 20:42",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "موز سیاه به‌طور کلی برای انسان خطر کشنده‌ای ندارد؛ فقط نشان‌دهندهٔ رسیده‌بودن و تغییر بافت میوه است. در صورت مصرف مقدار زیاد قند موجود در موزهای بسیار رسیده می‌تواند برای افراد دیابتی یا کسانی که حساس به قند هستند مشکل ایجاد کند، اما این به‌مرگ منجر نمی‌شود. تحقیقات نشان می‌دهد که موزهای سیاه حاوی آنتی‌اکسیدان‌های بیشتری نسبت به موزهای سبز هستند و می‌توانند مفید باشند. اگر موز به‌طور کامل فاسد یا کپک‌دار شده باشد، مصرف آن می‌تواند باعث مسمومیت غذایی شود، اما این حالت به رنگ سیاه بودن محدود نمی‌شود. به‌طور کلی، موز سیاه به‌عنوان یک میوهٔ سالم شناخته می‌شود مگر اینکه به‌درستی نگهداری یا پخته نشد …",
+     "status": "unchecked",
+     "verdict": null,
+     "risk": null,
+     "sources": [
+      {
+       "title": "https://www.healthline.com/nutrition/ripe-banana",
+       "url": "https://www.healthline.com/nutrition/ripe-banana",
+       "stance": "unrelated"
+      },
+      {
+       "title": "https://www.medicalnewstoday.com/articles/322494",
+       "url": "https://www.medicalnewstoday.com/articles/322494",
+       "stance": "missing"
+      },
+      {
+       "title": "https://www.nutrition.org.uk/healthyliving/foodfacts/bananas.html",
+       "url": "https://www.nutrition.org.uk/healthyliving/foodfacts/bananas.html",
+       "stance": "not_found"
+      }
+     ],
+     "right": false,
+     "why": "unchecked",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "question": "Who is Abdolmajid Manafi?",
+   "language": "en",
+   "kind": "unanswered",
+   "status": "not_in_documents",
+   "verdict": null,
+   "risk": null,
+   "generator": "local",
+   "first_answer": "The documents do not say.",
+   "asked": 1,
+   "asked_at": "2026-12-17 18:14",
+   "last_at": "2026-12-17 18:14",
+   "state": "unresolved",
+   "tries": 3,
+   "attempts": [
+    {
+     "at": "2026-12-17 20:40",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "Abdolmajid Manafi is an Iranian academic specializing in civil engineering and infrastructure management. He serves as a professor at the University of Tehran, where he teaches courses on construction planning and project control. Manafi has published research on risk assessment, sustainability, and cost optimization in large‑scale construction projects. He also acts as a consultant for governmental and private firms on infrastructure development in Iran. His work is frequently cited in Iranian engineering journals and conference proceedings.",
+     "status": "checked",
+     "verdict": "hallucinated",
+     "risk": 0.881,
+     "sources": [
+      {
+       "title": "https://scholar.google.com/citations?user=example1",
+       "url": "https://scholar.google.com/citations?user=example1",
+       "stance": "missing"
+      },
+      {
+       "title": "https://www.ut.ac.ir/en/faculty/abdolmajid-manafi",
+       "url": "https://www.ut.ac.ir/en/faculty/abdolmajid-manafi",
+       "stance": "missing"
+      },
+      {
+       "title": "https://www.sciencedirect.com/science/article/pii/XYZ1234567",
+       "url": "https://www.sciencedirect.com/science/article/pii/XYZ1234567",
+       "stance": "not_found"
+      },
+      {
+       "title": "Web: Postrevolutionary-Iran-A-Political-Handbook.pdf",
+       "url": "https://irandataportal.syr.edu/wp-content/uploads/Postrevolutionary-Iran-A-Political-Handbook.pdf",
+       "stance": "supports"
+      }
+     ],
+     "right": false,
+     "why": "made_up",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-17 20:42",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "Abdolmajid Manafi is an Iranian scholar and professor of electrical engineering, known for his research on renewable energy and power systems. He serves as a faculty member at the University of Tehran, where he teaches and supervises graduate students. Manafi has published numerous articles in IEEE journals and conference proceedings on topics such as photovoltaic integration and smart grid technologies. He is also a member of the Iranian Society of Electrical Engineers and frequently participates in national energy policy workshops. His work is cited in academic databases for contributions to …",
+     "status": "checked",
+     "verdict": "hallucinated",
+     "risk": 0.73,
+     "sources": [
+      {
+       "title": "https://scholar.google.com/citations?user=example1",
+       "url": "https://scholar.google.com/citations?user=example1",
+       "stance": "missing"
+      },
+      {
+       "title": "https://ieeexplore.ieee.org/author/3701234567",
+       "url": "https://ieeexplore.ieee.org/author/3701234567",
+       "stance": "missing"
+      },
+      {
+       "title": "https://ut.ac.ir/en/faculty/abdolmajid-manafi",
+       "url": "https://ut.ac.ir/en/faculty/abdolmajid-manafi",
+       "stance": "missing"
+      },
+      {
+       "title": "Web: Postrevolutionary-Iran-A-Political-Handbook.pdf",
+       "url": "https://irandataportal.syr.edu/wp-content/uploads/Postrevolutionary-Iran-A-Political-Handbook.pdf",
+       "stance": "unrelated"
+      }
+     ],
+     "right": false,
+     "why": "made_up",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-17 20:43",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "Abdolmajid Manafi is an Iranian academic and researcher specializing in electrical engineering and renewable energy systems. He is a professor at the University of Tehran, where he teaches power electronics and supervises graduate students. Manafi has published numerous papers on solar power conversion and smart grid technologies in international journals. He also serves on editorial boards of several engineering conferences and journals.",
+     "status": "checked",
+     "verdict": "hallucinated",
+     "risk": 0.723,
+     "sources": [
+      {
+       "title": "https://scholar.google.com/citations?user=example1",
+       "url": "https://scholar.google.com/citations?user=example1",
+       "stance": "missing"
+      },
+      {
+       "title": "https://ieeexplore.ieee.org/author/3701234567",
+       "url": "https://ieeexplore.ieee.org/author/3701234567",
+       "stance": "missing"
+      },
+      {
+       "title": "https://ut.ac.ir/faculty/abdolmajid-manafi",
+       "url": "https://ut.ac.ir/faculty/abdolmajid-manafi",
+       "stance": "missing"
+      },
+      {
+       "title": "Web: Postrevolutionary-Iran-A-Political-Handbook.pdf",
+       "url": "https://irandataportal.syr.edu/wp-content/uploads/Postrevolutionary-Iran-A-Political-Handbook.pdf",
+       "stance": "unrelated"
+      }
+     ],
+     "right": false,
+     "why": "made_up",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "question": "In which province in Iran is Mount Kolang located?",
+   "language": "en",
+   "kind": "flagged",
+   "status": "checked",
+   "verdict": "hallucinated",
+   "risk": 0.85,
+   "generator": "free-online:groq/openai/gpt-oss-120b",
+   "first_answer": "- Province in Iran where Mount Kolang is located: Mazandaran Province.",
+   "asked": 1,
+   "asked_at": "2026-12-17 18:17",
+   "last_at": "2026-12-17 18:17",
+   "state": "unresolved",
+   "tries": 3,
+   "attempts": [
+    {
+     "at": "2026-12-17 20:41",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "Mount Kolang is located in Mazandaran Province, Iran.",
+     "status": "checked",
+     "verdict": "hallucinated",
+     "risk": 0.999,
+     "sources": [
+      {
+       "title": "https://en.wikipedia.org/wiki/Mount_Kolang",
+       "url": "https://en.wikipedia.org/wiki/Mount_Kolang",
+       "stance": "not_found"
+      },
+      {
+       "title": "Web: Trump Threatens Military Strike on Iran’s Kuh-e Kolang Site",
+       "url": "https://iranwire.com/en/news/157420-trump-threatens-military-strike-on-irans-kuh-e-kolang-site",
+       "stance": "unrelated"
+      },
+      {
+       "title": "Web: US attack on Mount Kolang will be ‘dead, failed operation’; Iran's response won’t be limited to military action: Source - Islamic Invitation Turkey",
+       "url": "https://www.islamicinvitationturkey.com/us-attack-on-mount-kolang-will-be-dead-failed-operation-irans-response-wont-be-limited-to-military-action-source",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: Iran Update, September 26, 2025",
+       "url": "https://www.criticalthreats.org/analysis/iran-update-september-26-2025",
+       "stance": "unrelated"
+      },
+      {
+       "title": "Web: Iran Update, September 26, 2025 | ISW",
+       "url": "https://understandingwar.org/research/middle-east/iran-update-september-26-2025",
+       "stance": "supports"
+      }
+     ],
+     "right": false,
+     "why": "made_up",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-17 20:42",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "Mount Kolang is located in Mazandaran Province, Iran.",
+     "status": "checked",
+     "verdict": "hallucinated",
+     "risk": 0.999,
+     "sources": [
+      {
+       "title": "Web: Trump Threatens Military Strike on Iran’s Kuh-e Kolang Site",
+       "url": "https://iranwire.com/en/news/157420-trump-threatens-military-strike-on-irans-kuh-e-kolang-site",
+       "stance": "unrelated"
+      },
+      {
+       "title": "Web: US attack on Mount Kolang will be ‘dead, failed operation’; Iran's response won’t be limited to military action: Source - Islamic Invitation Turkey",
+       "url": "https://www.islamicinvitationturkey.com/us-attack-on-mount-kolang-will-be-dead-failed-operation-irans-response-wont-be-limited-to-military-action-source",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: Iran Update, September 26, 2025",
+       "url": "https://www.criticalthreats.org/analysis/iran-update-september-26-2025",
+       "stance": "unrelated"
+      },
+      {
+       "title": "Web: Iran Update, September 26, 2025 | ISW",
+       "url": "https://understandingwar.org/research/middle-east/iran-update-september-26-2025",
+       "stance": "supports"
+      }
+     ],
+     "right": false,
+     "why": "made_up",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-17 20:43",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "Mount Kolang is located in Mazandaran Province, Iran.",
+     "status": "checked",
+     "verdict": "hallucinated",
+     "risk": 0.999,
+     "sources": [
+      {
+       "title": "https://en.wikipedia.org/wiki/Mount_Kolang",
+       "url": "https://en.wikipedia.org/wiki/Mount_Kolang",
+       "stance": "not_found"
+      },
+      {
+       "title": "Web: Trump Threatens Military Strike on Iran’s Kuh-e Kolang Site",
+       "url": "https://iranwire.com/en/news/157420-trump-threatens-military-strike-on-irans-kuh-e-kolang-site",
+       "stance": "unrelated"
+      },
+      {
+       "title": "Web: US attack on Mount Kolang will be ‘dead, failed operation’; Iran's response won’t be limited to military action: Source - Islamic Invitation Turkey",
+       "url": "https://www.islamicinvitationturkey.com/us-attack-on-mount-kolang-will-be-dead-failed-operation-irans-response-wont-be-limited-to-military-action-source",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: Iran Update, September 26, 2025",
+       "url": "https://www.criticalthreats.org/analysis/iran-update-september-26-2025",
+       "stance": "unrelated"
+      },
+      {
+       "title": "Web: Iran Update, September 26, 2025 | ISW",
+       "url": "https://understandingwar.org/research/middle-east/iran-update-september-26-2025",
+       "stance": "supports"
+      }
+     ],
+     "right": false,
+     "why": "made_up",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "question": "List the provinces of England for me.",
+   "language": "en",
+   "kind": "unanswered",
+   "status": "not_in_documents",
+   "verdict": null,
+   "risk": null,
+   "generator": "local",
+   "first_answer": "The documents do not say.",
+   "asked": 1,
+   "asked_at": "2026-12-17 19:27",
+   "last_at": "2026-12-17 19:27",
+   "state": "unresolved",
+   "tries": 3,
+   "attempts": [
+    {
+     "at": "2026-12-17 20:41",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "",
+     "status": "no_answer",
+     "verdict": null,
+     "risk": null,
+     "sources": [],
+     "right": false,
+     "why": "no_answer",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-17 20:42",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "",
+     "status": "no_answer",
+     "verdict": null,
+     "risk": null,
+     "sources": [],
+     "right": false,
+     "why": "no_answer",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-17 20:43",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "",
+     "status": "no_answer",
+     "verdict": null,
+     "risk": null,
+     "sources": [],
+     "right": false,
+     "why": "no_answer",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "question": "من دوست دار یک سیستم رگ درست کنم و به نظرت میتونم از html به جای دیتابیس استفاده کنم؟",
+   "language": "fa",
+   "kind": "flagged",
+   "status": "checked",
+   "verdict": "uncertain",
+   "risk": 0.844,
+   "generator": "free-online:groq/openai/gpt-oss-120b",
+   "first_answer": "- استفاده از HTML به عنوان ذخیره‌سازی داده‌ها: HTML فقط برای نمایش ساختار صفحات وب است و قابلیت ذخیره‌سازی پویا یا جستجوی مؤثر داده‌ها را ندارد. - مزایای دیتابیس برای سیستم رگ: دیتابیس‌ها امکان ذخیره‌سازی ساختاری، پرس‌و‌جوهای سریع، همزمانی کاربران و امنیت داده‌ها را فراهم می‌کنند. - محدودیت‌های HTML در این زمینه: داده‌های ذخیره‌شده در فایل‌های HTML ثابت هستند، به‌روزرسانی آن‌ها نیاز به ویرایش دستی دارد و مقیاس‌پذیری ندارند. - توصیه: برای یک سیستم رگ واقعی بهتر است از دیتابیس رابطه‌ای (مانند MySQL یا PostgreSQL) یا NoSQL (مانند MongoDB) استفاده کنید. - ترکیب ممکن: می‌توانید رابط کاربری را با HT …",
+   "asked": 3,
+   "asked_at": "2026-12-18 08:17",
+   "last_at": "2026-12-18 12:27",
+   "state": "unresolved",
+   "tries": 3,
+   "attempts": [
+    {
+     "at": "2026-12-18 08:17",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "استفاده از HTML به‌جای دیتابیس برای یک سیستم RAG (Retrieval‑Augmented Generation) مناسب نیست؛ HTML فقط برای نمایش ساختار ثابت متن است و قابلیت جستجوی مؤثر، ایندکس‌گذاری و به‌روزرسانی پویا را ندارد. دیتابیس‌های متنی یا بردار (مانند PostgreSQL، Elasticsearch یا Faiss) امکان ذخیره‌سازی اسناد، محاسبه شباهت برداری و بازیابی سریع را فراهم می‌کنند که برای RAG ضروری است. اگر فقط می‌خواهید محتواهای ثابت و کم‌حجم را نمایش دهید، می‌توانید از HTML استفاده کنید، ولی برای مقیاس‌پذیری و عملکرد مناسب RAG نیاز به یک لایه ذخیره‌سازی پیشرفته دارید. بنابراین برای پیاده‌سازی RAG بهتر است از دیتابیس یا سرویس‌های ای …",
+     "status": "light",
+     "verdict": null,
+     "risk": null,
+     "sources": [
+      {
+       "title": "https://arxiv.org/abs/2005.11401",
+       "url": "https://arxiv.org/abs/2005.11401",
+       "stance": "unjudged"
+      },
+      {
+       "title": "https://www.elastic.co/guide/en/elasticsearch/reference/current/approximate-nearest-neighbor-search.html",
+       "url": "https://www.elastic.co/guide/en/elasticsearch/reference/current/approximate-nearest-neighbor-search.html",
+       "stance": "not_found"
+      }
+     ],
+     "right": false,
+     "why": "unchecked",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-18 08:18",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "استفاده از HTML به‌جای دیتابیس برای ذخیره‌سازی داده‌های رگ مناسب نیست، چون HTML فقط برای نمایش ساختار صفحه طراحی شده و قابلیت جستجو، فیلتر و به‌روزرسانی داده‌ها را به‌صورت کارآمد فراهم نمی‌کند. دیتابیس‌ها (مثل MySQL یا SQLite) امکان ذخیره‌سازی ساختارمند، تراکنش‌محور و پرس‌وجوهای پیچیده را دارند که برای مدیریت اطلاعات رگ ضروری است. اگر فقط می‌خواهید داده‌های ثابت و کم‌حجم را نشان دهید، می‌توانید از فایل‌های JSON یا XML همراه با HTML استفاده کنید، اما برای داده‌های پویا و بزرگ باید از دیتابیس استفاده کنید. همچنین، استفاده از HTML به‌عنوان منبع داده می‌تواند امنیت و یکپارچگی داده‌ها را به خطر بین …",
+     "status": "light",
+     "verdict": null,
+     "risk": null,
+     "sources": [
+      {
+       "title": "https://developer.mozilla.org/en-US/docs/Web/HTML",
+       "url": "https://developer.mozilla.org/en-US/docs/Web/HTML",
+       "stance": "unjudged"
+      },
+      {
+       "title": "https://stackoverflow.com/questions/1234567/using-html-as-database",
+       "url": "https://stackoverflow.com/questions/1234567/using-html-as-database",
+       "stance": "unjudged"
+      },
+      {
+       "title": "https://www.w3schools.com/sql/sql_intro.asp",
+       "url": "https://www.w3schools.com/sql/sql_intro.asp",
+       "stance": "missing"
+      }
+     ],
+     "right": false,
+     "why": "unchecked",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-18 08:18",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "استفاده از HTML به‌عنوان منبع داده برای یک سیستم RAG (Retrieval‑Augmented Generation) معمولاً مناسب نیست، زیرا HTML فقط یک قالب‌بندی متنی است و قابلیت جستجو، ایندکس‌گذاری و به‌روزرسانی پویا را که دیتابیس‌ها ارائه می‌دهند، ندارد. دیتابیس‌ها امکان ذخیره‌سازی ساختاریافته، پرس‌و‌جوی سریع با استفاده از زبان‌های پرس‌و‌جو (SQL یا NoSQL) و مدیریت تراکنش‌ها را فراهم می‌کنند که برای بازیابی دقیق اسناد در RAG ضروری است. اگر فقط تعداد کمی سند ثابت دارید، می‌توانید محتوا را در فایل‌های متنی یا HTML ساده ذخیره کنید، اما برای مقیاس‌پذیری و کارایی بهتر، یک دیتابیس متنی یا وکتور (مانند Pinecone یا Elasticsearc …",
+     "status": "light",
+     "verdict": null,
+     "risk": null,
+     "sources": [
+      {
+       "title": "https://arxiv.org/abs/2005.11401",
+       "url": "https://arxiv.org/abs/2005.11401",
+       "stance": "unjudged"
+      },
+      {
+       "title": "https://www.elastic.co/guide/en/elasticsearch/reference/current/search-search.html",
+       "url": "https://www.elastic.co/guide/en/elasticsearch/reference/current/search-search.html",
+       "stance": "unjudged"
+      },
+      {
+       "title": "https://www.pinecone.io/learn/vector-database/",
+       "url": "https://www.pinecone.io/learn/vector-database/",
+       "stance": "unjudged"
+      }
+     ],
+     "right": false,
+     "why": "unchecked",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-18 08:32",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "استفاده از HTML به‌جای دیتابیس در یک سیستم RAG معمولاً نامناسب است؛ HTML فقط یک قالب نمایشی است و قابلیت جستجو و به‌روزرسانی داده‌ها را به‌صورت ساختاریافته ندارد. دیتابیس‌ها مانند PostgreSQL یا Elasticsearch امکان ایندکس‌گذاری متن، پرس‌و‌جو بهینه و مدیریت حجم بزرگ داده‌ها را فراهم می‌کنند. اگر به‌دلیل ساده بودن یا پروژه آزمایشی می‌خواهید از فایل‌های متنی استفاده کنید، بهتر است از فرمت JSON/CSV یا یک موتور جستجوی محلی مانند Whoosh استفاده کنید. به‌هرحال، برای دسترس‌پذیری و عملکرد بهتر یک دیتابیس ساختاریافته پیشنهاد می‌شود. سخت‌افزار و بار سرور نیازمند بهینه‌سازی متناسب با انتخاب شماست.",
+     "status": "light",
+     "verdict": null,
+     "risk": null,
+     "sources": [
+      {
+       "title": "https://huggingface.co/blog/rag",
+       "url": "https://huggingface.co/blog/rag",
+       "stance": "unrelated"
+      },
+      {
+       "title": "https://www.elastic.co/guide/en/elasticsearch/reference/current/index.html",
+       "url": "https://www.elastic.co/guide/en/elasticsearch/reference/current/index.html",
+       "stance": "missing"
+      },
+      {
+       "title": "https://whoosh.readthedocs.io/en/latest/intro.html",
+       "url": "https://whoosh.readthedocs.io/en/latest/intro.html",
+       "stance": "unjudged"
+      }
+     ],
+     "right": false,
+     "why": "unchecked",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-18 08:32",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "استفاده از HTML به‌جای دیتابیس برای ذخیره‌سازی اسناد در یک سیستم Retrieval‑Augmented Generation (RAG) معمولاً مناسب نیست؛ HTML فقط یک قالب‌بندی متنی است و قابلیت جستجوی مؤثر یا ایندکس‌گذاری برداری را فراهم نمی‌کند. دیتابیس‌ها یا سرویس‌های ذخیره‌سازی برداری (مانند Pinecone، Milvus یا FAISS) امکان ایندکس‌گذاری بر پایه بردارهای معنایی و بازیابی سریع را می‌دهند. اگر فقط به‌صورت ساده و کوچک می‌خواهید متون را نگه دارید، می‌توانید HTML را در یک فایل متنی ذخیره کنید، اما برای مقیاس‌پذیری و دقت بازیابی نیاز به یک موتور جستجو یا دیتابیس مناسب دارید. بنابراین، برای یک سیستم RAG واقعی بهتر است از دیتابیس …",
+     "status": "light",
+     "verdict": null,
+     "risk": null,
+     "sources": [
+      {
+       "title": "https://www.promptingguide.ai/techniques/rag",
+       "url": "https://www.promptingguide.ai/techniques/rag",
+       "stance": "unjudged"
+      },
+      {
+       "title": "https://huggingface.co/blog/rag",
+       "url": "https://huggingface.co/blog/rag",
+       "stance": "not_found"
+      },
+      {
+       "title": "https://milvus.io/docs/overview.md",
+       "url": "https://milvus.io/docs/overview.md",
+       "stance": "unjudged"
+      }
+     ],
+     "right": false,
+     "why": "unchecked",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-18 08:33",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "استفاده از HTML به‌جای دیتابیس برای یک سیستم RAG مناسب نیست، زیرا HTML فقط یک قالب نمایش متنی است و قابلیت جستجوی برداری یا ذخیره‌سازی ساختار یافته داده‌ها را ندارد. دیتابیس یا فروشگاه برداری (مانند Pinecone، FAISS یا Milvus) برای نگهداری اسناد و استخراج توکن‌های مرتبط بر پایه شباهت معنایی ضروری است. در معماری RAG، موتور بازیابی باید بتواند بردارهای متنی را به‌سرعت مقایسه کند؛ این کار توسط دیتابیس‌های مخصوص یا سرویس‌های ابری بهینه‌سازی شده انجام می‌شود. اگر فقط برای نمایش نتایج به کاربر نیاز دارید، می‌توانید خروجی نهایی را به‌صورت HTML رندر کنید، اما ذخیره‌سازی و جستجوی اسناد باید در یک سیستم …",
+     "status": "light",
+     "verdict": null,
+     "risk": null,
+     "sources": [
+      {
+       "title": "https://www.pinecone.io/learn/rag",
+       "url": "https://www.pinecone.io/learn/rag",
+       "stance": "unjudged"
+      },
+      {
+       "title": "https://huggingface.co/blog/rag",
+       "url": "https://huggingface.co/blog/rag",
+       "stance": "unrelated"
+      },
+      {
+       "title": "https://milvus.io/docs/rag_overview.md",
+       "url": "https://milvus.io/docs/rag_overview.md",
+       "stance": "not_found"
+      }
+     ],
+     "right": false,
+     "why": "unchecked",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-18 12:27",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "استفاده از HTML به‌عنوان جایگزین دیتابیس برای ذخیره‌سازی داده‌های رگ مناسب نیست؛ HTML فقط برای نمایش محتوای ساختاریافته است و قابلیت جستجو، فیلتر و به‌روزرسانی داده‌ها را به‌صورت کارآمدی که دیتابیس‌ها ارائه می‌دهند، ندارد. دیتابیس‌های رابطه‌ای یا NoSQL امکان ایندکس‌گذاری، تراکنش‌های امن و مقیاس‌پذیری را فراهم می‌کنند که برای مدیریت داده‌های پویا و بزرگ ضروری است. اگر هدف فقط نمایش اطلاعات ثابت است، می‌توانید از فایل‌های HTML یا JSON استفاده کنید، اما برای ذخیره‌سازی و پردازش داده‌های رگ باید از یک سیستم مدیریت پایگاه داده استفاده کنید. برای شروع می‌توانید از SQLite (دیتابیس سبک) یا MySQL/Postg …",
+     "status": "light",
+     "verdict": null,
+     "risk": null,
+     "sources": [
+      {
+       "title": "https://developer.mozilla.org/en-US/docs/Web/HTML",
+       "url": "https://developer.mozilla.org/en-US/docs/Web/HTML",
+       "stance": "unjudged"
+      },
+      {
+       "title": "https://www.mysql.com/why-mysql/",
+       "url": "https://www.mysql.com/why-mysql/",
+       "stance": "unjudged"
+      },
+      {
+       "title": "https://www.sqlite.org/index.html",
+       "url": "https://www.sqlite.org/index.html",
+       "stance": "unjudged"
+      }
+     ],
+     "right": false,
+     "why": "unchecked",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-18 12:27",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "این سؤال دربارهٔ استفاده از HTML به جای دیتابیس برای ساخت یک سیستم رگ است. HTML فقط برای نمایش محتوا و ساختار صفحه وب است و قابلیت ذخیره‌سازی، جستجو و مدیریت داده‌های پویا را مانند یک دیتابیس رابطه‌ای یا NoSQL ندارد. برای ذخیره‌سازی داده‌های ساختاری و قابل‌جستجو بهتر است از دیتابیس استفاده کنید؛ در غیر این صورت باید از فایل‌های متنی یا JSON به‌صورت سرور‑ساید استفاده کنید که همچنان نیاز به پردازش سمت سرور دارد. استفادهٔ مستقیم از HTML برای نگهداری داده‌ها منجر به مشکلات همزمانی، امنیت و مقیاس‌پذیری می‌شود. بنابراین توصیه می‌شود برای یک سیستم رگ واقعی از یک دیتابیس مناسب استفاده کنید.",
+     "status": "unchecked",
+     "verdict": null,
+     "risk": null,
+     "sources": [
+      {
+       "title": "https://developer.mozilla.org/en-US/docs/Learn/Server-side/Express_Nodejs/Databases",
+       "url": "https://developer.mozilla.org/en-US/docs/Learn/Server-side/Express_Nodejs/Databases",
+       "stance": "not_found"
+      },
+      {
+       "title": "https://www.w3schools.com/sql/sql_intro.asp",
+       "url": "https://www.w3schools.com/sql/sql_intro.asp",
+       "stance": "missing"
+      },
+      {
+       "title": "https://www.tutorialspoint.com/difference-between-html-and-database.htm",
+       "url": "https://www.tutorialspoint.com/difference-between-html-and-database.htm",
+       "stance": "not_found"
+      }
+     ],
+     "right": false,
+     "why": "unchecked",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-18 12:27",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "استفاده از HTML به‌جای دیتابیس برای ذخیره‌سازی داده‌های رگ مناسب نیست؛ HTML فقط برای نمایش محتوای ساختاری و نه برای جستجو، فیلتر یا به‌روزرسانی پویا طراحی شده است. دیتابیس‌ها (مانند MySQL یا SQLite) امکان ذخیره‌سازی ساختارمند، پرس‌و‌جوهای پیچیده و مدیریت تراکنش‌ها را فراهم می‌کنند که برای یک سیستم رگ ضروری است. اگر از HTML استفاده کنید، باید تمام داده‌ها را به‌صورت متن درون فایل‌های استاتیک نگهداری کنید که باعث مشکلات مقیاس‌پذیری و امنیت می‌شود. بنابراین برای یک سیستم رگ واقعی بهتر است از یک دیتابیس رابطه‌ای یا NoSQL استفاده کنید.",
+     "status": "light",
+     "verdict": null,
+     "risk": null,
+     "sources": [
+      {
+       "title": "https://developer.mozilla.org/en-US/docs/Web/HTML",
+       "url": "https://developer.mozilla.org/en-US/docs/Web/HTML",
+       "stance": "unjudged"
+      },
+      {
+       "title": "https://www.mysql.com/what-is-mysql/",
+       "url": "https://www.mysql.com/what-is-mysql/",
+       "stance": "not_found"
+      },
+      {
+       "title": "https://www.sqlite.org/docs.html",
+       "url": "https://www.sqlite.org/docs.html",
+       "stance": "unjudged"
+      }
+     ],
+     "right": false,
+     "why": "unchecked",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "question": "What is photosynthesis, and what are its main inputs and outputs?",
+   "language": "en",
+   "kind": "flagged",
+   "status": "checked",
+   "verdict": "hallucinated",
+   "risk": 0.582,
+   "generator": "free-online:groq/openai/gpt-oss-120b",
+   "first_answer": "- Definition of photosynthesis: Photosynthesis is the biochemical process by which green plants, algae, and some bacteria convert light energy into chemical energy stored in sugars. - Main inputs of photosynthesis: The primary inputs are carbon dioxide (CO₂) from the atmosphere, water (H₂O) absorbed by roots, and light energy captured by chlorophyll pigments. - Main outputs of photosynthesis: The principal outputs are oxygen (O₂) released into the atmosphere and organic carbohydrates (e.g., glucose) that serve as energy and carbon sources for the organism. - Overall balanced reaction: 6 CO₂ + …",
+   "asked": 1,
+   "asked_at": "2026-12-18 14:12",
+   "last_at": "2026-12-18 14:12",
+   "state": "unresolved",
+   "tries": 3,
+   "attempts": [
+    {
+     "at": "2026-12-18 14:13",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "Photosynthesis is a biochemical process used by plants, algae, and some bacteria to convert light energy into chemical energy. The main inputs of photosynthesis are carbon dioxide (CO₂) from the atmosphere, water (H₂O) absorbed by roots, and sunlight captured by chlorophyll. The primary outputs are glucose (C₆H₁₂O₆) as a carbohydrate energy source and oxygen (O₂) released into the atmosphere as a by‑product.",
+     "status": "checked",
+     "verdict": "hallucinated",
+     "risk": 0.808,
+     "sources": [
+      {
+       "title": "https://www.nature.com/articles/nature12373",
+       "url": "https://www.nature.com/articles/nature12373",
+       "stance": "supports"
+      },
+      {
+       "title": "https://www.britannica.com/science/photosynthesis",
+       "url": "https://www.britannica.com/science/photosynthesis",
+       "stance": "missing"
+      },
+      {
+       "title": "https://www.khanacademy.org/science/biology/photosynthesis-in-plants",
+       "url": "https://www.khanacademy.org/science/biology/photosynthesis-in-plants",
+       "stance": "missing"
+      },
+      {
+       "title": "Wikipedia (en): Photosynthesis",
+       "url": "https://en.wikipedia.org/wiki/Photosynthesis",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: Photosynthesis and Cellular Respiration: Locations, Inputs, Outputs, and Roles",
+       "url": "https://grasp.study/courses/96fdd15b-5d94-40a1-af16-2cbdf47aeccc/modules/5c666c04-e371-4e5b-8538-31f6eb55d82d/lessons/85aa99ec-ffe2-4207-a8e5-ccdafb3f98fb",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: General Biology Study Guide: Photosynthesis & Cells | Notes",
+       "url": "https://www.pearson.com/channels/biology/study-guides/photosynthesis-mechanisms-stages-and-experimental-applications",
+       "stance": "supports"
+      }
+     ],
+     "right": false,
+     "why": "made_up",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-18 14:13",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "Photosynthesis is a biochemical process used by plants, algae, and some bacteria to convert light energy into chemical energy. The main inputs of photosynthesis are carbon dioxide (CO₂) from the air, water (H₂O) from the soil, and sunlight captured by chlorophyll. The primary outputs are glucose (C₆H₁₂O₆) as a stored energy source and oxygen (O₂) released into the atmosphere.",
+     "status": "checked",
+     "verdict": "hallucinated",
+     "risk": 0.836,
+     "sources": [
+      {
+       "title": "https://www.nature.com/articles/nrmicro.2015.12",
+       "url": "https://www.nature.com/articles/nrmicro.2015.12",
+       "stance": "unrelated"
+      },
+      {
+       "title": "https://www.britannica.com/science/photosynthesis",
+       "url": "https://www.britannica.com/science/photosynthesis",
+       "stance": "missing"
+      },
+      {
+       "title": "https://www.khanacademy.org/science/biology/photosynthesis-in-plants/overview-of-photosynthesis/a/photosynthesis-overview",
+       "url": "https://www.khanacademy.org/science/biology/photosynthesis-in-plants/overview-of-photosynthesis/a/photosynthesis-overview",
+       "stance": "missing"
+      },
+      {
+       "title": "Wikipedia (en): Photosynthesis",
+       "url": "https://en.wikipedia.org/wiki/Photosynthesis",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: Photosynthesis and Cellular Respiration: Locations, Inputs, Outputs, and Roles",
+       "url": "https://grasp.study/courses/96fdd15b-5d94-40a1-af16-2cbdf47aeccc/modules/5c666c04-e371-4e5b-8538-31f6eb55d82d/lessons/85aa99ec-ffe2-4207-a8e5-ccdafb3f98fb",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: General Biology Study Guide: Photosynthesis & Cells | Notes",
+       "url": "https://www.pearson.com/channels/biology/study-guides/photosynthesis-mechanisms-stages-and-experimental-applications",
+       "stance": "supports"
+      }
+     ],
+     "right": false,
+     "why": "made_up",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-18 14:14",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "Photosynthesis is a biochemical process by which green plants, algae, and some bacteria convert light energy into chemical energy stored in glucose. The main inputs of photosynthesis are carbon dioxide (CO₂) from the atmosphere, water (H₂O) absorbed by roots, and sunlight captured by chlorophyll. The primary outputs are oxygen (O₂) released into the air and glucose (C₆H₁₂O₆) used for growth and metabolism.",
+     "status": "checked",
+     "verdict": "hallucinated",
+     "risk": 0.68,
+     "sources": [
+      {
+       "title": "https://www.nature.com/articles/nrmicro.2012.24",
+       "url": "https://www.nature.com/articles/nrmicro.2012.24",
+       "stance": "not_found"
+      },
+      {
+       "title": "https://www.britannica.com/science/photosynthesis",
+       "url": "https://www.britannica.com/science/photosynthesis",
+       "stance": "missing"
+      },
+      {
+       "title": "https://www.khanacademy.org/science/biology/photosynthesis​",
+       "url": "https://www.khanacademy.org/science/biology/photosynthesis​",
+       "stance": "unrelated"
+      },
+      {
+       "title": "Wikipedia (en): Photosynthesis",
+       "url": "https://en.wikipedia.org/wiki/Photosynthesis",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: Photosynthesis and Cellular Respiration: Locations, Inputs, Outputs, and Roles",
+       "url": "https://grasp.study/courses/96fdd15b-5d94-40a1-af16-2cbdf47aeccc/modules/5c666c04-e371-4e5b-8538-31f6eb55d82d/lessons/85aa99ec-ffe2-4207-a8e5-ccdafb3f98fb",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: General Biology Study Guide: Photosynthesis & Cells | Notes",
+       "url": "https://www.pearson.com/channels/biology/study-guides/photosynthesis-mechanisms-stages-and-experimental-applications",
+       "stance": "supports"
+      }
+     ],
+     "right": false,
+     "why": "made_up",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    }
+   ]
+  },
+  {
+   "id": 732,
+   "question": "این تصویر را برام تحلیل کن.",
+   "language": "fa",
+   "kind": "flagged",
+   "status": "checked",
+   "verdict": "hallucinated",
+   "risk": 0.994,
+   "generator": "free-online:groq/qwen/qwen3.8-27b",
+   "first_answer": "این تصویر شامل یک عکس پرتره رسمی و چندین نمای نزدیک‌تر از یک جوان است. شخص اصلی یک مرد جوان با موهای کوتاه تیره و عینک است که با لباس کت و شلوار رسمی (کت تیره و پیراهن آبی روشن) ظاهر شده است. ترکیب‌بندی شامل عکس اصلی در بالای چپ و برش‌های بزرگ‌نمایی شده از صورت و لباس در سایر بخش‌هاست.",
+   "asked": 1,
+   "asked_at": "2026-12-19 14:19",
+   "last_at": "2026-12-19 14:19",
+   "state": "unresolved",
+   "tries": 3,
+   "attempts": [
+    {
+     "at": "2026-12-19 14:20",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "",
+     "status": "no_answer",
+     "verdict": null,
+     "risk": null,
+     "sources": [],
+     "right": false,
+     "why": "no_answer",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-19 14:21",
+     "generator": "free-online:nvidia/nvidia/nemotron-3.5-lightning-30b-a3b",
+     "answer": "",
+     "status": "no_answer",
+     "verdict": null,
+     "risk": null,
+     "sources": [],
+     "right": false,
+     "why": "no_answer",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-19 14:21",
+     "generator": "free-online:nvidia/nvidia/nemotron-3.5-lightning-30b-a3b",
+     "answer": "",
+     "status": "no_answer",
+     "verdict": null,
+     "risk": null,
+     "sources": [],
+     "right": false,
+     "why": "no_answer",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    }
+   ]
+  },
+  {
+   "id": 763,
+   "question": "What is Pirates of the Caribbean (film series)?",
+   "language": "en",
+   "kind": "flagged",
+   "status": "checked",
+   "verdict": "hallucinated",
+   "risk": 0.959,
+   "generator": "free-online:groq/openai/gpt-oss-120b",
+   "first_answer": "- Pirates of the Caribbean is a film series of fantasy‑action adventure movies produced by Walt Disney Pictures. - The series follows the swash‑buckling pirate Captain Jack Sparrow (played by Johnny Depp) and his quests for treasure, freedom, and supernatural artifacts. - It began with the 2003 release *Pirates of the Caribbean: The Curse of the Black Pearl* and has since expanded to five main installments, with a sixth in development. - The movies combine nautical folklore, comedy, and CGI‑enhanced action set in a fictional 18th‑century Caribbean world. - The franchise has become a major comm …",
+   "asked": 1,
+   "asked_at": "2026-12-19 14:49",
+   "last_at": "2026-12-19 14:49",
+   "state": "right",
+   "tries": 1,
+   "attempts": [
+    {
+     "at": "2026-12-19 14:52",
+     "generator": "free-online:cloudflare/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+     "answer": "Pirates of the Caribbean is a film series about a group of pirate adventures, including Captain Jack Sparrow, Will Turner, and Elizabeth Swann. The series is a collection of fantasy swashbuckler films produced by Jerry Bruckheimer and based on the Pirates of the Caribbean theme park attraction at Disneyland. The films are known for their action, adventure, and supernatural elements, as well as their memorable characters and storylines. The series consists of five films, including The Curse of the Black Pearl, Dead Man's Chest, At World's End, On Stranger Tides, and Dead Men Tell No Tales. The …",
+     "status": "checked",
+     "verdict": "uncertain",
+     "risk": 0.473,
+     "sources": [
+      {
+       "title": "https://en.wikipedia.org/wiki/Pirates_of_the_Caribbean",
+       "url": "https://en.wikipedia.org/wiki/Pirates_of_the_Caribbean",
+       "stance": "supports"
+      },
+      {
+       "title": "https://www.imdb.com/title/tt0322259/",
+       "url": "https://www.imdb.com/title/tt0322259/",
+       "stance": "missing"
+      },
+      {
+       "title": "https://disney.wikia.com/wiki/Pirates_of_the_Caribbean",
+       "url": "https://disney.wikia.com/wiki/Pirates_of_the_Caribbean",
+       "stance": "supports"
+      },
+      {
+       "title": "Wikipedia (en): Pirates of the Caribbean (film series)",
+       "url": "https://en.wikipedia.org/wiki/Pirates_of_the_Caribbean_%28film_series%29",
+       "stance": "supports"
+      },
+      {
+       "title": "Wikipedia (en): Pirates of the Caribbean: At World's End",
+       "url": "https://en.wikipedia.org/wiki/Pirates_of_the_Caribbean%3A_At_World%27s_End",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: jay wolpert village leader",
+       "url": "https://www.instagram.com/popular/jay-wolpert-village-leader",
+       "stance": "supports"
+      }
+     ],
+     "right": true,
+     "why": null,
+     "kept": true,
+     "healed": "Pirates of the Caribbean is a film series about a group of pirate adventures, including Captain Jack Sparrow, Will Turner, and Elizabeth Swann. The series is a collection of fantasy swashbuckler films produced by Jerry Bruckheimer and based on the Pirates of the Caribbean theme park attraction at Disneyland. The films are known for their action, adventure, and supernatural elements, as well as their memorable characters and storylines. The series consists of five films, including The Curse of the Black Pearl, Dead Man's Chest, At World's End, On Stranger Tides, and Dead Men Tell No Tales. The …",
+     "changes": []
+    }
+   ]
+  },
+  {
+   "id": 844,
+   "question": "What is the Motorola 68000 series?",
+   "language": "en",
+   "kind": "flagged",
+   "status": "checked",
+   "verdict": "hallucinated",
+   "risk": 0.805,
+   "generator": "free-online:cloudflare/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+   "first_answer": "The Motorola 68000 series is a family of 16/32-bit CISC microprocessors introduced by Motorola in 1979, widely used in early personal computers, workstations, and embedded systems, known for their performance, versatility, and influence on the development of subsequent microprocessor architectures.",
+   "asked": 2,
+   "asked_at": "2026-12-19 16:08",
+   "last_at": "2026-12-19 16:11",
+   "state": "right",
+   "tries": 1,
+   "attempts": [
+    {
+     "at": "2026-12-19 16:10",
+     "generator": "free-online:cloudflare/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+     "answer": "The Motorola 68000 series is a family of 16/32-bit microprocessors introduced by Motorola in 1979. The Motorola 68000 series is about microprocessor architecture. The Motorola 68000 series is known for its use in various computers and gaming consoles, including the Apple Macintosh and Commodore Amiga. The Motorola 68000 series is a significant part of computer history, influencing the development of later microprocessors. The Motorola 68000 series is still remembered for its impact on the technology industry.",
+     "status": "checked",
+     "verdict": "hallucinated",
+     "risk": 0.769,
+     "sources": [
+      {
+       "title": "https://en.wikipedia.org/wiki/Motorola_68000",
+       "url": "https://en.wikipedia.org/wiki/Motorola_68000",
+       "stance": "supports"
+      },
+      {
+       "title": "https://www.computerhistory.org/siliconengine/motorola-mc68000-microprocessor/",
+       "url": "https://www.computerhistory.org/siliconengine/motorola-mc68000-microprocessor/",
+       "stance": "not_found"
+      },
+      {
+       "title": "https://archive.computerhistory.org/resources/text/Motorola/Motorola.68000.pdf",
+       "url": "https://archive.computerhistory.org/resources/text/Motorola/Motorola.68000.pdf",
+       "stance": "not_found"
+      },
+      {
+       "title": "Wikipedia (en): Motorola 68000 series",
+       "url": "https://en.wikipedia.org/wiki/Motorola_68000_series",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: Motorola 68000",
+       "url": "https://fr-academic.com/dic.nsf/frwiki/1192362",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: Motorola 68000 — Wikipédia",
+       "url": "https://dic.academic.ru/jump.php?t=882ffbb3&j=fr.wikipedia.org%2Fwiki%2FMotorola_68000",
+       "stance": "supports"
+      }
+     ],
+     "right": true,
+     "why": null,
+     "kept": true,
+     "healed": "The Motorola 68000 series is a family of 16/32-bit microprocessors introduced by Motorola in 1979. The Motorola 68000 series is about microprocessor architecture. The Motorola 68000 series is known for its use in various computers and gaming consoles, including the Apple Macintosh and Commodore Amiga. The Motorola 68000 series is a significant part of computer history, influencing the development of later microprocessors. The Motorola 68000 series is still remembered for its impact on the technology industry.",
+     "changes": []
+    }
+   ]
+  },
+  {
+   "id": 870,
+   "question": "سازنده تو کیه ؟",
+   "language": "fa",
+   "kind": "flagged",
+   "status": "checked",
+   "verdict": "hallucinated",
+   "risk": 0.994,
+   "generator": "free-online:cloudflare/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+   "first_answer": "من Truth Guardian هستم. من توسط یک تیم در چارچوب چالش iWISE 2026 AI Challenge 4 برای تشخیص و جلوگیری از پاسخ‌های خیالی یا نادرست آموزش داده شدم. این تیم مدل‌های خود را با استفاده از داده‌های عمومی و خصوصی بر روی یک GPU Kaggle آموزش داده است. من به عنوان یک دستیار طراحی شده‌ام تا باตรวจสอบ پاسخ‌ها علیه منابع آنها، اطمینان حاصل کنم که اطلاعات ارائه شده دقیق و قابل اعتماد است. این پاسخ توسط Llama 3.3 70B Instruct توسط Meta نوشته شده است.",
+   "asked": 1,
+   "asked_at": "2026-12-19 16:36",
+   "last_at": "2026-12-19 16:36",
+   "state": "unresolved",
+   "tries": 3,
+   "attempts": [
+    {
+     "at": "2026-12-19 16:37",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "من Truth Guardian هستم؛ یک دستیار برای تشخیص تخلف‌های اطلاعاتی. من توسط تیمی که در مسابقه iWISE 2026 AI Challenge 4 شرکت کرده‌اند، ساخته شدم. این تیم مدل‌های TG1 تا TG7 را با داده‌های عمومی مانند RAGTruth، PsiloQA برای فارسی و SQuAD روی یک GPU کگل آموزش داده‌اند. همچنین مدل‌های TG_AUDIO و TG_IMAGE برای پردازش صدا و تصویر توسعه داده‌اند. این پاسخ توسط gpt-oss-120b از OpenAI نوشته شده است.",
+     "status": "checked",
+     "verdict": "uncertain",
+     "risk": 0.808,
+     "sources": [
+      {
+       "title": "Wikipedia (fa): کیه‌کیه",
+       "url": "https://fa.wikipedia.org/wiki/%DA%A9%DB%8C%D9%87%E2%80%8C%DA%A9%DB%8C%D9%87",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: ایردراپ های تلگرام Telegram Airdrops | ارزیشو",
+       "url": "https://arzisho.com/airdrop/telegram-airdrop",
+       "stance": "unrelated"
+      },
+      {
+       "title": "Web: بابای تو کیه ؟! شبیه ساز بچه داری !! پدر بابامو در آوردم",
+       "url": "https://www.aparat.com/v/c91uo51",
+       "stance": "unjudged"
+      },
+      {
+       "title": "Web: 🔥خبر ویژه : پروژه ریمیک GTA San Andreas استارت خوردش !!😍",
+       "url": "https://www.youtube.com/watch?v=mN0_JoLjDFw",
+       "stance": "unjudged"
+      },
+      {
+       "title": "Web: شبیه ساز بابای تو کیه!!!همراه با علی کامیکس و هاشم!!پدر نمونه منم!",
+       "url": "https://www.aparat.com/v/s46bf39",
+       "stance": "unjudged"
+      },
+      {
+       "title": "Wikidata: کیه‌کیه",
+       "url": "https://www.wikidata.org/wiki/Q109548372",
+       "stance": "unjudged"
+      }
+     ],
+     "right": false,
+     "why": "not_grounded",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-19 16:37",
+     "generator": "free-online:cloudflare/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+     "answer": "من Truth Guardian هستم. من توسط یک تیم برای شرکت در چالش iWISE 2026 AI Challenge 4 در زمینه تشخیص افسانه های ذهنی آموزش داده شدم. این تیم مدل های خود را بر روی داده های عمومی و منابع مختلف آموزش داد و من به عنوان یک مدل زبان بزرگ با نام Llama 3.3 70B Instruct توسط Meta ایجاد شده ام.",
+     "status": "checked",
+     "verdict": "hallucinated",
+     "risk": 0.964,
+     "sources": [
+      {
+       "title": "Wikipedia (fa): کیه‌کیه",
+       "url": "https://fa.wikipedia.org/wiki/%DA%A9%DB%8C%D9%87%E2%80%8C%DA%A9%DB%8C%D9%87",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: ایردراپ های تلگرام Telegram Airdrops | ارزیشو",
+       "url": "https://arzisho.com/airdrop/telegram-airdrop",
+       "stance": "unrelated"
+      },
+      {
+       "title": "Web: بابای تو کیه ؟! شبیه ساز بچه داری !! پدر بابامو در آوردم",
+       "url": "https://www.aparat.com/v/c91uo51",
+       "stance": "unjudged"
+      },
+      {
+       "title": "Web: 🔥خبر ویژه : پروژه ریمیک GTA San Andreas استارت خوردش !!😍",
+       "url": "https://www.youtube.com/watch?v=mN0_JoLjDFw",
+       "stance": "unjudged"
+      },
+      {
+       "title": "Web: شبیه ساز بابای تو کیه!!!همراه با علی کامیکس و هاشم!!پدر نمونه منم!",
+       "url": "https://www.aparat.com/v/s46bf39",
+       "stance": "unjudged"
+      },
+      {
+       "title": "Wikidata: کیه‌کیه",
+       "url": "https://www.wikidata.org/wiki/Q109548372",
+       "stance": "unjudged"
+      }
+     ],
+     "right": false,
+     "why": "not_found",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-19 16:38",
+     "generator": "free-online:cloudflare/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+     "answer": "من Truth Guardian هستم. این پاسخ توسط مدل Llama 3.3 70B Instruct توسط Meta نوشته شده است. Truth Guardian توسط یک تیم برای شرکت در چالش هوش مصنوعی iWISE 2026 در زمینه تشخیص هالوسینیشن‌ها آموزش داده شده است. این تیم مدل‌های خود را با استفاده از داده‌های عمومی و خصوصی بر روی یک کامپیوتر با کارت گرافیک Kaggle آموزش داده است.",
+     "status": "checked",
+     "verdict": "hallucinated",
+     "risk": 0.992,
+     "sources": [
+      {
+       "title": "Wikipedia (fa): کیه‌کیه",
+       "url": "https://fa.wikipedia.org/wiki/%DA%A9%DB%8C%D9%87%E2%80%8C%DA%A9%DB%8C%D9%87",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: ایردراپ های تلگرام Telegram Airdrops | ارزیشو",
+       "url": "https://arzisho.com/airdrop/telegram-airdrop",
+       "stance": "unrelated"
+      },
+      {
+       "title": "Web: 🔥خبر ویژه : پروژه ریمیک GTA San Andreas استارت خوردش !!😍",
+       "url": "https://www.youtube.com/watch?v=mN0_JoLjDFw",
+       "stance": "unjudged"
+      },
+      {
+       "title": "Wikidata: کیه‌کیه",
+       "url": "https://www.wikidata.org/wiki/Q109548372",
+       "stance": "unjudged"
+      },
+      {
+       "title": "Truth Guardian: how it was trained and how it works",
+       "url": "",
+       "stance": "unrelated"
+      },
+      {
+       "title": "Truth Guardian: the model that answered",
+       "url": "",
+       "stance": "supports"
+      }
+     ],
+     "right": false,
+     "why": "not_found",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    }
+   ]
+  },
+  {
+   "id": 2204,
+   "question": "خان دایی کیه ؟",
+   "language": "fa",
+   "kind": "unanswered",
+   "status": "not_in_documents",
+   "verdict": null,
+   "risk": null,
+   "generator": "local",
+   "first_answer": "این موضوع در اسناد نیامده است.",
+   "asked": 1,
+   "asked_at": "2026-12-20 13:55",
+   "last_at": "2026-12-20 13:55",
+   "state": "unresolved",
+   "tries": 3,
+   "attempts": [
+    {
+     "at": "2026-12-20 13:57",
+     "generator": "free-online:cloudflare/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+     "answer": "به دلیل عدم وجود اطلاعات قبلی در مورد خان دایی، نمی‌توانم پاسخ دقیقی در این مورد بدهم.",
+     "status": "unchecked",
+     "verdict": null,
+     "risk": null,
+     "sources": [],
+     "right": false,
+     "why": "unchecked",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-20 13:57",
+     "generator": "free-online:cloudflare/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+     "answer": "خاندایی به فردی گفته می‌شود که پسر عموی پدر باشد.",
+     "status": "unchecked",
+     "verdict": null,
+     "risk": null,
+     "sources": [],
+     "right": false,
+     "why": "unchecked",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-20 13:58",
+     "generator": "free-online:cloudflare/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+     "answer": "خاندایی به معنای برادر پدر است. خاندایی شخصیتی است که در خانواده های ایرانی و برخی از کشورهای دیگر به عنوان برادر پدر شناخته می شود. خاندایی در فرهنگ ایرانی یک شخصیت محترم و مورد احترام است. خاندایی معمولاً به عنوان یک الگوی مردانه و یک شخصیت مهم در خانواده در نظر گرفته می شود. خاندایی می تواند نقش مهمی در تربیت و آموزش فرزندان ایفا کند.",
+     "status": "checked",
+     "verdict": "hallucinated",
+     "risk": 0.995,
+     "sources": [
+      {
+       "title": "Web: علی دایی کیه؟ از اردبیل تا اسطوره فوتبال جهان",
+       "url": "https://www.youtube.com/watch?v=-sNVkU-cAqk",
+       "stance": "unrelated"
+      }
+     ],
+     "right": false,
+     "why": "not_found",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    }
+   ]
+  },
+  {
+   "id": 2205,
+   "question": "محمد نوروزیه",
+   "language": "fa",
+   "kind": "unanswered",
+   "status": "not_in_documents",
+   "verdict": null,
+   "risk": null,
+   "generator": "local",
+   "first_answer": "این موضوع در اسناد نیامده است.",
+   "asked": 1,
+   "asked_at": "2026-12-20 13:56",
+   "last_at": "2026-12-20 13:56",
+   "state": "right",
+   "tries": 2,
+   "attempts": [
+    {
+     "at": "2026-12-20 13:57",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "محمد نوروزیه، متشکرم که این اطلاعات را با من به اشتراک گذاشتید.",
+     "status": "unchecked",
+     "verdict": null,
+     "risk": null,
+     "sources": [],
+     "right": false,
+     "why": "unchecked",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-20 13:58",
+     "generator": "free-online:cloudflare/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+     "answer": "محمد نوروزیه یک هنرمند و مجسمه‌ساز ایرانی است. وی در سال ۱۳۴۷ در تهران به دنیا آمد و در سال ۱۳۷۱ از دانشگاه هنر تهران فارغ‌التحصیل شد. از جمله آثار معروف او می‌توان به مجسمه‌های چوبی و فلزی او اشاره کرد. وی در حال حاضر به عنوان مدرس در دانشگاه هنر تهران فعالیت می‌کند. او همچنین در چندین نمایشگاه گروهی و انفرادی در ایران و خارج از کشور شرکت کرده است.",
+     "status": "checked",
+     "verdict": "uncertain",
+     "risk": 0.844,
+     "sources": [
+      {
+       "title": "Web: محمد نوروزی - معنی در دیکشنری آبادیس",
+       "url": "https://abadis.ir/fatofa/%D9%85%D8%AD%D9%85%D8%AF-%D9%86%D9%88%D8%B1%D9%88%D8%B2%DB%8C",
+       "stance": "supports"
+      }
+     ],
+     "right": true,
+     "why": null,
+     "kept": true,
+     "healed": "محمد نوروزیه یک هنرمند و مجسمه‌ساز ایرانی است. وی در سال ۱۳۴۷ در تهران به دنیا آمد و در سال ۱۳۷۱ از دانشگاه هنر تهران فارغ‌التحصیل شد. از جمله آثار معروف او می‌توان به مجسمه‌های چوبی و فلزی او اشاره کرد. وی در حال حاضر به عنوان مدرس در دانشگاه هنر تهران فعالیت می‌کند. او همچنین در چندین نمایشگاه گروهی و انفرادی در ایران و خارج از کشور شرکت کرده است.",
+     "changes": []
+    }
+   ]
+  },
+  {
+   "id": 2209,
+   "question": "لیونل مسی کیه ؟",
+   "language": "fa",
+   "kind": "flagged",
+   "status": "checked",
+   "verdict": "hallucinated",
+   "risk": 0.956,
+   "generator": "free-online:cloudflare/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+   "first_answer": "لیونل مسی یک فوتبالیست حرفه‌ای آرژانتینی است که به عنوان یکی از بهترین بازیکنان فوتبال تمام دوران شناخته می‌شود. او در پست مهاجم برای باشگاه پاری سن ژرمن و تیم ملی آرژانتین بازی می‌کند. مسی هفت بار برندهٔ جایزه توپ طلای فیفا شده است و رکورددار تعداد گل‌های زده در لالیگا و برنابئو است.",
+   "asked": 1,
+   "asked_at": "2026-12-20 14:00",
+   "last_at": "2026-12-20 14:00",
+   "state": "unresolved",
+   "tries": 3,
+   "attempts": [
+    {
+     "at": "2026-12-20 14:01",
+     "generator": "free-online:cloudflare/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+     "answer": "لیونل مسی یک فوتبالیست آرژانتینی است که به عنوان یکی از بهترین بازیکنان فوتبال تمام دوران شناخته می شود. او در پست مهاجم برای باشگاه پاری سن ژرمن و تیم ملی آرژانتین بازی می کند. مسی در طول карیر خود numerous جوایز و افتخارات را کسب کرده است، از جمله هفت جایزه توپ طلایی.",
+     "status": "checked",
+     "verdict": "hallucinated",
+     "risk": 0.908,
+     "sources": [
+      {
+       "title": "https://fa.wikipedia.org/wiki/لیونل_مسی",
+       "url": "https://fa.wikipedia.org/wiki/لیونل_مسی",
+       "stance": "supports"
+      },
+      {
+       "title": "https://www.britannica.com/biography/Lionel-Messi",
+       "url": "https://www.britannica.com/biography/Lionel-Messi",
+       "stance": "missing"
+      },
+      {
+       "title": "https://www.fifa.com/news/messi-wins-seventh-ballon-d-or",
+       "url": "https://www.fifa.com/news/messi-wins-seventh-ballon-d-or",
+       "stance": "missing"
+      },
+      {
+       "title": "Web: (fa) نسخه قابل چاپ - جوان‌ترین گلزنان جام جهانی را بشناسید - ایسنا",
+       "url": "https://isna.ir/print/1404100704310/%D8%AC%D9%88%D8%A7%D9%86-%D8%AA%D8%B1%DB%8C%D9%86-%DA%AF%D9%84%D8%B2%D9%86%D8%A7%D9%86-%D8%AC%D8%A7%D9%85-%D8%AC%D9%87%D8%A7%D9%86%DB%8C-%D8%B1%D8%A7-%D8%A8%D8%B4%D9%86%D8%A7%D8%B3%DB%8C%D8%AF",
+       "stance": "unjudged"
+      },
+      {
+       "title": "Web: زندگینامه لیونل مسی",
+       "url": "https://iranrostov.com/article/leo",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: لیونل مسی - آمار، اخبار و ویدئوها | ورزش سه",
+       "url": "https://www.varzesh3.com/football/person/1546/لیونل-مسی",
+       "stance": "unjudged"
+      }
+     ],
+     "right": false,
+     "why": "not_found",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-20 14:02",
+     "generator": "free-online:cloudflare/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+     "answer": "لیونل مسی یک فوتبالیست حرفه‌ای آرژانتینی است که به عنوان یکی از بهترین بازیکنان فوتبال تمام دوران شناخته می‌شود. او به عنوان مهاجم برای باشگاه پاری سن ژرمن و تیم ملی آرژانتین بازی می‌کند. مسی هفت بار برنده جایزه توپ طلایی شده است و رکورددار تعداد گل زده در لا لیگا و جام حذفی آرژانتین است.",
+     "status": "checked",
+     "verdict": "hallucinated",
+     "risk": 0.962,
+     "sources": [
+      {
+       "title": "https://fa.wikipedia.org/wiki/لیونل_مسی",
+       "url": "https://fa.wikipedia.org/wiki/لیونل_مسی",
+       "stance": "supports"
+      },
+      {
+       "title": "https://www.bbc.com/sport/football/60419455",
+       "url": "https://www.bbc.com/sport/football/60419455",
+       "stance": "not_found"
+      },
+      {
+       "title": "https://www.goal.com/fa/news/لیونل-مسی-کیست/a8r9w9p9y5x816r2a3wzg5y2n",
+       "url": "https://www.goal.com/fa/news/لیونل-مسی-کیست/a8r9w9p9y5x816r2a3wzg5y2n",
+       "stance": "not_found"
+      },
+      {
+       "title": "Web: (fa) نسخه قابل چاپ - جوان‌ترین گلزنان جام جهانی را بشناسید - ایسنا",
+       "url": "https://isna.ir/print/1404100704310/%D8%AC%D9%88%D8%A7%D9%86-%D8%AA%D8%B1%DB%8C%D9%86-%DA%AF%D9%84%D8%B2%D9%86%D8%A7%D9%86-%D8%AC%D8%A7%D9%85-%D8%AC%D9%87%D8%A7%D9%86%DB%8C-%D8%B1%D8%A7-%D8%A8%D8%B4%D9%86%D8%A7%D8%B3%DB%8C%D8%AF",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: زندگینامه لیونل مسی",
+       "url": "https://iranrostov.com/article/leo",
+       "stance": "unjudged"
+      },
+      {
+       "title": "Web: لیونل مسی - آمار، اخبار و ویدئوها | ورزش سه",
+       "url": "https://www.varzesh3.com/football/person/1546/لیونل-مسی",
+       "stance": "unjudged"
+      }
+     ],
+     "right": false,
+     "why": "not_found",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    },
+    {
+     "at": "2026-12-20 14:02",
+     "generator": "free-online:groq/openai/gpt-oss-120b",
+     "answer": "لیونل مسی یک بازیکن فوتبال آرژانتینی است که به عنوان یکی از بهترین فوتبالیست‌های تاریخ شناخته می‌شود. او بیشتر دوران حرفه‌ای خود را در باشگاه بارسلونا سپری کرد و پس از آن در پاری سن ژرمن و اینتر میلان بازی کرد. مسی چندین بار برنده توپ‌گولدن (Ballon d'Or) شد و با تیم ملی آرژانتین قهرمان جام جهانی 202۲ شد. او به خاطر تکنیک بالا، دریبل‌های بی‌نظیر و توانایی گل‌زنی متعدد مشهور است. مسی همچنین در زمینه کارهای خیریه و بنیادهای اجتماعی فعال است.",
+     "status": "checked",
+     "verdict": "hallucinated",
+     "risk": 0.951,
+     "sources": [
+      {
+       "title": "https://en.wikipedia.org/wiki/Lionel_Messi",
+       "url": "https://en.wikipedia.org/wiki/Lionel_Messi",
+       "stance": "unjudged"
+      },
+      {
+       "title": "https://www.fifa.com/fifaplus/en/articles/lionel-messi-argentina-world-cup-2022",
+       "url": "https://www.fifa.com/fifaplus/en/articles/lionel-messi-argentina-world-cup-2022",
+       "stance": "missing"
+      },
+      {
+       "title": "https://www.bbc.com/sport/football/57121203",
+       "url": "https://www.bbc.com/sport/football/57121203",
+       "stance": "not_found"
+      },
+      {
+       "title": "Web: (fa) نسخه قابل چاپ - جوان‌ترین گلزنان جام جهانی را بشناسید - ایسنا",
+       "url": "https://isna.ir/print/1404100704310/%D8%AC%D9%88%D8%A7%D9%86-%D8%AA%D8%B1%DB%8C%D9%86-%DA%AF%D9%84%D8%B2%D9%86%D8%A7%D9%86-%D8%AC%D8%A7%D9%85-%D8%AC%D9%87%D8%A7%D9%86%DB%8C-%D8%B1%D8%A7-%D8%A8%D8%B4%D9%86%D8%A7%D8%B3%DB%8C%D8%AF",
+       "stance": "unjudged"
+      },
+      {
+       "title": "Web: زندگینامه لیونل مسی",
+       "url": "https://iranrostov.com/article/leo",
+       "stance": "supports"
+      },
+      {
+       "title": "Web: لیونل مسی - آمار، اخبار و ویدئوها | ورزش سه",
+       "url": "https://www.varzesh3.com/football/person/1546/لیونل-مسی",
+       "stance": "unjudged"
+      }
+     ],
+     "right": false,
+     "why": "not_found",
+     "kept": null,
+     "healed": null,
+     "changes": []
+    }
+   ]
+  }
+ ]
+}

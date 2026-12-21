@@ -15,3 +15,8 @@ opened (`rag/requery.py`, D-474).
 
 The `reference` texts are from the English Wikipedia, under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/);
 the article named in `article` lists its authors in its history.
+
+`people.json` is what people asked on the live site, read from its public Improvement page on 21 December 2026: the questions
+of its three lists (5 unanswered, 17 flagged, 12 answered only online) and the 22 asked again online, with each try. Its
+numbers are those of the live site at that hour; the live site goes on. In a new copy the page shows them as "People on the
+site", beside the bot's. They are the live site's visitors, not this computer's.

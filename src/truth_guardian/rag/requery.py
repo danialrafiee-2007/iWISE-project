@@ -44,6 +44,7 @@ from truth_guardian.rag.memory import CONVERSATION
 FOLDER = Path("data") / "web" / "improve"
 FILE = "requery.sqlite"
 SEED = Path("data") / "encyclopedia-bot"  # the live site's encyclopedia bot, a file a day (D-474)
+PEOPLE = "people.json"  # beside them: what people asked on the live site, as its Improvement page showed it (D-475)
 QUEUED = ("unanswered", "flagged")  # rag/improve.py's lists the bot asks again
 TRIES = 3  # wrong tries before a question stays unresolved
 FIRST = 10  # seconds after the app starts before the bot first looks (then it waits for the models)
@@ -155,7 +156,7 @@ class Queue:
         with self._lock:
             if self._db.execute("SELECT 1 FROM questions WHERE turns = '[0]' LIMIT 1").fetchone():
                 return 0
-        questions = [q for day in sorted(folder.glob("*.json")) for q in json.loads(day.read_text(encoding="utf-8"))["questions"]
+        questions = [q for day in sorted(folder.glob("20*.json")) for q in json.loads(day.read_text(encoding="utf-8"))["questions"]
                      if q["state"] in ("right", "unresolved")]
         with self._lock, self._db:  # all of it or nothing
             for q in questions:
@@ -164,13 +165,32 @@ class Queue:
                     "INSERT INTO questions (question, language, kind, first_answer, turns, asked_at, last_at, state, tries, next_at, vector)"
                     " VALUES (?, 'en', 'unanswered', '', '[0]', ?, ?, ?, ?, 0, ?)",
                     (q["question"], at, at, q["state"], len(q["tries"]), np.zeros(1, dtype=np.float32).tobytes())).lastrowid
-                self._db.executemany(
-                    "INSERT INTO attempts (question_id, at, generator, answer, status, verdict, risk, sources, right, why, kept, changes)"
-                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    [(made, a["at"], a["generator"], a["answer"], a["status"], a["verdict"], a["risk"], json.dumps(a["sources"], ensure_ascii=False),
-                      a["right"], a["why"], a["kept"], json.dumps({"healed": a["healed"], "changes": a["changes"]}, ensure_ascii=False) if a["healed"] else None)
-                     for a in q["tries"]])
+                self._tries(made, q["tries"])
         return len(questions)
+
+    def seed_people(self, asked: list[dict]) -> int:
+        """D-475: the live site's questions of people that were asked again online, beside the bot's, each once. Their turns
+        are the live site's, not this computer's: numbers below 0, so no turn here is taken for one of them."""
+        with self._lock, self._db:
+            have = set(self._db.execute("SELECT question, asked_at FROM questions").fetchall())
+            new = [q for q in asked if q["state"] in ("right", "unresolved", "answered") and (q["question"], q["asked_at"]) not in have]
+            for q in new:
+                made = self._db.execute(
+                    "INSERT INTO questions (question, language, kind, status, verdict, risk, generator, first_answer, turns, asked_at, last_at, state, tries, next_at, vector)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)",
+                    (q["question"], q["language"], q["kind"], q["status"], q["verdict"], q["risk"], q["generator"], q["first_answer"] or "",
+                     json.dumps([-(100 * q["id"] + n) for n in range(max(1, q["asked"]))]), q["asked_at"], q["last_at"], q["state"], q["tries"],
+                     np.zeros(1, dtype=np.float32).tobytes())).lastrowid
+                self._tries(made, q["attempts"])
+        return len(new)
+
+    def _tries(self, question_id: int, tries: list[dict]) -> None:
+        self._db.executemany(
+            "INSERT INTO attempts (question_id, at, generator, answer, status, verdict, risk, sources, right, why, kept, changes)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            [(question_id, a["at"], a["generator"], a["answer"], a["status"], a["verdict"], a["risk"], json.dumps(a["sources"], ensure_ascii=False),
+              int(a["right"]), a["why"], None if a["kept"] is None else int(a["kept"]),
+              json.dumps({"healed": a["healed"], "changes": a["changes"]}, ensure_ascii=False) if a["healed"] else None) for a in tries])
 
     def sync(self, memory, clock: float | None = None) -> int:
         """Reads the turns of the conversation not read yet: a failed one joins the question it is close to, or waits as
@@ -431,10 +451,21 @@ class Bot:
         self.interrupt()
 
 
+def people(root: Path) -> dict:
+    """D-475: what people asked on the live site, read from its Improvement page: {"groups": {kind: the page's groups},
+    "queue": those asked again online, with each try}; empty lists without the file."""
+    found = {"groups": {}, "queue": []}
+    try:
+        return {**found, **json.loads((root / SEED / PEOPLE).read_text(encoding="utf-8"))}
+    except (OSError, ValueError, TypeError):
+        return found
+
+
 def open_queue(root: Path) -> Queue:
     queue = Queue(root / FOLDER / FILE)
     try:
         queue.seed(root / SEED)
+        queue.seed_people(people(root)["queue"])
     except (OSError, ValueError, KeyError, TypeError):
         pass  # a file missing or broken: the queue opens without the bot's questions
     return queue

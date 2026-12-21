@@ -2,7 +2,7 @@
 
 **Truth Guardian was analysed layer by layer by the members of the team. Every layer of the site, the training of the team's own models and the research behind what was built from the ground up were done, followed closely and checked by the team's members: they chose what to build and why, chose and prepared the data, trained and measured the models, and directed and reviewed every piece of work an AI tool helped with, as each row below records with the member who answers for it.**
 
-**The use of AI in this project can be followed layer by layer. The work was committed step by step, in more than 300 commits, each one step with its own decision row in `docs/DECISIONS.md` (D-1 to D-451, D-456 and D-458 to D-474) and, where an AI tool helped, its own row below saying how a team member checked it. When a check found a fault in the AI's work, the fix was made in a later step of its own that says what was wrong. This record shows how closely the team checked the AI's work and caught its errors, which is the point of this challenge: no AI output is trusted until it has been checked.**
+**The use of AI in this project can be followed layer by layer. The work was committed step by step, in more than 300 commits, each one step with its own decision row in `docs/DECISIONS.md` (D-1 to D-451, D-456 and D-458 to D-475) and, where an AI tool helped, its own row below saying how a team member checked it. When a check found a fault in the AI's work, the fix was made in a later step of its own that says what was wrong. This record shows how closely the team checked the AI's work and caught its errors, which is the point of this challenge: no AI output is trusted until it has been checked.**
 
 Required by the iWISE rules: every AI tool, how it was used, which components it influenced, and how the team verified the output.
 Add a row every time an AI tool contributes to code, data, text or design. "Verified by" must be a team member who can explain the result.
@@ -23,6 +23,7 @@ team's TG models, the models they start from and the free online services the ch
 | Date | Tool / model | Used by | Purpose | Components affected | Verification by the team | Verified by |
 |---|---|---|---|---|---|---|
 | 2026-12-18 | Claude Code (Claude Opus 5.5) | Majid Rafiee | Member photos as large as the teacher's, member cards deeper (D-456) | `src/truth_guardian/web/static_html/index.html`, `css/style.css`, `hosted.html`, `tests/test_intro.py`, `docs/DECISIONS.md`, `README.md`, `docs/AI_USAGE.md` | Claude gave the member photos the teacher's size class and the cards a deeper foot, measured the photos (122 px, as the teacher's) and the cards in a browser at two widths, sent the owner the pictures, and ran the page tests (81 passed) | Pending Majid review |
+| 2026-12-21 | Claude Code (Claude Opus 5.5) | Majid Rafiee | What people asked on the live site, in every copy of the project (D-475) | `rag/requery.py`, `rag/improve.py`, `web/app.py`, `index.html`, `hosted.html`, `data/encyclopedia-bot/`, `tests/test_requery.py`, `tests/test_intro.py`, `docs/DECISIONS.md`, `README.md`, `docs/AI_USAGE.md` | Claude read the people's groups from the live site's public page, wrote the tests and the code, and compared a clean copy's numbers with the live site's. | Pending Majid review |
 | 2026-12-21 | Claude Code (Claude Opus 5.5) | Majid Rafiee | The bot's questions in every copy of the project; "Kept from online" past 100 (D-474) | `rag/requery.py`, `rag/learned.py`, `web/app.py`, `js/improve.js`, `js/i18n.js`, `js/arch-src.js`, `index.html`, `hosted.html`, `data/encyclopedia-bot/`, `tests/test_requery.py`, `tests/test_learned.py`, `tests/test_intro.py`, `docs/DECISIONS.md`, `README.md`, `docs/AI_USAGE.md` | Claude found the limit of 100 in the code, wrote the tests before the change, completed the bot's files from the live site's record and compared the lists' numbers of a new copy with the live site's. The questions' answers were written by free online models and judged by the Guardian, not by a person. | Pending Majid review |
 | 2026-12-19 | Codex; Claude Code (Claude Opus 5.5) | Majid Rafiee | Fool location only on the exact marked words (D-473) | `web/app.py`, `tests/test_fool_outcome.py`, `tests/test_liar.py`, `docs/DECISIONS.md`, `README.md`, `docs/AI_USAGE.md` | Codex found the false location and made the change; Claude Code reviewed it against report.py and explain.py, added the exact-edit and contested-claim tests and checked that they fail on the old code. Majid approved the commit. | Pending Majid review |
 | 2026-12-19 | Claude Code (Claude Opus 5.5) | Majid Rafiee | Chat files read one after another; a question whose files all failed is held back (D-472) | `js/chat.js`, `js/i18n.js`, `index.html`, `hosted.html`, `tests/test_chat_files.py`, `tests/chat_page.js`, `tests/test_intro.py`, `docs/DECISIONS.md`, `README.md`, `docs/AI_USAGE.md` | Claude read the chat and server code to find why Majid's five photos failed, wrote a test that showed the same four refusals, made the change in a copy outside the project, and checked it in a browser against a faked one-at-a-time server that added nothing. Majid approved it before the commit. | Pending Majid review |
@@ -421,7 +422,7 @@ to the app, the licence and stage R.
 <!-- commits-by-member:start -->
 ### Each commit by member (D-382)
 
-Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `bd7e3f8` (2026-12-19), 334 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
+Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `8b95f7a` (2026-12-21), 335 in all, under the member whose part of the project it belongs to. Each commit's author is that member, by the team's split (D-288); a commit that spans two parts names the other member in a `Co-authored-by:` line and is listed under both. `scripts/commit_members.py` writes these lists from git.
 
 <details><summary><b>Danial Rafiee</b>: 114 commits (103 as author, 11 as co-author)</summary>
 
@@ -587,7 +588,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `bd7e3f8` (202
 
 </details>
 
-<details><summary><b>Majid Rafiee</b>: 238 commits (205 as author, 33 as co-author)</summary>
+<details><summary><b>Majid Rafiee</b>: 239 commits (206 as author, 33 as co-author)</summary>
 
 | Commit | Date | Author | Co-author | What it did |
 |---|---|---|---|---|
@@ -829,6 +830,7 @@ Every commit on `main`, from the first (`75bd5ff`, 2026-10-21) to `bd7e3f8` (202
 | [`ba16904`](https://github.com/danialrafiee-2007/iWISE-project/commit/ba1690410734b6ec739749d5499380b8eb0448a2) | 2026-12-19 | Majid Rafiee |  | A verdict with no claim flagged names the sentence that raises the risk most; Check an agent marks where an error began only when something went wrong, takes a run without an Answer: line by its last thought or final_answer, and no longer tells an agent to fix retrieval (D-471) |
 | [`1c678bb`](https://github.com/danialrafiee-2007/iWISE-project/commit/1c678bb53a791eecd2f607529a2215db747490bd) | 2026-12-19 | Majid Rafiee |  | The chat reads files chosen together one after another, and does not ask a question without the files it was asked with when none was added (D-472) |
 | [`bd7e3f8`](https://github.com/danialrafiee-2007/iWISE-project/commit/bd7e3f8ffea9a541329eab184a29fdb164cfb8c9) | 2026-12-19 | Majid Rafiee |  | Fool the Guardian says the exact place was found only when the edit overlaps the report's marked words (D-473) |
+| [`8b95f7a`](https://github.com/danialrafiee-2007/iWISE-project/commit/8b95f7a833b34a782dcf80b363bc27a49d136e69) | 2026-12-21 | Majid Rafiee |  | A new copy of the project opens with the encyclopedia bot's questions, and Kept from online no longer stops at a hundred (D-474) |
 
 </details>
 

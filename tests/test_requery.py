@@ -378,10 +378,47 @@ def test_a_mended_answer_is_the_one_listed(tmp_path):
     queue.close()
 
 
+def live_people(tmp_path):
+    group = {"id": 7, "ids": [7], "count": 2, "question": "Who is Messi?", "first": "2026-12-19 11:00", "last": "2026-12-19 12:00", "languages": ["en"],
+             "status": "checked", "verdict": "hallucinated", "risk": 0.9, "generator": "local", "sources": [], "by": "people", "answer": "A player.", "links": [], "state": "unresolved"}
+    asked = {"id": 9, "question": "Who is Messi?", "language": "en", "kind": "flagged", "status": "checked", "verdict": "hallucinated", "risk": 0.9, "generator": "local",
+             "first_answer": "A player.", "asked": 2, "asked_at": "2026-12-19 11:00", "last_at": "2026-12-19 12:00", "state": "unresolved", "tries": 1, "attempts": [bot_try(False)]}
+    folder = tmp_path / requery.SEED
+    bot_day(folder, "2026-12-19", bot_question(16, "What is BitTorrent?", "right", bot_try(True, 1)))
+    (folder / requery.PEOPLE).write_text(json.dumps({"read": "2026-12-21 14:00", "groups": {"flagged": [group]}, "queue": [asked]}), encoding="utf-8")
+
+
+def test_a_new_copy_shows_what_people_asked_on_the_live_site_too(tmp_path):
+    live_people(tmp_path)
+    queue = requery.open_queue(tmp_path)
+    found = queue.report(True)
+    assert {q["question"]: q["asked"] for q in found["items"]} == {"What is BitTorrent?": 1, "Who is Messi?": 2}
+    assert [b["question"] for b in queue.bots()] == ["What is BitTorrent?"] and queue.due() is None
+    people = requery.people(tmp_path)
+    lists = improve.questions([], [], None, bots=queue.bots(), people=people["groups"])
+    assert [(g["question"], g["by"], g["count"], g["state"]) for g in lists["flagged"]["groups"]] == [("Who is Messi?", "people", 2, "unresolved")]
+    assert improve.growth(None, None, improve.RetryQueue(tmp_path / "retry"), [], queue.growth(), queue.bots(), people["groups"])["flagged"] == {"2026-12-19 11": 1}
+    queue.close()
+    again = requery.open_queue(tmp_path)
+    assert again.report(True)["count"] == 2  # once
+    again.close()
+    assert requery.people(tmp_path / "none") == {"groups": {}, "queue": []}
+
+
+def test_the_live_site_itself_shows_nobody_twice(tmp_path, kept):
+    live_people(tmp_path)
+    kept.add("Who is Messi", said("A player.", verdict="hallucinated", risk=0.9))
+    ids, vectors = kept.asked()
+    lists = improve.questions(kept.turns(), ids, vectors, people=requery.people(tmp_path)["groups"])
+    assert lists["flagged"]["count"] == 1 and lists["flagged"]["groups"][0]["id"] == kept.turns()[0].id
+
+
 def test_the_projects_own_files_of_the_bot_are_whole():
-    days = sorted((ROOT / requery.SEED).glob("*.json"))
+    days = sorted((ROOT / requery.SEED).glob("20*.json"))
     assert [d.stem for d in days] == ["2026-12-19", "2026-12-20", "2026-12-21"]
     questions = [q for d in days for q in json.loads(d.read_text(encoding="utf-8"))["questions"]]
     assert len(questions) == 3655 and len({q["queue_id"] for q in questions}) == 3655
     assert sum(q["state"] == "right" for q in questions) == 3562 and sum(q["state"] == "unresolved" for q in questions) == 93
+    people = requery.people(ROOT)
+    assert {k: len(v) for k, v in people["groups"].items()} == {"unanswered": 5, "flagged": 17, "online": 12} and len(people["queue"]) == 22
     assert sum(bool(a["kept"]) for q in questions for a in q["tries"]) == 3552 and any(a["changes"] for q in questions for a in q["tries"])
