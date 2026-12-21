@@ -245,7 +245,7 @@
     const parts = [lists.unanswered, lists.flagged, card("requery", r.count, r.items.map((q) => asked(q, r.max_tries)), states), lists.online];
     parts.push(card("learned", data.learned.count, data.learned.items.map((item) => fold(`learned:${item.id}`,
       `<p class="imp-q" dir="auto">${esc(item.question)}</p>
-        <p class="imp-meta">${item.seed ? chip(tr("html.improve.seed"), "mint") : ""}${item.language ? chip(item.language) : ""}<span class="imp-when">${when(item.added_at)}</span></p>`,
+        <p class="imp-meta">${item.by === "bot" ? chip(tr("html.improve.by.bot")) : ""}${item.seed ? chip(tr("html.improve.seed"), "mint") : ""}${item.language ? chip(item.language) : ""}<span class="imp-when">${when(item.added_at)}</span></p>`,
       item.answer, item.links))));
     parts.push(card("disagree", data.disagree.count, data.disagree.items.map((item) =>
       `<li class="imp-item"><p class="imp-q" dir="auto">${esc(item.title)}</p><p class="imp-sub" dir="auto">${esc(item.question)}</p>

@@ -30,7 +30,9 @@ from truth_guardian.text import split_sentences
 
 SETTINGS = Path("data") / "web" / "library" / "learned.json"
 SEED = Path("data") / "web" / "learned_seed.json"
-MAX_KEPT = 100
+# The oldest go past it. It was 100 until the encyclopedia bot had 3,552 right answers in three days and only its last
+# hundred stayed (D-474). Each answer added makes the library's word index again: 1.2 s at 1,000 answers, 4.3 s at 3,500.
+MAX_KEPT = 1000
 MAX_SOURCES = 3
 SOURCE_CHARS = 900
 # The evidence the check found for the answer's claims, kept with it (D-255): the sources' first 900 characters often miss
@@ -225,6 +227,18 @@ def items(library, root: Path) -> list[dict]:
         question = entry.name.removeprefix(PREFIX).removesuffix(".txt")
         out.append({"id": entry.id, "question": question, "added_at": entry.added_at, "language": entry.language, "seed": entry.name in shipped})
     return out
+
+
+def key(question: str) -> str:
+    """What makes two kept questions one, as the library's names do."""
+    return _same(name_of({"question": question}))
+
+
+def with_bots(kept: list[dict], bots: list[dict]) -> list[dict]:
+    """D-474: items, with the encyclopedia bot's kept answers the library no longer holds (rag/requery.py's Queue.kept),
+    newest first, for the Improvement page to list all that was kept and not only the library's newest."""
+    have = {key(item["question"]) for item in kept}
+    return sorted([*kept, *(b for b in bots if key(b["question"]) not in have)], key=lambda item: item["added_at"][:16].replace("T", " "), reverse=True)
 
 
 def forget(library, root: Path, document_id: int) -> bool:

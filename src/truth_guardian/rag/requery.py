@@ -43,6 +43,7 @@ from truth_guardian.rag.memory import CONVERSATION
 
 FOLDER = Path("data") / "web" / "improve"
 FILE = "requery.sqlite"
+SEED = Path("data") / "encyclopedia-bot"  # the live site's encyclopedia bot, a file a day (D-474)
 QUEUED = ("unanswered", "flagged")  # rag/improve.py's lists the bot asks again
 TRIES = 3  # wrong tries before a question stays unresolved
 FIRST = 10  # seconds after the app starts before the bot first looks (then it waits for the models)
@@ -142,9 +143,34 @@ class Queue:
             self._db.execute("ALTER TABLE attempts ADD COLUMN changes TEXT")
             self._db.commit()
         self._lock = threading.Lock()
+        self._listed: tuple[int | None, list[dict]] = (-1, [])  # kept()'s list, and the last try it was made from
 
     def close(self) -> None:
         self._db.close()
+
+    def seed(self, folder: Path) -> int:
+        """D-474: what the encyclopedia bot asked on the live site (its daily files, kept in git), so a new copy of the project
+        shows it on the Improvement page. Put in once, in a queue that holds none of the bot's own rows (turn 0). A question
+        still waiting there is left out: it would be asked online again here. Returns how many questions it put in."""
+        with self._lock:
+            if self._db.execute("SELECT 1 FROM questions WHERE turns = '[0]' LIMIT 1").fetchone():
+                return 0
+        questions = [q for day in sorted(folder.glob("*.json")) for q in json.loads(day.read_text(encoding="utf-8"))["questions"]
+                     if q["state"] in ("right", "unresolved")]
+        with self._lock, self._db:  # all of it or nothing
+            for q in questions:
+                at = q["added"][:16]
+                made = self._db.execute(
+                    "INSERT INTO questions (question, language, kind, first_answer, turns, asked_at, last_at, state, tries, next_at, vector)"
+                    " VALUES (?, 'en', 'unanswered', '', '[0]', ?, ?, ?, ?, 0, ?)",
+                    (q["question"], at, at, q["state"], len(q["tries"]), np.zeros(1, dtype=np.float32).tobytes())).lastrowid
+                self._db.executemany(
+                    "INSERT INTO attempts (question_id, at, generator, answer, status, verdict, risk, sources, right, why, kept, changes)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    [(made, a["at"], a["generator"], a["answer"], a["status"], a["verdict"], a["risk"], json.dumps(a["sources"], ensure_ascii=False),
+                      a["right"], a["why"], a["kept"], json.dumps({"healed": a["healed"], "changes": a["changes"]}, ensure_ascii=False) if a["healed"] else None)
+                     for a in q["tries"]])
+        return len(questions)
 
     def sync(self, memory, clock: float | None = None) -> int:
         """Reads the turns of the conversation not read yet: a failed one joins the question it is close to, or waits as
@@ -264,6 +290,24 @@ class Queue:
                                        "mended": bool(mended and json.loads(mended).get("changes")), "sources": json.loads(sources or "[]")})
         return [{"id": r[0], "question": r[1], "language": r[2], "asked_at": r[3], "last_at": r[4], "state": r[5], "tries": r[6], "first": first.get(r[0])}
                 for r in rows]
+
+    def kept(self) -> list[dict]:
+        """D-474: the bot's answers that were kept, newest first, one a question, as learned.items lists the library's: the
+        library holds only the newest MAX_KEPT, and this record keeps every one with its sources."""
+        with self._lock:
+            newest = self._db.execute("SELECT MAX(id) FROM attempts").fetchone()[0]
+            if self._listed[0] != newest:
+                rows = self._db.execute(
+                    "SELECT q.id, q.question, q.language, a.at, a.answer, a.sources, a.changes FROM attempts a JOIN questions q ON q.id = a.question_id"
+                    " WHERE a.kept = 1 AND q.turns = '[0]' ORDER BY a.id DESC").fetchall()
+                found: dict[str, dict] = {}
+                for qid, question, language, at, text, sources, changes in rows:
+                    healed = json.loads(changes).get("healed") if changes else None
+                    found.setdefault(learned.key(question), {
+                        "id": f"bot-{qid}", "question": question, "added_at": at, "language": language, "seed": False, "by": "bot",
+                        "answer": healed or text or None, "links": improve._links(json.loads(sources or "[]"))})
+                self._listed = (newest, list(found.values()))
+            return self._listed[1]
 
     def states(self) -> dict[int, str]:
         """D-468: for each turn of the conversation whose question the bot asks again, where that question stands."""
@@ -388,4 +432,9 @@ class Bot:
 
 
 def open_queue(root: Path) -> Queue:
-    return Queue(root / FOLDER / FILE)
+    queue = Queue(root / FOLDER / FILE)
+    try:
+        queue.seed(root / SEED)
+    except (OSError, ValueError, KeyError, TypeError):
+        pass  # a file missing or broken: the queue opens without the bot's questions
+    return queue

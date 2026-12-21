@@ -72,6 +72,10 @@ def test_a_kept_answer_is_found_again_replaces_its_older_self_and_the_oldest_go(
     assert [e.name for e in shelf.documents(LEARNED)] == ["Learned online - Question number 1?.txt", "Learned online - Question number 2?.txt"]
 
 
+def test_a_hundred_right_answers_no_longer_push_the_older_ones_out():
+    assert learned.MAX_KEPT == 1000  # D-474: at a hundred, the bot's 3,552 right answers left only its last hundred
+
+
 def test_switched_off_nothing_is_kept(shelf, tmp_path):
     learned.save_settings(tmp_path, {"on": False})
     assert learned.keep(shelf, learned.record_of(online()), tmp_path) is None and shelf.documents(LEARNED) == []

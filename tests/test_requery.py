@@ -2,6 +2,7 @@
 Guardian flagged, waits once in a queue; a bot asks it again online, one at a time, at once and whoever uses the site
 (D-449), has the Guardian check the answer, keeps a right one to be given offline, and keeps every try, right or wrong."""
 
+import json
 import re
 from types import SimpleNamespace as NS
 
@@ -296,3 +297,91 @@ def test_the_bots_questions_and_the_state_of_each_persons_question_are_read_for_
     kept.add("What is the colour of my car", said("", status="no_data", generator=None))
     queue.sync(kept)
     assert set(queue.states().values()) == {"waiting"} and kept.turns()[-1].id in queue.states()
+
+
+def bot_day(folder, day, *questions):
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{day}.json").write_text(json.dumps({"day": day, "questions": list(questions)}), encoding="utf-8")
+
+
+def bot_try(right, kept=None, healed=None, changes=()):
+    return {"at": "2026-12-19 10:01", "generator": "free-online:groq/x", "answer": "A file sharing protocol.", "status": "checked",
+            "verdict": "grounded" if right else "hallucinated", "risk": 0.1 if right else 0.9, "right": int(right), "why": None if right else "made_up",
+            "kept": kept, "healed": healed, "changes": list(changes), "sources": [{"title": "Wikipedia (en): BitTorrent", "url": "https://en.wikipedia.org/wiki/BitTorrent", "stance": "supports"}]}
+
+
+def bot_question(qid, text, state, *tries):
+    return {"queue_id": qid, "added": "2026-12-19 10:00:30", "article": text, "question": text, "reference": "", "state": state, "tries": list(tries)}
+
+
+def test_a_new_copy_of_the_project_opens_with_the_bots_questions_once(tmp_path):
+    folder = tmp_path / requery.SEED
+    bot_day(folder, "2026-12-19", bot_question(16, "What is BitTorrent?", "right", bot_try(False), bot_try(True, 1)),
+            bot_question(17, "What is Rum and Coke?", "unresolved", bot_try(False), bot_try(False), bot_try(False)))
+    bot_day(folder, "2026-12-20", bot_question(18, "What is Dr Pepper?", "waiting"))
+    first = requery.open_queue(tmp_path)
+    found = first.report(True)
+    assert found["states"] == {"waiting": 0, "right": 1, "unresolved": 1, "answered": 0}  # one still waiting would be asked again here
+    asked = {q["question"]: q for q in found["items"]}
+    assert [a["right"] for a in asked["What is BitTorrent?"]["attempts"]] == [False, True]
+    assert asked["What is BitTorrent?"]["asked_at"] == "2026-12-19 10:00" and asked["What is BitTorrent?"]["tries"] == 2
+    assert asked["What is BitTorrent?"]["attempts"][1]["sources"][0]["url"].endswith("/BitTorrent")
+    assert [a["kept"] for a in asked["What is BitTorrent?"]["attempts"]] == [None, True]
+    assert {q["question"] for q in first.bots()} == set(asked) and first.due() is None
+    first.close()
+    again = requery.open_queue(tmp_path)
+    assert again.report(True)["count"] == 2
+    again.close()
+
+
+def test_the_bots_questions_join_a_persons_own_and_a_broken_file_adds_nothing(tmp_path, kept):
+    kept.add("Who built the Eiffel Tower", said("", status="no_data", generator=None))
+    before = requery.open_queue(tmp_path)
+    assert before.sync(kept) == 1
+    before.close()
+    bot_day(tmp_path / requery.SEED, "2026-12-19", bot_question(1, "What is BitTorrent?", "right", bot_try(True)))
+    (tmp_path / requery.SEED / "2026-12-20.json").write_text("{", encoding="utf-8")
+    broken = requery.open_queue(tmp_path)
+    assert broken.report(True)["count"] == 1
+    broken.close()
+    (tmp_path / requery.SEED / "2026-12-20.json").unlink()
+    both = requery.open_queue(tmp_path)
+    assert {q["question"] for q in both.report(True)["items"]} == {"Who built the Eiffel Tower", "What is BitTorrent?"}
+    both.close()
+
+
+def test_what_the_bot_kept_is_listed_after_the_library_let_it_go(tmp_path):
+    change = {"original": "made by Bram Coulter", "new": "made by Bram Cohen", "reason": "x"}
+    bot_day(tmp_path / requery.SEED, "2026-12-19",
+            bot_question(16, "What is BitTorrent?", "right", bot_try(True, 1, "It was made by Bram Cohen.", [change])),
+            bot_question(17, "What is Rum and Coke?", "right", bot_try(True, 1)), bot_question(18, "What is BitTorrent?", "right", bot_try(True, 1)),
+            bot_question(19, "What is Dr Pepper?", "unresolved", bot_try(False)), bot_question(20, "What is Gin?", "right", bot_try(True, 0)))
+    queue = requery.open_queue(tmp_path)
+    first = queue.bots()[-1]
+    assert first["question"] == "What is BitTorrent?" and first["first"]["mended"] is True  # so it is listed as flagged, as on the live site
+    kept = queue.kept()
+    assert [k["question"] for k in kept] == ["What is BitTorrent?", "What is Rum and Coke?"]  # one a question, the newest; one not kept is not said to be
+    assert kept[0]["by"] == "bot" and kept[0]["answer"] == "A file sharing protocol." and kept[0]["links"][0]["title"] == "Wikipedia (en): BitTorrent"
+    library = [{"id": 5, "question": "What is Rum and Coke", "added_at": "2026-12-19 10:01", "language": "en", "seed": False},
+               {"id": 4, "question": "Who is Hafez", "added_at": "2026-12-01 09:00", "language": "en", "seed": True}]
+    both = learned.with_bots(library, kept)
+    assert [(k["question"], k.get("by")) for k in both] == [("What is Rum and Coke", None), ("What is BitTorrent?", "bot"), ("Who is Hafez", None)]
+    assert learned.with_bots([], kept) == kept and learned.with_bots(library, []) == library
+    queue.close()
+
+
+def test_a_mended_answer_is_the_one_listed(tmp_path):
+    bot_day(tmp_path / requery.SEED, "2026-12-19", bot_question(16, "What is BitTorrent?", "right", bot_try(True, 1, "It was made by Bram Cohen.", [{"original": "a", "new": "b", "reason": "x"}])))
+    queue = requery.open_queue(tmp_path)
+    assert queue.kept()[0]["answer"] == "It was made by Bram Cohen."
+    assert queue.report(True)["items"][0]["attempts"][0]["changes"][0]["new"] == "b"
+    queue.close()
+
+
+def test_the_projects_own_files_of_the_bot_are_whole():
+    days = sorted((ROOT / requery.SEED).glob("*.json"))
+    assert [d.stem for d in days] == ["2026-12-19", "2026-12-20", "2026-12-21"]
+    questions = [q for d in days for q in json.loads(d.read_text(encoding="utf-8"))["questions"]]
+    assert len(questions) == 3655 and len({q["queue_id"] for q in questions}) == 3655
+    assert sum(q["state"] == "right" for q in questions) == 3562 and sum(q["state"] == "unresolved" for q in questions) == 93
+    assert sum(bool(a["kept"]) for q in questions for a in q["tries"]) == 3552 and any(a["changes"] for q in questions for a in q["tries"])
